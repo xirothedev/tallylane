@@ -1,0 +1,76 @@
+# References and verification scope
+
+Compiled on **2026-12-04**. Sources were opened during context setup; no application code or device tests have been run. [V-doc] below is [V] scoped to documentation review, not SDK/build verification or confirmation of actual behavior.
+
+In working documentation, [V-original] scopes [V] to a claim inherited from the original research. It does not mean that this session independently reverified the claim. The original prompt and its evidence labels remain unchanged.
+
+## Order of precedence
+
+1. [PRODUCT.md](../../PRODUCT.md) records behavior decided by the project owner.
+2. [ARCHITECTURE.md](../../ARCHITECTURE.md), [DESIGN.md](../../DESIGN.md), and [COMPLIANCE.md](../../COMPLIANCE.md) explain the design within that scope.
+3. The [original prompt](ios-finance-habit-app-scaffold-prompt.md) preserves the facts, evidence labels, and research sources. Its HabitFinance/HF* proposals, fixed bill features, old forecast formula, and 6–8 week schedule do not automatically override current decisions.
+
+The original prompt was copied byte for byte from the file supplied by the project owner; its links, citations, and [V]/[S]/[I]/[H]/[U] labels are records from the original research. The context setup session did not reopen all 67 sources or independently verify every legal and tariff claim.
+
+## Apple: model and tools
+
+| Primary source read [V-doc] | Use in the design |
+| --- | --- |
+| [Expanding generation with tool calling](https://developer.apple.com/documentation/foundationmodels/expanding-generation-with-tool-calling) | The model calls application tools with structured arguments; tools may be called concurrently |
+| [Adding intelligent app features](https://developer.apple.com/documentation/foundationmodels/adding-intelligent-app-features-with-generative-models) | Instructions, sessions, and relevant data for each task |
+| [Detecting available Foundation Models](https://developer.apple.com/documentation/foundationmodels/detecting-available-apple-foundation-models) | Check availability and distinguish a model that is not yet available from an unsupported device |
+| [Supporting languages and locales](https://developer.apple.com/documentation/foundationmodels/supporting-languages-and-locales-with-foundation-models) | Check the locale; language support depends on the actual model/OS |
+| [SystemLanguageModel](https://developer.apple.com/documentation/foundationmodels/systemlanguagemodel) | Explicitly select the model on the device when the framework also offers a cloud option |
+
+Retrieved through Context7 and cross-checked against Apple documentation. Guided generation guarantees structure; it does not replace validation of data correctness or sources [I].
+
+## Apple: background execution and reminders
+
+| Primary source read [V-doc] | Scope of the conclusion |
+| --- | --- |
+| [Streaming response](https://developer.apple.com/documentation/foundationmodels/languagemodelsession/streamresponse(to:options:)) | Apple recommends non-streaming respond calls in the background to reduce rateLimited errors; this does not grant the app additional runtime |
+| [Extending background execution](https://developer.apple.com/documentation/uikit/extending-your-app-s-background-execution-time) | Background runtime is limited; the app may be suspended |
+| [earliestBeginDate](https://developer.apple.com/documentation/backgroundtasks/bgtaskrequest/earliestbegindate) | Starting at the requested time is not guaranteed |
+| [Choosing background strategies](https://developer.apple.com/documentation/backgroundtasks/choosing-background-strategies-for-your-app) | BGAppRefresh is for brief updates, with timing chosen by the system |
+| [BGProcessingTask](https://developer.apple.com/documentation/backgroundtasks/bgprocessingtask) | Deferred processing that may be interrupted |
+| [Long-running tasks on iOS/iPadOS](https://developer.apple.com/documentation/backgroundtasks/performing-long-running-tasks-on-ios-and-ipados) | Continued processing continues work initiated by the user and may be canceled |
+| [App Intent supportedModes](https://developer.apple.com/documentation/appintents/appintent/supportedmodes) | Provides a way to invoke actions in the background; it is not a scheduler |
+| [LongRunningIntent](https://developer.apple.com/documentation/appintents/longrunningintent) | iOS 27 documentation describes long tasks; symbols, permissions, and runtime still require SDK/device testing |
+| [Scheduling a local notification](https://developer.apple.com/documentation/usernotifications/scheduling-a-notification-locally-from-your-app) | The system delivers prepared content; this does not mean running a new model inference |
+| [Notification permission](https://developer.apple.com/documentation/usernotifications/asking-permission-to-use-notifications) | Permissions and system presentation affect the reminder experience |
+| [Shortcuts automations — iOS 27](https://support.apple.com/guide/shortcuts/add-automations-apdfbdbd7123/10.0/ios/27) | Time of Day and automatic execution/locked device settings; there is no SLA for inference completion |
+
+Context7 was used, followed by cross-checking primary DocC JSON because the index did not provide a separate iOS 27 version for every question. Documentation supports the ability to run Foundation Models in the background; performance, rate limits, and locked device behavior remain [U-device].
+
+## MoMo: interaction reference
+
+| Official source read [V-doc] | Behavior described by MoMo |
+| --- | --- |
+| [“Quản lý chi tiêu” and FAQ](https://www.momo.vn/quan-ly-chi-tieu) | Automatic categorization of payments through MoMo; selecting/creating categories; entering transactions from outside the app; categorization using personal history and messages |
+| [App comparison article, 2026-10-14](https://www.momo.vn/tai-chinh/blog/app-quan-ly-chi-tieu-5166) | Describes AI recognition becoming more accurate with use; data from outside the app is entered manually |
+| [Linking multiple cards/accounts](https://www.momo.vn/hoi-dap/mot-tai-khoan-momo-co-the-lien-ket-voi-bao-nhieu-tai-khoan-the-ngan-hang) | Link counts published by MoMo; this does not demonstrate access to complete bank transaction histories |
+| [“Trung Tâm Tài Chính”](https://www.momo.vn/tai-chinh) | Aggregates assets/liabilities from sources in use or linked in MoMo; partner data may be delayed |
+
+The app has not been tested. There is insufficient evidence about how a single correction creates future rules, learning time, retroactive changes, internal transfers, refunds, or AI accuracy. Tallylane draws on the ideas of reducing manual recording, correcting categories, and viewing reports; it does not integrate with MoMo or present MoMo's internal mechanisms as established facts.
+
+## OpenCode v2: Automations reference
+
+The review started with the [V2 documentation](https://opencode.ai/docs/) and [llms.txt](https://opencode.ai/docs/llms.txt); V1 was not used. At the time of review, there was no dedicated Automations page; public information was in the [API reference](https://opencode.ai/docs/api/) and [OpenAPI JSON](https://opencode.ai/docs/openapi.json).
+
+Public documentation [V-doc] describes definitions with name/trigger/action, at/every/cron/event triggers, active/paused/done states, and information about the most recent run. Pause/resume is available; the experimental API may change. The design draws on separating definitions from results, providing enough context in prompts, and exposing control states.
+
+The review also cross-checked a local checkout at commit **9ddbc8017ad318c6dce07483e80b0eb1df2c5eee**, dated 2026-11-25; the files read had no local changes. This is snapshot evidence [V-source], not proof of the latest release:
+
+- `packages/core/src/automation.ts`: session links, dispatch metadata, and handling missed schedules. For prompts, fired means work has been dispatched, not that AI has completed it.
+- `packages/core/src/automation/sql.ts`: definitions and the most recent result; no API for a complete history of every run was found.
+- `packages/core/src/automation/code.ts` and `automation/shell.ts`: permissions/capabilities depend on the executor; shell/code permissions must not be transferred wholesale to the iOS app.
+- `packages/app/src/shell/titlebar/inbox-model.ts`: the GUI Inbox aggregates root sessions, not automation proposals.
+- `packages/app/src/shell/notifications/notification.tsx`: notifications depend on settings and sessions; each automation does not automatically create an Inbox card.
+
+Tallylane's draft → Inbox → approval flow, Citation, Tasks, and log for each run are approved product choices [I], not default OpenCode behavior. The policy for coalescing missed runs on iOS must be specified separately.
+
+## Tallylane working name
+
+The project owner chose Tallylane after the naming round on 2026-12-04. Preliminary checks of [Apple Vietnam](https://itunes.apple.com/search?term=Tallylane&country=vn&entity=software&limit=30) and [Apple US](https://itunes.apple.com/search?term=Tallylane&country=us&entity=software&limit=30) found no financial app with an exact name match in the returned result sets.
+
+The [TallyLane — Vehicle Counter](https://github.com/premgx78/TallyLane) project exists outside finance. Domain names, trademarks, bundle IDs, names reserved in App Store Connect, and other storefronts remain [U]. The working name does not establish trademark clearance.

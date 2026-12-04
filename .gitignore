@@ -1,0 +1,25 @@
+# Local secrets
+.env
+.env.*
+!.env.example
+*.p8
+*.p12
+*.mobileprovision
+
+# macOS and Xcode-generated state
+.DS_Store
+DerivedData/
+.build/
+xcuserdata/
+*.xcuserstate
+
+# Local financial samples and diagnostic exports
+PrivateFixtures/
+LocalExports/
+
+# Research tool cache
+.firecrawl/
+
+# Temporary editor files
+*.swp
+*~

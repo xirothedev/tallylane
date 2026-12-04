@@ -1,0 +1,84 @@
+# Roadmap and verification gaps
+
+This is a work map for the next step, not a list of GitHub Issues already created. When splitting work into tickets, use the [issue tracker conventions](docs/agents/issue-tracker.md). Interim owner for every item: **TBD**.
+
+## 1. Platform verification before scaffolding
+
+- [ ] Record Xcode, Swift, SDK, and device versions; confirm the iOS 27 deployment target. Do not infer the Xcode version from the iOS name.
+- [ ] Try SystemLanguageModel, the Vietnamese locale, guided generation, and tool calling; measure errors, quality, tokens, speed, and data access while the device is locked.
+- [ ] Run the [DEVICE-FINDINGS](docs/DEVICE-FINDINGS.md) checklist, especially Notification/Message/Wallet fields, App Intent, background execution, iCloud, and permissions.
+- [ ] Compare documented APIs with the SDK, including LongRunningIntent and uncertain retrieval APIs. Provide fallbacks and flags for untested capabilities.
+- [ ] Choose a target/module structure sufficient for the core flow; do not generate the 13 HF* packages from the earlier prompt yet.
+
+## 2. Data flow, reports, and forecasts
+
+- [ ] Settle the spending account, import source, and transaction models, including source-linking rules when account identifiers are missing.
+- [ ] Collect real samples with sensitive data removed before writing bank/wallet parsers; do not invent formats from memory.
+- [ ] Specify certainty per field, automatic acceptance criteria, and editing permissions; the 0.8 threshold in the original prompt is [H].
+- [ ] Specify duplicate detection across sources and handling of two identical items; use evidence-based fixtures.
+- [ ] Settle internal transfers, associated transfer fees, cash deposits/withdrawals, refunds within/across periods, and credit card repayments.
+- [ ] Implement deterministic money calculations; test overflow, rounding, foreign currencies, and time zones.
+- [ ] Settle forecast actual/remaining components, recurring-item/bill matching, and prevention of double counting.
+- [ ] Evaluate the history window, minimum data requirements, and forecast intervals [H]; do not treat 2 months as a verified fact.
+
+## 3. Chat, Inbox, Tasks, and Automations
+
+- [ ] Prototype sections with up to 3 items + Xem thêm (See more), Inbox with collapsed sources, and Chat at the rightmost dock button.
+- [ ] Settle remaining navigation, light/dark design, text sizes, accessibility, and empty/error states.
+- [ ] Build utilities for reading/calculating within scope; the model drafts structured proposals, and the executor validates permissions and data.
+- [ ] Specify the approval lifecycle, configuration changes, edits during execution, pause/cancellation, and logs for each run.
+- [ ] Settle overdue scheduling: useful lifetime, coalescing missed occurrences, time-zone changes, retries, and events that cannot be replayed.
+- [ ] Prevent duplicate actions and Inbox items on retry; distinguish dispatch from actual completion.
+- [ ] Specify Citations for transactions, calculations, documents, and edited/deleted sources; do not show invalid citations.
+- [ ] Settle frequency limits, suggestion coalescing, and helpful/not-helpful feedback to avoid repetition.
+- [ ] Define when a transaction edit creates a future rule; support viewing, editing, deletion, and retroactive application through an explicit action.
+
+## 4. Sync, privacy, and beta
+
+- [ ] Check the SwiftData + CloudKit private schema, local-only raw text, migration, and conflicts.
+- [ ] Specify automation definition sync while preventing multiple devices from executing the same schedule; approval and executor-device selection remain open.
+- [ ] Test local/iCloud and derived-data deletion; check encryption wording against the actual configuration.
+- [ ] Complete the manifest, privacy label worksheet, and usage descriptions from actual code.
+- [ ] Review Vietnamese legal requirements, AI labels, advice boundaries, the publishing entity, and App Review before beta.
+- [ ] Evaluate the model on labeled Vietnamese samples, with/without confirmed personal choices; measure the false-confident rate.
+- [ ] Settle metrics, a consenting cohort, beta duration, and continuation criteria; the original prompt's weeks and kill criteria are [H].
+
+## 5. Additional capabilities as needed
+
+- [ ] Bill calculation utilities: enable only for a suitable request/automation once sources/formulas meet the requirements.
+- [ ] Public lookup: a fixed set of data mappings, rate limits, user secrets, and a Shortcuts path; no proxy or remote code.
+- [ ] Knowledge Q&A: licensing, sources, retrieval, refusals, Citations, and AI labels; do not treat this as a mandatory part of V1 data chat.
+- [ ] Evaluate receipt OCR, report export, StoreKit/pricing, and paid plans after the core flow. Pricing is unsettled [H].
+- [ ] Evaluate international markets after Vietnam; FinanceKit/Gmail implementation is not authorized for V1.
+
+## Gap register inherited from original prompt §10.1
+
+Each row retains its corresponding number so no research gap is lost as the product design changes.
+
+| # | Evidence level / work required | Owner | Done |
+| --- | --- | --- | --- |
+| 1 | [U] Vietnamese legal counsel opinion on personal budgeting, user protection, credit, and loans | TBD | [ ] |
+| 2 | [U] Read CFPB/FINRA positions before entering the US market | TBD | [ ] |
+| 3 | [U] Current insurance advice conditions after changes to Điều 143 / Luật 139/2025 | TBD | [ ] |
+| 4 | [U] Reuse terms for SBV, SJC, Petrolimex, NSO/GSO, and Vietcombank XML | TBD | [ ] |
+| 5 | [S]/[U] Check electricity/water prices against signed documents; electricity VAT, rounding, mid-period price changes | TBD | [ ] |
+| 6 | [S] The UserNotifications limit of 64 pending notifications is only inferred from legacy/community documentation | TBD | [ ] |
+| 7 | [U] Vietnamese embeddings in NLEmbedding/NLContextualEmbedding if retrieval is needed | TBD | [ ] |
+| 8 | [U] Client-only Gmail and CASA requirements if integration is considered later | TBD | [ ] |
+| 9 | [S]/[U] Consumer export capabilities of Shopee/Lazada/Tiki | TBD | [ ] |
+| 10 | [U] Notification trigger: verify execution, fields, EU-related details, and behavior per app | TBD | [ ] |
+| 11 | [U] Message/Wallet trigger: actual fields, Apple Pay cards in Vietnam, and behavior | TBD | [ ] |
+| 12 | [U] Real notification samples; app/bank/wallet and parsers remain unverified | TBD | [ ] |
+| 13 | [U] Share of target users' devices that support Apple Intelligence | TBD | [ ] |
+| 14 | [U] Required-reason APIs/privacy manifest; research Server API only if scope expands | TBD | [ ] |
+| 15 | [S]/[U] PDPL/ND356 provision citations, sensitive financial data, and QĐ149 | TBD | [ ] |
+| 16 | [U] Token cost and Vietnamese quality on the actual model/SDK | TBD | [ ] |
+| 17 | [U] Remote data updates and 2.5.2; initial direction is bundling with app releases | TBD | [ ] |
+| 18 | [H] Pricing, monetization, detection thresholds, the 6–8 week schedule, and kill criteria remain untested | TBD | [ ] |
+| 19 | [S]/[U] Image input/OCRTool from WWDC26 notes requires an SDK check when used | TBD | [ ] |
+
+## What this context set has not confirmed
+
+- Rights to use the Tallylane name, trademark, domain, bundle ID, and App Store Connect name.
+- Behavior of the latest OpenCode version beyond the public V2 documentation and checked reference commit.
+- Any build results, app tests, device sync results, bank parsers, or actual bills.
