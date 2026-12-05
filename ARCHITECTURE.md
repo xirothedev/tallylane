@@ -1,12 +1,18 @@
 # Proposed Tallylane architecture
 
-This design document [I] follows the approved behavior in [PRODUCT.md](PRODUCT.md). There is no implementation, build, or device measurement yet. The APIs below have been checked against documentation [V] in the [references](docs/research/references.md); compilation and specific behavior on iOS 27 still need to be recorded in [DEVICE-FINDINGS](docs/DEVICE-FINDINGS.md).
+This design document [I] follows the approved behavior in [PRODUCT.md](PRODUCT.md). A SwiftUI navigation scaffold has simulator build and smoke-test evidence, but the data, AI, automation, and sync architecture described here has not been implemented or device-tested. API documentation [V] is recorded in [references](docs/research/references.md); actual checks and limitations are in [DEVICE-FINDINGS](docs/DEVICE-FINDINGS.md).
 
 ## Execution boundaries
 
 Financial data and model analysis remain on device. Use `SystemLanguageModel` for AI, checking model status and language before each relevant flow. iCloud sync is opt-in. Other connections are used only for functions the user has requested or configured, under [COMPLIANCE.md](COMPLIANCE.md).
 
 V1 orchestration uses explicit steps, short instructions, and a finite set of utilities. The number of Swift packages is not settled. The 13-package `HF*` diagram in the research prompt is an earlier proposal, not a current scaffold requirement.
+
+## Platforms and modular shape
+
+Target iOS/iPadOS 27 first, with native size-adaptive presentation on iPhone and iPad and a later macOS milestone. Use one application with explicit presentation, domain/calculation, persistence, model, and system-integration boundaries [I]. Extract packages or targets only where testing, platform reuse, or system extensions justify them. The model and data layers must not depend on a particular screen size; platform presentation and capabilities can differ. There is no default backend or account service. The database technology, schema, migration policy, and synchronization implementation are not yet selected.
+
+Build the first UI prototype with fixtures, not persisted user data or a simulated claim of AI execution. The first real slice detects a recurring-spending candidate from fixtures, creates a sourced proposal, obtains approval, runs manually within the approved read-and-Inbox scope, and produces a cited result. User-facing confirmation and deterministic validation remain mandatory. The owner reviews iPhone and iPad UI before visual design is considered final.
 
 ## Data and decision flow
 
@@ -42,6 +48,18 @@ Build specific parsers only from real samples with sensitive data removed. A str
 Duplicate detection uses source evidence, event identifiers when available, and transaction matching. The source + content + minute hash formula in original prompt §6.4 is only [H]; it does not yet address imports across CSV/Shortcuts or two identical items in the same minute. Ambiguous transactions require review rather than automatic deletion.
 
 Internal transfers can have two sides in two spending accounts, but do not assume both sides are always available. Specify matching rules, associated fees, and refunds across periods through fixtures before using them in official figures.
+
+Every transaction change records a revision with before/after values, origin, and time. A revision is not an additional transaction. Ambiguous automatically received duplicates go to Inbox; manual shares offer overwrite, add separately, or cancel. Overwrite previews changes and retains revisions and provenance; adding separately warns about double counting and links the possible match. Deletion and source changes must not leave citations pretending to reference unchanged available data. Define atomic writes, failure recovery, and deletion behavior before implementation; see [ADR 0002](docs/adr/0002-transaction-revisions.md).
+
+## Screenshot and Shortcuts boundaries
+
+Treat a user-shared screenshot as sensitive, untrusted input. A Share extension or other public entry point passes it to a review flow using a narrowly scoped, protected temporary handoff [I]; exact extension lifecycle and cleanup need SDK/device tests. Model vision input is documented and image attachment symbols exist in the local iOS 27 SDK [V-doc]/[V-SDK]; actual availability, Vietnamese quality, extracted text accuracy, resource limits, and locked-device behavior are [U-device]. OCR or alternative extraction is a design option, not a guarantee. Validate all proposed fields and require explicit user confirmation for each selected transaction. Show the information for a payment handoff and obtain confirmation before leaving Tallylane.
+
+Users choose whether each processed original image is kept locally or deleted. Canceling removes app-owned temporary data, subject to verified system behavior. Deleted originals cannot be presented as still viewable; keep minimal provenance only. Do not store real screenshots in fixtures, logs, tickets, or QA artifacts.
+
+App Shortcuts are available after installation and `ShortcutsLink` opens the app's Shortcuts page [V-doc]. A shared shortcut template and a user-configured Personal Automation are separate artifacts; test delivery, user consent, triggers, permissions, and data fields. A user-initiated synthetic setup test can record a received invocation [I]; no reviewed public API established general enumeration of installed user shortcuts or proof of ongoing trigger execution [U]. A test result must not be presented as proof of future execution.
+
+Payment handoff is an allowlisted, explicitly user-initiated platform adapter, not an executor for payments. Require publicly documented provider support, any necessary permission, and verified recipient/amount mapping. Treat provider URLs and received content as untrusted; never assume a provider is supported merely because its app exists. Official provider APIs are a later scope decision.
 
 ## Foundation Models and utilities
 
@@ -79,6 +97,8 @@ Each run separately stores its scheduled time, actual time, definition version, 
 
 Changes to the data read or actions performed require renewed approval. Implementation must further specify schedule and instruction changes, edits during execution, and pausing an ongoing run. Previous approval does not automatically authorize a new scope.
 
+Changes to the schedule or condition also require showing the difference and renewed approval. For the first manual recurring-spending slice, permitted actions are reading the approved transaction scope, deterministic calculation, and creating a cited Inbox result; transaction changes, external transmission, and reminders are outside that approval.
+
 Runs and actions have duplicate-prevention keys based on the automation, version, and processing window or event. Save results before redelivering them through the UI; retries must not create duplicate transactions, Tasks, or Inbox items. Do not promise exactly-once execution from end to end without evidence.
 
 ## Background execution and scheduling
@@ -110,6 +130,8 @@ Helpful/not-helpful feedback, category corrections, and personal rules stay on d
 ## Storage and calculations
 
 SwiftData with a CloudKit private database is a design direction [I] from the research; model constraints have not been checked [U]. Before choosing a schema, verify defaults, optionality, migration, separation of local-only data, and synchronization of approvals.
+
+Sync follows the core milestone and is opt-in. Queue local changes for delivery when the system allows; do not promise immediate delivery or infer success without observable evidence. Work remains usable offline and surfaces pending/errors when known. Chat history has a separate opt-in sync choice. Resolve conflicts, deletions, retained image scope, approval propagation, and cross-device execution before enabling sync; do not assume Low Power Mode always prevents it.
 
 Money uses integer minor units and an ISO currency code; VND uses đồng units [I]. Multiplication by measured quantities or exchange rates needs explicit Decimal, rounding, and overflow rules. Transaction and schedule dates retain their time zones; the default for the Vietnamese market is `Asia/Ho_Chi_Minh` [I].
 

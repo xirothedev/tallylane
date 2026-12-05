@@ -1,12 +1,12 @@
 # Tallylane
 
-A personal finance assistant for iPhone: combines spending from multiple sources, analyzes it on device, and suggests tasks or automations supported by evidence.
+A personal finance assistant for iPhone and iPad: combines spending from multiple sources, analyzes it on device, and suggests tasks or automations supported by evidence. A Mac app is planned for a later milestone.
 
-**Status:** the project owner approved this context set on 2026-12-04. There is no Swift code, Xcode project, build, or device test result yet.
+**Status:** a SwiftUI scaffold builds and has navigation/localization smoke tests on iPhone and iPad simulators. The screens are placeholders, not the fixture prototype or complete financial features; no real-device tests have been run.
 
 ## Direction
 
-Tallylane serves people who do not use MoMo, whose banks lack suitable analysis tools, or whose spending spans multiple accounts and sources. Users provide data manually, through files, or through Shortcuts. Chat handles requests and conversations; Inbox receives proactive information with sources; the Work (Công việc) view brings Tasks and Automations together.
+Tallylane serves people who do not use MoMo, whose banks lack suitable analysis tools, or whose spending spans multiple accounts and sources. Users provide data manually, through shared screenshots, files, or Shortcuts. Chat handles requests and conversations; Inbox receives proactive information with sources; the Work (Công việc) view brings Tasks and Automations together.
 
 Electricity bills, rent, and fee reminders are examples of automation content. The model can identify a need or receive a request through chat, create a draft, and send it to Inbox for user approval before activation.
 
@@ -30,10 +30,10 @@ Electricity bills, rent, and fee reminders are examples of automation content. T
 - Initial market: Vietnam; product UI copy is Vietnamese-first, with English localization prepared for international markets.
 - Project and engineering documentation is written in English; the original research is preserved unchanged.
 - Initial currency: VND. Present totals for different currencies separately until conversion rules have been confirmed.
-- Platform target from the research: iOS 27; verify the Xcode version and API capabilities when coding begins.
+- Initial deployment target: iOS and iPadOS 27. macOS follows in a later milestone; its deployment target is not yet chosen.
 - Repository and issue tracker: [xirothedev/tallylane](https://github.com/xirothedev/tallylane), private.
 
-Financial processing and AI run on device. iCloud sync is opt-in. V1 does not connect directly to banks, move money, use cloud LLMs, recommend financial products, or run remotely downloaded code.
+Financial processing and AI run on device. iCloud sync is opt-in and follows the core flow. V1 does not connect directly to banks, move money, use cloud LLMs, recommend financial products, or run remotely downloaded code. A verified, user-initiated handoff to a financial app may be offered without Tallylane performing the payment.
 
 ## Sources and evidence levels
 
@@ -49,6 +49,50 @@ Approved product decisions are recorded separately in [PRODUCT.md](PRODUCT.md). 
 
 The original research prompt is preserved [unchanged](docs/research/ios-finance-habit-app-scaffold-prompt.md). When an earlier design proposal differs from current decisions, use PRODUCT.md for the behavior to build; preserve the tags and sources of research findings.
 
-## Next development step
+## Build and test
 
-Complete the SDK and device spike in [TODO.md](TODO.md) before creating the app scaffold. Build and test commands will be added after the toolchain is selected and verified. Current checks can cover documentation integrity, references, and repository configuration; there is no app test suite to run yet.
+Open `Tallylane.xcodeproj` and select the `Tallylane` scheme and an iOS 27 simulator. For a resource-conserving simulator build, run from the repository root:
+
+```sh
+xcodebuild -project Tallylane.xcodeproj -scheme Tallylane \
+  -configuration Debug -sdk iphonesimulator27.0 \
+  -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath DerivedData/iPhone \
+  -jobs 1 -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO build
+```
+
+Run tests sequentially on one installed simulator at a time; reuse the corresponding `DerivedData` when possible. Simulator builds do not require a signing team with the override shown. A physical device requires an appropriate signing configuration and remains unverified. See [device findings](docs/DEVICE-FINDINGS.md) for the observed scaffold results and [TODO.md](TODO.md) for remaining milestones.
+
+### Portable prototype checks
+
+`Package.swift` defines `TallylanePrototype`, the fixture-backed, session-only
+prototype state used by the iOS app. It is not the financial domain layer and
+cannot schedule, persist data, or run a model. Its existing unit tests can run on
+macOS or Linux, independently of the app bundle:
+
+```sh
+swift test --jobs 1
+```
+
+On a trusted Linux machine with Docker, pull the pinned image once, then run the
+portable prototype and source-catalog checks from a current checkout:
+
+```sh
+docker pull 'swift:6.3.2-noble@sha256:c4336909a71b2e69b884f4078cdf98c0cd081911632cb349ef72abc4cbed69fc'
+./Tools/test-linux.sh
+```
+
+The script mounts only the required sources read-only and limits CPU and memory;
+it does not register a runner or update a remote checkout. The Swift 6.3.2 Linux
+toolchain differs from the Mac's Swift 6.4. Containers do not make untrusted
+pull-request code safe on a self-hosted machine with access to sensitive
+services. Linux results do not replace app-bundle localization, simulator UI,
+or physical-device tests. See [portable catalog checks](Tools/PortableChecks/README.md).
+
+### Xcode MCP for OpenCode
+
+Project-local `opencode.jsonc` configures Apple's `xcrun mcpbridge` as `xcode`; no separate third-party simulator server is configured. Apple documents the [external-agent setup](https://developer.apple.com/documentation/xcode/giving-external-agents-access-to-xcode). Xcode may require enabling **Settings → Intelligence → Model Context Protocol → Allow external agents to use Xcode tools**, opening the project, and approving the agent and folder. Connection and approval are machine/user-specific.
+
+On the development machine, OpenCode connected and listed the Tallylane scheme and iPhone/iPad run destinations on 2026-12-04. The server advertises simulator interaction and screenshot tools, but those actions were not tested during setup. Do not launch another simulator while a worker is using one. The MCP build action does not expose a job limit in its current tool signature; use the resource-limited `xcodebuild` command above when building until an equivalent cap is verified.
+
+Kiro also has a project-local Apple bridge in `.kiro/settings/mcp.json`. After the owner approved Kiro in Xcode, a supervised Kiro session opened this project and listed its scheme and simulator destinations; Kiro has not yet used the MCP to build or run the app. The prototype was separately exercised through OpenCode's Apple simulator interaction tools. MCP access can act on the approved project; project-local configuration is not a security sandbox.

@@ -50,6 +50,14 @@ _Avoid_: Spending account, Import source
 Confirmation or correction of individual details in a **Transaction**, so uncertain details do not invalidate those already established.
 _Avoid_: All-or-nothing review
 
+**Transaction revision**:
+A recorded change to a **Transaction**, including what changed and when.
+_Avoid_: A new Transaction, current value alone
+
+**Possible duplicate**:
+An incoming item that may describe the same **Transaction** as an existing record but needs a decision when the evidence is ambiguous.
+_Avoid_: Proven duplicate, automatic deletion
+
 ### Spending and forecasts
 
 **Actual spending**:
@@ -101,3 +109,21 @@ _Avoid_: Chat message, self-activating automation
 **Citation**:
 A reference to data or documents that support an observation, proposal, or result.
 _Avoid_: Unverifiable source link
+
+**General conversation**:
+A Chat conversation that is not tied to one specific **Task**, **Automation**, or **Inbox item**.
+_Avoid_: Contextual conversation
+
+**Contextual conversation**:
+A Chat conversation associated with a specific **Task**, **Automation**, or **Inbox item** and kept separate from other conversations.
+_Avoid_: General conversation
+
+### Connections to other apps
+
+**Shortcut setup test**:
+A user-initiated test of a Shortcuts-to-Tallylane connection whose result reports the observed test, not a guarantee of future execution.
+_Avoid_: Proof that an automation will always run
+
+**Payment handoff**:
+A user-initiated transfer of payment information to a supported financial app where the user reviews and authorizes any payment.
+_Avoid_: Tallylane payment, automatic money transfer

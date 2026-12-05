@@ -6,14 +6,16 @@ This document contains design requirements and a verification register, not lega
 
 | Approved scope | Requirement |
 | --- | --- |
-| Transaction data | Entered by the user, supplied in files, or deliberately passed through Shortcuts |
+| Transaction data | Entered by the user, shared as screenshots, supplied in files, or deliberately passed through Shortcuts |
 | AI analysis | On device with SystemLanguageModel; no switch to PCC or a cloud LLM |
-| Banking and money | No bank login/scraping, aggregator integration, payments, or custody of money |
+| Banking and money | No bank login/scraping, aggregator integration, payment execution, or custody of money; a documented, permitted, user-initiated payment handoff may be offered |
 | iCloud | Opt-in; explain which data syncs through the user's iCloud |
 | Public lookup | Only for approved requests/configuration, calling the endpoint directly; do not send transactions beyond the permitted scope |
 | Lookup secrets | User-provided if needed; store in Keychain, without embedding shared keys or putting them in logs/CloudKit |
 | Telemetry | No service or SDK yet; keep transmission disabled by default. The original research proposes opt-in counters [I], with no implementation decision yet |
 | Retained feedback | On device, viewable/editable/deletable; this does not imply consent to send data elsewhere |
+
+Shared screenshots can contain highly sensitive financial information. Ask the user whether to retain the original locally or delete it after review; do not include originals or unredacted derived text in logs, fixtures, tickets, or QA captures. Synthetic data is required for shared development evidence. A deleted image cannot be shown as an available source. Verify the behavior of app-owned temporary files and any operating-system copies before making deletion guarantees.
 
 UserNotifications and notification extensions handle the app's own notifications [V-original]. The path for receiving notifications from other apps is user-configured Shortcuts, with fields and conditions requiring device testing [S]/[U]. Do not use private APIs or Accessory Notifications to read bank notifications.
 

@@ -2,9 +2,19 @@
 
 This is a work map for the next step, not a list of GitHub Issues already created. When splitting work into tickets, use the [issue tracker conventions](docs/agents/issue-tracker.md). Interim owner for every item: **TBD**.
 
-## 1. Platform verification before scaffolding
+## Approved milestones
 
-- [ ] Record Xcode, Swift, SDK, and device versions; confirm the iOS 27 deployment target. Do not infer the Xcode version from the iOS name.
+1. Capture the architecture and evidence, review Swift agent resources, and verify Kiro can load the Foundation Models plugin before assigning Foundation Models code.
+2. Scaffold iOS/iPadOS 27 and build an adaptive iPhone/iPad fixture prototype. Configure project-scoped tooling after reviewing sources. Capture synthetic-data screenshots and obtain owner UI/UX approval.
+3. Implement the on-device core: manual entry, screenshot sharing/review, Shortcuts setup and connection test, Work/Inbox/Chat, transaction revisions and duplicate review, and the sourced recurring-spending draft → approval → manual run flow.
+4. After core features, implement opt-in iCloud synchronization, separately optional Chat sync, conflict/deletion handling, and cross-device execution safeguards. Deliver changes as soon as the OS permits, without promising immediate delivery.
+5. Complete later V1 import, background scheduling, verified payment handoff, and device testing. Design a macOS milestone separately. No provider-specific support is promised before verification.
+
+The iPhone/iPad UI approval gate does not by itself validate Foundation Models, Shortcuts triggers, iCloud, or background runtime on real hardware.
+
+## 1. Platform verification and scaffolding
+
+- [ ] Record Xcode, Swift, SDK, and device versions; the owner chose iOS/iPadOS 27 as the initial deployment target. Verify actual supported configurations.
 - [ ] Try SystemLanguageModel, the Vietnamese locale, guided generation, and tool calling; measure errors, quality, tokens, speed, and data access while the device is locked.
 - [ ] Run the [DEVICE-FINDINGS](docs/DEVICE-FINDINGS.md) checklist, especially Notification/Message/Wallet fields, App Intent, background execution, iCloud, and permissions.
 - [ ] Compare documented APIs with the SDK, including LongRunningIntent and uncertain retrieval APIs. Provide fallbacks and flags for untested capabilities.
@@ -23,8 +33,8 @@ This is a work map for the next step, not a list of GitHub Issues already create
 
 ## 3. Chat, Inbox, Tasks, and Automations
 
-- [ ] Prototype sections with up to 3 items + Xem thêm (See more), Inbox with collapsed sources, and Chat at the rightmost dock button.
-- [ ] Settle remaining navigation, light/dark design, text sizes, accessibility, and empty/error states.
+- [ ] Prototype sections with up to 3 items + Xem thêm (See more), Inbox with collapsed sources, and Chat at the rightmost iPhone dock button; use an adaptive iPad sidebar and Chat panel.
+- [ ] Implement and evaluate light/dark design, text sizes, accessibility, and empty/error states on iPhone and iPad.
 - [ ] Build utilities for reading/calculating within scope; the model drafts structured proposals, and the executor validates permissions and data.
 - [ ] Specify the approval lifecycle, configuration changes, edits during execution, pause/cancellation, and logs for each run.
 - [ ] Settle overdue scheduling: useful lifetime, coalescing missed occurrences, time-zone changes, retries, and events that cannot be replayed.
@@ -37,6 +47,7 @@ This is a work map for the next step, not a list of GitHub Issues already create
 
 - [ ] Check the SwiftData + CloudKit private schema, local-only raw text, migration, and conflicts.
 - [ ] Specify automation definition sync while preventing multiple devices from executing the same schedule; approval and executor-device selection remain open.
+- [ ] Add separate opt-in for Chat history sync; do not claim pending changes were delivered before confirmation.
 - [ ] Test local/iCloud and derived-data deletion; check encryption wording against the actual configuration.
 - [ ] Complete the manifest, privacy label worksheet, and usage descriptions from actual code.
 - [ ] Review Vietnamese legal requirements, AI labels, advice boundaries, the publishing entity, and App Review before beta.
@@ -48,7 +59,7 @@ This is a work map for the next step, not a list of GitHub Issues already create
 - [ ] Bill calculation utilities: enable only for a suitable request/automation once sources/formulas meet the requirements.
 - [ ] Public lookup: a fixed set of data mappings, rate limits, user secrets, and a Shortcuts path; no proxy or remote code.
 - [ ] Knowledge Q&A: licensing, sources, retrieval, refusals, Citations, and AI labels; do not treat this as a mandatory part of V1 data chat.
-- [ ] Evaluate receipt OCR, report export, StoreKit/pricing, and paid plans after the core flow. Pricing is unsettled [H].
+- [ ] Evaluate receipt capture beyond shared screenshots, report export, StoreKit/pricing, and paid plans after the core flow. Pricing is unsettled [H].
 - [ ] Evaluate international markets after Vietnam; FinanceKit/Gmail implementation is not authorized for V1.
 
 ## Gap register inherited from original prompt §10.1
