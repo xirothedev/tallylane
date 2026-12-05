@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Detect affected paths
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      portable: ${{ steps.filter.outputs.portable }}
+    steps:
+      - name: Checkout
+        if: github.event_name == 'push'
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 2
+
+      - name: Filter paths
+        id: filter
+        uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36 # v3.0.2
+        with:
+          filters: |
+            portable:
+              - 'Package.swift'
+              - 'Tallylane/Prototype/**'
+              - 'TallylaneTests/**'
+              - 'Tools/PortableChecks/**'
+              - 'Tallylane/Resources/Localizable.xcstrings'
+              - '.github/workflows/ci.yml'
+
+  portable-checks:
+    name: Portable checks (Linux)
+    needs: changes
+    if: >-
+      (github.event_name != 'pull_request' || github.event.pull_request.draft != true) &&
+      (github.event_name == 'workflow_dispatch' || needs.changes.outputs.portable == 'true')
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Prepare SwiftPM cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.cache/tallylane-ci/prototype-build"
+          mkdir -p "$HOME/.cache/tallylane-ci/catalog-build"
+
+      - name: Run portable prototype and catalog checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          image='swift:6.3.2-noble@sha256:c4336909a71b2e69b884f4078cdf98c0cd081911632cb349ef72abc4cbed69fc'
+          docker pull "$image"
+          docker run --rm --network none --read-only --cpus 2 --memory 4g \
+            --pids-limit 256 --cap-drop ALL --security-opt no-new-privileges \
+            --user "$(id -u):$(id -g)" \
+            --tmpfs /tmp:rw,exec,nosuid,size=1g,mode=1777 \
+            -e HOME=/tmp \
+            -v "$PWD/Package.swift:/workspace/Package.swift:ro" \
+            -v "$PWD/Tallylane/Prototype:/workspace/Tallylane/Prototype:ro" \
+            -v "$PWD/TallylaneTests:/workspace/TallylaneTests:ro" \
+            -v "$PWD/Tools/PortableChecks:/workspace/Tools/PortableChecks:ro" \
+            -v "$PWD/Tallylane/Resources/Localizable.xcstrings:/workspace/Tallylane/Resources/Localizable.xcstrings:ro" \
+            -v "$HOME/.cache/tallylane-ci/prototype-build:/cache/prototype-build" \
+            -v "$HOME/.cache/tallylane-ci/catalog-build:/cache/catalog-build" \
+            -w /workspace "$image" sh -c '
+              swift test --scratch-path /cache/prototype-build --jobs 1 &&
+              swift test --package-path Tools/PortableChecks --scratch-path /cache/catalog-build --jobs 1
+            '

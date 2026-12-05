@@ -1,0 +1,50 @@
+name: Release TestFlight (scaffold)
+
+# BLOCKED: requires Apple Developer Program membership + App Store Connect API key
+# + signing certificate/provisioning profile (or Xcode automatic signing with team).
+# This workflow is a manual scaffold only. Do not enable as an automatic release path
+# until signing and ASC credentials are configured and verified on a real device.
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: 'Build number (CURRENT_PROJECT_VERSION)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  testflight:
+    name: Build and upload to TestFlight (TODO)
+    if: ${{ false }} # TODO: remove when Apple Developer Program + signing + ASC API key are configured.
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Select Xcode
+        shell: bash
+        run: |
+          set -euo pipefail
+          # TODO(iOS27): Select Xcode with iOS 27 SDK.
+          xcodebuild -version
+
+      # TODO(signing): Install Apple distribution certificate and provisioning profile
+      # from GitHub Secrets (base64) into a temporary keychain. Never commit secrets.
+      # TODO(asc): Configure App Store Connect API key (issuer/key id/.p8) as secrets.
+
+      - name: Archive (device, signed) - TODO
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "TODO: configure signing/team/profile, then run xcodebuild archive for generic/platform=iOS"
+          echo "TODO: export IPA with ExportOptions.plist and upload with xcrun altool or fastlane deliver"
+          exit 1
