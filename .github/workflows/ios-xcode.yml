@@ -16,7 +16,7 @@ jobs:
     # TODO(iOS27): This project targets iOS 27.0 (Xcode 27 SDK). Use a macOS runner/image
     # that includes the required Xcode + iOS 27 Simulator SDK, then promote this workflow
     # to required (add pull_request/push triggers) per the agreed CI plan.
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 45
     steps:
       - name: Checkout

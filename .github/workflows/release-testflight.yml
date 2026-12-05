@@ -24,7 +24,7 @@ jobs:
   testflight:
     name: Build and upload to TestFlight (TODO)
     if: ${{ false }} # TODO: remove when Apple Developer Program + signing + ASC API key are configured.
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 60
     steps:
       - name: Checkout
