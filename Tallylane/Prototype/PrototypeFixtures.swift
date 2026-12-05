@@ -67,33 +67,33 @@ import Foundation
       calendar.date(byAdding: .day, value: -days, to: now) ?? now
     }
     return [
-    .init(
-      id: "task-check", kind: .task, titleKey: "fixture.check.title",
-      bodyKey: "fixture.check.summary", sourceIDs: ["uncategorized"], workID: "check-source",
-      publishedAt: now.addingTimeInterval(-30)),
-    .init(
-      id: "task-period", kind: .task, titleKey: "fixture.period.title",
-      bodyKey: "fixture.period.summary", sourceIDs: [], workID: "set-period",
-      publishedAt: daysAgo(1)),
-    .init(
-      id: "task-draft", kind: .task, titleKey: "fixture.draft.title",
-      bodyKey: "fixture.draft.summary", sourceIDs: rentSources, workID: "review-draft",
-      isRead: true, publishedAt: daysAgo(3)),
-    .init(
-      id: "rent-proposal", kind: .draft, titleKey: "inbox.rent.title",
-      bodyKey: "inbox.rent.body", sourceIDs: rentSources, workID: "rent-draft",
-      publishedAt: daysAgo(5)),
-    .init(
-      id: "spending-finding", kind: .finding, titleKey: "inbox.finding.title",
-      bodyKey: "inbox.finding.body", sourceIDs: rentSources, publishedAt: daysAgo(8)),
-    .init(
-      id: "review-item", kind: .review, titleKey: "inbox.review.title",
-      bodyKey: "inbox.review.body", sourceIDs: ["uncategorized"], workID: "review-category",
-      publishedAt: daysAgo(13)),
-    .init(
-      id: "sample-result", kind: .result, titleKey: "inbox.result.title",
-      bodyKey: "inbox.result.body", sourceIDs: rentSources, workID: "weekly-check",
-      isRead: true, publishedAt: daysAgo(32)),
-  ]
+      .init(
+        id: "task-check", kind: .task, titleKey: "fixture.check.title",
+        bodyKey: "fixture.check.summary", sourceIDs: ["uncategorized"], workID: "check-source",
+        publishedAt: now.addingTimeInterval(-30)),
+      .init(
+        id: "task-period", kind: .task, titleKey: "fixture.period.title",
+        bodyKey: "fixture.period.summary", sourceIDs: [], workID: "set-period",
+        publishedAt: daysAgo(1)),
+      .init(
+        id: "task-draft", kind: .task, titleKey: "fixture.draft.title",
+        bodyKey: "fixture.draft.summary", sourceIDs: rentSources, workID: "review-draft",
+        isRead: true, publishedAt: daysAgo(3)),
+      .init(
+        id: "rent-proposal", kind: .draft, titleKey: "inbox.rent.title",
+        bodyKey: "inbox.rent.body", sourceIDs: rentSources, workID: "rent-draft",
+        publishedAt: daysAgo(5)),
+      .init(
+        id: "spending-finding", kind: .finding, titleKey: "inbox.finding.title",
+        bodyKey: "inbox.finding.body", sourceIDs: rentSources, publishedAt: daysAgo(8)),
+      .init(
+        id: "review-item", kind: .review, titleKey: "inbox.review.title",
+        bodyKey: "inbox.review.body", sourceIDs: ["uncategorized"], workID: "review-category",
+        publishedAt: daysAgo(13)),
+      .init(
+        id: "sample-result", kind: .result, titleKey: "inbox.result.title",
+        bodyKey: "inbox.result.body", sourceIDs: rentSources, workID: "weekly-check",
+        isRead: true, publishedAt: daysAgo(32)),
+    ]
   }
 }

@@ -142,8 +142,12 @@ struct InboxDetailView: View {
         ScrollView {
           VStack(alignment: .leading, spacing: 24) {
             Label(
-              LocalizedStringKey(item.kind == .task ? "inbox.task.label" : item.kind == .review ? "inbox.review.label" : "inbox.suggestion.label"),
-              systemImage: item.kind == .task ? "checklist" : item.kind == .review ? "exclamationmark.circle" : "sparkles"
+              LocalizedStringKey(
+                item.kind == .task
+                  ? "inbox.task.label"
+                  : item.kind == .review ? "inbox.review.label" : "inbox.suggestion.label"),
+              systemImage: item.kind == .task
+                ? "checklist" : item.kind == .review ? "exclamationmark.circle" : "sparkles"
             )
             .font(.caption.weight(.semibold))
             .foregroundStyle(PrototypeTheme.accent)

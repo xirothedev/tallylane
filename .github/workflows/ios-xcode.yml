@@ -1,0 +1,49 @@
+name: iOS Xcode (manual)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-unit-tests:
+    name: Build and unit tests (iOS Simulator)
+    # TODO(iOS27): This project targets iOS 27.0 (Xcode 27 SDK). Use a macOS runner/image
+    # that includes the required Xcode + iOS 27 Simulator SDK, then promote this workflow
+    # to required (add pull_request/push triggers) per the agreed CI plan.
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Select Xcode
+        shell: bash
+        run: |
+          set -euo pipefail
+          # TODO(iOS27): Select the Xcode version that ships the iOS 27 SDK.
+          # Example: sudo xcode-select -s /Applications/Xcode_27.app/Contents/Developer
+          xcodebuild -version
+
+      - name: Build and run TallylaneTests
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Resource-conserving flags follow AGENTS.md.
+          # TODO(iOS27): Confirm simulator name/OS for the iOS 27 runtime on the runner.
+          xcodebuild \
+            -project Tallylane.xcodeproj \
+            -scheme Tallylane \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            -derivedDataPath DerivedData/CI \
+            -jobs 1 \
+            -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=NO \
+            test

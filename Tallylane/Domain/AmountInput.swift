@@ -3,7 +3,9 @@ import Foundation
 /// Parses a nonnegative magnitude; transaction direction is a separate field.
 enum AmountInput {
   enum Locale { case vietnamese, english }
-  enum ValidationError: Error, Equatable { case unsupportedCurrency, malformed, signNotAllowed, excessivePrecision, overflow }
+  enum ValidationError: Error, Equatable {
+    case unsupportedCurrency, malformed, signNotAllowed, excessivePrecision, overflow
+  }
 
   static func parse(_ input: String, currencyCode: String, locale: Locale) throws -> Money {
     // ponytail: only VND and USD, upgrade after reviewing versioned ISO 4217 metadata.
@@ -21,19 +23,24 @@ enum AmountInput {
     let decimal: UInt8 = locale == .vietnamese ? 44 : 46
     let grouping: UInt8 = locale == .vietnamese ? 46 : 44
     let sections = bytes.split(separator: decimal, omittingEmptySubsequences: false)
-    guard (1...2).contains(sections.count), !sections[0].isEmpty else { throw ValidationError.malformed }
+    guard (1...2).contains(sections.count), !sections[0].isEmpty else {
+      throw ValidationError.malformed
+    }
     let groups = sections[0].split(separator: grouping, omittingEmptySubsequences: false)
     guard groups.allSatisfy({ !$0.isEmpty && $0.allSatisfy { (48...57).contains($0) } }) else {
       throw ValidationError.malformed
     }
     if groups.count > 1 {
-      guard (1...3).contains(groups[0].count), groups.dropFirst().allSatisfy({ $0.count == 3 }) else {
+      guard (1...3).contains(groups[0].count), groups.dropFirst().allSatisfy({ $0.count == 3 })
+      else {
         throw ValidationError.malformed
       }
     }
     let fraction: ArraySlice<UInt8> = sections.count == 2 ? sections[1] : []
     if sections.count == 2 {
-      guard !fraction.isEmpty, fraction.allSatisfy({ (48...57).contains($0) }) else { throw ValidationError.malformed }
+      guard !fraction.isEmpty, fraction.allSatisfy({ (48...57).contains($0) }) else {
+        throw ValidationError.malformed
+      }
       guard fraction.count <= exponent else { throw ValidationError.excessivePrecision }
     }
 

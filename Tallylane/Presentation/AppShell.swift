@@ -29,7 +29,8 @@ struct AppShell: View {
             NavigationSplitView(columnVisibility: $columns) {
               sidebar
             } detail: {
-              ChatPlaceholderView(context: .general, onClose: { selectDestination(previousSelection) })
+              ChatPlaceholderView(
+                context: .general, onClose: { selectDestination(previousSelection) })
             }
           } else if wide {
             wideLayout
@@ -55,10 +56,12 @@ struct AppShell: View {
       }
       .environment(\.openContextChat, { context in activeChat = context })
       .overlay(alignment: .top) { FeedbackBanner() }
-      .sheet(item: Binding(
-        get: { isPad && wide ? nil : activeChat },
-        set: { activeChat = $0 }
-      )) { context in
+      .sheet(
+        item: Binding(
+          get: { isPad && wide ? nil : activeChat },
+          set: { activeChat = $0 }
+        )
+      ) { context in
         ChatPlaceholderView(context: context, onClose: { activeChat = nil })
           .presentationDetents([.large])
           .presentationDragIndicator(.visible)
@@ -175,7 +178,8 @@ struct AppShell: View {
     case .work(let id): WorkDetailView(itemID: id)
     case .section(let section):
       WorkSectionView(
-        section: section, onSelect: { id in
+        section: section,
+        onSelect: { id in
           if wide { detail = .work(id) } else { workPath.append(.work(id)) }
         },
         selectedID: wide ? selectedWorkID : nil)
@@ -191,12 +195,12 @@ struct AppShell: View {
             selection = item
           } label: {
             Image(systemName: item.symbol).font(.title3)
-            .frame(width: 80, height: 48)
-            .background(
-              destination == item ? PrototypeTheme.accent.opacity(0.13) : .clear,
-              in: Capsule()
-            )
-            .contentShape(Capsule())
+              .frame(width: 80, height: 48)
+              .background(
+                destination == item ? PrototypeTheme.accent.opacity(0.13) : .clear,
+                in: Capsule()
+              )
+              .contentShape(Capsule())
           }
           .accessibilityLabel(Text(item.title))
           .tint(destination == item ? PrototypeTheme.accent : .primary)
@@ -210,7 +214,7 @@ struct AppShell: View {
         if isPad { selectDestination(.chat) } else { activeChat = .general }
       } label: {
         Image(systemName: "bubble.left.and.bubble.right").font(.title3)
-        .frame(width: 60, height: 60)
+          .frame(width: 60, height: 60)
       }
       .modifier(DockSurface())
       .accessibilityLabel(Text("navigation.chat"))

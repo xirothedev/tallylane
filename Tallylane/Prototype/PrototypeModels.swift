@@ -88,7 +88,8 @@ public enum PrototypeTaskBadge: Equatable {
 }
 
 public enum PublicationAge: Equatable {
-  case justNow, today, days(Int)
+  case justNow, today
+  case days(Int)
 
   public static func calculate(publishedAt: Date?, now: Date, calendar: Calendar) -> Self? {
     guard let publishedAt, publishedAt <= now else { return nil }
