@@ -1,0 +1,23 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "xcode": {
+        "type": "local",
+        "command": ["xcrun", "mcpbridge"]
+      }
+    }
+  },
+  "references": {
+    "swift-agent-skills": {
+      "repository": "twostraws/Swift-Agent-Skills",
+      "branch": "main",
+      "description": "Curated catalogue of third-party Swift and Apple platform agent skills. Review each linked skill's source, license, and applicability before installing or following it; validate Apple API behavior against current documentation, SDKs, and devices."
+    },
+    "apple-design-skill": {
+      "repository": "dickwu/apple-design-skill",
+      "branch": "main",
+      "description": "Cross-platform UI/UX design reviewer based on Apple Human Interface Guidelines (HIG)."
+    }
+  }
+}

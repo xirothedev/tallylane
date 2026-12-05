@@ -4,6 +4,21 @@ Compiled on **2026-12-04**. Sources were opened during context setup; no applica
 
 In working documentation, [V-original] scopes [V] to a claim inherited from the original research. It does not mean that this session independently reverified the claim. The original prompt and its evidence labels remain unchanged.
 
+## Additional platform and design review — 2026-12-04
+
+| Source | Scope and limitation |
+| --- | --- |
+| [Foundation Models image prompting](https://developer.apple.com/documentation/foundationmodels/analyzing-images-with-multimodal-prompting) | [V-doc] Describes image attachments; local iOS 27 SDK declarations were inspected [V-SDK]. Availability and quality on a device remain [U-device]. |
+| [SwiftUI Glass](https://developer.apple.com/documentation/swiftui/glass/regular) | [V-doc] Regular Liquid Glass is available from iOS 26; accessibility and app rendering remain to be tested. |
+| [App Shortcuts](https://developer.apple.com/documentation/appintents/app-shortcuts) and [ShortcutsLink](https://developer.apple.com/documentation/appintents/shortcutslink) | [V-doc] App-provided shortcuts and navigation to their page; neither proves automatic Personal Automation installation. |
+| [Sharing shortcuts](https://support.apple.com/guide/shortcuts/share-shortcuts-apdf01f8c054/ios), [Personal Automation](https://support.apple.com/guide/shortcuts/intro-to-automation-shortcuts-apd690170742/ios), [message triggers](https://support.apple.com/guide/shortcuts/communication-triggers-apdd711f9dff/ios/26), and [Wallet transaction trigger](https://support.apple.com/guide/shortcuts/transaction-trigger-apd65c67538a/ios/26) | [V-doc] Separate user setup and trigger-specific conditions. iOS 27 notification fields, provider behavior, locked-device execution, and end-to-end reliability remain [U-device]. |
+| [Linear design principles](https://linear.app/now/how-we-redesigned-the-linear-ui), [design refresh](https://linear.app/now/behind-the-latest-design-refresh), and [mobile redesign](https://linear.app/changelog/2025-10-16-mobile-app-redesign) | [V-doc] Hierarchy, theme approaches, visual refresh, and mobile design. Exact mobile colors and components are not established. |
+| [Linear Mobile App Store](https://apps.apple.com/us/app/linear-mobile/id1645587184) | [V-doc] iPhone/iPad listing and static iPad marketing images show wide sidebar and a Chat panel. They do not establish actual runtime, portrait, multitasking, or accessibility behavior. |
+| [Linear brand](https://linear.app/brand) and [terms](https://linear.app/terms) | [V-doc] Brand assets are restricted; do not copy proprietary assets or assume a reusable UI kit is licensed. |
+| [ZaloPay merchant AppToApp](https://docs.zalopay.vn/docs/specs/order-create/) | [V-doc] A merchant integration with provider-issued credentials, not proof of an arbitrary-recipient payment handoff for Tallylane. All named provider capabilities remain [U] until verified for this product. |
+
+Research workers reported Firecrawl CLI search failures (HTTP 400 and, for cloud search, HTTP 402); some primary sources were retrieved through Context7 or directly. No iPhone/iPad behavior or app build was tested.
+
 ## Order of precedence
 
 1. [PRODUCT.md](../../PRODUCT.md) records behavior decided by the project owner.
