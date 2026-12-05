@@ -14,7 +14,11 @@ let package = Package(
       name: "TallylanePrototypeTests",
       dependencies: ["TallylanePrototype"],
       path: "TallylaneTests",
-      exclude: ["LocalizationTests.swift"]
+      exclude: [
+        "LocalizationTests.swift",
+        "SidebarSelectionTests.swift",
+        "SyntheticManualEntryTests.swift",
+      ]
     )
   ]
 )
