@@ -10,7 +10,9 @@ public final class PrototypeStore {
   private var drafts: [ChatContext: String] = [:]
   public var messages: [PrototypeMessage] { messages(for: .general) }
 
-  public func messages(for context: ChatContext) -> [PrototypeMessage] { conversations[context] ?? [] }
+  public func messages(for context: ChatContext) -> [PrototypeMessage] {
+    conversations[context] ?? []
+  }
   public func draft(for context: ChatContext) -> String { drafts[context] ?? "" }
   public func setDraft(_ value: String, for context: ChatContext) { drafts[context] = value }
   public private(set) var scenario: PrototypeScenario = .samples
@@ -60,7 +62,9 @@ public final class PrototypeStore {
     guard let task else { return nil }
     return PrototypeTaskBadge(section: task.section, status: task.status)
   }
-  public func source(_ id: String) -> PrototypeSource? { PrototypeFixtures.sources.first { $0.id == id } }
+  public func source(_ id: String) -> PrototypeSource? {
+    PrototypeFixtures.sources.first { $0.id == id }
+  }
 
   public func approve(_ id: String) {
     guard let index = work.firstIndex(where: { $0.id == id }),

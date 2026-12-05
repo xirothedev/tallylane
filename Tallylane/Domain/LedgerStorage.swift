@@ -1,5 +1,5 @@
-import Foundation
 import Darwin
+import Foundation
 
 /// Synthetic-only experiment. Never use for real data until policy and device checks are approved.
 enum LedgerStorage {
@@ -8,8 +8,9 @@ enum LedgerStorage {
 
   static func applicationSupportRoot() throws -> URL {
     do {
-      return try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
-                                         appropriateFor: nil, create: true)
+      return try FileManager.default.url(
+        for: .applicationSupportDirectory, in: .userDomainMask,
+        appropriateFor: nil, create: true)
     } catch {
       throw OpenError.unavailable
     }
@@ -37,11 +38,17 @@ enum LedgerStorage {
       let database = folder.appendingPathComponent("ledger.sqlite")
       let names = try manager.contentsOfDirectory(atPath: folder.path)
       if !names.contains("ledger.sqlite") {
-        guard !names.contains(where: { ["ledger.sqlite-wal", "ledger.sqlite-shm", "ledger.sqlite-journal"].contains($0) }) else {
+        guard
+          !names.contains(where: {
+            ["ledger.sqlite-wal", "ledger.sqlite-shm", "ledger.sqlite-journal"].contains($0)
+          })
+        else {
           throw OpenError.unavailable
         }
         // The exclusively created file is empty until its protection has been checked.
-        let fd = open(database.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, mode_t(S_IRUSR | S_IWUSR))
+        let fd = open(
+          database.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC,
+          mode_t(S_IRUSR | S_IWUSR))
         guard fd >= 0 else { throw OpenError.unavailable }
         guard close(fd) == 0 else { throw OpenError.unavailable }
         try manager.setAttributes([.protectionKey: protection], ofItemAtPath: database.path)
@@ -59,7 +66,9 @@ enum LedgerStorage {
 
   private static func validateFiles(in directory: URL) throws {
     let names = try FileManager.default.contentsOfDirectory(atPath: directory.path)
-    for name in ["ledger.sqlite", "ledger.sqlite-wal", "ledger.sqlite-shm", "ledger.sqlite-journal"] where names.contains(name) {
+    for name in [
+      "ledger.sqlite", "ledger.sqlite-wal", "ledger.sqlite-shm", "ledger.sqlite-journal",
+    ] where names.contains(name) {
       let file = directory.appendingPathComponent(name)
       try requireProtection(file, kind: .typeRegular)
       try requireBackupEligibility(file)
@@ -67,7 +76,8 @@ enum LedgerStorage {
   }
 
   private static func requireBackupEligibility(_ url: URL) throws {
-    guard try url.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == false else {
+    guard try url.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == false
+    else {
       throw OpenError.unavailable
     }
   }
@@ -76,7 +86,8 @@ enum LedgerStorage {
     try requireKind(url, kind: kind == .typeDirectory ? mode_t(S_IFDIR) : mode_t(S_IFREG))
     let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
     guard attributes[.type] as? FileAttributeType == kind,
-          attributes[.protectionKey] as? String == protection.rawValue else {
+      attributes[.protectionKey] as? String == protection.rawValue
+    else {
       throw OpenError.unavailable
     }
   }

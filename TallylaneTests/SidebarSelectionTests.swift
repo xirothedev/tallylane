@@ -11,7 +11,10 @@ final class SidebarSelectionTests: XCTestCase {
           UITraitCollection(userInterfaceStyle: style),
           UITraitCollection(accessibilityContrast: contrast),
         ])
-        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        var r: CGFloat = 0
+        var g: CGFloat = 0
+        var b: CGFloat = 0
+        var a: CGFloat = 0
         XCTAssertTrue(color.resolvedColor(with: traits).getRed(&r, green: &g, blue: &b, alpha: &a))
         func linear(_ value: CGFloat) -> CGFloat {
           value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)

@@ -51,34 +51,34 @@ struct PrototypeMenu: View {
   var body: some View {
     if store.showsDebugMenu {
       Menu {
-      Section("demo.data") {
-        ForEach(PrototypeScenario.allCases, id: \.self) { scenario in
-          Button {
-            store.load(scenario)
-          } label: {
-            Label(
-              LocalizedStringKey(scenario.titleKey),
-              systemImage: store.scenario == scenario ? "checkmark" : "circle")
+        Section("demo.data") {
+          ForEach(PrototypeScenario.allCases, id: \.self) { scenario in
+            Button {
+              store.load(scenario)
+            } label: {
+              Label(
+                LocalizedStringKey(scenario.titleKey),
+                systemImage: store.scenario == scenario ? "checkmark" : "circle")
+            }
+            .accessibilityIdentifier("demo.\(scenario.rawValue)")
           }
-          .accessibilityIdentifier("demo.\(scenario.rawValue)")
         }
-      }
-      Section("demo.appearance") {
-        ForEach(PrototypeAppearance.allCases, id: \.self) { appearance in
-          Button {
-            store.appearance = appearance
-          } label: {
-            Label(
-              LocalizedStringKey(appearance.titleKey),
-              systemImage: store.appearance == appearance ? "checkmark" : "circle")
+        Section("demo.appearance") {
+          ForEach(PrototypeAppearance.allCases, id: \.self) { appearance in
+            Button {
+              store.appearance = appearance
+            } label: {
+              Label(
+                LocalizedStringKey(appearance.titleKey),
+                systemImage: store.appearance == appearance ? "checkmark" : "circle")
+            }
+            .accessibilityIdentifier("appearance.\(appearance.rawValue)")
           }
-          .accessibilityIdentifier("appearance.\(appearance.rawValue)")
         }
+      } label: {
+        Label("demo.menu", systemImage: "ellipsis.circle")
       }
-    } label: {
-      Label("demo.menu", systemImage: "ellipsis.circle")
-    }
-    .accessibilityIdentifier("prototype.menu")
+      .accessibilityIdentifier("prototype.menu")
     }
   }
 }
@@ -127,7 +127,9 @@ struct StatusBadge: View {
   var body: some View {
     Label(LocalizedStringKey(status.titleKey), systemImage: status.symbol)
       .font(.caption.weight(.medium))
-      .foregroundStyle(status == .approvedDemo ? PrototypeTheme.accent : PrototypeTheme.secondaryText)
+      .foregroundStyle(
+        status == .approvedDemo ? PrototypeTheme.accent : PrototypeTheme.secondaryText
+      )
       .fixedSize(horizontal: false, vertical: true)
   }
 }

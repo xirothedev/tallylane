@@ -66,17 +66,24 @@ struct WorkItemLink: View {
         Button {
           onSelect(item.id)
         } label: {
-          WorkRow(item: item, badgeBackground: sectionSurface ? PrototypeTheme.section : wide ? PrototypeTheme.page : PrototypeTheme.surface)
+          WorkRow(
+            item: item,
+            badgeBackground: sectionSurface
+              ? PrototypeTheme.section : wide ? PrototypeTheme.page : PrototypeTheme.surface)
         }
         .buttonStyle(.plain)
       } else {
         NavigationLink(value: PrototypeRoute.work(item.id)) {
-          WorkRow(item: item, badgeBackground: sectionSurface ? PrototypeTheme.section : wide ? PrototypeTheme.page : PrototypeTheme.surface)
+          WorkRow(
+            item: item,
+            badgeBackground: sectionSurface
+              ? PrototypeTheme.section : wide ? PrototypeTheme.page : PrototypeTheme.surface)
         }
       }
     }
     .listRowBackground(
-      (sectionSurface ? PrototypeTheme.section : wide ? PrototypeTheme.page : PrototypeTheme.surface)
+      (sectionSurface
+        ? PrototypeTheme.section : wide ? PrototypeTheme.page : PrototypeTheme.surface)
         .overlay(item.id == selectedID ? PrototypeTheme.accent.opacity(0.12) : .clear)
     )
     .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))

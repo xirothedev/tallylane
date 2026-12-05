@@ -148,25 +148,45 @@ final class PrototypeStoreTests: XCTestCase {
     XCTAssertEqual(store.taskBadge(for: try XCTUnwrap(store.inboxItem(todo.id))), .completed)
     XCTAssertNil(PrototypeTaskBadge(section: .automations, status: .completed))
     XCTAssertNil(PrototypeTaskBadge(section: .suggested, status: .suggested))
-    XCTAssertEqual(Set([PrototypeTaskBadge.notStarted.symbol, PrototypeTaskBadge.inProgress.symbol,
-                        PrototypeTaskBadge.completed.symbol]).count, 3)
+    XCTAssertEqual(
+      Set([
+        PrototypeTaskBadge.notStarted.symbol, PrototypeTaskBadge.inProgress.symbol,
+        PrototypeTaskBadge.completed.symbol,
+      ]).count, 3)
   }
 
   func testPublicationAgeUsesLocalCalendarDaysAndRejectsFutureOrMissing() async throws {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Los_Angeles"))
     func date(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int) throws -> Date {
-      try XCTUnwrap(calendar.date(from: DateComponents(
-        year: year, month: month, day: day, hour: hour, minute: minute)))
+      try XCTUnwrap(
+        calendar.date(
+          from: DateComponents(
+            year: year, month: month, day: day, hour: hour, minute: minute)))
     }
     let now = try date(2024, 3, 11, 0, 5)
-    XCTAssertEqual(PublicationAge.calculate(publishedAt: now.addingTimeInterval(-30), now: now, calendar: calendar), .justNow)
-    XCTAssertEqual(PublicationAge.calculate(publishedAt: now.addingTimeInterval(-61), now: now, calendar: calendar), .today)
-    XCTAssertEqual(PublicationAge.calculate(publishedAt: try date(2024, 3, 10, 23, 59), now: now, calendar: calendar), .days(1))
-    XCTAssertEqual(PublicationAge.calculate(publishedAt: try date(2024, 3, 9, 12, 0), now: now, calendar: calendar), .days(2))
-    XCTAssertEqual(PublicationAge.calculate(publishedAt: try date(2024, 2, 29, 12, 0), now: now, calendar: calendar), .days(11))
-    XCTAssertEqual(PublicationAge.calculate(publishedAt: try date(2023, 12, 31, 12, 0), now: try date(2024, 1, 1, 12, 0), calendar: calendar), .days(1))
-    XCTAssertNil(PublicationAge.calculate(publishedAt: now.addingTimeInterval(1), now: now, calendar: calendar))
+    XCTAssertEqual(
+      PublicationAge.calculate(
+        publishedAt: now.addingTimeInterval(-30), now: now, calendar: calendar), .justNow)
+    XCTAssertEqual(
+      PublicationAge.calculate(
+        publishedAt: now.addingTimeInterval(-61), now: now, calendar: calendar), .today)
+    XCTAssertEqual(
+      PublicationAge.calculate(
+        publishedAt: try date(2024, 3, 10, 23, 59), now: now, calendar: calendar), .days(1))
+    XCTAssertEqual(
+      PublicationAge.calculate(
+        publishedAt: try date(2024, 3, 9, 12, 0), now: now, calendar: calendar), .days(2))
+    XCTAssertEqual(
+      PublicationAge.calculate(
+        publishedAt: try date(2024, 2, 29, 12, 0), now: now, calendar: calendar), .days(11))
+    XCTAssertEqual(
+      PublicationAge.calculate(
+        publishedAt: try date(2023, 12, 31, 12, 0), now: try date(2024, 1, 1, 12, 0),
+        calendar: calendar), .days(1))
+    XCTAssertNil(
+      PublicationAge.calculate(publishedAt: now.addingTimeInterval(1), now: now, calendar: calendar)
+    )
     XCTAssertNil(PublicationAge.calculate(publishedAt: nil, now: now, calendar: calendar))
   }
 }
@@ -186,8 +206,16 @@ final class ContextChatTests: XCTestCase {
     XCTAssertEqual(store.messages(for: general).count, 0)
     XCTAssertEqual(store.messages(for: a).count, 2)
     XCTAssertEqual(store.messages(for: b).count, 2)
-    if case .user(let text) = store.messages(for: a).first?.content { XCTAssertEqual(text, "first") } else { XCTFail("Missing work message") }
-    if case .user(let text) = store.messages(for: b).first?.content { XCTAssertEqual(text, "second") } else { XCTFail("Missing inbox message") }
+    if case .user(let text) = store.messages(for: a).first?.content {
+      XCTAssertEqual(text, "first")
+    } else {
+      XCTFail("Missing work message")
+    }
+    if case .user(let text) = store.messages(for: b).first?.content {
+      XCTAssertEqual(text, "second")
+    } else {
+      XCTFail("Missing inbox message")
+    }
     store.newConversation(context: a)
     XCTAssertEqual(store.messages(for: b).count, 2)
     XCTAssertEqual(store.draft(for: general), "general draft")

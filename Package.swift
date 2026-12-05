@@ -19,6 +19,6 @@ let package = Package(
         "SidebarSelectionTests.swift",
         "SyntheticManualEntryTests.swift",
       ]
-    )
+    ),
   ]
 )
