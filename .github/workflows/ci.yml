@@ -28,6 +28,7 @@ jobs:
       pull-requests: read
     outputs:
       portable: ${{ steps.filter.outputs.portable }}
+      swift: ${{ steps.filter.outputs.swift }}
     steps:
       - name: Checkout
         if: github.event_name == 'push'
@@ -46,6 +47,10 @@ jobs:
               - 'TallylaneTests/**'
               - 'Tools/PortableChecks/**'
               - 'Tallylane/Resources/Localizable.xcstrings'
+              - '.github/workflows/ci.yml'
+            swift:
+              - '**/*.swift'
+              - '.swiftlint.yml'
               - '.github/workflows/ci.yml'
 
   portable-checks:
@@ -89,3 +94,25 @@ jobs:
               swift test --scratch-path /cache/prototype-build --jobs 1 &&
               swift test --package-path Tools/PortableChecks --scratch-path /cache/catalog-build --jobs 1
             '
+
+  swiftlint:
+    name: SwiftLint
+    needs: changes
+    if: >-
+      (github.event_name != 'pull_request' || github.event.pull_request.draft != true) &&
+      (github.event_name == 'workflow_dispatch' || needs.changes.outputs.swift == 'true')
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Run SwiftLint
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm \
+            -v "$PWD:/work" \
+            -w /work \
+            ghcr.io/realm/swiftlint:0.65.1 \
+            lint --config .swiftlint.yml --strict

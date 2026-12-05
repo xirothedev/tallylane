@@ -1,0 +1,25 @@
+excluded:
+  - .build
+  - DerivedData
+  - .git
+  - Tools/PortableChecks/.build
+  - LocalExports
+  - docs
+
+disabled_rules:
+  - line_length
+  - file_length
+  - type_body_length
+  - function_body_length
+  - identifier_name
+  - nesting
+  - todo
+  - trailing_comma
+  - opening_brace
+  - statement_position
+  - implicit_optional_initialization
+  - multiple_closures_with_trailing_closure
+  - cyclomatic_complexity
+  - large_tuple
+
+reporter: "xcode"
