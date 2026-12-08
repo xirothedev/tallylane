@@ -17,9 +17,8 @@
       XCTAssertEqual(
         try receiver.totals(from: start, until: end),
         ["VND": 3_725_000, "USD": 1_234, "SGD": 500])
-      XCTAssertEqual(receiver.draftIDs, ["missing"])
-      XCTAssertEqual(
-        receiver.reviewIDs, ["review", "unclassified", "untrusted-text", "partial-review"])
+      XCTAssertEqual(receiver.draftIDs, ["missing", "unclassified", "untrusted-text"])
+      XCTAssertEqual(receiver.reviewIDs, ["review", "partial-review"])
     }
 
     func testRepeatedEventIDFailsWithoutCollapsingDistinctSimilarPurchases() async throws {
@@ -68,6 +67,81 @@
         try receiver.totals(from: date, until: date.addingTimeInterval(1)), ["VND": 1])
     }
 
+    func testMissingDirectionMeaningOrResolvedMeaningBecomesDraft() async throws {
+      var receiver = SyntheticDailyFeed.Receiver()
+      try receiver.receive(event(id: "missing-direction", direction: nil))
+      try receiver.receive(event(id: "missing-meaning", meaning: nil))
+      try receiver.receive(event(id: "unresolved-meaning", meaning: .unknown))
+      XCTAssertEqual(
+        receiver.draftIDs, ["missing-direction", "missing-meaning", "unresolved-meaning"])
+      XCTAssertTrue(receiver.reviewIDs.isEmpty)
+      XCTAssertEqual(
+        try receiver.totals(from: feedDate, until: feedDate.addingTimeInterval(1)), [:])
+    }
+
+    func testPresentButUnconfirmedFieldsRemainSeparateReviewAndDoNotCount() async throws {
+      var receiver = SyntheticDailyFeed.Receiver()
+      try receiver.receive(event(id: "amount", amountConfirmed: false))
+      try receiver.receive(event(id: "direction", directionConfirmed: false))
+      try receiver.receive(event(id: "meaning", meaningConfirmed: false))
+      XCTAssertEqual(receiver.reviewIDs, ["amount", "direction", "meaning"])
+      XCTAssertTrue(receiver.draftIDs.isEmpty)
+      XCTAssertEqual(
+        try receiver.totals(from: feedDate, until: feedDate.addingTimeInterval(1)), [:])
+    }
+
+    func testDraftReplayIsRejectedAndIndependentSameLookingEventIsKept() async throws {
+      var receiver = SyntheticDailyFeed.Receiver()
+      let draft = event(id: "draft", direction: nil)
+      try receiver.receive(draft)
+      XCTAssertThrowsError(try receiver.receive(draft)) {
+        XCTAssertEqual($0 as? SyntheticDailyFeed.Error, .duplicateID)
+      }
+      try receiver.receive(event(id: "independent", direction: nil))
+      XCTAssertEqual(receiver.draftIDs, ["draft", "independent"])
+      XCTAssertEqual(
+        try receiver.totals(from: feedDate, until: feedDate.addingTimeInterval(1)), [:])
+    }
+
+    func testInvalidEventsDoNotMutateStateOrReserveTheirIDs() async throws {
+      var receiver = SyntheticDailyFeed.Receiver()
+      XCTAssertThrowsError(try receiver.receive(event(id: "amount", minorUnits: 0))) {
+        XCTAssertEqual($0 as? SyntheticDailyFeed.Error, .invalidAmount)
+      }
+      XCTAssertThrowsError(try receiver.receive(event(id: "currency", currency: "ZZZ"))) {
+        XCTAssertEqual($0 as? Money.ValidationError, .unknownCurrency)
+      }
+      XCTAssertThrowsError(
+        try receiver.receive(
+          event(id: "date", occurredAt: Date(timeIntervalSinceReferenceDate: .nan)))
+      ) {
+        XCTAssertEqual($0 as? SyntheticDailyFeed.Error, .invalidDate)
+      }
+      // A missing amount with an invalid date still fails date validation first.
+      XCTAssertThrowsError(
+        try receiver.receive(
+          event(
+            id: "missing-with-bad-date", minorUnits: nil,
+            occurredAt: Date(timeIntervalSinceReferenceDate: .infinity)))
+      ) {
+        XCTAssertEqual($0 as? SyntheticDailyFeed.Error, .invalidDate)
+      }
+      XCTAssertTrue(receiver.draftIDs.isEmpty)
+      XCTAssertTrue(receiver.reviewIDs.isEmpty)
+      XCTAssertEqual(
+        try receiver.totals(from: feedDate, until: feedDate.addingTimeInterval(1)), [:])
+
+      // The rejected events reserved no IDs or state; corrected events succeed.
+      try receiver.receive(event(id: "amount"))
+      try receiver.receive(event(id: "currency"))
+      try receiver.receive(event(id: "date"))
+      try receiver.receive(event(id: "missing-with-bad-date"))
+      XCTAssertTrue(receiver.reviewIDs.isEmpty)
+      XCTAssertEqual(
+        try receiver.totals(from: feedDate, until: feedDate.addingTimeInterval(1)),
+        ["VND": 200_000])
+    }
+
     func testOverflowFailsRatherThanReturningAnIncorrectTotal() async throws {
       var receiver = SyntheticDailyFeed.Receiver()
       let date = Date(timeIntervalSince1970: 1_738_368_000)
@@ -81,6 +155,21 @@
       XCTAssertThrowsError(try receiver.totals(from: date, until: date.addingTimeInterval(1))) {
         XCTAssertEqual($0 as? Spending.CalculationError, .overflow)
       }
+    }
+
+    private var feedDate: Date { Date(timeIntervalSince1970: 1_738_368_000) }
+
+    private func event(
+      id: String, minorUnits: Int64? = 50_000, currency: String = "VND",
+      direction: Spending.Direction? = .outflow, meaning: Spending.Meaning? = .expense,
+      amountConfirmed: Bool = true, directionConfirmed: Bool = true,
+      meaningConfirmed: Bool = true, occurredAt: Date? = nil
+    ) -> SyntheticDailyFeed.Event {
+      SyntheticDailyFeed.Event(
+        id: id, occurredAt: occurredAt ?? feedDate, text: "Dữ liệu mẫu",
+        minorUnits: minorUnits, currency: currency, direction: direction, meaning: meaning,
+        amountConfirmed: amountConfirmed, directionConfirmed: directionConfirmed,
+        meaningConfirmed: meaningConfirmed)
     }
   }
 #endif

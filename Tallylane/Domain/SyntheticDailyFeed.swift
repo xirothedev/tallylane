@@ -25,6 +25,10 @@
       private(set) var draftIDs: [String] = []
       private(set) var reviewIDs: [String] = []
 
+      /// Validates values that are present before routing. An event missing the
+      /// amount, direction, or a resolved meaning becomes a draft. Present but
+      /// unconfirmed fields remain a separate review entry and are excluded from
+      /// totals until confirmed.
       mutating func receive(_ event: Event) throws {
         guard !event.id.isEmpty else { throw Error.invalidID }
         guard !seen.contains(event.id) else { throw Error.duplicateID }
@@ -38,9 +42,11 @@
         }
         guard amount > 0 else { throw Error.invalidAmount }
         let money = try Money(minorUnits: amount, currencyCode: event.currency)
-        guard let direction = event.direction, let meaning = event.meaning else {
+        guard let direction = event.direction, let meaning = event.meaning,
+          meaning != .unknown
+        else {
           seen.insert(event.id)
-          reviewIDs.append(event.id)
+          draftIDs.append(event.id)
           return
         }
         let entry = Spending.Entry(
