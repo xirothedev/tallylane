@@ -1,0 +1,75 @@
+#if os(iOS) && DEBUG
+  import Foundation
+  import XCTest
+  @testable import TallylaneDeviceProbe
+
+  final class ProbeNotificationCaptureTests: XCTestCase {
+    private func base() throws -> URL {
+      let url = FileManager.default.temporaryDirectory
+        .appendingPathComponent("tallylane-capture-test-\(UUID().uuidString)", isDirectory: true)
+      try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
+      return url
+    }
+
+    private func capture(_ index: Int) -> ProbeNotificationCapture {
+      ProbeNotificationCapture(
+        id: UUID(),
+        recordedAt: Date(timeIntervalSince1970: TimeInterval(index)),
+        receivedAt: Date(timeIntervalSince1970: TimeInterval(index)),
+        channel: "notification",
+        bundleIdentifier: "com.example.bank",
+        appName: "Example Bank",
+        title: "Example Bank",
+        subtitle: nil,
+        body: "TK <ACCOUNT> -\(index).000 VND",
+        sender: nil,
+        recipients: nil)
+    }
+
+    func testAppendAndReadPreserveEveryFieldInOrder() async throws {
+      let base = try base()
+      defer { try? FileManager.default.removeItem(at: base) }
+      let log = ProbeNotificationLog()
+      let first = capture(1)
+      let second = capture(2)
+      try await log.append(first, in: base)
+      try await log.append(second, in: base)
+      let records = try await log.readAll(in: base)
+      XCTAssertEqual(records, [first, second])
+    }
+
+    func testReadWithoutLogReturnsEmpty() async throws {
+      let base = try base()
+      defer { try? FileManager.default.removeItem(at: base) }
+      let records = try await ProbeNotificationLog().readAll(in: base)
+      XCTAssertTrue(records.isEmpty)
+    }
+
+    func testDeleteAllRemovesEveryCapture() async throws {
+      let base = try base()
+      defer { try? FileManager.default.removeItem(at: base) }
+      let log = ProbeNotificationLog()
+      try await log.append(capture(1), in: base)
+      try await log.append(capture(2), in: base)
+      try await log.deleteAll(in: base)
+      let records = try await log.readAll(in: base)
+      XCTAssertTrue(records.isEmpty)
+    }
+
+    func testMalformedLineIsRejectedRatherThanSkipped() async throws {
+      let base = try base()
+      defer { try? FileManager.default.removeItem(at: base) }
+      let log = ProbeNotificationLog()
+      try await log.append(capture(1), in: base)
+      let file = base.appendingPathComponent("TallylaneNotificationCapture/captures.jsonl")
+      let handle = try XCTUnwrap(FileHandle(forWritingTo: file))
+      try handle.seekToEnd()
+      try handle.write(contentsOf: Data("not json\n".utf8))
+      try handle.close()
+      do {
+        _ = try await log.readAll(in: base)
+        XCTFail("A malformed capture line must not be skipped silently")
+      } catch {}
+    }
+  }
+#endif
