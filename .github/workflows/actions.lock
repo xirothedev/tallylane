@@ -6,6 +6,9 @@ workflows:
     '.github/workflows/ci.yml':
         - 'actions/checkout@v7.0.1'
         - 'dorny/paths-filter@v4.0.3'
+    '.github/workflows/identity-emulators.yml':
+        - 'actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683'
+        - 'actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020'
     '.github/workflows/ios-xcode.yml':
         - 'actions/checkout@v7.0.1'
     '.github/workflows/pr-hygiene.yml': []
@@ -22,11 +25,21 @@ dependencies:
         commit: 'sha1-55cc8345863c7cc4c66a329aec7e433d2d1c52a9'
         owner_id: 44036562
         repo_id: 215566462
+    'actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683':
+        ref: 'v4.2.2'
+        commit: 'sha1-11bd71901bbe5b1630ceea73d27597364c9af683'
+        owner_id: 44036562
+        repo_id: 197814629
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
         commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'
         owner_id: 44036562
         repo_id: 197814629
+    'actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020':
+        ref: 'v4.4.0'
+        commit: 'sha1-49933ea5288caeca8642d1e84afbd3f7d6820020'
+        owner_id: 44036562
+        repo_id: 189476904
     'actions/upload-artifact@v7.0.2':
         ref: 'v7.0.2'
         commit: 'sha1-cf430e030ddbb5b0abf93d22962f4752f3646cd9'
