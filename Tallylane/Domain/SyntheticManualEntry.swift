@@ -215,8 +215,12 @@
       candidate.date = date
       candidate.timeZoneID = tz.identifier
       candidate.categoryConfirmed = true
-      let preview = try! store.makePreview(candidate)
-      try! store.accept(preview, currentDraft: candidate)
+      do {
+        let preview = try store.makePreview(candidate)
+        try store.accept(preview, currentDraft: candidate)
+      } catch {
+        preconditionFailure("Failed to build the source-clear seed: \(error)")
+      }
 
       var current = candidate
       current.note = "NEW note"
@@ -234,7 +238,7 @@
       calendar.timeZone = tz
       let date = calendar.date(from: DateComponents(year: 2026, month: 12, day: 5, hour: 9, minute: 30)) ?? Date(timeIntervalSince1970: 1_796_500_200)
 
-      func makeDraft(note: String, category: String, account: String, source: String) throws -> Draft {
+      func makeDraft(note: String, category: String, account: String, source: String) -> Draft {
         var d = Draft()
         d.currency = "USD"
         d.convention = .english
@@ -254,19 +258,25 @@
         return d
       }
 
-      // Record A
-      let draftA = try! makeDraft(note: "A note", category: "A cat", account: "A acc", source: "A src")
-      let previewA = try! store.makePreview(draftA)
-      try! store.accept(previewA, currentDraft: draftA)
+      do {
+        // Record A
+        let draftA = makeDraft(note: "A note", category: "A cat", account: "A acc", source: "A src")
+        let previewA = try store.makePreview(draftA)
+        try store.accept(previewA, currentDraft: draftA)
 
-      // Record B (same economic key, different optional fields)
-      let draftB = try! makeDraft(note: "B note", category: "B cat", account: "B acc", source: "B src")
-      let dupB = try! store.assessManualDuplicate(for: draftB)
-      // add separately to keep both records
-      try! store.addSeparately(dupB!, currentDraft: draftB)
+        // Record B (same economic key, different optional fields)
+        let draftB = makeDraft(note: "B note", category: "B cat", account: "B acc", source: "B src")
+        guard let dupB = try store.assessManualDuplicate(for: draftB) else {
+          preconditionFailure("Expected a duplicate assessment for the synthetic seed")
+        }
+        // add separately to keep both records
+        try store.addSeparately(dupB, currentDraft: draftB)
+      } catch {
+        preconditionFailure("Failed to build the duplicate overwrite seed: \(error)")
+      }
 
       // Current draft: same economic key, changed optional values (some empty)
-      var current = try! makeDraft(note: "NEW note", category: "", account: "NEW acc", source: "")
+      var current = makeDraft(note: "NEW note", category: "", account: "NEW acc", source: "")
       current.categoryConfirmed = false
       return (store, current)
     }

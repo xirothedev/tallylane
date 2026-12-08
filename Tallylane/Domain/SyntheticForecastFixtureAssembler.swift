@@ -37,6 +37,8 @@
       let needsReview: Bool
     }
 
+    // Fixture assembler: the explicit scenario inputs are part of its contract.
+    // swiftlint:disable:next function_parameter_count
     static func calculate(
       inputs: LedgerRepository.SyntheticForecastLedgerInputs,
       remaining: [SyntheticForecast.Remaining], payments: [ConfirmedPayment],

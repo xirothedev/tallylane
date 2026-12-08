@@ -1005,7 +1005,6 @@ final class SyntheticManualEntryUITests: XCTestCase {
     XCTAssertTrue(date.waitForExistence(timeout: 5))
   }
 
-
   private func ensureDisclosureExpanded(_ disclosure: XCUIElement, app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
     let account = app.textFields["entry.account"]
     // If account is already materialized, disclosure is expanded.
