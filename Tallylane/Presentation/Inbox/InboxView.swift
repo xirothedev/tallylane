@@ -169,7 +169,7 @@ struct InboxDetailView: View {
             } else {
               contextActions(item)
             }
-            if let workID = item.workID, store.item(workID) != nil {
+            if let workID = item.workID, let work = store.item(workID), work.section != .suggested {
               NavigationLink("inbox.viewWork", value: PrototypeRoute.work(workID))
                 .accessibilityIdentifier("inbox.work.\(item.id)")
             }
@@ -212,7 +212,11 @@ struct InboxDetailView: View {
         .buttonStyle(.borderedProminent)
         .accessibilityIdentifier("inbox.createDraft.\(item.id)")
       }
-      if item.kind == .review, let id = item.workID {
+      if let id = item.workID, store.item(id)?.section == .suggested {
+        Button("task.accept", systemImage: "plus") { store.acceptSuggestion(id) }
+          .buttonStyle(.borderedProminent)
+          .accessibilityIdentifier("task.accept.\(id)")
+      } else if item.kind == .review, let id = item.workID, store.item(id) != nil {
         NavigationLink("inbox.review.action", value: PrototypeRoute.work(id))
           .buttonStyle(.borderedProminent)
       } else if item.kind != .task {

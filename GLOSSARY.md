@@ -18,6 +18,10 @@ _Avoid_: Spending account, source of funds
 A record of a money movement involving the user, with an amount, time, and financial meaning to establish.
 _Avoid_: Expense before the movement is identified as spending
 
+**Transaction draft**:
+An incomplete record or proposal of a money movement saved for later completion. A **Transaction draft** is excluded from **Actual spending** and forecasts until completed.
+_Avoid_: Completed Transaction, Automation draft
+
 **Inflow**:
 An increase in money in a **Spending account**; it can be **Income**, an **Internal transfer**, or a **Refund**.
 _Avoid_: Income when only the direction of movement is known
@@ -64,6 +68,10 @@ _Avoid_: Proven duplicate, automatic deletion
 The total of sufficiently established **Expense** amounts recorded for a period, including those without a specific **Category**.
 _Avoid_: Total outflow
 
+**Net spending**:
+**Actual spending** adjusted for reconciled **Refund** amounts.
+_Avoid_: Gross spending, Income
+
 **Remaining spending estimate**:
 Expected **Expense** amounts from the time of viewing to the end of the period that are not yet included in **Actual spending**.
 _Avoid_: Full-month forecast
@@ -71,6 +79,10 @@ _Avoid_: Full-month forecast
 **Monthly spending forecast**:
 The month's **Actual spending** plus the **Remaining spending estimate** through the end of the month, with each amount counted once.
 _Avoid_: Projected balance, remaining amount
+
+**Partial payment**:
+A payment that covers only part of an expected **Expense**. The paid part may contribute to **Actual spending**, while the unpaid part may contribute to the **Remaining spending estimate**.
+_Avoid_: Fully paid expense
 
 **Recurring item**:
 An **Income** or **Expense** item that tends to recur on a time pattern the user wants to track.
@@ -110,13 +122,17 @@ _Avoid_: Chat message, self-activating automation
 A reference to data or documents that support an observation, proposal, or result.
 _Avoid_: Unverifiable source link
 
-**General conversation**:
-A Chat conversation that is not tied to one specific **Task**, **Automation**, or **Inbox item**.
-_Avoid_: Contextual conversation
+**Chat conversation**:
+The single account-bound conversation in which a user can discuss general matters and specific **Task**, **Automation**, or **Inbox item** entries.
+_Avoid_: Separate item thread
 
-**Contextual conversation**:
-A Chat conversation associated with a specific **Task**, **Automation**, or **Inbox item** and kept separate from other conversations.
-_Avoid_: General conversation
+**Proactive agent**:
+The assistant that identifies potentially useful findings or work from information it is authorized to use, without waiting for the user to ask about each one.
+_Avoid_: An Automation alone
+
+**Memory**:
+Information about a user's preferences, goals, or other useful context retained to support future interactions with the **Proactive agent**.
+_Avoid_: Confirmed financial record, permission to act
 
 ### Connections to other apps
 

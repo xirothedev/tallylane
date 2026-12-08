@@ -18,38 +18,42 @@
       }
     }
 
-    func testSyntheticReliableReplayAndIdentityConflicts() async throws {
-      let identity = try source("synthetic-provider", "event-1")
-      let id = UUID()
-      let original = event(.automatic, evidence: .syntheticStable(identity))
-      let prior = observed(identity, id)
-      for _ in 0..<2 {
-        let result = try DuplicateReview.assess(original, observed: [prior], candidates: [])
-        guard case .syntheticReplay(let existing) = result else {
-          return XCTFail("Expected synthetic replay")
+    #if DEBUG
+      func testSyntheticReliableReplayAndIdentityConflicts() async throws {
+        let identity = try source("synthetic-provider", "event-1")
+        let id = UUID()
+        let original = event(.automatic, evidence: .syntheticStable(identity))
+        let prior = observed(identity, id)
+        for _ in 0..<2 {
+          let result = try DuplicateReview.assess(original, observed: [prior], candidates: [])
+          guard case .syntheticReplay(let existing) = result else {
+            return XCTFail("Expected synthetic replay")
+          }
+          XCTAssertEqual(existing, id)
         }
-        XCTAssertEqual(existing, id)
+        let changed = event(.automatic, evidence: .syntheticStable(identity), amount: 101)
+        let conflict = try DuplicateReview.assess(changed, observed: [prior], candidates: [])
+        guard case .identityReview(let destination, let ids, let concern) = conflict else {
+          return XCTFail("Expected identity review")
+        }
+        XCTAssertEqual(destination, .inbox)
+        XCTAssertEqual(ids, [id])
+        XCTAssertEqual(concern, .conflictingInterpretation)
+        let unverified = event(.manual, evidence: .supplied(identity))
+        let ambiguous = try DuplicateReview.assess(unverified, observed: [prior], candidates: [])
+        guard case .identityReview(let route, _, let reason) = ambiguous else {
+          return XCTFail("Unverified identifier cannot prove replay")
+        }
+        XCTAssertEqual(route, .manualReview)
+        XCTAssertEqual(reason, .unverified)
+        let repeated = try DuplicateReview.assess(
+          original, observed: [prior, prior], candidates: [])
+        guard case .identityReview(_, _, .multipleObservations) = repeated else {
+          return XCTFail("Conflicting index must not silently deduplicate")
+        }
       }
-      let changed = event(.automatic, evidence: .syntheticStable(identity), amount: 101)
-      let conflict = try DuplicateReview.assess(changed, observed: [prior], candidates: [])
-      guard case .identityReview(let destination, let ids, let concern) = conflict else {
-        return XCTFail("Expected identity review")
-      }
-      XCTAssertEqual(destination, .inbox)
-      XCTAssertEqual(ids, [id])
-      XCTAssertEqual(concern, .conflictingInterpretation)
-      let unverified = event(.manual, evidence: .supplied(identity))
-      let ambiguous = try DuplicateReview.assess(unverified, observed: [prior], candidates: [])
-      guard case .identityReview(let route, _, let reason) = ambiguous else {
-        return XCTFail("Unverified identifier cannot prove replay")
-      }
-      XCTAssertEqual(route, .manualReview)
-      XCTAssertEqual(reason, .unverified)
-      let repeated = try DuplicateReview.assess(original, observed: [prior, prior], candidates: [])
-      guard case .identityReview(_, _, .multipleObservations) = repeated else {
-        return XCTFail("Conflicting index must not silently deduplicate")
-      }
-    }
+
+    #endif
 
     func testIdenticalDistinctEventsRemainPossibleAndCrossSourceIsAmbiguous() async throws {
       let first = try source("synthetic-provider", "event-1")
@@ -64,7 +68,7 @@
       XCTAssertEqual(try store.totals(), ["VND": 200])
       let prior = observed(first, id)
       let distinct = try DuplicateReview.assess(
-        event(.automatic, evidence: .syntheticStable(second)), observed: [prior], candidates: [])
+        event(.automatic, evidence: evidence(second)), observed: [prior], candidates: [])
       guard case .noKnownMatches = distinct else {
         return XCTFail("Distinct IDs must not be treated as replay")
       }
@@ -225,8 +229,15 @@
       -> DuplicateReview.ObservedEvent
     {
       DuplicateReview.ObservedEvent(
-        evidence: .syntheticStable(identity), interpretation: value(100),
+        evidence: evidence(identity), interpretation: value(100),
         transactionID: transactionID)
+    }
+    private func evidence(_ identity: DuplicateReview.Identity) -> DuplicateReview.Evidence {
+      #if DEBUG
+        .syntheticStable(identity)
+      #else
+        .supplied(identity)
+      #endif
     }
     private func candidate(_ id: UUID, _ version: Int64, _ amount: Int64) throws
       -> DuplicateReview.Candidate
@@ -234,10 +245,14 @@
       try DuplicateReview.Candidate(id: id, version: version, value: value(amount))
     }
     private func temporaryStore() throws -> (URL, URL) {
-      let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
-        UUID().uuidString)
-      try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-      return (directory.appendingPathComponent("ledger.sqlite"), directory)
+      #if DEBUG
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+          UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        return (directory.appendingPathComponent("ledger.sqlite"), directory)
+      #else
+        throw XCTSkip("Synthetic URL repository is unavailable in Release")
+      #endif
     }
   }
 #endif

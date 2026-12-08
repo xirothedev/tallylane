@@ -5,8 +5,16 @@ import Foundation
 enum LedgerStorage {
   enum OpenError: Error { case unavailable }
   static let protection = FileProtectionType.completeUntilFirstUserAuthentication
+  private static let syntheticBuildEnabled: Bool = {
+    #if DEBUG
+      true
+    #else
+      false
+    #endif
+  }()
 
   static func applicationSupportRoot() throws -> URL {
+    guard syntheticBuildEnabled else { throw OpenError.unavailable }
     do {
       return try FileManager.default.url(
         for: .applicationSupportDirectory, in: .userDomainMask,
@@ -17,6 +25,7 @@ enum LedgerStorage {
   }
 
   static func openSynthetic(in root: URL) throws -> LedgerRepository {
+    guard syntheticBuildEnabled else { throw OpenError.unavailable }
     do {
       let manager = FileManager.default
       let folder = root.appendingPathComponent("TallylaneLedger", isDirectory: true)
