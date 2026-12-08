@@ -69,76 +69,98 @@
 
     func testMissingDirectionMeaningOrResolvedMeaningBecomesDraft() async throws {
       var receiver = SyntheticDailyFeed.Receiver()
-      try receiver.receive(event(id: "missing-direction", direction: nil))
-      try receiver.receive(event(id: "missing-meaning", meaning: nil))
-      try receiver.receive(event(id: "unresolved-meaning", meaning: .unknown))
+      try receiver.receive(EventFixture(id: "missing-direction", direction: nil).event())
+      try receiver.receive(EventFixture(id: "missing-meaning", meaning: nil).event())
+      try receiver.receive(EventFixture(id: "unresolved-meaning", meaning: .unknown).event())
       XCTAssertEqual(
         receiver.draftIDs, ["missing-direction", "missing-meaning", "unresolved-meaning"])
       XCTAssertTrue(receiver.reviewIDs.isEmpty)
       XCTAssertEqual(
-        try receiver.totals(from: feedDate, until: feedDate.addingTimeInterval(1)), [:])
+        try receiver.totals(
+          from: EventFixture.date, until: EventFixture.date.addingTimeInterval(1)), [:])
+    }
+
+    func testAmountlessEventIsDraftBeforeCurrencyValidation() async throws {
+      var receiver = SyntheticDailyFeed.Receiver()
+      // Existing behavior: the missing-amount path returns before Money validates
+      // currency. Whether an unusable currency should invalidate an amount-less draft
+      // is an unresolved product policy, not decided by this test.
+      try receiver.receive(
+        EventFixture(id: "amountless-unknown-currency", minorUnits: nil, currency: "ZZZ").event())
+      XCTAssertEqual(receiver.draftIDs, ["amountless-unknown-currency"])
+      XCTAssertTrue(receiver.reviewIDs.isEmpty)
+      let date = EventFixture.date
+      XCTAssertEqual(try receiver.totals(from: date, until: date.addingTimeInterval(1)), [:])
     }
 
     func testPresentButUnconfirmedFieldsRemainSeparateReviewAndDoNotCount() async throws {
       var receiver = SyntheticDailyFeed.Receiver()
-      try receiver.receive(event(id: "amount", amountConfirmed: false))
-      try receiver.receive(event(id: "direction", directionConfirmed: false))
-      try receiver.receive(event(id: "meaning", meaningConfirmed: false))
+      try receiver.receive(EventFixture(id: "amount", amountConfirmed: false).event())
+      try receiver.receive(EventFixture(id: "direction", directionConfirmed: false).event())
+      try receiver.receive(EventFixture(id: "meaning", meaningConfirmed: false).event())
       XCTAssertEqual(receiver.reviewIDs, ["amount", "direction", "meaning"])
       XCTAssertTrue(receiver.draftIDs.isEmpty)
       XCTAssertEqual(
-        try receiver.totals(from: feedDate, until: feedDate.addingTimeInterval(1)), [:])
+        try receiver.totals(
+          from: EventFixture.date, until: EventFixture.date.addingTimeInterval(1)), [:])
     }
 
     func testDraftReplayIsRejectedAndIndependentSameLookingEventIsKept() async throws {
       var receiver = SyntheticDailyFeed.Receiver()
-      let draft = event(id: "draft", direction: nil)
+      let draft = EventFixture(id: "draft", direction: nil).event()
       try receiver.receive(draft)
       XCTAssertThrowsError(try receiver.receive(draft)) {
         XCTAssertEqual($0 as? SyntheticDailyFeed.Error, .duplicateID)
       }
-      try receiver.receive(event(id: "independent", direction: nil))
+      try receiver.receive(EventFixture(id: "independent", direction: nil).event())
       XCTAssertEqual(receiver.draftIDs, ["draft", "independent"])
       XCTAssertEqual(
-        try receiver.totals(from: feedDate, until: feedDate.addingTimeInterval(1)), [:])
+        try receiver.totals(
+          from: EventFixture.date, until: EventFixture.date.addingTimeInterval(1)), [:])
     }
 
     func testInvalidEventsDoNotMutateStateOrReserveTheirIDs() async throws {
       var receiver = SyntheticDailyFeed.Receiver()
-      XCTAssertThrowsError(try receiver.receive(event(id: "amount", minorUnits: 0))) {
+      XCTAssertThrowsError(
+        try receiver.receive(EventFixture(id: "amount", minorUnits: 0).event())
+      ) {
         XCTAssertEqual($0 as? SyntheticDailyFeed.Error, .invalidAmount)
       }
-      XCTAssertThrowsError(try receiver.receive(event(id: "currency", currency: "ZZZ"))) {
+      XCTAssertThrowsError(
+        try receiver.receive(EventFixture(id: "currency", currency: "ZZZ").event())
+      ) {
         XCTAssertEqual($0 as? Money.ValidationError, .unknownCurrency)
       }
       XCTAssertThrowsError(
         try receiver.receive(
-          event(id: "date", occurredAt: Date(timeIntervalSinceReferenceDate: .nan)))
+          EventFixture(id: "date", occurredAt: Date(timeIntervalSinceReferenceDate: .nan)).event())
       ) {
         XCTAssertEqual($0 as? SyntheticDailyFeed.Error, .invalidDate)
       }
       // A missing amount with an invalid date still fails date validation first.
       XCTAssertThrowsError(
         try receiver.receive(
-          event(
+          EventFixture(
             id: "missing-with-bad-date", minorUnits: nil,
-            occurredAt: Date(timeIntervalSinceReferenceDate: .infinity)))
+            occurredAt: Date(timeIntervalSinceReferenceDate: .infinity)).event())
       ) {
         XCTAssertEqual($0 as? SyntheticDailyFeed.Error, .invalidDate)
       }
       XCTAssertTrue(receiver.draftIDs.isEmpty)
       XCTAssertTrue(receiver.reviewIDs.isEmpty)
       XCTAssertEqual(
-        try receiver.totals(from: feedDate, until: feedDate.addingTimeInterval(1)), [:])
+        try receiver.totals(
+          from: EventFixture.date, until: EventFixture.date.addingTimeInterval(1)), [:])
 
       // The rejected events reserved no IDs or state; corrected events succeed.
-      try receiver.receive(event(id: "amount"))
-      try receiver.receive(event(id: "currency"))
-      try receiver.receive(event(id: "date"))
-      try receiver.receive(event(id: "missing-with-bad-date"))
+      try receiver.receive(EventFixture(id: "amount").event())
+      try receiver.receive(EventFixture(id: "currency").event())
+      try receiver.receive(EventFixture(id: "date").event())
+      try receiver.receive(EventFixture(id: "missing-with-bad-date").event())
       XCTAssertTrue(receiver.reviewIDs.isEmpty)
       XCTAssertEqual(
-        try receiver.totals(from: feedDate, until: feedDate.addingTimeInterval(1)),
+        try receiver.totals(
+          from: EventFixture.date, until: EventFixture.date.addingTimeInterval(1)),
         ["VND": 200_000])
     }
 
@@ -157,19 +179,26 @@
       }
     }
 
-    private var feedDate: Date { Date(timeIntervalSince1970: 1_738_368_000) }
+    private struct EventFixture {
+      static let date = Date(timeIntervalSince1970: 1_738_368_000)
 
-    private func event(
-      id: String, minorUnits: Int64? = 50_000, currency: String = "VND",
-      direction: Spending.Direction? = .outflow, meaning: Spending.Meaning? = .expense,
-      amountConfirmed: Bool = true, directionConfirmed: Bool = true,
-      meaningConfirmed: Bool = true, occurredAt: Date? = nil
-    ) -> SyntheticDailyFeed.Event {
-      SyntheticDailyFeed.Event(
-        id: id, occurredAt: occurredAt ?? feedDate, text: "Dữ liệu mẫu",
-        minorUnits: minorUnits, currency: currency, direction: direction, meaning: meaning,
-        amountConfirmed: amountConfirmed, directionConfirmed: directionConfirmed,
-        meaningConfirmed: meaningConfirmed)
+      let id: String
+      var minorUnits: Int64? = 50_000
+      var currency = "VND"
+      var direction: Spending.Direction? = .outflow
+      var meaning: Spending.Meaning? = .expense
+      var amountConfirmed = true
+      var directionConfirmed = true
+      var meaningConfirmed = true
+      var occurredAt: Date?
+
+      func event() -> SyntheticDailyFeed.Event {
+        SyntheticDailyFeed.Event(
+          id: id, occurredAt: occurredAt ?? Self.date, text: "Dữ liệu mẫu",
+          minorUnits: minorUnits, currency: currency, direction: direction, meaning: meaning,
+          amountConfirmed: amountConfirmed, directionConfirmed: directionConfirmed,
+          meaningConfirmed: meaningConfirmed)
+      }
     }
   }
 #endif
