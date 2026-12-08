@@ -5,9 +5,10 @@ The manually dispatched GitHub Actions workflow
 [`vercel-labs/emulate`](https://github.com/vercel-labs/emulate) package and
 checks the discovery and signing-key endpoints of its Apple and Google
 emulators on loopback. Inputs are synthetic, including the identically named
-email and fake client secret. The dependency is Apache-2.0; its transitive
-dependency licenses and security require continuing review. The workflow uses
-no GitHub secrets or hosted Supabase project credentials.
+email and fake client secret. The dependency is Apache-2.0 and the pinned
+transitive packages are MIT or ISC; the review below records the advisory and
+runtime checks and their limits. The workflow uses no GitHub secrets or hosted
+Supabase project credentials.
 
 This is an emulator smoke check only: it does not exercise Tallylane,
 Supabase, OAuth sign-in, identity linking, provider production behavior or
@@ -26,3 +27,44 @@ run exercised GitHub Actions or Supabase. Any later integration test needs
 its own verification and evidence. The workflow uses a GitHub-hosted runner,
 not the existing self-hosted Linux runner. Dependency installation needs
 registry access; emulator requests are restricted by this check to loopback.
+
+## Dependency and runtime review (2026-12-09)
+
+Checked on macOS arm64 with Node 22.23.4 and npm 10.9.9, installing only into a
+fresh temporary directory with a fresh `HOME` and `npm ci --ignore-scripts`.
+Commands: `npm ci --ignore-scripts`, `npm ls --all`, `npm audit --json`,
+`npm test`, an instrumented `npm test` wrapping `fetch`, `http(s).request`
+and `net.connect`, `git ls-remote` for the action tags, and a script comparing
+every workflow's `uses:` entries with `actions.lock`.
+
+- Licenses: `emulate` 0.15.0 is Apache-2.0; `commander` 14.0.3 is MIT;
+  `picocolors` 1.1.1 and `yaml` 2.9.1 are ISC. Each package ships its LICENSE
+  file, and `emulate` also ships `THIRD_PARTY_NOTICES.md` for Hono (MIT).
+- Integrity: every `sha512` in `package-lock.json` matches the public npm
+  registry metadata for the pinned version. The registry lists a SLSA
+  provenance attestation for `emulate` 0.15.0; it was not independently
+  verified. The registry returned no attestation metadata for the three
+  transitive packages.
+- Advisories: `npm audit` reported zero known vulnerabilities for the four
+  packages. This is a scan of registry advisory data, not an independent
+  source security audit.
+- Runtime network: the instrumented run showed only loopback connections to
+  the emulator's own `127.0.0.1` port. The emulator binds loopback by default
+  and the test passes `hostname: '127.0.0.1'`; the Apple/Google service
+  sources contain no outbound request code, and the synthetic seed configures
+  no webhooks or upstreams. The workflow declares no
+  `secrets` or `env` entries and only `contents: read`, and the fixtures
+  contain no real credentials. `npm ci` reaches the npm registry and
+  `setup-node` may download Node; the smoke test itself does not.
+- Actions: the pinned `actions/checkout` SHA equals tag v4.2.2 and the
+  `actions/setup-node` SHA equals tag v4.4.0 (`git ls-remote`); `actions.lock`
+  matches every workflow's references, and its owner/repository IDs match the
+  public GitHub API. Both are immutable SHA pins. The checkout pin is older
+  than the v7.0.1 used elsewhere, but a newer version alone is not evidence of
+  a vulnerability.
+
+Limits: this does not audit the emulator's full source or bundled services, does
+not detect unknown or unreported vulnerabilities, and did not run the workflow
+on GitHub Actions or Linux. The network instrumentation sees JavaScript-level
+calls, not a kernel-enforced boundary. No real provider identities, credentials
+or financial data were used.
