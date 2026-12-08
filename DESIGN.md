@@ -22,6 +22,8 @@ The owner subsequently selected a simpler experience: a unified Work list, Inbox
 
 The owner supplied Linear screenshots as interaction references for a menu containing account switching, configurable destination ordering, secondary pages, Settings, and Search at the bottom. Initially the dock contains Work, Inbox, Chat, and Search in that order, with Search opening directly in the fourth position; a separate clear menu entry opens secondary destinations, account switching, and Settings. The destinations can be reordered; the menu placement and adaptive iPad behavior require design verification. A detailed Settings page contains account management and deletion, including a choice to delete Chat history or both history and memory. Do not copy Linear's brand, account content, icons, or proprietary assets.
 
+A sync status and information destination is reachable from the extended dock menu, like the referenced navigation. It surfaces actual pending or failed sync status and its resolution when observable, without inventing unverified provider capabilities.
+
 Design iPhone and iPad for their available space, with accessible names for icon-only controls. On iPad, adapt the same Work, Inbox, Chat, and Search destinations to available space, such as a sidebar in wide layouts, rather than merely enlarging the iPhone dock. Adapt layouts without losing page position, the single conversation, or unfinished input. The detailed Chat presentation on each device remains open and needs prototype review; do not infer additional destinations solely from the icons in the Linear references.
 
 Use a shared page layout for Work and Hộp thư, with consistent title placement, safe-area spacing, and compact, readable rows. Remove unexplained top whitespace. The owner's Linear screenshots are interaction and layout references, not permission to reuse names, logos, avatars, account content, icons, or source code.
@@ -109,7 +111,7 @@ AI-generated content is clearly labeled; labeling rules and content boundaries a
 
 At draft creation, create its actionable Inbox item immediately. Each draft has one Inbox reminder entry that is updated on subsequent reminders, with an action that directly opens the draft. The default reminder interval is weekly; the user can change or disable it. The first external notification is sent after a week if the draft is still incomplete, subject to system permission and runtime/notification limits. External reminders use system notifications only, with no in-app banner. Copy is generic and privacy-safe, with no amount or source; tapping opens the relevant content. Respect system notification permission. If permission is denied, Work and Inbox continue to show draft-completion information; do not claim guaranteed scheduling, notification delivery, or background execution.
 
-When several drafts are due, at most one external notification opens the draft-filtered list, while Inbox retains and updates an actionable entry per draft. Grouping external notices beyond this rule and missed-run policy remain undecided.
+When several drafts are due, at most one external notification opens the draft-filtered list, while Inbox retains and updates an actionable entry per draft. Grouping external notices beyond this rule and draft-reminder missed-run policy remain undecided.
 
 ## Prototype criteria
 

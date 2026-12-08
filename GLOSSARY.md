@@ -62,6 +62,14 @@ _Avoid_: A new Transaction, current value alone
 An incoming item that may describe the same **Transaction** as an existing record but needs a decision when the evidence is ambiguous.
 _Avoid_: Proven duplicate, automatic deletion
 
+**Transaction edit conflict**:
+Competing edits made on different devices to the same **Transaction** that need user review.
+_Avoid_: Two independent Transactions, automatic last-write-wins
+
+**Conflicting transaction draft**:
+A **Transaction draft** representing one candidate version in a **Transaction edit conflict**. The user may choose one or more candidates to become separate **Transactions**.
+_Avoid_: Automatically confirmed Transaction
+
 ### Spending and forecasts
 
 **Actual spending**:
