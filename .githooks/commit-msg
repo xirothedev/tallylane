@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Enforce Conventional Commits on the subject line, matching the PR title check.
+set -euo pipefail
+
+msg_file="${1:?commit message file}"
+subject=$(head -n 1 "$msg_file")
+
+# Allow commits created by git or an interactive rebase.
+case "$subject" in
+  Merge\ * | Revert\ * | fixup!\ * | squash!\ * | amend!\ *) exit 0 ;;
+esac
+
+pattern='^(feat|fix|chore|docs|refactor|test|perf|ci|build|revert)(\([a-z0-9 ._-]+\))?!?: .+'
+if ! grep -Eqi "$pattern" <<< "$subject"; then
+  cat >&2 <<'MSG'
+commit-msg: the subject must follow Conventional Commits, e.g.:
+  feat: add transaction drafts
+  fix(chat): keep composer text in sync
+Allowed types: feat fix chore docs refactor test perf ci build revert
+MSG
+  exit 1
+fi
