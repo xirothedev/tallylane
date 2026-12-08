@@ -105,8 +105,9 @@ additional blockers after the first is fixed.
 
 On 2026-12-06, the package excludes `SidebarSelectionTests.swift`,
 `SyntheticManualEntryTests.swift`, `LocalizationTests.swift`, and the app-only
-`ChatComposerMarkedTextPolicyTests.swift`. After the last exclusion was added,
-the local Linux ARM64 container ran the shared package (19 tests) and catalog
+`ChatComposerMarkedTextPolicyTests.swift` and `ChatComposerSyncTests.swift`.
+After the last exclusion was added, the local Linux ARM64 container ran the
+shared package (19 tests) and catalog
 check (one test), all passing. This does not cover the excluded iOS tests or
 the other app-only tests guarded by `canImport(Tallylane)`; see
 `docs/research/synthetic-background-verification-plan.md` for snapshot and run

@@ -329,6 +329,8 @@ struct ChatComposerTextView: UIViewRepresentable {
   var resetToken: UUID = UUID()
   var hasMarkedText: Binding<Bool> = .constant(false)
 
+  private static let placeholderTag = 999
+
   static func shouldBlockSendOrReset(hasMarkedText: Bool) -> Bool { hasMarkedText }
   static func shouldApplyExternalReset(isFirstResponder: Bool, tokenChanged: Bool, hasMarkedText: Bool) -> Bool {
     (!isFirstResponder || tokenChanged) && !hasMarkedText
@@ -371,7 +373,7 @@ struct ChatComposerTextView: UIViewRepresentable {
     placeholder.textColor = .placeholderText
     placeholder.numberOfLines = 1
     placeholder.translatesAutoresizingMaskIntoConstraints = false
-    placeholder.tag = 999
+    placeholder.tag = Self.placeholderTag
     view.addSubview(placeholder)
     NSLayoutConstraint.activate([
       placeholder.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 4),
@@ -400,15 +402,17 @@ struct ChatComposerTextView: UIViewRepresentable {
     // Apply binding->view only for explicit programmatic resets (send/context switch)
     // or when not first responder. Do NOT push during normal focused typing: SwiftUI may
     // deliver stale binding updates that would overwrite active input.
-    let shouldApplyExternal = (!view.isFirstResponder) || (tokenChanged && !markedActive)
+    let shouldApplyExternal = Self.shouldApplyExternalReset(
+      isFirstResponder: view.isFirstResponder, tokenChanged: tokenChanged,
+      hasMarkedText: markedActive)
     if shouldApplyExternal, !markedActive, view.text != text {
       view.text = text
-      if let placeholder = view.viewWithTag(999) as? UILabel {
+      if let placeholder = view.viewWithTag(Self.placeholderTag) as? UILabel {
         placeholder.isHidden = !((view.text ?? "").isEmpty)
       }
     }
 
-    if let placeholder = view.viewWithTag(999) as? UILabel {
+    if let placeholder = view.viewWithTag(Self.placeholderTag) as? UILabel {
       placeholder.text = prompt
       placeholder.isHidden = !((view.text ?? "").isEmpty)
     }
@@ -449,7 +453,7 @@ struct ChatComposerTextView: UIViewRepresentable {
 
     func textViewDidChange(_ textView: UITextView) {
       let value = textView.text ?? ""
-      if let placeholder = textView.viewWithTag(999) as? UILabel {
+      if let placeholder = textView.viewWithTag(ChatComposerTextView.placeholderTag) as? UILabel {
         placeholder.isHidden = !value.isEmpty
       }
       ChatComposerTextView.syncComposition(
@@ -470,7 +474,10 @@ struct ChatComposerTextView: UIViewRepresentable {
     func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
       if text == "\n" {
         // Submit only when there is no active marked composition.
-        guard textView.markedTextRange == nil else { return true }
+        guard
+          !ChatComposerTextView.shouldBlockSendOrReset(
+            hasMarkedText: textView.markedTextRange != nil)
+        else { return true }
         parent.onSubmit()
         return false
       }

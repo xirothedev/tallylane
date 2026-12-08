@@ -149,7 +149,7 @@
                 allocations: [.init(occurrence: occurrence, minorUnits: 400_000)]))
           ],
           otherSourceStates: [estimate: missingEstimate ? .missing : .current, decision: .current],
-          matchesComplete: true, coverageComplete: true)
+          completeness: .init(matches: true, coverage: true))
       } catch {
         return nil
       }

@@ -156,8 +156,7 @@
           ],
           otherSourceStates: [
             estimateSource: .current, firstDecision: .current, secondDecision: .current,
-          ], matchesComplete: true,
-          coverageComplete: true)
+          ], completeness: .init(matches: true, coverage: true))
         let vnd = try XCTUnwrap(result.currencies["VND"])
         XCTAssertFalse(result.needsReview)
         XCTAssertEqual(vnd.actualMinorUnits, 400_000)
@@ -200,8 +199,8 @@
             allocations: [.init(occurrence: occurrence, minorUnits: 1_200)]))
         let result = try SyntheticForecastFixtureAssembler.calculate(
           inputs: inputs, remaining: remaining, payments: [paid],
-          otherSourceStates: [estimateSource: .current, decision: .current], matchesComplete: true,
-          coverageComplete: true)
+          otherSourceStates: [estimateSource: .current, decision: .current],
+          completeness: .init(matches: true, coverage: true))
         XCTAssertEqual(result.currencies["VND"]?.actualMinorUnits, 1_300)
         XCTAssertEqual(result.currencies["VND"]?.knownRemainingMinorUnits, 0)
         XCTAssertNil(result.currencies["VND"]?.totalMinorUnits)
@@ -212,7 +211,7 @@
           try SyntheticForecastFixtureAssembler.calculate(
             inputs: inputs, remaining: remaining, payments: [paid, paid],
             otherSourceStates: [estimateSource: .current, decision: .current],
-            matchesComplete: true, coverageComplete: true)
+            completeness: .init(matches: true, coverage: true))
         ) {
           XCTAssertEqual($0 as? SyntheticForecastFixtureAssembler.Error, .duplicateID)
         }
@@ -263,7 +262,7 @@
                 ]))
           ],
           otherSourceStates: [firstSource: .current, secondSource: .current, decision: .current],
-          matchesComplete: true, coverageComplete: true)
+          completeness: .init(matches: true, coverage: true))
         XCTAssertEqual(result.currencies["VND"]?.actualMinorUnits, 1_500)
         XCTAssertEqual(result.currencies["VND"]?.knownRemainingMinorUnits, 200)
         XCTAssertEqual(result.currencies["VND"]?.totalMinorUnits, 1_700)
@@ -307,8 +306,8 @@
                 ],
                 allocations: [.init(occurrence: occurrence, minorUnits: 100)]))
           ],
-          otherSourceStates: [estimateSource: .current, decision: .current], matchesComplete: true,
-          coverageComplete: true)
+          otherSourceStates: [estimateSource: .current, decision: .current],
+          completeness: .init(matches: true, coverage: true))
         XCTAssertEqual(result.currencies["VND"]?.actualMinorUnits, 20)
         XCTAssertNil(result.currencies["VND"]?.totalMinorUnits)
         XCTAssertEqual(result.unresolvedOccurrences, [occurrence])
@@ -318,7 +317,7 @@
           sources: [current], period: SyntheticForecastPeriod.current(asOf: now))
         let unresolved = try SyntheticForecastFixtureAssembler.calculate(
           inputs: fresh, remaining: remaining, payments: [], otherSourceStates: [:],
-          matchesComplete: true, coverageComplete: true)
+          completeness: .init(matches: true, coverage: true))
         XCTAssertEqual(unresolved.currencies["VND"]?.actualMinorUnits, 20)
         XCTAssertNil(unresolved.currencies["VND"]?.totalMinorUnits)
         XCTAssertEqual(unresolved.unresolvedOccurrences, [occurrence])
@@ -326,8 +325,8 @@
 
         let incompleteMatching = try SyntheticForecastFixtureAssembler.calculate(
           inputs: fresh, remaining: remaining, payments: [],
-          otherSourceStates: [estimateSource: .current], matchesComplete: false,
-          coverageComplete: true)
+          otherSourceStates: [estimateSource: .current],
+          completeness: .init(matches: false, coverage: true))
         XCTAssertEqual(incompleteMatching.currencies["VND"]?.actualMinorUnits, 20)
         XCTAssertNil(incompleteMatching.currencies["VND"]?.totalMinorUnits)
         XCTAssertEqual(incompleteMatching.unresolvedOccurrences, [occurrence])
@@ -338,14 +337,15 @@
           selectedCandidate: nil)
         let noChoice = try SyntheticForecastFixtureAssembler.calculate(
           inputs: fresh, remaining: [unselected], payments: [],
-          otherSourceStates: [estimateSource: .current], matchesComplete: true,
-          coverageComplete: true)
+          otherSourceStates: [estimateSource: .current],
+          completeness: .init(matches: true, coverage: true))
         XCTAssertNil(noChoice.currencies["VND"]?.totalMinorUnits)
         XCTAssertEqual(noChoice.unresolvedOccurrences, [occurrence])
         XCTAssertThrowsError(
           try SyntheticForecastFixtureAssembler.calculate(
             inputs: fresh, remaining: remaining, payments: [],
-            otherSourceStates: [current: .stale], matchesComplete: true, coverageComplete: true)
+            otherSourceStates: [current: .stale],
+            completeness: .init(matches: true, coverage: true))
         ) {
           XCTAssertEqual($0 as? SyntheticForecastFixtureAssembler.Error, .conflictingSourceState)
         }
@@ -388,7 +388,7 @@
                 decision: .init(
                   source: source, payment: approvedPayment, estimates: approvedEstimates,
                   allocations: [allocation]))
-            ], otherSourceStates: states, matchesComplete: true, coverageComplete: true)
+            ], otherSourceStates: states, completeness: .init(matches: true, coverage: true))
         }
 
         let good = try calculate(states: [estimate: .current, decisionSource: .current])
@@ -449,7 +449,7 @@
           sources: [source], period: SyntheticForecastPeriod.current(asOf: now))
         let result = try SyntheticForecastFixtureAssembler.calculate(
           inputs: inputs, remaining: [], payments: [], otherSourceStates: [:],
-          matchesComplete: true, coverageComplete: true)
+          completeness: .init(matches: true, coverage: true))
         XCTAssertEqual(result.currencies["VND"]?.actualMinorUnits, 0)
         XCTAssertEqual(result.currencies["VND"]?.transactionsNeedingReview, [source.id])
         XCTAssertNil(result.currencies["VND"]?.totalMinorUnits)

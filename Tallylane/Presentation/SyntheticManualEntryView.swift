@@ -9,17 +9,22 @@
 
     init() {
       #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("--synthetic-duplicate-source-clear-seed") {
-          let seeded = SyntheticManualEntry.makeSourceClearSeed()
-          _store = State(initialValue: seeded.0)
-          _draft = State(initialValue: seeded.1)
-          return
-        }
-        if ProcessInfo.processInfo.arguments.contains("--synthetic-duplicate-seed") {
-          let seeded = SyntheticManualEntry.makeDuplicateOverwriteSeed()
-          _store = State(initialValue: seeded.0)
-          _draft = State(initialValue: seeded.1)
-          return
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("--synthetic-duplicate-source-clear-seed")
+          || arguments.contains("--synthetic-duplicate-seed")
+        {
+          do {
+            let seeded =
+              arguments.contains("--synthetic-duplicate-source-clear-seed")
+              ? try SyntheticManualEntry.makeSourceClearSeed()
+              : try SyntheticManualEntry.makeDuplicateOverwriteSeed()
+            _store = State(initialValue: seeded.0)
+            _draft = State(initialValue: seeded.1)
+            return
+          } catch {
+            // A UI-test seed failed; use the empty synthetic store so the test
+            // fails on missing content instead of crashing the app.
+          }
         }
       #endif
       _store = State(initialValue: SyntheticManualEntry.MemoryStore())
@@ -41,7 +46,27 @@
     @State private var selectedDuplicateCandidateID: UUID?
     @State private var duplicateNotice: String?
     @State private var duplicateStaleMessage: String?
+    @State private var completionNeedsReview = false
     @State private var contextExpanded = false
+
+    /// Classifies preview acceptance failures so an incomplete review is not
+    /// reported as a malformed amount.
+    enum PreviewAcceptanceFailure: Equatable {
+      case stale
+      case incomplete
+      case validation(AmountInput.ValidationError)
+      case unknown
+
+      init(_ error: Error) {
+        switch error {
+        case SyntheticManualEntry.MemoryStore.PreviewError.stale: self = .stale
+        case SyntheticManualEntry.MemoryStore.PreviewError.incompleteForTransaction:
+          self = .incomplete
+        case let validation as AmountInput.ValidationError: self = .validation(validation)
+        default: self = .unknown
+        }
+      }
+    }
     @FocusState private var amountFocused: Bool
 
     var body: some View {
@@ -95,6 +120,7 @@
               saved = false
               savedDraft = false
             }
+            completionNeedsReview = false
             if preview != nil {
               store.cancelPreview()
               preview = nil
@@ -104,22 +130,18 @@
           .sheet(item: $preview, onDismiss: { store.cancelPreview() }) { item in
             SyntheticEntryPreview(draft: item.draft) {
               do {
-                let accepted = try store.accept(item, currentDraft: draft, completingDraftID: currentDraftID)
+                let accepted = try store.accept(
+                  item, currentDraft: draft, completingDraftID: currentDraftID)
                 preview = nil
-                currentDraftID = nil
-                suppressDraftChangeReset = (draft != accepted)
-                draft = accepted
-                savedDraft = false
-                saved = true
-              } catch SyntheticManualEntry.MemoryStore.PreviewError.stale {
-                preview = nil
-                previewStale = true
-              } catch SyntheticManualEntry.MemoryStore.PreviewError.incompleteForTransaction {
-                preview = nil
-                error = .malformed
+                applyAccepted(accepted)
               } catch {
                 preview = nil
-                self.error = (error as? AmountInput.ValidationError) ?? .malformed
+                switch PreviewAcceptanceFailure(error) {
+                case .stale: previewStale = true
+                case .incomplete: completionNeedsReview = true
+                case .validation(let validation): self.error = validation
+                case .unknown: self.error = .malformed
+                }
               }
             }
           }
@@ -193,29 +215,20 @@
                         overwritePreview = op
                         duplicateState = nil
                       } catch {
-                        duplicateStaleMessage = NSLocalizedString("entry.duplicate.stale", comment: "")
-                        store.cancelDuplicateReview()
-                        duplicateState = nil
-                        duplicateNotice = nil
+                        applyDuplicateStale()
                       }
                     }
                     .accessibilityIdentifier("entry.duplicate.overwrite")
                     Button("entry.duplicate.addSeparately") {
                       do {
-                        let accepted = try store.addSeparately(dup, currentDraft: draft, completingDraftID: currentDraftID)
+                        let accepted = try store.addSeparately(
+                          dup, currentDraft: draft, completingDraftID: currentDraftID)
                         duplicateState = nil
                         duplicateNotice = nil
                         duplicateStaleMessage = nil
-                        currentDraftID = nil
-                        suppressDraftChangeReset = (draft != accepted)
-                        draft = accepted
-                        savedDraft = false
-                        saved = true
+                        applyAccepted(accepted)
                       } catch {
-                        duplicateStaleMessage = NSLocalizedString("entry.duplicate.stale", comment: "")
-                        store.cancelDuplicateReview()
-                        duplicateState = nil
-                        duplicateNotice = nil
+                        applyDuplicateStale()
                       }
                     }
                     .accessibilityIdentifier("entry.duplicate.addSeparately")
@@ -261,22 +274,15 @@
                 ToolbarItem(placement: .confirmationAction) {
                   Button("entry.duplicate.overwriteConfirm") {
                     do {
-                      let accepted = try store.commitOverwrite(preview, currentDraft: draft, completingDraftID: currentDraftID)
+                      let accepted = try store.commitOverwrite(
+                        preview, currentDraft: draft, completingDraftID: currentDraftID)
                       overwritePreview = nil
                       duplicateState = nil
                       duplicateNotice = nil
                       duplicateStaleMessage = nil
-                      currentDraftID = nil
-                      suppressDraftChangeReset = (draft != accepted)
-                      draft = accepted
-                      savedDraft = false
-                      saved = true
+                      applyAccepted(accepted)
                     } catch {
-                      store.cancelOverwritePreview()
-                      store.cancelDuplicateReview()
-                      overwritePreview = nil
-                      duplicateState = nil
-                      duplicateStaleMessage = NSLocalizedString("entry.duplicate.stale", comment: "")
+                      applyDuplicateStale()
                     }
                   }
                   .accessibilityIdentifier("entry.duplicate.overwrite.confirm")
@@ -470,12 +476,6 @@
       colorScheme == .dark ? .red : Color(red: 0.7, green: 0.1, blue: 0.08)
     }
 
-    private var contextDisclosureAXValue: String {
-      let vi = Locale.current.language.languageCode?.identifier == "vi"
-      if contextExpanded { return vi ? "Đã mở rộng" : "Expanded" }
-      return vi ? "Đã thu gọn" : "Collapsed"
-    }
-
     private var draftStatusSection: some View {
       Section {
         if saved {
@@ -507,6 +507,11 @@
           Label(duplicateStaleMessage, systemImage: "exclamationmark.circle")
             .foregroundStyle(.red)
             .accessibilityIdentifier("entry.duplicate.staleMessage")
+        }
+        if completionNeedsReview {
+          Label("entry.preview.incomplete", systemImage: "exclamationmark.circle")
+            .foregroundStyle(.red)
+            .accessibilityIdentifier("entry.preview.incomplete")
         }
         Button {
           primaryAction()
@@ -556,7 +561,7 @@
       Group {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-debug-source-trace") {
-          Section("Debug trace") {
+          Section("entry.debug.trace") {
             let traceText = store.sourceTrace.joined(separator: "|")
             Text(traceText)
               .font(.caption2)
@@ -588,7 +593,28 @@
       draft.canCompleteTransaction ? "entry.saveTransaction" : "entry.saveDraft"
     }
 
+    /// Applies a previewed value that the store accepted, keeping the change
+    /// notification from clearing the saved state.
+    private func applyAccepted(_ accepted: SyntheticManualEntry.Draft) {
+      currentDraftID = nil
+      suppressDraftChangeReset = draft != accepted
+      draft = accepted
+      savedDraft = false
+      saved = true
+      completionNeedsReview = false
+    }
+
+    private func applyDuplicateStale() {
+      store.cancelOverwritePreview()
+      store.cancelDuplicateReview()
+      overwritePreview = nil
+      duplicateState = nil
+      duplicateNotice = nil
+      duplicateStaleMessage = NSLocalizedString("entry.duplicate.stale", comment: "")
+    }
+
     private func primaryAction() {
+      completionNeedsReview = false
       if draft.canCompleteTransaction {
         do {
           if let dup = try store.assessManualDuplicate(
@@ -681,27 +707,8 @@
         let t = draft.amountText.trimmingCharacters(in: .whitespacesAndNewlines)
         return t.isEmpty ? "—" : "\(t) \(draft.currency)"
       }
-      return formattedMinorUnits(m.minorUnits, currencyCode: m.currencyCode)
-    }
-
-    private func formattedMinorUnits(_ minorUnits: Int64, currencyCode: String) -> String {
-      let exp = currencyMinorUnits(currencyCode)
-      let sign = minorUnits < 0 ? "-" : ""
-      let digits = String(minorUnits.magnitude)
-      if exp == 0 { return "\(sign)\(digits) \(currencyCode)" }
-      let padded = String(repeating: "0", count: max(0, exp + 1 - digits.count)) + digits
-      let split = padded.count - exp
-      let whole = String(padded.prefix(split))
-      let frac = String(padded.suffix(exp))
-      return "\(sign)\(whole).\(frac) \(currencyCode)"
-    }
-
-    private func currencyMinorUnits(_ code: String) -> Int {
-      let formatter = NumberFormatter()
-      formatter.numberStyle = .currency
-      formatter.currencyCode = code
-      formatter.locale = Locale(identifier: "en_US_POSIX")
-      return formatter.maximumFractionDigits
+      return MinorUnitText.string(
+        minorUnits: m.minorUnits, currencyCode: m.currencyCode, locale: locale)
     }
 
     private func directionLabel(_ direction: SyntheticManualEntry.Direction) -> String {
@@ -742,14 +749,16 @@
     }
 
     private func candidateSummary(_ match: SyntheticManualEntry.MemoryStore.DuplicateMatch) -> String {
-      let amount = formattedMinorUnits(match.value.minorUnits, currencyCode: match.value.currencyCode)
+      let amount = MinorUnitText.string(
+        minorUnits: match.value.minorUnits, currencyCode: match.value.currencyCode, locale: locale)
       let dir = directionLabel(match.draft.direction)
       let meaning = meaningLabel(match.draft.meaning)
       return "\(amount) · \(dir) / \(meaning)"
     }
 
     private func recordDebugSummary(_ record: SyntheticManualEntry.Record) -> String {
-      let amount = formattedMinorUnits(record.value.minorUnits, currencyCode: record.value.currencyCode)
+      let amount = MinorUnitText.string(
+        minorUnits: record.value.minorUnits, currencyCode: record.value.currencyCode, locale: locale)
       let note = record.draft.note.trimmingCharacters(in: .whitespacesAndNewlines)
       let cat = record.draft.category.trimmingCharacters(in: .whitespacesAndNewlines)
       let account = record.draft.account.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -784,13 +793,13 @@
         let item = try store.makePreview(draft, completingDraftID: currentDraftID)
         error = nil
         previewStale = false
+        completionNeedsReview = false
         duplicateStaleMessage = nil
         preview = item
       } catch SyntheticManualEntry.MemoryStore.PreviewError.incompleteForTransaction {
-        // Keep draft-save path available; do not claim a completed transaction.
-        error = nil
-        previewStale = false
-        saveDraft()
+        // The completion gate and preview validation must agree; surface the
+        // review state rather than silently saving a draft under a completion action.
+        completionNeedsReview = true
       } catch let validation as AmountInput.ValidationError {
         error = validation
       } catch {

@@ -754,5 +754,72 @@
       XCTAssertEqual(store.records[0].draft.note, "other")
       XCTAssertEqual(store.records[0].revisions.count, 1)
     }
+
+    func testPreviewConfirmsSuggestedDirectionAndMeaningOnAcceptance() throws {
+      let store = SyntheticManualEntry.MemoryStore()
+      var draft = SyntheticManualEntry.Draft()
+      draft.amountText = "-120000"
+      draft.refreshAmount()
+      // Known but not explicitly confirmed: the preview presents these values.
+      draft.meaning = .expense
+      XCTAssertEqual(draft.direction, .outflow)
+      XCTAssertFalse(draft.directionConfirmed)
+      XCTAssertFalse(draft.meaningConfirmed)
+      XCTAssertTrue(draft.canCompleteTransaction)
+
+      let preview = try store.makePreview(draft)
+      try store.accept(preview, currentDraft: draft)
+      let record = try XCTUnwrap(store.records.first)
+      XCTAssertTrue(record.draft.directionConfirmed)
+      XCTAssertTrue(record.draft.meaningConfirmed)
+      XCTAssertEqual(record.value.minorUnits, 120_000)
+      XCTAssertEqual(record.value.direction, .outflow)
+      XCTAssertEqual(record.value.meaning, .expense)
+    }
+
+    func testCompletionGateMatchesPreviewAcceptanceAcrossFields() throws {
+      for direction in SyntheticManualEntry.Direction.allCases {
+        for meaning in SyntheticManualEntry.Meaning.allCases {
+          let store = SyntheticManualEntry.MemoryStore()
+          var draft = SyntheticManualEntry.Draft()
+          draft.amountText = "120000"
+          draft.refreshAmount()
+          draft.direction = direction
+          draft.meaning = meaning
+          if draft.canCompleteTransaction {
+            let preview = try store.makePreview(draft)
+            XCTAssertNoThrow(try store.accept(preview, currentDraft: draft))
+            XCTAssertEqual(store.records.count, 1)
+          } else {
+            XCTAssertThrowsError(try store.makePreview(draft)) {
+              XCTAssertEqual(
+                $0 as? SyntheticManualEntry.MemoryStore.PreviewError, .incompleteForTransaction)
+            }
+            XCTAssertTrue(store.records.isEmpty)
+          }
+        }
+      }
+      var zero = SyntheticManualEntry.Draft()
+      zero.amountText = "0"
+      zero.refreshAmount()
+      zero.selectDirection(.outflow)
+      zero.selectMeaning(.expense)
+      XCTAssertFalse(zero.canCompleteTransaction)
+    }
+
+    func testPreviewAcceptanceFailuresKeepTheirMeaning() {
+      XCTAssertEqual(
+        SyntheticManualEntryView.PreviewAcceptanceFailure(
+          SyntheticManualEntry.MemoryStore.PreviewError.stale), .stale)
+      XCTAssertEqual(
+        SyntheticManualEntryView.PreviewAcceptanceFailure(
+          SyntheticManualEntry.MemoryStore.PreviewError.incompleteForTransaction), .incomplete)
+      XCTAssertEqual(
+        SyntheticManualEntryView.PreviewAcceptanceFailure(AmountInput.ValidationError.overflow),
+        .validation(.overflow))
+      struct Unclassified: Error {}
+      XCTAssertEqual(
+        SyntheticManualEntryView.PreviewAcceptanceFailure(Unclassified()), .unknown)
+    }
   }
 #endif

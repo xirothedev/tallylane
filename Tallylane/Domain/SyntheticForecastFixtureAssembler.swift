@@ -37,13 +37,19 @@
       let needsReview: Bool
     }
 
-    // Fixture assembler: the explicit scenario inputs are part of its contract.
-    // swiftlint:disable:next function_parameter_count
+    /// Caller assertions about what the supplied fixture evidence covers.
+    struct Completeness {
+      /// Every expected occurrence was matched against its candidate.
+      let matches: Bool
+      /// Every source the period needs is present.
+      let coverage: Bool
+    }
+
     static func calculate(
       inputs: LedgerRepository.SyntheticForecastLedgerInputs,
       remaining: [SyntheticForecast.Remaining], payments: [ConfirmedPayment],
       otherSourceStates: [SyntheticForecast.Source: SyntheticForecast.SourceState],
-      matchesComplete: Bool, coverageComplete: Bool
+      completeness: Completeness
     ) throws -> Result {
       guard Set(remaining.map(\.occurrence)).count == remaining.count,
         Set(payments.map(\.source.id)).count == payments.count,
@@ -64,7 +70,7 @@
 
       let currentIDs = states.compactMap { $0.value == .current ? $0.key.id : nil }
       guard Set(currentIDs).count == currentIDs.count else { return try incomplete() }
-      guard !inputs.needsReview, matchesComplete else { return try incomplete() }
+      guard !inputs.needsReview, completeness.matches else { return try incomplete() }
       var selected: [UUID: SyntheticForecast.Candidate] = [:]
       var occurrences: [SyntheticForecastReconciliation.Occurrence] = []
       for item in remaining {
@@ -141,8 +147,8 @@
       }
       let review = !overpaid.isEmpty || !reconciliation.partlyAllocatedPayments.isEmpty
       let figures = try SyntheticForecast.calculate(
-        actual: inputs.actual, remaining: adjusted, coverageComplete: coverageComplete && !review,
-        sourceStates: states)
+        actual: inputs.actual, remaining: adjusted,
+        coverageComplete: completeness.coverage && !review, sourceStates: states)
       let inputReview = figures.values.contains {
         !$0.transactionsNeedingReview.isEmpty || !$0.unresolvedOccurrences.isEmpty
           || !$0.sourceIssues.isEmpty
@@ -150,7 +156,7 @@
       return Result(
         currencies: figures, unresolvedOccurrences: [], overpaidOccurrences: overpaid,
         partlyAllocatedPayments: reconciliation.partlyAllocatedPayments,
-        needsReview: review || inputReview || !coverageComplete)
+        needsReview: review || inputReview || !completeness.coverage)
     }
   }
 #endif

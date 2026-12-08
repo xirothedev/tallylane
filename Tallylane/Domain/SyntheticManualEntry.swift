@@ -38,15 +38,18 @@
           locale: convention == .vietnamese ? .vietnamese : .english)
       }
 
-      /// Completion requires a valid nonzero amount and explicit direction/meaning.
+      /// Completion uses the same confirmed-field rule as preview acceptance.
+      /// Accepting the preview confirms the suggested values it presents, so a
+      /// known but unconfirmed direction or meaning is completable.
       /// Saving an incomplete draft does not require these fields.
       var canCompleteTransaction: Bool {
-        guard let parsed = try? parsed(), case .suggested(let amount) = parsed.amount,
-          amount.minorUnits != 0
+        guard let accepted = try? accepted(), let reviewed = try? accepted.reviewed(),
+          let amount = reviewed.amount.confirmedValue, amount.minorUnits != 0
         else {
           return false
         }
-        return direction != .unresolved && meaning != .unresolved
+        return reviewed.direction.confirmedValue != nil
+          && reviewed.meaning.confirmedValue != nil
       }
 
       mutating func refreshAmount() {
@@ -194,12 +197,14 @@
 
     #if DEBUG
     /// DEBUG-only deterministic seed for UI tests. No real data. Does not bypass duplicate assessment/commit logic.
-    static func makeSourceClearSeed() -> (MemoryStore, Draft) {
+    static func makeSourceClearSeed() throws -> (MemoryStore, Draft) {
       let store = MemoryStore()
       let tz = TimeZone(identifier: "Asia/Ho_Chi_Minh") ?? .current
       var calendar = Calendar(identifier: .gregorian)
       calendar.timeZone = tz
-      let date = calendar.date(from: DateComponents(year: 2026, month: 12, day: 5, hour: 9, minute: 30)) ?? Date(timeIntervalSince1970: 1_796_500_200)
+      let date =
+        calendar.date(from: DateComponents(year: 2026, month: 12, day: 5, hour: 9, minute: 30))
+        ?? Date(timeIntervalSince1970: 1_796_500_200)
 
       var candidate = Draft()
       candidate.currency = "USD"
@@ -215,12 +220,8 @@
       candidate.date = date
       candidate.timeZoneID = tz.identifier
       candidate.categoryConfirmed = true
-      do {
-        let preview = try store.makePreview(candidate)
-        try store.accept(preview, currentDraft: candidate)
-      } catch {
-        preconditionFailure("Failed to build the source-clear seed: \(error)")
-      }
+      let preview = try store.makePreview(candidate)
+      try store.accept(preview, currentDraft: candidate)
 
       var current = candidate
       current.note = "NEW note"
@@ -231,14 +232,18 @@
       return (store, current)
     }
 
-    static func makeDuplicateOverwriteSeed() -> (MemoryStore, Draft) {
+    static func makeDuplicateOverwriteSeed() throws -> (MemoryStore, Draft) {
       let store = MemoryStore()
       let tz = TimeZone(identifier: "Asia/Ho_Chi_Minh") ?? .current
       var calendar = Calendar(identifier: .gregorian)
       calendar.timeZone = tz
-      let date = calendar.date(from: DateComponents(year: 2026, month: 12, day: 5, hour: 9, minute: 30)) ?? Date(timeIntervalSince1970: 1_796_500_200)
+      let date =
+        calendar.date(from: DateComponents(year: 2026, month: 12, day: 5, hour: 9, minute: 30))
+        ?? Date(timeIntervalSince1970: 1_796_500_200)
 
-      func makeDraft(note: String, category: String, account: String, source: String) -> Draft {
+      func makeDraft(note: String, category: String, account: String, source: String) throws
+        -> Draft
+      {
         var d = Draft()
         d.currency = "USD"
         d.convention = .english
@@ -252,34 +257,35 @@
         d.source = source
         d.date = date
         d.timeZoneID = tz.identifier
-        // make amount confirmed by keeping suggested amount; direction/meaning selected above.
-        // confirm category as reviewed when non-empty
+        // Keep the suggested amount; direction and meaning were selected above.
+        // Confirm the category as reviewed when non-empty.
         if !category.isEmpty { d.categoryConfirmed = true }
         return d
       }
 
-      do {
-        // Record A
-        let draftA = makeDraft(note: "A note", category: "A cat", account: "A acc", source: "A src")
-        let previewA = try store.makePreview(draftA)
-        try store.accept(previewA, currentDraft: draftA)
+      // Record A
+      let draftA = try makeDraft(
+        note: "A note", category: "A cat", account: "A acc", source: "A src")
+      let previewA = try store.makePreview(draftA)
+      try store.accept(previewA, currentDraft: draftA)
 
-        // Record B (same economic key, different optional fields)
-        let draftB = makeDraft(note: "B note", category: "B cat", account: "B acc", source: "B src")
-        guard let dupB = try store.assessManualDuplicate(for: draftB) else {
-          preconditionFailure("Expected a duplicate assessment for the synthetic seed")
-        }
-        // add separately to keep both records
-        try store.addSeparately(dupB, currentDraft: draftB)
-      } catch {
-        preconditionFailure("Failed to build the duplicate overwrite seed: \(error)")
+      // Record B (same economic key, different optional fields)
+      let draftB = try makeDraft(
+        note: "B note", category: "B cat", account: "B acc", source: "B src")
+      guard let dupB = try store.assessManualDuplicate(for: draftB) else {
+        throw SeedError.expectedDuplicateReview
       }
+      // Add separately to keep both records.
+      try store.addSeparately(dupB, currentDraft: draftB)
 
       // Current draft: same economic key, changed optional values (some empty)
-      var current = makeDraft(note: "NEW note", category: "", account: "NEW acc", source: "")
+      var current = try makeDraft(note: "NEW note", category: "", account: "NEW acc", source: "")
       current.categoryConfirmed = false
       return (store, current)
     }
+
+    /// A deterministic UI-test seed reached an unexpected state.
+    enum SeedError: Error, Equatable { case expectedDuplicateReview }
   #endif
 
     /// Exists only for the lifetime of this debug screen.
