@@ -16,7 +16,7 @@ control. Nothing has been submitted to the operating system.
 The project refuses Release compilation so it cannot be mistaken for a shipping
 app. Do not copy its configuration into Tallylane's release target.
 
-`RecordNotificationIntent` is a Shortcuts App Intent for the bank-capture verification pilot. It stores Title, Subtitle, Body, Received At, Bundle Identifier, App Name, Sender, Recipients, and Channel in a JSONL log inside a Class C, backup-excluded directory; the UI deletes all captures. It is the only probe surface allowed to hold real notification text, it never writes to ProbeStore, never syncs, and raw text must be redacted before any sample enters the repository. It does not prove that a Notification automation runs without a prompt or in the background.
+`RecordNotificationIntent` is disabled. It accepts no notification payload and always fails, so no app-intent path can record forwarded notification text; no flag or parameter re-enables capture. Real notification capture needs a new, explicit design and the owner's permission for the data involved; the earlier pilot claim is not current authorization. `ProbeNotificationLog` is exercised only by synthetic tests: on iOS its directory is Class C and backup-excluded, it never writes to ProbeStore, and it never syncs. Existing captures from older builds are not modified; the UI can show their count and delete them on request. Append fails closed without changing existing data when the stored log cannot be read.
 
 `ProbeCompletionGate` is a portable, in-memory experiment for arbitrating one
 invocation's completion and expiration. The handler now uses it through a task
@@ -138,8 +138,9 @@ separate app does not establish scheduling or storage behavior in Tallylane.
 
 An unsigned Debug iOS Simulator build and build-for-testing have succeeded;
 the latest Simulator unit suite had at least 62 passing tests and four protection-metadata
-skips because the Simulator did not report that metadata. No actual scheduling
-or protected-SQLite behavior was exercised. The built bundle
+skips because the Simulator did not report that metadata. The portable macOS
+package ran 56 tests with no failures, including the capture log's fail-closed
+append. No actual scheduling or protected-SQLite behavior was exercised. The built bundle
 contains the separate bundle and background-task identifiers. The Release iOS
 Simulator build failed at the intentional guard. One explicitly approved
 physical-device test of an empty synthetic file's metadata passed. A second

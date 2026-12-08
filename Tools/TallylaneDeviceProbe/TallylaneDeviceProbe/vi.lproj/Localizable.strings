@@ -36,9 +36,11 @@
 "probe.resultSaved" = "Có kết quả lưu cho lượt kiểm tra này (không xác định lần gọi nào đã lưu).";
 "probe.resultMissing" = "Chưa tìm thấy kết quả cho lượt kiểm tra này.";
 "probe.captureSection" = "Bắt thông báo";
-"probe.captureCaveat" = "Thông báo ngân hàng được chuyển tới chỉ lưu trên thiết bị này. Không đồng bộ, không đưa vào kho mã; hãy xoá sau khi che dữ liệu.";
+"probe.captureCaveat" = "Tính năng bắt thông báo đã tắt. Thông báo do bản cũ lưu lại chỉ nằm trên thiết bị này cho tới khi bạn xoá; không được đồng bộ.";
 "probe.captureRefresh" = "Cập nhật thông báo đã lưu";
 "probe.captureDelete" = "Xoá toàn bộ thông báo đã lưu";
 "probe.captureCount" = "Số thông báo đã lưu: %lld";
 "probe.captureEmpty" = "Chưa có thông báo nào được chuyển tới.";
 "probe.captureUnavailable" = "Không thể đọc hoặc xoá nhật ký thông báo.";
+"probe.intent.title" = "Bắt thông báo (không khả dụng)";
+"probe.intent.description" = "Ứng dụng kiểm tra này không thể ghi nội dung thông báo; không có dữ liệu nào được lưu.";

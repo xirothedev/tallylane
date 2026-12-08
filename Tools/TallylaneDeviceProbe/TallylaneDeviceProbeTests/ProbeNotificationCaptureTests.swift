@@ -1,9 +1,15 @@
-#if os(iOS) && DEBUG
+#if DEBUG
   import Foundation
   import XCTest
   @testable import TallylaneDeviceProbe
 
+  #if os(iOS)
+    import AppIntents
+  #endif
+
   final class ProbeNotificationCaptureTests: XCTestCase {
+    private struct ReadFailure: Error {}
+
     private func base() throws -> URL {
       let url = FileManager.default.temporaryDirectory
         .appendingPathComponent("tallylane-capture-test-\(UUID().uuidString)", isDirectory: true)
@@ -71,5 +77,33 @@
         XCTFail("A malformed capture line must not be skipped silently")
       } catch {}
     }
+
+    func testAppendFailsClosedWithoutChangingLogWhenExistingDataCannotBeRead() async throws {
+      let base = try base()
+      defer { try? FileManager.default.removeItem(at: base) }
+      let writer = ProbeNotificationLog()
+      let first = capture(1)
+      try await writer.append(first, in: base)
+      let file = base.appendingPathComponent("TallylaneNotificationCapture/captures.jsonl")
+      let before = try Data(contentsOf: file)
+      let failing = ProbeNotificationLog(readFile: { _ in throw ReadFailure() })
+      do {
+        try await failing.append(capture(2), in: base)
+        XCTFail("An unreadable log must not be treated as empty")
+      } catch {}
+      XCTAssertEqual(try Data(contentsOf: file), before)
+      let records = try await writer.readAll(in: base)
+      XCTAssertEqual(records, [first])
+    }
+
+    #if os(iOS)
+      func testRecordIntentTakesNoPayloadAndFailsClosed() async {
+        let intent = RecordNotificationIntent()
+        do {
+          _ = try await intent.perform()
+          XCTFail("The notification capture entry point must fail closed")
+        } catch {}
+      }
+    #endif
   }
 #endif
