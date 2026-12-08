@@ -20,7 +20,7 @@ This document contains design requirements and a verification register, not lega
 | Transaction data | Entered by the user, shared as screenshots, supplied in files, or deliberately passed through Shortcuts |
 | AI analysis | Prefer on-device SystemLanguageModel. Apple PCC is a planned cloud path subject to the review gates below; a third-party cloud LLM is a V1.1 direction, with no provider approved |
 | Banking and money | No bank login/scraping, aggregator integration, payment execution, or custody of money; a documented, permitted, user-initiated payment handoff may be offered |
-| iCloud / Google Drive | Requested: sync by default with one user-selected primary provider. Not an approved transmission scope until provider permissions, privacy review, and security gates are satisfied; verify provider-managed protection and never claim end-to-end encryption |
+| iCloud / Google Drive | Requested: sync by default with one user-selected primary provider. Not an approved transmission scope until provider permissions, privacy review, and security gates are satisfied; verify provider-managed protection and never claim end-to-end encryption without verification |
 | Public lookup | Only for approved requests/configuration, calling the endpoint directly; do not send transactions beyond the permitted scope |
 | Lookup secrets | User-provided if needed; store in Keychain, without embedding shared keys or putting them in logs/CloudKit |
 | Telemetry | No service or SDK yet; keep transmission disabled by default. The original research proposes opt-in counters [I], with no implementation decision yet |
