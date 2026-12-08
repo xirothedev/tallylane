@@ -78,13 +78,14 @@ jobs:
           set -euo pipefail
           mkdir -p "$HOME/.cache/tallylane-ci/prototype-build"
           mkdir -p "$HOME/.cache/tallylane-ci/catalog-build"
+          mkdir -p "$HOME/.cache/tallylane-ci/swiftpm-cache"
 
       - name: Run portable prototype and catalog checks
         shell: bash
         run: |
           set -euo pipefail
           image='swift:6.4.3-noble@sha256:2bc2056cd84d930f86b8a292858f7696b0e469e95d06cd74f4a542666dd32222'
-          docker pull "$image"
+          docker image inspect "$image" >/dev/null 2>&1 || docker pull "$image"
           docker run --rm --network none --read-only --cpus 2 --memory 4g \
             --pids-limit 256 --cap-drop ALL --security-opt no-new-privileges \
             --user "$(id -u):$(id -g)" \
@@ -97,9 +98,10 @@ jobs:
             -v "$PWD/Tallylane/Resources/Localizable.xcstrings:/workspace/Tallylane/Resources/Localizable.xcstrings:ro" \
             -v "$HOME/.cache/tallylane-ci/prototype-build:/cache/prototype-build" \
             -v "$HOME/.cache/tallylane-ci/catalog-build:/cache/catalog-build" \
+            -v "$HOME/.cache/tallylane-ci/swiftpm-cache:/cache/swiftpm-cache" \
             -w /workspace "$image" sh -c '
-              swift test --scratch-path /cache/prototype-build --jobs 1 &&
-              swift test --package-path Tools/PortableChecks --scratch-path /cache/catalog-build --jobs 1
+              swift test --scratch-path /cache/prototype-build --cache-path /cache/swiftpm-cache --jobs 1 &&
+              swift test --package-path Tools/PortableChecks --scratch-path /cache/catalog-build --cache-path /cache/swiftpm-cache --jobs 1
             '
 
   swiftlint:
@@ -142,13 +144,14 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$HOME/.cache/tallylane-ci/prototype-build"
+          mkdir -p "$HOME/.cache/tallylane-ci/swiftpm-cache"
 
       - name: Build (typecheck) portable package
         shell: bash
         run: |
           set -euo pipefail
           image='swift:6.4.3-noble@sha256:2bc2056cd84d930f86b8a292858f7696b0e469e95d06cd74f4a542666dd32222'
-          docker pull "$image"
+          docker image inspect "$image" >/dev/null 2>&1 || docker pull "$image"
           docker run --rm --network none --read-only --cpus 2 --memory 4g \
             --pids-limit 256 --cap-drop ALL --security-opt no-new-privileges \
             --user "$(id -u):$(id -g)" \
@@ -158,8 +161,9 @@ jobs:
             -v "$PWD/Tallylane/Prototype:/workspace/Tallylane/Prototype:ro" \
             -v "$PWD/TallylaneTests:/workspace/TallylaneTests:ro" \
             -v "$HOME/.cache/tallylane-ci/prototype-build:/cache/prototype-build" \
+            -v "$HOME/.cache/tallylane-ci/swiftpm-cache:/cache/swiftpm-cache" \
             -w /workspace "$image" sh -c '
-              swift build --build-tests --scratch-path /cache/prototype-build --jobs 1
+              swift build --build-tests --scratch-path /cache/prototype-build --cache-path /cache/swiftpm-cache --jobs 1
             '
 
   swift-format:
@@ -179,7 +183,7 @@ jobs:
         run: |
           set -euo pipefail
           image='swift:6.4.3-noble@sha256:2bc2056cd84d930f86b8a292858f7696b0e469e95d06cd74f4a542666dd32222'
-          docker pull "$image"
+          docker image inspect "$image" >/dev/null 2>&1 || docker pull "$image"
           docker run --rm \
             -v "$PWD:/work" \
             -w /work \

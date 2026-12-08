@@ -30,6 +30,17 @@ jobs:
           # Example: sudo xcode-select -s /Applications/Xcode_27.app/Contents/Developer
           xcodebuild -version
 
+      - name: Cache DerivedData
+        uses: actions/cache@v6.1.0
+        with:
+          path: |
+            DerivedData/CI/SourcePackages
+            DerivedData/CI/Build/Intermediates.noindex
+            ~/Library/Caches/org.swift.swiftpm
+          key: ${{ runner.os }}-xcode-debug-${{ hashFiles('Tallylane.xcodeproj/project.pbxproj', 'Tallylane.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'Package.swift') }}
+          restore-keys: |
+            ${{ runner.os }}-xcode-debug-
+
       - name: Build and run TallylaneTests
         shell: bash
         run: |
