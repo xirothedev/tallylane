@@ -7,6 +7,8 @@ struct TallylaneApp: App {
       #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("--synthetic-manual-entry") {
           SyntheticManualEntryView()
+        } else if ProcessInfo.processInfo.arguments.contains("--synthetic-forecast") {
+          SyntheticForecastPreviewView()
         } else {
           AppShell()
         }

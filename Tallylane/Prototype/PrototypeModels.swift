@@ -117,6 +117,7 @@ public struct PrototypeMessage: Identifiable {
   }
   public let id = UUID()
   public let content: Content
+  public let attachment: ChatContext?
 }
 
 public enum PrototypeScenario: String, CaseIterable {

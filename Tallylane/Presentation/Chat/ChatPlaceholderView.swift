@@ -7,18 +7,33 @@ struct ChatPlaceholderView: View {
   var onClose: (() -> Void)?
   @Environment(PrototypeStore.self) private var store
   @Environment(\.dismiss) private var dismiss
+  @State private var activeContext: ChatContext
   @State private var editingText = ""
+  @State private var composerResetToken = UUID()
+  @State private var composerHasMarkedText = false
+  @State private var pendingContextSwitch: ChatContext? = nil
+  @State private var pendingClose = false
+  @State private var deferredNotice: String? = nil
+
+  init(context: ChatContext = .general, onClose: (() -> Void)? = nil) {
+    self.context = context
+    self.onClose = onClose
+    _activeContext = State(initialValue: context)
+  }
+
   private var input: Binding<String> {
     Binding(
       get: { editingText },
       set: {
         editingText = $0
-        store.setDraft($0, for: context)
+        #if DEBUG
+        store.recordDraftEvent("binding.set", context: String(describing: activeContext), value: $0)
+        #endif
+        store.setDraft($0, for: activeContext)
       }
     )
   }
-  private var messages: [PrototypeMessage] { store.messages(for: context) }
-  @State private var showingHistory = false
+  private var messages: [PrototypeMessage] { store.messages(for: activeContext) }
   @FocusState private var composing: Bool
 
   var body: some View {
@@ -26,6 +41,10 @@ struct ChatPlaceholderView: View {
       ScrollViewReader { proxy in
         ScrollView {
           VStack(alignment: .leading, spacing: 24) {
+            Text("demo.notice.body")
+              .font(.caption)
+              .foregroundStyle(.secondary)
+              .accessibilityIdentifier("chat.prototype.notice")
             if messages.isEmpty {
               VStack(spacing: 18) {
                 Image(systemName: "bubble.left.and.bubble.right")
@@ -35,14 +54,16 @@ struct ChatPlaceholderView: View {
                 Text("chat.empty.title").font(.title2.weight(.semibold))
                 Text("chat.empty.message").foregroundStyle(.secondary)
                 Button("chat.samplePrompt") {
-                  _ = store.send(String(localized: "chat.samplePrompt"), context: context)
+                  _ = store.send(String(localized: "chat.samplePrompt"))
                 }
                 .buttonStyle(.bordered)
+                .disabled(composerHasMarkedText || !editingText.isEmpty || store.chatSession.pendingReplacement != nil || !store.chatAttachmentAvailable)
                 .accessibilityIdentifier("chat.samplePrompt")
               }
               .multilineTextAlignment(.center)
               .frame(maxWidth: .infinity)
               .padding(.vertical, 32)
+              .accessibilityElement(children: .contain)
               .accessibilityIdentifier("chat.empty")
             }
             ForEach(messages) { message in
@@ -50,6 +71,11 @@ struct ChatPlaceholderView: View {
               case .user(let text):
                 VStack(alignment: .trailing, spacing: 6) {
                   Text("chat.you").font(.caption).foregroundStyle(.secondary)
+                  if let attachment = message.attachment {
+                    attachmentTitle(attachment)
+                      .font(.caption)
+                      .foregroundStyle(.secondary)
+                  }
                   Text(verbatim: text)
                     .padding(14)
                     .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: 16))
@@ -58,8 +84,12 @@ struct ChatPlaceholderView: View {
                 .id(message.id)
               case .sampleReply:
                 VStack(alignment: .leading, spacing: 14) {
+                  Text("chat.scripted")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("chat.prototype.response")
                   Text("chat.sampleReply")
-                  if context == .general, let draft = store.item("chat-draft") {
+                  if let draft = store.item("chat-draft") {
                     VStack(alignment: .leading, spacing: 20) {
                       WorkItemTitle(item: draft).font(.headline)
                       DraftSummary(item: draft)
@@ -93,7 +123,22 @@ struct ChatPlaceholderView: View {
         }
       }
       .background(PrototypeTheme.canvas)
-      .safeAreaInset(edge: .bottom, spacing: 0) { composer }
+      .safeAreaInset(edge: .bottom, spacing: 0) {
+        VStack(spacing: 0) {
+          if let deferredNotice {
+            Text(deferredNotice)
+              .font(.footnote)
+              .foregroundStyle(.secondary)
+              .padding(.horizontal, 16)
+              .padding(.vertical, 8)
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .background(PrototypeTheme.surface)
+              .accessibilityIdentifier("chat.composition.deferredNotice")
+          }
+          attachmentControls
+          composer
+        }
+      }
       .navigationTitle("navigation.chat")
       .navigationBarTitleDisplayMode(.inline)
       .accessibilityElement(children: .contain)
@@ -101,39 +146,102 @@ struct ChatPlaceholderView: View {
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           Button("action.close", systemImage: "xmark") {
-            if let onClose { onClose() } else { dismiss() }
+            #if DEBUG
+            store.recordDraftEvent("close.tap", context: String(describing: activeContext), value: editingText)
+            #endif
+            if composerHasMarkedText {
+              pendingClose = true
+              deferredNotice = String(localized: "chat.composition.pendingClose")
+            } else {
+              if let onClose { onClose() } else { dismiss() }
+            }
           }
           .keyboardShortcut(.cancelAction)
           .accessibilityIdentifier("chat.close")
         }
-        ToolbarItem(placement: .primaryAction) {
-          Button("chat.history", systemImage: "clock.arrow.circlepath") { showingHistory = true }
-            .accessibilityIdentifier("chat.history")
+      }
+      .interactiveDismissDisabled(composerHasMarkedText || pendingClose)
+      .onAppear {
+        activeContext = context
+        editingText = store.draft(for: activeContext)
+        if context != .general { store.proposeChatAttachment(context) }
+        #if DEBUG
+        store.recordDraftEvent("onAppear", context: String(describing: activeContext), value: editingText)
+        #endif
+      }
+      .onDisappear {
+        #if DEBUG
+        store.recordDraftEvent("onDisappear", context: String(describing: activeContext), value: editingText)
+        #endif
+      }
+      .onChange(of: context) { _, newContext in
+        if composerHasMarkedText {
+          pendingContextSwitch = newContext
+          deferredNotice = String(localized: "chat.composition.pendingContextSwitch")
+        } else {
+          applyContextSwitch(to: newContext)
         }
       }
-      .sheet(isPresented: $showingHistory) {
-        history
-          .presentationSizing(.form)
+      .onChange(of: composerHasMarkedText) { _, isMarked in
+        guard !isMarked else { return }
+        if pendingClose {
+          pendingClose = false
+          deferredNotice = nil
+          if let onClose { onClose() } else { dismiss() }
+          return
+        }
+        if let pending = pendingContextSwitch {
+          pendingContextSwitch = nil
+          deferredNotice = nil
+          applyContextSwitch(to: pending)
+        } else {
+          deferredNotice = nil
+        }
       }
-      .onAppear { editingText = store.draft(for: context) }
-      .onChange(of: context) { _, newContext in
-        editingText = store.draft(for: newContext)
+      #if DEBUG
+      .overlay(alignment: .bottomLeading) {
+        if store.showsDraftTimelineDebug {
+          Text(store.draftTimeline.map { "\($0.order):\($0.name)[\($0.context)]len=\($0.valueLength):\($0.value)" }.joined(separator: "\n"))
+            .font(.system(size: 8))
+            .opacity(0.01)
+            .accessibilityIdentifier("debug.draftTimeline")
+            .accessibilityLabel(Text(store.draftTimeline.map { "\($0.order):\($0.name)[\($0.context)]len=\($0.valueLength):\($0.value)" }.joined(separator: "|")))
+        }
       }
+      #endif
     }
   }
 
   private var composer: some View {
     HStack(alignment: .bottom, spacing: 12) {
+      #if canImport(UIKit)
+      ChatComposerTextView(
+        text: input,
+        prompt: String(localized: "chat.prompt"),
+        isFocused: $composing,
+        onSubmit: send,
+        resetToken: composerResetToken,
+        hasMarkedText: Binding(
+          get: { composerHasMarkedText },
+          set: {
+            composerHasMarkedText = $0
+            store.setChatCompositionActive($0)
+          }
+        )
+      )
+      .frame(minHeight: 36, maxHeight: 96)
+      #else
       TextField("chat.prompt", text: input, axis: .vertical)
         .lineLimit(1...4)
         .focused($composing)
         .submitLabel(.send)
         .onSubmit(send)
         .accessibilityIdentifier("chat.composer")
+      #endif
       Button("chat.send", systemImage: "arrow.up") { send() }
         .labelStyle(.iconOnly)
         .buttonStyle(.borderedProminent)
-        .disabled(input.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        .disabled(composerHasMarkedText || store.chatSession.pendingReplacement != nil || !store.chatAttachmentAvailable || input.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         .accessibilityIdentifier("chat.send")
     }
     .padding(16)
@@ -141,41 +249,240 @@ struct ChatPlaceholderView: View {
     .overlay(alignment: .top) { Divider() }
   }
 
-  private var history: some View {
-    NavigationStack {
-      List {
-        Text("chat.history.notice").font(.caption).foregroundStyle(.secondary)
-        ForEach(messages) { message in
-          switch message.content {
-          case .user(let text): Text(verbatim: text)
-          case .sampleReply: Text("chat.sampleReply")
+  @ViewBuilder private var attachmentControls: some View {
+    if let attachment = store.chatSession.attachment {
+      VStack(alignment: .leading, spacing: 8) {
+        Label("chat.attachment.label", systemImage: "paperclip")
+          .font(.caption.weight(.semibold))
+          .accessibilityIdentifier("chat.attachment")
+        attachmentTitle(attachment)
+        Button("chat.attachment.remove", systemImage: "xmark.circle") {
+          store.removeChatAttachment()
+        }
+        .disabled(composerHasMarkedText)
+        .accessibilityIdentifier("chat.attachment.remove")
+        if let replacement = store.chatSession.pendingReplacement {
+          Text("chat.attachment.replacePrompt").font(.caption)
+          attachmentTitle(replacement)
+          ViewThatFits(in: .horizontal) {
+            HStack { replacementActions }
+            VStack(alignment: .leading) { replacementActions }
           }
         }
-        if messages.isEmpty { Text("chat.history.empty") }
-        Button("chat.new", systemImage: "square.and.pencil") {
-          store.newConversation(context: context)
-          editingText = ""
-          showingHistory = false
-        }
-        .accessibilityIdentifier("chat.new")
       }
-      .navigationTitle("chat.history")
-      .navigationBarTitleDisplayMode(.inline)
-      .accessibilityElement(children: .contain)
-      .accessibilityIdentifier("chat.history.content")
-      .toolbar {
-        ToolbarItem(placement: .confirmationAction) {
-          Button("action.close") { showingHistory = false }
-            .accessibilityIdentifier("chat.history.close")
-        }
+      .padding(.horizontal, 16)
+      .padding(.vertical, 8)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(PrototypeTheme.surface)
+    }
+  }
+
+  @ViewBuilder private var replacementActions: some View {
+    Button("chat.attachment.replace") { store.resolveChatAttachmentReplacement(accept: true) }
+      .disabled(composerHasMarkedText)
+      .accessibilityIdentifier("chat.attachment.replace")
+    Button("chat.attachment.keep") { store.resolveChatAttachmentReplacement(accept: false) }
+      .disabled(composerHasMarkedText)
+      .accessibilityIdentifier("chat.attachment.keep")
+  }
+
+  @ViewBuilder private func attachmentTitle(_ context: ChatContext) -> some View {
+    switch context {
+    case .work(let id):
+      if let item = store.item(id) { WorkItemTitle(item: item) }
+      else { Text("chat.attachment.unavailable") }
+    case .inbox(let id):
+      if let item = store.inboxItem(id) { Text(LocalizedStringKey(item.titleKey)) }
+      else { Text("chat.attachment.unavailable") }
+    case .general:
+      Text("chat.attachment.unavailable")
+    }
+  }
+
+  private func applyContextSwitch(to newContext: ChatContext) {
+    pendingContextSwitch = nil
+    activeContext = newContext
+    if newContext != .general { store.proposeChatAttachment(newContext) }
+  }
+
+  private func send() {
+    guard !composerHasMarkedText else { return }
+    if store.send(input.wrappedValue) {
+      input.wrappedValue = ""
+      composing = false
+      composerResetToken = UUID()
+    }
+  }
+}
+
+#if canImport(UIKit)
+import UIKit
+
+/// UIKit-backed multiline composer to avoid SwiftUI TextField(axis:.vertical) binding lag
+/// on quick dismiss (close button or interactive sheet dismissal). Commits on each unmarked
+/// text change and on end editing; does not commit/replace while marked text is active.
+struct ChatComposerTextView: UIViewRepresentable {
+  @Binding var text: String
+  var prompt: String
+  var isFocused: FocusState<Bool>.Binding
+  var onSubmit: () -> Void
+  var resetToken: UUID = UUID()
+  var hasMarkedText: Binding<Bool> = .constant(false)
+
+  private static let placeholderTag = 999
+
+  static func shouldBlockSendOrReset(hasMarkedText: Bool) -> Bool { hasMarkedText }
+  static func shouldApplyExternalReset(isFirstResponder: Bool, tokenChanged: Bool, hasMarkedText: Bool) -> Bool {
+    (!isFirstResponder || tokenChanged) && !hasMarkedText
+  }
+
+  static func syncComposition(
+    from view: UITextView, text: Binding<String>, hasMarkedText: Binding<Bool>
+  ) {
+    guard view.markedTextRange == nil else {
+      if !hasMarkedText.wrappedValue { hasMarkedText.wrappedValue = true }
+      return
+    }
+    let value = view.text ?? ""
+    if text.wrappedValue != value { text.wrappedValue = value }
+    // Commit the final text before a pending close or context change can run.
+    if hasMarkedText.wrappedValue { hasMarkedText.wrappedValue = false }
+  }
+
+  func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+  func makeUIView(context: Context) -> UITextView {
+    context.coordinator.lastResetToken = resetToken
+    let view = UITextView()
+    view.delegate = context.coordinator
+    view.font = UIFont.preferredFont(forTextStyle: .body)
+    view.adjustsFontForContentSizeCategory = true
+    view.backgroundColor = .clear
+    view.isScrollEnabled = true
+    view.textContainerInset = UIEdgeInsets(top: 8, left: 4, bottom: 8, right: 4)
+    view.textContainer.lineFragmentPadding = 0
+    view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+    view.accessibilityIdentifier = "chat.composer"
+    view.accessibilityLabel = prompt
+    view.returnKeyType = .send
+
+    let placeholder = UILabel()
+    placeholder.text = prompt
+    placeholder.font = UIFont.preferredFont(forTextStyle: .body)
+    placeholder.adjustsFontForContentSizeCategory = true
+    placeholder.textColor = .placeholderText
+    placeholder.numberOfLines = 1
+    placeholder.translatesAutoresizingMaskIntoConstraints = false
+    placeholder.tag = Self.placeholderTag
+    view.addSubview(placeholder)
+    NSLayoutConstraint.activate([
+      placeholder.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 4),
+      placeholder.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -4),
+      placeholder.topAnchor.constraint(equalTo: view.topAnchor, constant: 8),
+    ])
+    placeholder.isHidden = !text.isEmpty
+    if !text.isEmpty { view.text = text }
+    return view
+  }
+
+  func updateUIView(_ view: UITextView, context: Context) {
+    context.coordinator.parent = self
+    let tokenChanged = context.coordinator.lastResetToken != resetToken
+    let markedActive = view.markedTextRange != nil
+    if tokenChanged && !markedActive {
+      context.coordinator.lastResetToken = resetToken
+    }
+    if context.coordinator.parent.hasMarkedText.wrappedValue != markedActive {
+      DispatchQueue.main.async { [weak view] in
+        guard let view else { return }
+        context.coordinator.parent.hasMarkedText.wrappedValue = view.markedTextRange != nil
+      }
+    }
+
+    // Apply binding->view only for explicit programmatic resets (send/context switch)
+    // or when not first responder. Do NOT push during normal focused typing: SwiftUI may
+    // deliver stale binding updates that would overwrite active input.
+    let shouldApplyExternal = Self.shouldApplyExternalReset(
+      isFirstResponder: view.isFirstResponder, tokenChanged: tokenChanged,
+      hasMarkedText: markedActive)
+    if shouldApplyExternal, !markedActive, view.text != text {
+      view.text = text
+      if let placeholder = view.viewWithTag(Self.placeholderTag) as? UILabel {
+        placeholder.isHidden = !((view.text ?? "").isEmpty)
+      }
+    }
+
+    if let placeholder = view.viewWithTag(Self.placeholderTag) as? UILabel {
+      placeholder.text = prompt
+      placeholder.isHidden = !((view.text ?? "").isEmpty)
+    }
+    view.accessibilityLabel = prompt
+    if isFocused.wrappedValue && !view.isFirstResponder {
+      view.becomeFirstResponder()
+    }
+    // Resign only for explicit programmatic unfocus (e.g. send sets composing=false + resetToken).
+    // Avoid resigning on incidental SwiftUI updates to prevent focus/input races.
+    let expectedToken = resetToken
+    if !isFocused.wrappedValue && view.isFirstResponder && tokenChanged && !markedActive {
+      DispatchQueue.main.async {
+        guard context.coordinator.lastResetToken == expectedToken else { return }
+        guard !context.coordinator.parent.isFocused.wrappedValue else { return }
+        guard view.isFirstResponder else { return }
+        guard view.markedTextRange == nil else { return }
+        view.resignFirstResponder()
       }
     }
   }
 
-  private func send() {
-    if store.send(input.wrappedValue, context: context) {
-      input.wrappedValue = ""
-      composing = false
+  static func dismantleUIView(_ uiView: UITextView, coordinator: Coordinator) {
+    // Defensive commit on teardown (interactive dismiss / sheet removal).
+    let value = uiView.text ?? ""
+    guard uiView.markedTextRange == nil else { return }
+    if coordinator.parent.text != value {
+      coordinator.parent.text = value
+    }
+  }
+
+  final class Coordinator: NSObject, UITextViewDelegate {
+    var parent: ChatComposerTextView
+    var lastResetToken: UUID
+    init(_ parent: ChatComposerTextView) {
+      self.parent = parent
+      self.lastResetToken = parent.resetToken
+    }
+
+    func textViewDidChange(_ textView: UITextView) {
+      let value = textView.text ?? ""
+      if let placeholder = textView.viewWithTag(ChatComposerTextView.placeholderTag) as? UILabel {
+        placeholder.isHidden = !value.isEmpty
+      }
+      ChatComposerTextView.syncComposition(
+        from: textView, text: parent.$text, hasMarkedText: parent.hasMarkedText)
+    }
+
+    func textViewDidEndEditing(_ textView: UITextView) {
+      ChatComposerTextView.syncComposition(
+        from: textView, text: parent.$text, hasMarkedText: parent.hasMarkedText)
+      guard textView.markedTextRange == nil else { return }
+      if parent.isFocused.wrappedValue { parent.isFocused.wrappedValue = false }
+    }
+
+    func textViewDidBeginEditing(_ textView: UITextView) {
+      if !parent.isFocused.wrappedValue { parent.isFocused.wrappedValue = true }
+    }
+
+    func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
+      if text == "\n" {
+        // Submit only when there is no active marked composition.
+        guard
+          !ChatComposerTextView.shouldBlockSendOrReset(
+            hasMarkedText: textView.markedTextRange != nil)
+        else { return true }
+        parent.onSubmit()
+        return false
+      }
+      return true
     }
   }
 }
+#endif

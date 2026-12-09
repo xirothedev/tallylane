@@ -6,25 +6,55 @@ import Observation
 public final class PrototypeStore {
   public private(set) var work: [PrototypeWorkItem] = []
   public private(set) var inbox: [PrototypeInboxItem] = []
-  private var conversations: [ChatContext: [PrototypeMessage]] = [:]
-  private var drafts: [ChatContext: String] = [:]
-  public var messages: [PrototypeMessage] { messages(for: .general) }
+  public private(set) var chatSession = UnifiedChatSession()
+  public private(set) var messages: [PrototypeMessage] = []
+  public private(set) var chatCompositionActive = false
+
+  #if DEBUG
+  public struct DraftTimelineEvent: Sendable {
+    public let order: Int
+    public let name: String
+    public let context: String
+    public let value: String
+    public let valueLength: Int
+  }
+  public private(set) var draftTimeline: [DraftTimelineEvent] = []
+  public var draftTimelineRecording = false
+  public func recordDraftEvent(_ name: String, context: String, value: String) {
+    guard draftTimelineRecording else { return }
+    draftTimeline.append(.init(order: draftTimeline.count, name: name, context: context, value: value, valueLength: value.count))
+  }
+  #endif
 
   public func messages(for context: ChatContext) -> [PrototypeMessage] {
-    conversations[context] ?? []
+    messages
   }
-  public func draft(for context: ChatContext) -> String { drafts[context] ?? "" }
-  public func setDraft(_ value: String, for context: ChatContext) { drafts[context] = value }
+  public func draft(for context: ChatContext) -> String {
+    chatSession.draft
+  }
+  public func setDraft(_ value: String, for context: ChatContext) {
+    chatSession.draft = value
+    #if DEBUG
+    recordDraftEvent("store.setDraft", context: String(describing: context), value: value)
+    #endif
+  }
   public private(set) var scenario: PrototypeScenario = .samples
   public var appearance: PrototypeAppearance = .system
   public private(set) var feedbackKey: String?
   public let showsDebugMenu: Bool
+  #if DEBUG
+  public let showsDraftTimelineDebug: Bool
+  #endif
 
   public init(arguments: [String] = []) {
     showsDebugMenu =
       arguments.contains("-prototype-debug-menu")
       || arguments.contains("-prototype-scenario")
       || arguments.contains("-prototype-appearance")
+    #if DEBUG
+    showsDraftTimelineDebug = arguments.contains("-debug-draft-timeline")
+    draftTimelineRecording = showsDraftTimelineDebug
+    #endif
     load(.samples)
     if let index = arguments.firstIndex(of: "-prototype-scenario"),
       arguments.indices.contains(index + 1),
@@ -44,13 +74,19 @@ public final class PrototypeStore {
     self.scenario = scenario
     work = scenario == .samples ? PrototypeFixtures.work : []
     inbox = scenario == .samples ? PrototypeFixtures.inbox(now: Date()) : []
-    conversations = [:]
-    drafts = [:]
+    chatSession = UnifiedChatSession()
+    chatCompositionActive = false
+    messages = []
     feedbackKey = nil
   }
 
   public func items(in section: WorkSection) -> [PrototypeWorkItem] {
     work.filter { $0.section == section }
+  }
+
+  // Suggestions remain in the fixture store until accepted, but belong in Inbox.
+  public var visibleWork: [PrototypeWorkItem] {
+    work.filter { $0.section != .suggested }
   }
 
   public func item(_ id: String) -> PrototypeWorkItem? { work.first { $0.id == id } }
@@ -64,6 +100,37 @@ public final class PrototypeStore {
   }
   public func source(_ id: String) -> PrototypeSource? {
     PrototypeFixtures.sources.first { $0.id == id }
+  }
+
+  @discardableResult
+  public func proposeChatAttachment(_ context: ChatContext) -> UnifiedChatSession.AttachmentProposal {
+    switch context {
+    case .general: return .invalid
+    case .work(let id): guard item(id) != nil else { return .invalid }
+    case .inbox(let id): guard inboxItem(id) != nil else { return .invalid }
+    }
+    return chatSession.proposeAttachment(context)
+  }
+
+  public func resolveChatAttachmentReplacement(accept: Bool) {
+    chatSession.resolveReplacement(accept: accept)
+  }
+
+  public func removeChatAttachment() { chatSession.removeAttachment() }
+
+  public var chatAttachmentAvailable: Bool {
+    guard let context = chatSession.attachment else { return true }
+    switch context {
+    case .general: return false
+    case .work(let id): return item(id) != nil
+    case .inbox(let id): return inboxItem(id) != nil
+    }
+  }
+
+  public func setChatCompositionActive(_ active: Bool) { chatCompositionActive = active }
+
+  public func notifyChatCompositionBlocksNavigation() {
+    feedbackKey = "chat.composition.pendingContextSwitch"
   }
 
   public func approve(_ id: String) {
@@ -161,6 +228,9 @@ public final class PrototypeStore {
   }
 
   public func dismissInbox(_ id: String) {
+    if let suggestionID = inboxItem(id)?.workID {
+      work.removeAll { $0.id == suggestionID && $0.section == .suggested }
+    }
     inbox.removeAll { $0.id == id }
     feedbackKey = "feedback.dismissed"
   }
@@ -196,10 +266,10 @@ public final class PrototypeStore {
     return workID
   }
 
-  public func send(_ text: String, context: ChatContext = .general) -> Bool {
-    let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !text.isEmpty else { return false }
-    guard text.count <= 2_000 else {
+  public func send(_ text: String) -> Bool {
+    let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty else { return false }
+    guard trimmed.count <= 2_000 else {
       feedbackKey = "chat.tooLong"
       return false
     }
@@ -207,9 +277,21 @@ public final class PrototypeStore {
       feedbackKey = "chat.failed"
       return false
     }
-    conversations[context, default: []].append(.init(content: .user(text)))
-    conversations[context, default: []].append(.init(content: .sampleReply))
-    if context == .general && item("chat-draft") == nil {
+    guard chatAttachmentAvailable else {
+      feedbackKey = "chat.attachment.unavailable"
+      return false
+    }
+    // A sample prompt must not discard a different unfinished draft.
+    let priorDraft = chatSession.draft
+    chatSession.draft = text
+    guard chatSession.send(), let turn = chatSession.turns.last else {
+      chatSession.draft = priorDraft
+      return false
+    }
+    if priorDraft != text { chatSession.draft = priorDraft }
+    messages.append(.init(content: .user(turn.text), attachment: turn.attachment))
+    messages.append(.init(content: .sampleReply, attachment: nil))
+    if item("chat-draft") == nil {
       work.append(
         .init(
           id: "chat-draft", section: .automations, titleKey: "fixture.chat.title",
@@ -220,9 +302,4 @@ public final class PrototypeStore {
     return true
   }
 
-  public func newConversation(context: ChatContext = .general) {
-    conversations[context] = []
-    drafts[context] = ""
-    feedbackKey = nil
-  }
 }
