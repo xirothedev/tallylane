@@ -23,6 +23,9 @@ swift format lint --configuration .swift-format --recursive \
 echo "pre-push: actionlint"
 actionlint .github/workflows/*.yml
 
+echo "pre-push: pinned images"
+Tools/check-pinned-images.sh
+
 echo "pre-push: ShellCheck"
 while IFS= read -r -d '' file; do
   shellcheck "$file" || die "shellcheck failed: $file"

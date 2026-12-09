@@ -84,8 +84,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          image='swift:6.4.3-noble@sha256:2bc2056cd84d930f86b8a292858f7696b0e469e95d06cd74f4a542666dd32222'
-          docker image inspect "$image" >/dev/null 2>&1 || docker pull "$image"
+          . Tools/ci-images.env
+          docker image inspect "$SWIFT_IMAGE" >/dev/null 2>&1 || docker pull "$SWIFT_IMAGE"
           docker run --rm --network none --read-only --cpus 2 --memory 4g \
             --pids-limit 256 --cap-drop ALL --security-opt no-new-privileges \
             --user "$(id -u):$(id -g)" \
@@ -99,7 +99,7 @@ jobs:
             -v "$HOME/.cache/tallylane-ci/prototype-build:/cache/prototype-build" \
             -v "$HOME/.cache/tallylane-ci/catalog-build:/cache/catalog-build" \
             -v "$HOME/.cache/tallylane-ci/swiftpm-cache:/cache/swiftpm-cache" \
-            -w /workspace "$image" sh -c '
+            -w /workspace "$SWIFT_IMAGE" sh -c '
               swift test --scratch-path /cache/prototype-build --cache-path /cache/swiftpm-cache --jobs 1 &&
               swift test --package-path Tools/PortableChecks --scratch-path /cache/catalog-build --cache-path /cache/swiftpm-cache --jobs 1
             '
@@ -120,10 +120,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          . Tools/ci-images.env
           docker run --rm \
             -v "$PWD:/work" \
             -w /work \
-            ghcr.io/realm/swiftlint:0.65.1 \
+            "$SWIFTLINT_IMAGE" \
             lint --config .swiftlint.yml --strict
 
 
@@ -150,8 +151,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          image='swift:6.4.3-noble@sha256:2bc2056cd84d930f86b8a292858f7696b0e469e95d06cd74f4a542666dd32222'
-          docker image inspect "$image" >/dev/null 2>&1 || docker pull "$image"
+          . Tools/ci-images.env
+          docker image inspect "$SWIFT_IMAGE" >/dev/null 2>&1 || docker pull "$SWIFT_IMAGE"
           docker run --rm --network none --read-only --cpus 2 --memory 4g \
             --pids-limit 256 --cap-drop ALL --security-opt no-new-privileges \
             --user "$(id -u):$(id -g)" \
@@ -162,7 +163,7 @@ jobs:
             -v "$PWD/TallylaneTests:/workspace/TallylaneTests:ro" \
             -v "$HOME/.cache/tallylane-ci/prototype-build:/cache/prototype-build" \
             -v "$HOME/.cache/tallylane-ci/swiftpm-cache:/cache/swiftpm-cache" \
-            -w /workspace "$image" sh -c '
+            -w /workspace "$SWIFT_IMAGE" sh -c '
               swift build --build-tests --scratch-path /cache/prototype-build --cache-path /cache/swiftpm-cache --jobs 1
             '
 
@@ -182,10 +183,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          image='swift:6.4.3-noble@sha256:2bc2056cd84d930f86b8a292858f7696b0e469e95d06cd74f4a542666dd32222'
-          docker image inspect "$image" >/dev/null 2>&1 || docker pull "$image"
+          . Tools/ci-images.env
+          docker image inspect "$SWIFT_IMAGE" >/dev/null 2>&1 || docker pull "$SWIFT_IMAGE"
           docker run --rm \
             -v "$PWD:/work" \
             -w /work \
-            "$image" \
+            "$SWIFT_IMAGE" \
             swift format lint --configuration .swift-format --recursive Tallylane TallylaneTests Package.swift Tools/PortableChecks/Package.swift Tools/PortableChecks/Tests
