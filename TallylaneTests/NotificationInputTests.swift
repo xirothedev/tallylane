@@ -74,17 +74,32 @@
         NotificationInput.dedupeKey(body, source: .mb, receivedAt: second, timeZone: timeZone))
     }
 
-    func testDifferentMinuteOrBodyChangesTheKey() {
+    func testPrintedTimeKeepsTheKeyAcrossADeliveryMinuteBoundary() {
+      // The same message printed at 09:35, delivered at 09:35:59 and 09:36:01.
       let body = "TK <ACCOUNT>|GD: -20,000VND 09/12/26 09:35 |SD: 35,517VND"
+      let before = Date(timeIntervalSince1970: 1_765_240_000)
+      let after = before.addingTimeInterval(2)
+      XCTAssertEqual(
+        NotificationInput.dedupeKey(body, source: .mb, receivedAt: before, timeZone: timeZone),
+        NotificationInput.dedupeKey(body, source: .mb, receivedAt: after, timeZone: timeZone))
+    }
+
+    func testWithoutAPrintedTimeTheDeliveryMinuteSeparatesKeys() {
+      let body = "TK <ACCOUNT>|GD: -20,000VND |SD: 35,517VND"
       let first = Date(timeIntervalSince1970: 1_765_240_000)
       let nextMinute = first.addingTimeInterval(60)
       XCTAssertNotEqual(
         NotificationInput.dedupeKey(body, source: .mb, receivedAt: first, timeZone: timeZone),
         NotificationInput.dedupeKey(body, source: .mb, receivedAt: nextMinute, timeZone: timeZone))
+    }
+
+    func testDifferentBodyChangesTheKey() {
+      let body = "TK <ACCOUNT>|GD: -20,000VND 09/12/26 09:35 |SD: 35,517VND"
       let otherBody = "TK <ACCOUNT>|GD: -20,000VND 09/12/26 09:35 |SD: 30,000VND"
+      let time = Date(timeIntervalSince1970: 1_765_240_000)
       XCTAssertNotEqual(
-        NotificationInput.dedupeKey(body, source: .mb, receivedAt: first, timeZone: timeZone),
-        NotificationInput.dedupeKey(otherBody, source: .mb, receivedAt: first, timeZone: timeZone))
+        NotificationInput.dedupeKey(body, source: .mb, receivedAt: time, timeZone: timeZone),
+        NotificationInput.dedupeKey(otherBody, source: .mb, receivedAt: time, timeZone: timeZone))
     }
 
     func testTwoTransactionsWithTheSameAmountInTheSameMinuteStayDistinct() {

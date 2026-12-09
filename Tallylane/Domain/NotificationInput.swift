@@ -42,11 +42,12 @@ enum NotificationInput {
     return .needsReview
   }
 
-  /// Duplicates can arrive seconds apart, so time is rounded to the minute.
+  /// Duplicates can arrive seconds apart, even across a minute boundary. The key uses the
+  /// time printed in the message when there is one; the delivery minute is only a fallback.
   struct DedupeKey: Hashable {
     let source: Source
     let normalizedBody: String
-    let minute: Int
+    let timeKey: String
   }
 
   static func parse(_ text: String, source: Source, currencyCode: String = "VND") throws -> Draft {
@@ -58,8 +59,18 @@ enum NotificationInput {
   static func dedupeKey(
     _ text: String, source: Source, receivedAt: Date, timeZone: TimeZone
   ) -> DedupeKey {
-    let minute = Int((receivedAt.timeIntervalSince1970 / 60).rounded(.down))
-    return DedupeKey(source: source, normalizedBody: normalize(text), minute: minute)
+    let normalized = normalize(text)
+    let timeKey: String
+    if let printed = dateComponents(in: normalized) {
+      timeKey = "printed:\(printed.year!)-\(printed.month!)-\(printed.day!)-\(printed.hour!)-\(printed.minute!)"
+    } else {
+      var calendar = Calendar(identifier: .gregorian)
+      calendar.timeZone = timeZone
+      let start = calendar.startOfDay(for: receivedAt)
+      let seconds = receivedAt.timeIntervalSince(start)
+      timeKey = "received:\(start.timeIntervalSince1970 / 60)-\(Int(seconds / 60))"
+    }
+    return DedupeKey(source: source, normalizedBody: normalized, timeKey: timeKey)
   }
 
   static func normalize(_ text: String) -> String {
