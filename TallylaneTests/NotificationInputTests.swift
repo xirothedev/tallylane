@@ -1,0 +1,175 @@
+#if canImport(Tallylane)
+  import Foundation
+  import XCTest
+  @testable import Tallylane
+
+  @MainActor
+  final class NotificationInputTests: XCTestCase {
+    private let timeZone = TimeZone(identifier: "Asia/Ho_Chi_Minh")!
+
+    func testMBOutflowWithRecipientBlock() throws {
+      let text =
+        "TK <ACCOUNT>|GD: -20,000VND 09/12/26 09:35 |SD: 35,517VND|DEN: BANH MI - PMC1|ND: an sang"
+      let draft = try NotificationInput.parse(text, source: .mb)
+      XCTAssertEqual(draft.source, .mb)
+      XCTAssertEqual(draft.amount.minorUnits, 20_000)
+      XCTAssertEqual(draft.amount.currencyCode, "VND")
+      XCTAssertEqual(draft.direction, .outflow)
+      XCTAssertEqual(draft.balance?.minorUnits, 35_517)
+      XCTAssertEqual(draft.counterparty, "BANH MI - PMC1")
+      XCTAssertEqual(draft.accountHint, "<ACCOUNT>")
+      XCTAssertEqual(draft.detail, "an sang")
+      XCTAssertEqual(
+        draft.occurredAt, DateComponents(year: 2026, month: 12, day: 9, hour: 9, minute: 35))
+    }
+
+    func testMBInflowWithSenderBlock() throws {
+      let text =
+        "TK <ACCOUNT>|GD: +5,000VND 09/12/26 09:09 |SD: 10,517VND|TU: NGUYEN VAN A - 0123|ND: chuyen tien"
+      let draft = try NotificationInput.parse(text, source: .mb)
+      XCTAssertEqual(draft.amount.minorUnits, 5_000)
+      XCTAssertEqual(draft.direction, .inflow)
+      XCTAssertEqual(draft.counterparty, "NGUYEN VAN A - 0123")
+    }
+
+    func testMBFeeWithoutSpaceBeforeBalance() throws {
+      let text =
+        "TK <ACCOUNT>|GD: -35,200VND 09/12/26 09:39|SD:317VND|ND: HT PHI-THEHBTN-XXX-gd thu phi thuong nien 35,200"
+      let draft = try NotificationInput.parse(text, source: .mb)
+      XCTAssertEqual(draft.amount.minorUnits, 35_200)
+      XCTAssertEqual(draft.direction, .outflow)
+      XCTAssertEqual(draft.balance?.minorUnits, 317)
+    }
+
+    func testMarketingNotificationIsRejected() {
+      let text =
+        "🎁 Chuyển 10K - Mở quà lớn!\n💸 Chuyển tiền từ 10K cho người khác\n🎉 Nhận ưu đãi trị giá 5 TRIỆU"
+      XCTAssertThrowsError(try NotificationInput.parse(text, source: .mb)) { error in
+        XCTAssertEqual(error as? NotificationInput.ParseError, .unrecognized)
+      }
+    }
+
+    func testEmptyAndUnsignedAmountsAreRejected() {
+      XCTAssertThrowsError(try NotificationInput.parse("", source: .mb))
+      XCTAssertThrowsError(
+        try NotificationInput.parse("TK <ACCOUNT>|GD: 20,000VND 09/12/26 09:35 |SD: 1VND", source: .mb)
+      ) { error in
+        XCTAssertEqual(error as? NotificationInput.ParseError, .malformedAmount)
+      }
+    }
+
+    func testMalformedBalanceIsRejectedRatherThanDropped() {
+      let text = "TK <ACCOUNT>|GD: -20,000VND 09/12/26 09:35 |SD: abcVND|ND: x"
+      XCTAssertThrowsError(try NotificationInput.parse(text, source: .mb)) { error in
+        XCTAssertEqual(error as? NotificationInput.ParseError, .malformedBalance)
+      }
+    }
+
+    func testDuplicateDeliveredSecondsApartSharesAKey() {
+      let body = "TK <ACCOUNT>|GD: -20,000VND 09/12/26 09:35 |SD: 35,517VND|DEN: BANH MI - PMC1"
+      let first = Date(timeIntervalSince1970: 1_765_240_000)
+      let second = first.addingTimeInterval(1)
+      XCTAssertEqual(
+        NotificationInput.dedupeKey(body, source: .mb, receivedAt: first, timeZone: timeZone),
+        NotificationInput.dedupeKey(body, source: .mb, receivedAt: second, timeZone: timeZone))
+    }
+
+    func testDifferentMinuteOrBodyChangesTheKey() {
+      let body = "TK <ACCOUNT>|GD: -20,000VND 09/12/26 09:35 |SD: 35,517VND"
+      let first = Date(timeIntervalSince1970: 1_765_240_000)
+      let nextMinute = first.addingTimeInterval(60)
+      XCTAssertNotEqual(
+        NotificationInput.dedupeKey(body, source: .mb, receivedAt: first, timeZone: timeZone),
+        NotificationInput.dedupeKey(body, source: .mb, receivedAt: nextMinute, timeZone: timeZone))
+      let otherBody = "TK <ACCOUNT>|GD: -20,000VND 09/12/26 09:35 |SD: 30,000VND"
+      XCTAssertNotEqual(
+        NotificationInput.dedupeKey(body, source: .mb, receivedAt: first, timeZone: timeZone),
+        NotificationInput.dedupeKey(otherBody, source: .mb, receivedAt: first, timeZone: timeZone))
+    }
+
+    func testTwoTransactionsWithTheSameAmountInTheSameMinuteStayDistinct() {
+      // Same amount and minute, different remaining balance: dedupe must not merge them.
+      let first = "TK <ACCOUNT>|GD: -20,000VND 09/12/26 09:35 |SD: 35,517VND|ND: a"
+      let second = "TK <ACCOUNT>|GD: -20,000VND 09/12/26 09:35 |SD: 15,517VND|ND: b"
+      let time = Date(timeIntervalSince1970: 1_765_240_000)
+      XCTAssertNotEqual(
+        NotificationInput.dedupeKey(first, source: .mb, receivedAt: time, timeZone: timeZone),
+        NotificationInput.dedupeKey(second, source: .mb, receivedAt: time, timeZone: timeZone))
+    }
+
+    private func draft(
+      amount: Int64, direction: Spending.Direction, balance: Int64?, occurredAt: DateComponents?,
+      accountHint: String?
+    ) throws -> NotificationInput.Draft {
+      let balanceMoney = try balance.map { try Money(minorUnits: $0, currencyCode: "VND") }
+      return NotificationInput.Draft(
+        source: .mb,
+        amount: try Money(minorUnits: amount, currencyCode: "VND"),
+        direction: direction,
+        balance: balanceMoney,
+        counterparty: nil,
+        detail: nil,
+        occurredAt: occurredAt,
+        accountHint: accountHint)
+    }
+
+    func testSameAmountDirectionAndBalanceAreTheSameEvent() throws {
+      let app = try draft(
+        amount: 20_000, direction: .outflow, balance: 35_517,
+        occurredAt: DateComponents(year: 2026, month: 12, day: 9, hour: 9, minute: 35),
+        accountHint: "03xxx887")
+      let sms = try draft(
+        amount: 20_000, direction: .outflow, balance: 35_517,
+        occurredAt: DateComponents(year: 2026, month: 12, day: 9, hour: 9, minute: 35),
+        accountHint: "03xxx887")
+      XCTAssertEqual(NotificationInput.assessDuplicate(app, sms), .sameEvent)
+    }
+
+    func testDifferentBalanceIsDistinct() throws {
+      let first = try draft(amount: 20_000, direction: .outflow, balance: 35_517, occurredAt: nil, accountHint: nil)
+      let second = try draft(amount: 20_000, direction: .outflow, balance: 15_517, occurredAt: nil, accountHint: nil)
+      XCTAssertEqual(NotificationInput.assessDuplicate(first, second), .distinct)
+    }
+
+    func testWithoutASharedBalanceItNeedsReview() throws {
+      let app = try draft(
+        amount: 20_000, direction: .outflow, balance: nil,
+        occurredAt: DateComponents(year: 2026, month: 12, day: 9, hour: 9, minute: 35),
+        accountHint: "03xxx887")
+      let sms = try draft(
+        amount: 20_000, direction: .outflow, balance: nil,
+        occurredAt: DateComponents(year: 2026, month: 12, day: 9, hour: 9, minute: 35),
+        accountHint: "03xxx887")
+      XCTAssertEqual(NotificationInput.assessDuplicate(app, sms), .needsReview)
+    }
+
+    func testSameBalanceOnDifferentAccountsIsDistinct() throws {
+      let first = try draft(amount: 20_000, direction: .outflow, balance: 35_517, occurredAt: nil, accountHint: "03xxx887")
+      let second = try draft(amount: 20_000, direction: .outflow, balance: 35_517, occurredAt: nil, accountHint: "00xxx881")
+      XCTAssertEqual(NotificationInput.assessDuplicate(first, second), .distinct)
+    }
+
+    func testDifferentAmountDirectionOrDateIsDistinct() throws {
+      let date = DateComponents(year: 2026, month: 12, day: 9, hour: 9, minute: 35)
+      let base = try draft(amount: 20_000, direction: .outflow, balance: 35_517, occurredAt: date, accountHint: nil)
+      let otherAmount = try draft(amount: 20_001, direction: .outflow, balance: 35_517, occurredAt: date, accountHint: nil)
+      let otherDirection = try draft(amount: 20_000, direction: .inflow, balance: 35_517, occurredAt: date, accountHint: nil)
+      let otherDate = try draft(
+        amount: 20_000, direction: .outflow, balance: 35_517,
+        occurredAt: DateComponents(year: 2026, month: 12, day: 9, hour: 9, minute: 36),
+        accountHint: nil)
+      XCTAssertEqual(NotificationInput.assessDuplicate(base, otherAmount), .distinct)
+      XCTAssertEqual(NotificationInput.assessDuplicate(base, otherDirection), .distinct)
+      XCTAssertEqual(NotificationInput.assessDuplicate(base, otherDate), .distinct)
+    }
+
+    func testWhitespaceVariantsNormalizeToTheSameKey() {
+      let body = "TK <ACCOUNT>|GD: -20,000VND 09/12/26 09:35 |SD: 35,517VND"
+      let variant = "TK  <ACCOUNT>|GD: -20,000VND\n09/12/26 09:35  |SD:  35,517VND "
+      let time = Date(timeIntervalSince1970: 1_765_240_000)
+      XCTAssertEqual(
+        NotificationInput.dedupeKey(body, source: .mb, receivedAt: time, timeZone: timeZone),
+        NotificationInput.dedupeKey(variant, source: .mb, receivedAt: time, timeZone: timeZone))
+    }
+  }
+#endif

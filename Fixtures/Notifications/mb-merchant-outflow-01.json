@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "sourceBundleID": "MB Bank",
+  "sourceAppName": "Thông báo biến động số dư",
+  "trigger": "notification",
+  "receivedAt": "2026-12-08T09:35:15+07:00",
+  "payload": {
+    "title": "Thông báo biến động số dư",
+    "subtitle": "",
+    "body": "TK <ACCOUNT>|GD: -<AMOUNT>VND 08/12/26 09:35 |SD: <BALANCE>VND|DEN: <MERCHANT> - <REF>|ND: <DESC>",
+    "app": "MB Bank",
+    "sender": "",
+    "recipients": ""
+  },
+  "expected": {
+    "currency": "VND",
+    "amount": 20000,
+    "direction": "outflow",
+    "occurredAt": "2026-12-08T09:35:15+07:00",
+    "balance": null,
+    "eventKind": "payment"
+  },
+  "redaction": {
+    "account": "real masked account -> <ACCOUNT>",
+    "amount": "<AMOUNT>; balance not retained",
+    "merchant": "merchant name and identifier -> <MERCHANT>, <REF>",
+    "description": "user memo -> <DESC>",
+    "timestamp": "shifted to a fixed example time, format DD/MM/YY HH:mm kept"
+  },
+  "origin": "real-redacted",
+  "notes": "QR payment at a food shop (owner-confirmed). The notification itself does not say whether it was QR, card, or online; DEN carries the merchant name and an identifier. Treat it as an Expense, not a transfer."
+}

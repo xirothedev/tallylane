@@ -1,0 +1,146 @@
+import Foundation
+
+/// Parses a bank balance-change notification into fields that remain subject to review.
+/// Only shapes observed in real samples are accepted; anything else is rejected.
+enum NotificationInput {
+  enum Source: String, CaseIterable {
+    case mb
+  }
+
+  enum ParseError: Error, Equatable {
+    case unrecognized, malformedAmount, malformedBalance
+  }
+
+  struct Draft: Equatable {
+    let source: Source
+    let amount: Money
+    let direction: Spending.Direction
+    let balance: Money?
+    let counterparty: String?
+    let detail: String?
+    let occurredAt: DateComponents?
+    let accountHint: String?
+  }
+
+  /// Cross-source comparison, for example an in-app notification and an SMS alert
+  /// describing the same movement. Ambiguity is a review outcome, never an automatic merge.
+  enum Duplicate: Equatable {
+    case sameEvent
+    case distinct
+    case needsReview
+  }
+
+  /// Fields present on both sides must agree; an equal balance confirms the same event.
+  /// Without a shared balance the result stays `needsReview`, because two separate payments
+  /// of the same amount in the same minute are possible.
+  static func assessDuplicate(_ a: Draft, _ b: Draft) -> Duplicate {
+    guard a.amount == b.amount, a.direction == b.direction else { return .distinct }
+    if let lhs = a.accountHint, let rhs = b.accountHint, lhs != rhs { return .distinct }
+    if let lhs = a.balance, let rhs = b.balance, lhs != rhs { return .distinct }
+    if let lhs = a.occurredAt, let rhs = b.occurredAt, lhs != rhs { return .distinct }
+    if a.balance != nil, b.balance != nil { return .sameEvent }
+    return .needsReview
+  }
+
+  /// Duplicates can arrive seconds apart, so time is rounded to the minute.
+  struct DedupeKey: Hashable {
+    let source: Source
+    let normalizedBody: String
+    let minute: Int
+  }
+
+  static func parse(_ text: String, source: Source, currencyCode: String = "VND") throws -> Draft {
+    switch source {
+    case .mb: return try parseMB(text, currencyCode: currencyCode)
+    }
+  }
+
+  static func dedupeKey(
+    _ text: String, source: Source, receivedAt: Date, timeZone: TimeZone
+  ) -> DedupeKey {
+    let minute = Int((receivedAt.timeIntervalSince1970 / 60).rounded(.down))
+    return DedupeKey(source: source, normalizedBody: normalize(text), minute: minute)
+  }
+
+  static func normalize(_ text: String) -> String {
+    text.precomposedStringWithCanonicalMapping
+      .split(whereSeparator: { $0.isWhitespace })
+      .joined(separator: " ")
+  }
+
+  // MB writes amounts with comma grouping ("10,000VND"), so the English locale applies.
+  private static func parseMB(_ text: String, currencyCode: String) throws -> Draft {
+    let normalized = normalize(text)
+    guard normalized.hasPrefix("TK "), let gd = normalized.range(of: "GD:") else {
+      throw ParseError.unrecognized
+    }
+    let afterGD = normalized[gd.upperBound...]
+    guard let amountEnd = afterGD.range(of: "VND") else { throw ParseError.unrecognized }
+    let amountText = afterGD[..<amountEnd.lowerBound].trimmingCharacters(in: .whitespaces)
+    guard let sign = amountText.first, sign == "+" || sign == "-" else {
+      throw ParseError.malformedAmount
+    }
+    let amount: Money
+    do {
+      amount = try AmountInput.parse(
+        String(amountText.dropFirst()), currencyCode: currencyCode, locale: .english)
+    } catch {
+      throw ParseError.malformedAmount
+    }
+
+    var balance: Money?
+    if let sd = normalized.range(of: "SD:") {
+      let rest = normalized[sd.upperBound...]
+      guard let balanceEnd = rest.range(of: "VND") else { throw ParseError.malformedBalance }
+      let balanceText = rest[..<balanceEnd.lowerBound].trimmingCharacters(in: .whitespaces)
+      do {
+        balance = try AmountInput.parse(
+          balanceText, currencyCode: currencyCode, locale: .english)
+      } catch {
+        throw ParseError.malformedBalance
+      }
+    }
+
+    var counterparty: String?
+    for marker in ["DEN:", "TU:"] {
+      guard let range = normalized.range(of: marker) else { continue }
+      let tail = normalized[range.upperBound...]
+      let value = tail.split(separator: "|", maxSplits: 1).first.map(String.init) ?? String(tail)
+      counterparty = value.trimmingCharacters(in: .whitespaces)
+    }
+
+    var detail: String?
+    if let nd = normalized.range(of: "ND:") {
+      detail = String(normalized[nd.upperBound...]).trimmingCharacters(in: .whitespaces)
+    }
+
+    var accountHint: String?
+    if normalized.hasPrefix("TK ") {
+      let tail = normalized.dropFirst(3)
+      accountHint = tail.split(separator: "|", maxSplits: 1).first
+        .map { $0.trimmingCharacters(in: .whitespaces) }
+    }
+
+    return Draft(
+      source: .mb,
+      amount: amount,
+      direction: sign == "+" ? .inflow : .outflow,
+      balance: balance,
+      counterparty: counterparty,
+      detail: detail,
+      occurredAt: dateComponents(in: normalized),
+      accountHint: accountHint)
+  }
+
+  /// Reads the first DD/MM/YY HH:mm in the text. It has no time zone, so it is not a Date.
+  static func dateComponents(in text: String) -> DateComponents? {
+    guard let match = text.firstMatch(of: /(\d{2})\/(\d{2})\/(\d{2}) (\d{2}):(\d{2})/),
+      let day = Int(match.1), let month = Int(match.2), let year = Int(match.3),
+      let hour = Int(match.4), let minute = Int(match.5)
+    else { return nil }
+    guard (1...31).contains(day), (1...12).contains(month), (0...23).contains(hour),
+      (0...59).contains(minute)
+    else { return nil }
+    return DateComponents(year: 2000 + year, month: month, day: day, hour: hour, minute: minute)
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "sourceBundleID": "MB Bank",
+  "sourceAppName": "Thông báo biến động số dư",
+  "trigger": "notification",
+  "receivedAt": "2026-12-08T09:09:09+07:00",
+  "payload": {
+    "title": "Thông báo biến động số dư",
+    "subtitle": "",
+    "body": "TK <ACCOUNT>|GD: +<AMOUNT>VND 08/12/26 09:09 |SD: <BALANCE>VND|TU: <COUNTERPARTY> - <ACCOUNT2>|ND: <DESC> <REF>",
+    "app": "MB Bank",
+    "sender": "",
+    "recipients": ""
+  },
+  "expected": {
+    "currency": "VND",
+    "amount": 5000,
+    "direction": "inflow",
+    "occurredAt": "2026-12-08T09:09:09+07:00",
+    "balance": null,
+    "eventKind": "transfer"
+  },
+  "redaction": {
+    "account": "real masked accounts -> <ACCOUNT>, <ACCOUNT2>",
+    "amount": "<AMOUNT>; balance not retained",
+    "counterparty": "name -> <COUNTERPARTY>",
+    "description": "user memo and bank reference -> <DESC>, <REF>",
+    "timestamp": "shifted to a fixed example time, format DD/MM/YY HH:mm kept"
+  },
+  "origin": "real-redacted",
+  "notes": "Interbank inflow. The sender block is TU (from), while outflows use DEN (to); both carry counterparty name and account. The description mixes a user memo with a bank reference. Only one delivery was observed for this notification in the first pull."
+}

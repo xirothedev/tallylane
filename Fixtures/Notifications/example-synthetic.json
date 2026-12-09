@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "sourceBundleID": "com.example.bank",
+  "sourceAppName": "Example Bank",
+  "trigger": "notification",
+  "receivedAt": "2026-12-08T09:30:00+07:00",
+  "payload": {
+    "title": "Example Bank",
+    "subtitle": null,
+    "body": "TK <ACCOUNT> -<AMOUNT> VND luc 08/12 09:30. So du <BALANCE> VND. GD: chuyen khoan",
+    "app": "",
+    "sender": null,
+    "recipients": null
+  },
+  "expected": {
+    "currency": "VND",
+    "amount": 10000,
+    "direction": "outflow",
+    "occurredAt": "2026-12-08T09:30:00+07:00",
+    "balance": 1234567,
+    "eventKind": "transfer"
+  },
+  "redaction": {
+    "account": "real account number -> <ACCOUNT>",
+    "amounts": "replaced by tokens in body; structured amounts kept",
+    "counterparty": "removed"
+  },
+  "origin": "synthetic",
+  "notes": "Invented example for the format only. It is not any bank's real notification."
+}

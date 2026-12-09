@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "sourceBundleID": "MB Bank",
+  "sourceAppName": "Thông báo biến động số dư",
+  "trigger": "notification",
+  "receivedAt": "2026-12-08T09:05:10+07:00",
+  "payload": {
+    "title": "Thông báo biến động số dư",
+    "subtitle": "",
+    "body": "TK <ACCOUNT>|GD: -<AMOUNT>VND 08/12/26 09:05 |SD: 0VND|ND: <DESC>",
+    "app": "MB Bank",
+    "sender": "",
+    "recipients": ""
+  },
+  "expected": {
+    "currency": "VND",
+    "amount": 5000,
+    "direction": "outflow",
+    "occurredAt": "2026-12-08T09:05:10+07:00",
+    "balance": 0,
+    "eventKind": "transfer"
+  },
+  "redaction": {
+    "account": "real masked account -> <ACCOUNT>",
+    "amounts": "amount -> <AMOUNT>; zero balance kept as 0",
+    "description": "user memo -> <DESC>",
+    "timestamp": "shifted to a fixed example time, format DD/MM/YY HH:mm kept"
+  },
+  "origin": "real-redacted",
+  "notes": "Outflow that leaves a zero balance; SD still appears. The paired inflow and this notification were each delivered twice, and one empty notification with no title or body was also observed."
+}

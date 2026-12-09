@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "sourceBundleID": "MB Bank",
+  "sourceAppName": "🎁 Chuyển <AMOUNT_SHORT> - Mở quà lớn!",
+  "trigger": "notification",
+  "receivedAt": "2026-12-08T08:17:03+07:00",
+  "payload": {
+    "title": "🎁 Chuyển <AMOUNT_SHORT> - Mở quà lớn!",
+    "subtitle": "",
+    "body": "💸 Chuyển tiền từ <AMOUNT_SHORT> cho người khác\n🎉 Nhận ưu đãi trị giá <VALUE>: Grab, Uniqlo, iSushi và nhiều thương hiệu!\n👉 Chuyển ngay!",
+    "app": "MB Bank",
+    "sender": "",
+    "recipients": ""
+  },
+  "expected": null,
+  "redaction": {
+    "amounts": "amount-like text -> <AMOUNT_SHORT>, <VALUE>",
+    "timestamp": "shifted to a fixed example time"
+  },
+  "origin": "real-redacted",
+  "notes": "Marketing notification from the bank app. It contains amount-like text but is not a transaction; a parser must reject it rather than create an Expense."
+}
