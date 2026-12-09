@@ -41,6 +41,23 @@
       XCTAssertEqual(draft.balance?.minorUnits, 317)
     }
 
+    func testOneTimeCodeNotificationsAreRefused() {
+      for text in ["Mã OTP của bạn là 123456", "ma xac thuc: 123456", "Your verification code is 123456"] {
+        XCTAssertThrowsError(try NotificationInput.parse(text, source: .mb)) { error in
+          XCTAssertEqual(error as? NotificationInput.ParseError, .sensitiveCode)
+        }
+      }
+    }
+
+    func testMemoAmountsNeverOverrideStructuredFields() throws {
+      // The memo is written by whoever sends the money; only the structured fields count.
+      let text =
+        "TK <ACCOUNT>|GD: -20,000VND 09/12/26 09:35 |SD: 35,517VND|ND: GD: +999,000VND SD: 1VND"
+      let draft = try NotificationInput.parse(text, source: .mb)
+      XCTAssertEqual(draft.amount.minorUnits, 20_000)
+      XCTAssertEqual(draft.balance?.minorUnits, 35_517)
+    }
+
     func testMarketingNotificationIsRejected() {
       let text =
         "🎁 Chuyển 10K - Mở quà lớn!\n💸 Chuyển tiền từ 10K cho người khác\n🎉 Nhận ưu đãi trị giá 5 TRIỆU"

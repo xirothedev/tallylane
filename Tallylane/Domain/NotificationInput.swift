@@ -8,6 +8,7 @@ enum NotificationInput {
   }
 
   enum ParseError: Error, Equatable {
+    case sensitiveCode
     case unrecognized, malformedAmount, malformedBalance
   }
 
@@ -50,7 +51,22 @@ enum NotificationInput {
     let timeKey: String
   }
 
+  /// Bank apps push one-time codes and passwords through the same channel as balance
+  /// changes. A deny-list is a heuristic, not a guarantee, but a match is never recorded.
+  static func containsSensitiveCode(_ text: String) -> Bool {
+    let folded = text.lowercased()
+    return sensitiveMarkers.contains { folded.contains($0) }
+  }
+
+  private static let sensitiveMarkers = [
+    "otp", "mã xác thực", "ma xac thuc", "mã xác nhận", "ma xac nhan", "mã xác minh",
+    "ma xac minh", "mã kích hoạt", "ma kich hoat", "mã bảo mật", "ma bao mat", "mã đăng nhập",
+    "ma dang nhap", "mật khẩu", "mat khau", "mật mã", "mat ma", "nhập mã", "nhap ma",
+    "verification code", "one-time", "passcode", "password",
+  ]
+
   static func parse(_ text: String, source: Source, currencyCode: String = "VND") throws -> Draft {
+    guard !containsSensitiveCode(text) else { throw ParseError.sensitiveCode }
     switch source {
     case .mb: return try parseMB(text, currencyCode: currencyCode)
     }
