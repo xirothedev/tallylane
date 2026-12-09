@@ -1,0 +1,1479 @@
+{
+  "schema_version": 1,
+  "source": {
+    "app": "Linear Mobile",
+    "platform": "iOS",
+    "mobbin_url": "https://mobbin.com/apps/linear-mobile-ios-a9c8e2d8-2d18-4d27-88be-a89ea6f82028/c0c28468-0381-466b-9d3f-133f1227e303/flows",
+    "captured_at": "2026-12-09",
+    "attribution": "Screenshots curated by Mobbin; original footer was cropped. Rights belong to their respective owners.",
+    "image_processing": {
+      "operation": "crop_footer",
+      "removed_pixels_from_bottom": 120,
+      "output_height_pixels": 2556,
+      "encoding": "lossless WebP after cropping"
+    }
+  },
+  "coverage": {
+    "status": "partial",
+    "reported_flows": 62,
+    "reported_screen_positions": 255,
+    "included_screen_positions": 88,
+    "unique_image_files": 44,
+    "excluded_screen_positions": 167,
+    "note": "Mobbin showed blurred or restricted previews for excluded positions. The scan uses the available unblurred responsive images, and omissions retain their original flow positions. The same image can occur in multiple flows; references may share a file. A subsequent gallery cross-check found no additional clear images.",
+    "cross_checks": [
+      {
+        "date": "2026-12-09",
+        "sources": [
+          "https://mobbin.com/apps/linear-mobile-ios-a9c8e2d8-2d18-4d27-88be-a89ea6f82028/c0c28468-0381-466b-9d3f-133f1227e303/screens",
+          "https://mobbin.com/apps/linear-mobile-ios-a9c8e2d8-2d18-4d27-88be-a89ea6f82028/c0c28468-0381-466b-9d3f-133f1227e303/ui-elements"
+        ],
+        "reported_items_per_source": 184,
+        "clear_gallery_items_checked": 44,
+        "blurred_gallery_previews_observed": 140,
+        "new_clear_images": 0,
+        "flow_omissions_resolved": 0,
+        "method": "The 43 regular clear gallery items and one animation keyframe were compared at full resolution against existing cropped files; all matched exactly. Both gallery scans exposed the same 183 regular image URLs, and the same animation keyframe. The blurred previews were not used to infer missing flow positions.",
+        "limitations": "The current Mobbin account shows the remaining gallery previews blurred; this does not establish their exact correspondence to individual omitted flow positions."
+      }
+    ]
+  },
+  "lifecycle_summary": "The observed lifecycle starts with onboarding and sign-in, continues into workspace setup and issue creation, and branches into issue tracking, notifications, projects, teams, search, workspace management, and settings. Branch order is Mobbin's presentation order, not a universal or fully verified sequence; some screens are unavailable.",
+  "flows": [
+    {
+      "order": 1,
+      "name": "Onboarding",
+      "parent_flow": null,
+      "reported_screen_count": 22,
+      "coverage": "complete",
+      "omitted_screen_orders": [],
+      "screens": [
+        {
+          "order": 1,
+          "file": "onboarding-01.webp",
+          "title": "App launch",
+          "description": "A white launch screen with a centered Linear mark and iOS status and home indicators.",
+          "lifecycle_stage": "launch"
+        },
+        {
+          "order": 2,
+          "file": "onboarding-02.webp",
+          "title": "Welcome",
+          "description": "The Linear welcome screen shows a large app icon and a Get started button.",
+          "lifecycle_stage": "welcome"
+        },
+        {
+          "order": 3,
+          "file": "onboarding-03.webp",
+          "title": "Choose sign-in method",
+          "description": "A browser sheet offers Google, email, SAML SSO, and passkey login.",
+          "lifecycle_stage": "authentication"
+        },
+        {
+          "order": 4,
+          "file": "onboarding-04.webp",
+          "title": "Enter email",
+          "description": "The email login page asks for an email address and provides a return-to-login action.",
+          "lifecycle_stage": "authentication"
+        },
+        {
+          "order": 5,
+          "file": "onboarding-05.webp",
+          "title": "Email entered",
+          "description": "The email field is filled and the user can continue with email.",
+          "lifecycle_stage": "authentication"
+        },
+        {
+          "order": 6,
+          "file": "onboarding-06.webp",
+          "title": "Request login code",
+          "description": "The page says a temporary login code was sent by email and provides a code field.",
+          "lifecycle_stage": "authentication"
+        },
+        {
+          "order": 7,
+          "file": "onboarding-07.webp",
+          "title": "Enter login code",
+          "description": "The login-code field is populated and the Continue with login code action is available.",
+          "lifecycle_stage": "authentication"
+        },
+        {
+          "order": 8,
+          "file": "onboarding-08.webp",
+          "title": "Create workspace",
+          "description": "The signed-in user is asked for a workspace name, workspace URL, and hosting region.",
+          "lifecycle_stage": "workspace_setup"
+        },
+        {
+          "order": 9,
+          "file": "onboarding-09.webp",
+          "title": "Workspace details entered",
+          "description": "The workspace name and generated URL are filled; United States is selected as the hosting region.",
+          "lifecycle_stage": "workspace_setup"
+        },
+        {
+          "order": 10,
+          "file": "onboarding-10.webp",
+          "title": "Select hosting region",
+          "description": "The hosting-region menu shows United States and European Union choices.",
+          "lifecycle_stage": "workspace_setup"
+        },
+        {
+          "order": 11,
+          "file": "onboarding-11.webp",
+          "title": "Review workspace region",
+          "description": "European Union is selected and the page warns that the data-hosting region cannot be changed later.",
+          "lifecycle_stage": "workspace_setup"
+        },
+        {
+          "order": 12,
+          "file": "onboarding-12.webp",
+          "title": "Start product introduction",
+          "description": "A Linear introduction explains that it organizes issues, projects, and roadmaps, with a Get started button.",
+          "lifecycle_stage": "product_tour"
+        },
+        {
+          "order": 13,
+          "file": "onboarding-13.webp",
+          "title": "Choose appearance",
+          "description": "The user chooses between light and dark appearance before continuing.",
+          "lifecycle_stage": "product_tour"
+        },
+        {
+          "order": 14,
+          "file": "onboarding-14.webp",
+          "title": "Learn command menu",
+          "description": "An instruction explains opening the command menu with a two-finger tap or a keyboard shortcut.",
+          "lifecycle_stage": "product_tour"
+        },
+        {
+          "order": 15,
+          "file": "onboarding-15.webp",
+          "title": "Connect GitHub",
+          "description": "The optional GitHub integration explains pull-request linking and issue-status synchronization, with authenticate and later actions.",
+          "lifecycle_stage": "integrations"
+        },
+        {
+          "order": 16,
+          "file": "onboarding-16.webp",
+          "title": "Invite teammates",
+          "description": "A form accepts teammate email addresses and offers sending invites or doing it later.",
+          "lifecycle_stage": "collaboration"
+        },
+        {
+          "order": 17,
+          "file": "onboarding-17.webp",
+          "title": "Choose email updates",
+          "description": "The user can subscribe to changelog and marketing or onboarding emails, and follow Linear on X.",
+          "lifecycle_stage": "preferences"
+        },
+        {
+          "order": 18,
+          "file": "onboarding-18.webp",
+          "title": "Changelog enabled",
+          "description": "The changelog subscription toggle is enabled while marketing and onboarding email remains disabled.",
+          "lifecycle_stage": "preferences"
+        },
+        {
+          "order": 19,
+          "file": "onboarding-19.webp",
+          "title": "Complete onboarding",
+          "description": "A completion page suggests inviting the team, integrating GitHub and Slack, and installing the mobile app before opening Linear.",
+          "lifecycle_stage": "completion"
+        },
+        {
+          "order": 20,
+          "file": "onboarding-20.webp",
+          "title": "Active issues introduction",
+          "description": "The workspace opens in a browser view with an Active issues explainer overlay and a Got it button.",
+          "lifecycle_stage": "first_use"
+        },
+        {
+          "order": 21,
+          "file": "onboarding-21.webp",
+          "title": "Workspace issue list",
+          "description": "The Active issues view displays four starter tasks for learning Linear, setting up teams, connecting tools, and importing data.",
+          "lifecycle_stage": "first_use"
+        },
+        {
+          "order": 22,
+          "file": "onboarding-22.webp",
+          "title": "Mobile inbox",
+          "description": "The native mobile Inbox shows an empty notifications state and bottom navigation.",
+          "lifecycle_stage": "first_use"
+        }
+      ]
+    },
+    {
+      "order": 2,
+      "name": "Creating an issue",
+      "parent_flow": null,
+      "reported_screen_count": 8,
+      "coverage": "complete",
+      "omitted_screen_orders": [],
+      "screens": [
+        {
+          "order": 1,
+          "file": "onboarding-22.webp",
+          "title": "Mobile inbox",
+          "description": "The native mobile Inbox shows an empty notifications state and bottom navigation.",
+          "lifecycle_stage": "first_use"
+        },
+        {
+          "order": 2,
+          "file": "creating-an-issue-02.webp",
+          "title": "Start an issue draft",
+          "description": "A new issue composer shows empty title and description fields, property chips, an editor toolbar, and the keyboard.",
+          "lifecycle_stage": "issue_creation"
+        },
+        {
+          "order": 3,
+          "file": "creating-an-issue-03.webp",
+          "title": "Write issue details",
+          "description": "The composer contains a title and description for a weekly progress chart, with Backlog selected.",
+          "lifecycle_stage": "issue_creation"
+        },
+        {
+          "order": 4,
+          "file": "creating-an-issue-04.webp",
+          "title": "Set issue properties",
+          "description": "The issue draft shows Todo status, Low priority, and an assignee alongside the title and description.",
+          "lifecycle_stage": "issue_creation"
+        },
+        {
+          "order": 5,
+          "file": "creating-an-issue-05.webp",
+          "title": "Inspect more issue properties",
+          "description": "The issue composer exposes additional chips including assignee, labels, project, and an overflow menu.",
+          "lifecycle_stage": "issue_creation"
+        },
+        {
+          "order": 6,
+          "file": "creating-an-issue-06.webp",
+          "title": "Review configured issue",
+          "description": "The populated issue draft shows an assignee, two labels, and a project before submission.",
+          "lifecycle_stage": "issue_creation"
+        },
+        {
+          "order": 7,
+          "file": "creating-an-issue-07.webp",
+          "title": "Issue created confirmation",
+          "description": "The Inbox shows an Issue created confirmation with a View issue action.",
+          "lifecycle_stage": "issue_creation"
+        },
+        {
+          "order": 8,
+          "file": "creating-an-issue-08.webp",
+          "title": "Find the created issue",
+          "description": "The Created tab in My issues lists the newly created weekly progress chart issue.",
+          "lifecycle_stage": "issue_tracking"
+        }
+      ]
+    },
+    {
+      "order": 3,
+      "name": "Selecting a status",
+      "parent_flow": "Creating an issue",
+      "reported_screen_count": 3,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        3
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "creating-an-issue-03.webp",
+          "title": "Write issue details",
+          "description": "The composer contains a title and description for a weekly progress chart, with Backlog selected.",
+          "lifecycle_stage": "issue_creation"
+        },
+        {
+          "order": 2,
+          "file": "selecting-a-status-02.webp",
+          "title": "Choose an issue status",
+          "description": "A status picker lists Backlog, Todo, In Progress, Done, Canceled, and Duplicate, with Backlog selected.",
+          "lifecycle_stage": "issue_tracking"
+        }
+      ]
+    },
+    {
+      "order": 4,
+      "name": "Selecting a priority",
+      "parent_flow": "Creating an issue",
+      "reported_screen_count": 4,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2,
+        3,
+        4
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "creating-an-issue-03.webp",
+          "title": "Write issue details",
+          "description": "The composer contains a title and description for a weekly progress chart, with Backlog selected.",
+          "lifecycle_stage": "issue_creation"
+        }
+      ]
+    },
+    {
+      "order": 5,
+      "name": "Adding an assignee",
+      "parent_flow": "Creating an issue",
+      "reported_screen_count": 3,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "creating-an-issue-03.webp",
+          "title": "Write issue details",
+          "description": "The composer contains a title and description for a weekly progress chart, with Backlog selected.",
+          "lifecycle_stage": "issue_creation"
+        },
+        {
+          "order": 3,
+          "file": "creating-an-issue-04.webp",
+          "title": "Set issue properties",
+          "description": "The issue draft shows Todo status, Low priority, and an assignee alongside the title and description.",
+          "lifecycle_stage": "issue_creation"
+        }
+      ]
+    },
+    {
+      "order": 6,
+      "name": "Adding labels",
+      "parent_flow": "Creating an issue",
+      "reported_screen_count": 4,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2,
+        3,
+        4
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "creating-an-issue-05.webp",
+          "title": "Inspect more issue properties",
+          "description": "The issue composer exposes additional chips including assignee, labels, project, and an overflow menu.",
+          "lifecycle_stage": "issue_creation"
+        }
+      ]
+    },
+    {
+      "order": 7,
+      "name": "Creating a label",
+      "parent_flow": "Adding labels",
+      "reported_screen_count": 4,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "screens": []
+    },
+    {
+      "order": 8,
+      "name": "Moving an issue to a project",
+      "parent_flow": "Creating an issue",
+      "reported_screen_count": 3,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "creating-an-issue-05.webp",
+          "title": "Inspect more issue properties",
+          "description": "The issue composer exposes additional chips including assignee, labels, project, and an overflow menu.",
+          "lifecycle_stage": "issue_creation"
+        },
+        {
+          "order": 3,
+          "file": "creating-an-issue-06.webp",
+          "title": "Review configured issue",
+          "description": "The populated issue draft shows an assignee, two labels, and a project before submission.",
+          "lifecycle_stage": "issue_creation"
+        }
+      ]
+    },
+    {
+      "order": 9,
+      "name": "Adding a due date",
+      "parent_flow": "Creating an issue",
+      "reported_screen_count": 5,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "creating-an-issue-05.webp",
+          "title": "Inspect more issue properties",
+          "description": "The issue composer exposes additional chips including assignee, labels, project, and an overflow menu.",
+          "lifecycle_stage": "issue_creation"
+        }
+      ]
+    },
+    {
+      "order": 10,
+      "name": "Applying a template",
+      "parent_flow": "Creating an issue",
+      "reported_screen_count": 3,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2,
+        3
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "creating-an-issue-03.webp",
+          "title": "Write issue details",
+          "description": "The composer contains a title and description for a weekly progress chart, with Backlog selected.",
+          "lifecycle_stage": "issue_creation"
+        }
+      ]
+    },
+    {
+      "order": 11,
+      "name": "Uploading a file",
+      "parent_flow": "Creating an issue",
+      "reported_screen_count": 3,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2,
+        3
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "creating-an-issue-03.webp",
+          "title": "Write issue details",
+          "description": "The composer contains a title and description for a weekly progress chart, with Backlog selected.",
+          "lifecycle_stage": "issue_creation"
+        }
+      ]
+    },
+    {
+      "order": 12,
+      "name": "Uploading a photo",
+      "parent_flow": "Creating an issue",
+      "reported_screen_count": 2,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2
+      ],
+      "screens": []
+    },
+    {
+      "order": 13,
+      "name": "Resizing a photo",
+      "parent_flow": "Uploading a photo",
+      "reported_screen_count": 2,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2
+      ],
+      "screens": []
+    },
+    {
+      "order": 14,
+      "name": "Mentioning a user",
+      "parent_flow": "Creating an issue",
+      "reported_screen_count": 3,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2,
+        3
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "creating-an-issue-03.webp",
+          "title": "Write issue details",
+          "description": "The composer contains a title and description for a weekly progress chart, with Backlog selected.",
+          "lifecycle_stage": "issue_creation"
+        }
+      ]
+    },
+    {
+      "order": 15,
+      "name": "Adding a list (bullet point)",
+      "parent_flow": "Creating an issue",
+      "reported_screen_count": 4,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2,
+        3,
+        4
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "creating-an-issue-03.webp",
+          "title": "Write issue details",
+          "description": "The composer contains a title and description for a weekly progress chart, with Backlog selected.",
+          "lifecycle_stage": "issue_creation"
+        }
+      ]
+    },
+    {
+      "order": 16,
+      "name": "Adding a list (checkbox)",
+      "parent_flow": "Creating an issue",
+      "reported_screen_count": 3,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2,
+        3
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "creating-an-issue-03.webp",
+          "title": "Write issue details",
+          "description": "The composer contains a title and description for a weekly progress chart, with Backlog selected.",
+          "lifecycle_stage": "issue_creation"
+        }
+      ]
+    },
+    {
+      "order": 17,
+      "name": "Adding a code block",
+      "parent_flow": "Creating an issue",
+      "reported_screen_count": 3,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2,
+        3
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "creating-an-issue-03.webp",
+          "title": "Write issue details",
+          "description": "The composer contains a title and description for a weekly progress chart, with Backlog selected.",
+          "lifecycle_stage": "issue_creation"
+        }
+      ]
+    },
+    {
+      "order": 18,
+      "name": "Copying a code",
+      "parent_flow": "Adding a code block",
+      "reported_screen_count": 2,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2
+      ],
+      "screens": []
+    },
+    {
+      "order": 19,
+      "name": "Adding a quote",
+      "parent_flow": "Creating an issue",
+      "reported_screen_count": 3,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2,
+        3
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "creating-an-issue-03.webp",
+          "title": "Write issue details",
+          "description": "The composer contains a title and description for a weekly progress chart, with Backlog selected.",
+          "lifecycle_stage": "issue_creation"
+        }
+      ]
+    },
+    {
+      "order": 20,
+      "name": "Editing text formatting",
+      "parent_flow": "Creating an issue",
+      "reported_screen_count": 5,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "creating-an-issue-03.webp",
+          "title": "Write issue details",
+          "description": "The composer contains a title and description for a weekly progress chart, with Backlog selected.",
+          "lifecycle_stage": "issue_creation"
+        }
+      ]
+    },
+    {
+      "order": 21,
+      "name": "Adding a link to texts",
+      "parent_flow": "Creating an issue",
+      "reported_screen_count": 4,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "screens": []
+    },
+    {
+      "order": 22,
+      "name": "Inbox",
+      "parent_flow": null,
+      "reported_screen_count": 2,
+      "coverage": "complete",
+      "omitted_screen_orders": [],
+      "screens": [
+        {
+          "order": 1,
+          "file": "onboarding-22.webp",
+          "title": "Mobile inbox",
+          "description": "The native mobile Inbox shows an empty notifications state and bottom navigation.",
+          "lifecycle_stage": "first_use"
+        },
+        {
+          "order": 2,
+          "file": "inbox-02.webp",
+          "title": "Inbox notifications",
+          "description": "The Inbox lists a comment, a project-lead assignment, and an issue mention.",
+          "lifecycle_stage": "notifications"
+        }
+      ]
+    },
+    {
+      "order": 23,
+      "name": "Issue detail (Inbox)",
+      "parent_flow": "Inbox",
+      "reported_screen_count": 2,
+      "coverage": "complete",
+      "omitted_screen_orders": [],
+      "screens": [
+        {
+          "order": 1,
+          "file": "inbox-02.webp",
+          "title": "Inbox notifications",
+          "description": "The Inbox lists a comment, a project-lead assignment, and an issue mention.",
+          "lifecycle_stage": "notifications"
+        },
+        {
+          "order": 2,
+          "file": "issue-detail-inbox-02.webp",
+          "title": "Issue opened from Inbox",
+          "description": "An issue detail screen shows status, project, description, activity, and notification actions for unread, snooze, and delete.",
+          "lifecycle_stage": "notifications"
+        }
+      ]
+    },
+    {
+      "order": 24,
+      "name": "Snoozing notifications",
+      "parent_flow": "Issue detail (Inbox)",
+      "reported_screen_count": 3,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2,
+        3
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "issue-detail-inbox-02.webp",
+          "title": "Issue opened from Inbox",
+          "description": "An issue detail screen shows status, project, description, activity, and notification actions for unread, snooze, and delete.",
+          "lifecycle_stage": "notifications"
+        }
+      ]
+    },
+    {
+      "order": 25,
+      "name": "Filtering inbox",
+      "parent_flow": "Inbox",
+      "reported_screen_count": 4,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2,
+        3,
+        4
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "inbox-02.webp",
+          "title": "Inbox notifications",
+          "description": "The Inbox lists a comment, a project-lead assignment, and an issue mention.",
+          "lifecycle_stage": "notifications"
+        }
+      ]
+    },
+    {
+      "order": 26,
+      "name": "Marking all notifications as read",
+      "parent_flow": "Inbox",
+      "reported_screen_count": 2,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2
+      ],
+      "screens": []
+    },
+    {
+      "order": 27,
+      "name": "Issues",
+      "parent_flow": null,
+      "reported_screen_count": 4,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2,
+        4
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "inbox-02.webp",
+          "title": "Inbox notifications",
+          "description": "The Inbox lists a comment, a project-lead assignment, and an issue mention.",
+          "lifecycle_stage": "notifications"
+        },
+        {
+          "order": 3,
+          "file": "issues-03.webp",
+          "title": "Assigned issues",
+          "description": "The Assigned tab groups the user's issues by In Progress and Todo.",
+          "lifecycle_stage": "issue_tracking"
+        }
+      ]
+    },
+    {
+      "order": 28,
+      "name": "Issue detail",
+      "parent_flow": "Issues",
+      "reported_screen_count": 6,
+      "coverage": "complete",
+      "omitted_screen_orders": [],
+      "screens": [
+        {
+          "order": 1,
+          "file": "issues-03.webp",
+          "title": "Assigned issues",
+          "description": "The Assigned tab groups the user's issues by In Progress and Todo.",
+          "lifecycle_stage": "issue_tracking"
+        },
+        {
+          "order": 2,
+          "file": "issue-detail-02.webp",
+          "title": "Issue detail and activity",
+          "description": "An issue detail shows In Progress status, priority, assignee, labels, project, due date, description, and activity.",
+          "lifecycle_stage": "issue_tracking"
+        },
+        {
+          "order": 3,
+          "file": "issue-detail-03.webp",
+          "title": "Issue description and tasks",
+          "description": "An issue detail in Done status displays scope, expected behavior, and a task checklist.",
+          "lifecycle_stage": "issue_tracking"
+        },
+        {
+          "order": 4,
+          "file": "issue-detail-04.webp",
+          "title": "Issue data and attachment",
+          "description": "A scrolled issue description shows a JSON-like data format and an image attachment.",
+          "lifecycle_stage": "issue_tracking"
+        },
+        {
+          "order": 5,
+          "file": "issue-detail-05.webp",
+          "title": "Issue attachments",
+          "description": "The issue detail displays an image attachment and a PDF file entry.",
+          "lifecycle_stage": "issue_tracking"
+        },
+        {
+          "order": 6,
+          "file": "issue-detail-06.webp",
+          "title": "Issue links and activity",
+          "description": "The lower issue detail shows a file, sub-issues, a linked resource, activity, and a comment.",
+          "lifecycle_stage": "issue_tracking"
+        }
+      ]
+    },
+    {
+      "order": 29,
+      "name": "Commenting on an issue",
+      "parent_flow": "Issue detail",
+      "reported_screen_count": 3,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2,
+        3
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "issue-detail-02.webp",
+          "title": "Issue detail and activity",
+          "description": "An issue detail shows In Progress status, priority, assignee, labels, project, due date, description, and activity.",
+          "lifecycle_stage": "issue_tracking"
+        }
+      ]
+    },
+    {
+      "order": 30,
+      "name": "Linking an issue",
+      "parent_flow": "Issue detail",
+      "reported_screen_count": 6,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "issue-detail-02.webp",
+          "title": "Issue detail and activity",
+          "description": "An issue detail shows In Progress status, priority, assignee, labels, project, due date, description, and activity.",
+          "lifecycle_stage": "issue_tracking"
+        }
+      ]
+    },
+    {
+      "order": 31,
+      "name": "Reacting to an issue",
+      "parent_flow": "Issue detail",
+      "reported_screen_count": 3,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2,
+        3
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "issue-detail-02.webp",
+          "title": "Issue detail and activity",
+          "description": "An issue detail shows In Progress status, priority, assignee, labels, project, due date, description, and activity.",
+          "lifecycle_stage": "issue_tracking"
+        }
+      ]
+    },
+    {
+      "order": 32,
+      "name": "Favoriting an issue",
+      "parent_flow": "Issue detail",
+      "reported_screen_count": 3,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2,
+        3
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "issue-detail-02.webp",
+          "title": "Issue detail and activity",
+          "description": "An issue detail shows In Progress status, priority, assignee, labels, project, due date, description, and activity.",
+          "lifecycle_stage": "issue_tracking"
+        }
+      ]
+    },
+    {
+      "order": 33,
+      "name": "Copying a link",
+      "parent_flow": "Issue detail",
+      "reported_screen_count": 2,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2
+      ],
+      "screens": []
+    },
+    {
+      "order": 34,
+      "name": "Unsubscribing from an issue",
+      "parent_flow": "Issue detail",
+      "reported_screen_count": 2,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2
+      ],
+      "screens": []
+    },
+    {
+      "order": 35,
+      "name": "Scheduling a reminder",
+      "parent_flow": "Issue detail",
+      "reported_screen_count": 3,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2,
+        3
+      ],
+      "screens": []
+    },
+    {
+      "order": 36,
+      "name": "Adding a link",
+      "parent_flow": "Issue detail",
+      "reported_screen_count": 5,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "screens": []
+    },
+    {
+      "order": 37,
+      "name": "Moving an issue to another team",
+      "parent_flow": "Issue detail",
+      "reported_screen_count": 3,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2,
+        3
+      ],
+      "screens": []
+    },
+    {
+      "order": 38,
+      "name": "Deleting an issue",
+      "parent_flow": "Issue detail",
+      "reported_screen_count": 4,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "screens": []
+    },
+    {
+      "order": 39,
+      "name": "Favorites",
+      "parent_flow": null,
+      "reported_screen_count": 3,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2,
+        3
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "inbox-02.webp",
+          "title": "Inbox notifications",
+          "description": "The Inbox lists a comment, a project-lead assignment, and an issue mention.",
+          "lifecycle_stage": "notifications"
+        }
+      ]
+    },
+    {
+      "order": 40,
+      "name": "Projects",
+      "parent_flow": null,
+      "reported_screen_count": 5,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        3,
+        4,
+        5
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "inbox-02.webp",
+          "title": "Inbox notifications",
+          "description": "The Inbox lists a comment, a project-lead assignment, and an issue mention.",
+          "lifecycle_stage": "notifications"
+        },
+        {
+          "order": 2,
+          "file": "projects-02.webp",
+          "title": "Open workspace navigation",
+          "description": "A workspace navigation menu offers Inbox, My Issues, Favorites, Projects, Views, Teams, and customization.",
+          "lifecycle_stage": "navigation"
+        }
+      ]
+    },
+    {
+      "order": 41,
+      "name": "Creating a project",
+      "parent_flow": "Projects",
+      "reported_screen_count": 7,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "screens": []
+    },
+    {
+      "order": 42,
+      "name": "Changing a project icon",
+      "parent_flow": "Creating a project",
+      "reported_screen_count": 4,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "screens": []
+    },
+    {
+      "order": 43,
+      "name": "Adding a team member",
+      "parent_flow": "Creating a project",
+      "reported_screen_count": 4,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "screens": []
+    },
+    {
+      "order": 44,
+      "name": "Adding a target date",
+      "parent_flow": "Creating a project",
+      "reported_screen_count": 4,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "screens": []
+    },
+    {
+      "order": 45,
+      "name": "Project detail",
+      "parent_flow": "Projects",
+      "reported_screen_count": 4,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "screens": []
+    },
+    {
+      "order": 46,
+      "name": "Posting a project update",
+      "parent_flow": "Project detail",
+      "reported_screen_count": 8,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "screens": []
+    },
+    {
+      "order": 47,
+      "name": "Pinning a project to tab bar",
+      "parent_flow": "Project detail",
+      "reported_screen_count": 4,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "screens": []
+    },
+    {
+      "order": 48,
+      "name": "Changing display options",
+      "parent_flow": "Project detail",
+      "reported_screen_count": 10,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        10
+      ],
+      "screens": [
+        {
+          "order": 9,
+          "file": "changing-display-options-09.webp",
+          "title": "Project issue display options",
+          "description": "A project issue list has a display-options sheet for grouping, ordering, completed issues, sub-issues, title length, and row properties.",
+          "lifecycle_stage": "project_work"
+        }
+      ]
+    },
+    {
+      "order": 49,
+      "name": "Views",
+      "parent_flow": null,
+      "reported_screen_count": 3,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2,
+        3
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "projects-02.webp",
+          "title": "Open workspace navigation",
+          "description": "A workspace navigation menu offers Inbox, My Issues, Favorites, Projects, Views, Teams, and customization.",
+          "lifecycle_stage": "navigation"
+        }
+      ]
+    },
+    {
+      "order": 50,
+      "name": "View detail",
+      "parent_flow": "Views",
+      "reported_screen_count": 2,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2
+      ],
+      "screens": []
+    },
+    {
+      "order": 51,
+      "name": "Teams",
+      "parent_flow": null,
+      "reported_screen_count": 2,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "projects-02.webp",
+          "title": "Open workspace navigation",
+          "description": "A workspace navigation menu offers Inbox, My Issues, Favorites, Projects, Views, Teams, and customization.",
+          "lifecycle_stage": "navigation"
+        }
+      ]
+    },
+    {
+      "order": 52,
+      "name": "Team detail",
+      "parent_flow": "Teams",
+      "reported_screen_count": 2,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        1
+      ],
+      "screens": [
+        {
+          "order": 2,
+          "file": "team-detail-02.webp",
+          "title": "Team issues",
+          "description": "A team issue list groups items by In Progress, Todo, and Backlog.",
+          "lifecycle_stage": "team_work"
+        }
+      ]
+    },
+    {
+      "order": 53,
+      "name": "Reordering tab bar",
+      "parent_flow": null,
+      "reported_screen_count": 6,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "projects-02.webp",
+          "title": "Open workspace navigation",
+          "description": "A workspace navigation menu offers Inbox, My Issues, Favorites, Projects, Views, Teams, and customization.",
+          "lifecycle_stage": "navigation"
+        }
+      ]
+    },
+    {
+      "order": 54,
+      "name": "Searching Linear",
+      "parent_flow": null,
+      "reported_screen_count": 3,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "inbox-02.webp",
+          "title": "Inbox notifications",
+          "description": "The Inbox lists a comment, a project-lead assignment, and an issue mention.",
+          "lifecycle_stage": "notifications"
+        },
+        {
+          "order": 3,
+          "file": "searching-linear-03.webp",
+          "title": "Search results",
+          "description": "Search results for a habit-tracker query include matching projects and issues with status icons.",
+          "lifecycle_stage": "search"
+        }
+      ]
+    },
+    {
+      "order": 55,
+      "name": "Filtering results",
+      "parent_flow": "Searching Linear",
+      "reported_screen_count": 3,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2,
+        3
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "searching-linear-03.webp",
+          "title": "Search results",
+          "description": "Search results for a habit-tracker query include matching projects and issues with status icons.",
+          "lifecycle_stage": "search"
+        }
+      ]
+    },
+    {
+      "order": 56,
+      "name": "Switching a workspace",
+      "parent_flow": null,
+      "reported_screen_count": 3,
+      "coverage": "complete",
+      "omitted_screen_orders": [],
+      "screens": [
+        {
+          "order": 1,
+          "file": "projects-02.webp",
+          "title": "Open workspace navigation",
+          "description": "A workspace navigation menu offers Inbox, My Issues, Favorites, Projects, Views, Teams, and customization.",
+          "lifecycle_stage": "navigation"
+        },
+        {
+          "order": 2,
+          "file": "switching-a-workspace-02.webp",
+          "title": "Choose workspace",
+          "description": "A workspace switcher lists two workspaces and an option to add an account.",
+          "lifecycle_stage": "workspace_management"
+        },
+        {
+          "order": 3,
+          "file": "switching-a-workspace-03.webp",
+          "title": "Inbox after switching workspace",
+          "description": "The Inbox displays an empty notifications state after the workspace-switching sequence.",
+          "lifecycle_stage": "workspace_management"
+        }
+      ]
+    },
+    {
+      "order": 57,
+      "name": "Drafts",
+      "parent_flow": null,
+      "reported_screen_count": 2,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "projects-02.webp",
+          "title": "Open workspace navigation",
+          "description": "A workspace navigation menu offers Inbox, My Issues, Favorites, Projects, Views, Teams, and customization.",
+          "lifecycle_stage": "navigation"
+        }
+      ]
+    },
+    {
+      "order": 58,
+      "name": "Settings",
+      "parent_flow": null,
+      "reported_screen_count": 2,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "projects-02.webp",
+          "title": "Open workspace navigation",
+          "description": "A workspace navigation menu offers Inbox, My Issues, Favorites, Projects, Views, Teams, and customization.",
+          "lifecycle_stage": "navigation"
+        }
+      ]
+    },
+    {
+      "order": 59,
+      "name": "Scheduling notifications",
+      "parent_flow": "Settings",
+      "reported_screen_count": 5,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "screens": []
+    },
+    {
+      "order": 60,
+      "name": "Switching to dark mode",
+      "parent_flow": "Settings",
+      "reported_screen_count": 9,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "screens": []
+    },
+    {
+      "order": 61,
+      "name": "Logging out",
+      "parent_flow": "Settings",
+      "reported_screen_count": 3,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2,
+        3
+      ],
+      "screens": []
+    },
+    {
+      "order": 62,
+      "name": "Logging in",
+      "parent_flow": null,
+      "reported_screen_count": 7,
+      "coverage": "complete",
+      "omitted_screen_orders": [],
+      "screens": [
+        {
+          "order": 1,
+          "file": "onboarding-02.webp",
+          "title": "Welcome",
+          "description": "The Linear welcome screen shows a large app icon and a Get started button.",
+          "lifecycle_stage": "welcome"
+        },
+        {
+          "order": 2,
+          "file": "onboarding-03.webp",
+          "title": "Choose sign-in method",
+          "description": "A browser sheet offers Google, email, SAML SSO, and passkey login.",
+          "lifecycle_stage": "authentication"
+        },
+        {
+          "order": 3,
+          "file": "onboarding-04.webp",
+          "title": "Enter email",
+          "description": "The email login page asks for an email address and provides a return-to-login action.",
+          "lifecycle_stage": "authentication"
+        },
+        {
+          "order": 4,
+          "file": "onboarding-05.webp",
+          "title": "Email entered",
+          "description": "The email field is filled and the user can continue with email.",
+          "lifecycle_stage": "authentication"
+        },
+        {
+          "order": 5,
+          "file": "onboarding-06.webp",
+          "title": "Request login code",
+          "description": "The page says a temporary login code was sent by email and provides a code field.",
+          "lifecycle_stage": "authentication"
+        },
+        {
+          "order": 6,
+          "file": "onboarding-07.webp",
+          "title": "Enter login code",
+          "description": "The login-code field is populated and the Continue with login code action is available.",
+          "lifecycle_stage": "authentication"
+        },
+        {
+          "order": 7,
+          "file": "inbox-02.webp",
+          "title": "Inbox notifications",
+          "description": "The Inbox lists a comment, a project-lead assignment, and an issue mention.",
+          "lifecycle_stage": "notifications"
+        }
+      ]
+    }
+  ]
+}
