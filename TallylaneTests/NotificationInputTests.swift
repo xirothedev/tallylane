@@ -142,7 +142,8 @@
         counterparty: nil,
         detail: nil,
         occurredAt: occurredAt,
-        accountHint: accountHint)
+        accountHint: accountHint,
+        reference: nil)
     }
 
     func testSameAmountDirectionAndBalanceAreTheSameEvent() throws {

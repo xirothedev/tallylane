@@ -17,7 +17,8 @@
         counterparty: nil,
         detail: nil,
         occurredAt: DateComponents(year: 2026, month: 12, day: 9, hour: 9, minute: minute),
-        accountHint: "03xxx887")
+        accountHint: "03xxx887",
+        reference: nil)
     }
 
     func testReviewDraftOnlySuggestsAmountAndDirection() throws {

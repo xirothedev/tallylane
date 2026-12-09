@@ -5,6 +5,9 @@ import Foundation
 enum NotificationInput {
   enum Source: String, CaseIterable {
     case mb
+    case tcb
+    case ocb
+    case tpb
   }
 
   enum ParseError: Error, Equatable {
@@ -21,6 +24,7 @@ enum NotificationInput {
     let detail: String?
     let occurredAt: DateComponents?
     let accountHint: String?
+    let reference: String?
   }
 
   /// Cross-source comparison, for example an in-app notification and an SMS alert
@@ -66,9 +70,22 @@ enum NotificationInput {
   ]
 
   static func parse(_ text: String, source: Source, currencyCode: String = "VND") throws -> Draft {
-    guard !containsSensitiveCode(text) else { throw ParseError.sensitiveCode }
+    try parse(title: "", body: text, source: source, currencyCode: currencyCode)
+  }
+
+  /// Some banks put the amount in the title, so the title is part of the input.
+  static func parse(
+    title: String = "", subtitle: String? = nil, body: String, source: Source,
+    currencyCode: String = "VND"
+  ) throws -> Draft {
+    guard !containsSensitiveCode([title, subtitle ?? "", body].joined(separator: " ")) else {
+      throw ParseError.sensitiveCode
+    }
     switch source {
-    case .mb: return try parseMB(text, currencyCode: currencyCode)
+    case .mb: return try parseMB(body, currencyCode: currencyCode)
+    case .tcb: return try parseTCB(title: title, body: body, currencyCode: currencyCode)
+    case .ocb: return try parseOCB(body, currencyCode: currencyCode)
+    case .tpb: return try parseTPB(body, currencyCode: currencyCode)
     }
   }
 
@@ -78,7 +95,9 @@ enum NotificationInput {
     let normalized = normalize(text)
     let timeKey: String
     if let printed = dateComponents(in: normalized) {
-      timeKey = "printed:\(printed.year!)-\(printed.month!)-\(printed.day!)-\(printed.hour!)-\(printed.minute!)"
+      let parts = [printed.year, printed.month, printed.day, printed.hour, printed.minute]
+        .map { $0.map(String.init) ?? "?" }
+      timeKey = "printed:" + parts.joined(separator: "-")
     } else {
       var calendar = Calendar(identifier: .gregorian)
       calendar.timeZone = timeZone
@@ -156,18 +175,56 @@ enum NotificationInput {
       counterparty: counterparty,
       detail: detail,
       occurredAt: dateComponents(in: normalized),
-      accountHint: accountHint)
+      accountHint: accountHint,
+      reference: nil)
   }
 
-  /// Reads the first DD/MM/YY HH:mm in the text. It has no time zone, so it is not a Date.
+  /// Reads the first printed date and time: DD/MM/YY HH:mm, DD/MM HH:mm, or
+  /// DD/MM/YY;HH:mm. A year is absent from some banks. It has no time zone, so it is not a Date.
   static func dateComponents(in text: String) -> DateComponents? {
-    guard let match = text.firstMatch(of: /(\d{2})\/(\d{2})\/(\d{2}) (\d{2}):(\d{2})/),
-      let day = Int(match.1), let month = Int(match.2), let year = Int(match.3),
+    guard
+      let match = text.firstMatch(
+        of: /(\d{2})\/(\d{2})(?:\/(\d{2}))?[ ;](\d{2}):(\d{2})/),
+      let day = Int(match.1), let month = Int(match.2),
       let hour = Int(match.4), let minute = Int(match.5)
     else { return nil }
     guard (1...31).contains(day), (1...12).contains(month), (0...23).contains(hour),
       (0...59).contains(minute)
     else { return nil }
-    return DateComponents(year: 2000 + year, month: month, day: day, hour: hour, minute: minute)
+    let year = match.3.flatMap { Int($0) }.map { 2000 + $0 }
+    return DateComponents(year: year, month: month, day: day, hour: hour, minute: minute)
+  }
+
+  /// Removes a currency word or symbol before parsing a magnitude.
+  static func stripCurrency(_ text: String) -> String {
+    text.replacingOccurrences(of: "VND", with: "", options: .caseInsensitive)
+      .replacingOccurrences(of: "₫", with: "")
+      .trimmingCharacters(in: .whitespaces)
+  }
+
+  /// Parses a signed magnitude such as "+2,000 VND" or "-2.000VND".
+  static func signedAmount(
+    _ text: String, currencyCode: String, locale: AmountInput.Locale
+  ) throws -> (Spending.Direction, Money) {
+    var value = text.trimmingCharacters(in: .whitespaces)
+    value = value.replacingOccurrences(of: "−", with: "-")
+      .replacingOccurrences(of: "–", with: "-")
+    let direction: Spending.Direction
+    if value.hasPrefix("+") {
+      direction = .inflow
+      value.removeFirst()
+    } else if value.hasPrefix("-") {
+      direction = .outflow
+      value.removeFirst()
+    } else {
+      throw ParseError.malformedAmount
+    }
+    do {
+      let amount = try AmountInput.parse(
+        stripCurrency(value), currencyCode: currencyCode, locale: locale)
+      return (direction, amount)
+    } catch {
+      throw ParseError.malformedAmount
+    }
   }
 }
