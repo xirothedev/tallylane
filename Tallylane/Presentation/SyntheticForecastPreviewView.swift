@@ -5,6 +5,18 @@
   struct SyntheticForecastPreviewView: View {
     @State private var missingEstimate = true
     @State private var finished = false
+    @State private var timeZoneIdentifier = SyntheticForecastPeriod.defaultTimeZoneIdentifier
+    @State private var recalculatedChanged: Bool?
+    @Environment(\.locale) private var locale
+
+    private static let asOf = Date(timeIntervalSince1970: 1_739_595_600)
+    /// A synthetic choice set for this DEBUG preview; the production picker is undecided.
+    private static let timeZoneIdentifiers = [
+      SyntheticForecastPeriod.defaultTimeZoneIdentifier,
+      "UTC",
+      "America/Los_Angeles",
+      "Pacific/Kiritimati",
+    ]
 
     var body: some View {
       if finished {
@@ -17,12 +29,36 @@
                 .font(.footnote)
             }
             Section("forecast.period") {
-              LabeledContent("forecast.month", value: "02/2025")
-              LabeledContent("forecast.timezone", value: "Asia/Ho_Chi_Minh")
-                .accessibilityIdentifier("forecast.timezone")
+              LabeledContent("forecast.month", value: monthLabel)
+              Picker("forecast.timezone", selection: $timeZoneIdentifier) {
+                ForEach(Self.timeZoneIdentifiers, id: \.self) { identifier in
+                  Text(identifier).tag(identifier)
+                }
+              }
+              .pickerStyle(.navigationLink)
+              .accessibilityIdentifier("forecast.timezone")
+              .onChange(of: timeZoneIdentifier) { old, new in
+                recalculatedChanged = summary(for: old) != summary(for: new)
+              }
+            }
+            if let recalculatedChanged {
+              Section("forecast.recalculation") {
+                Text("forecast.recalculated")
+                  .accessibilityIdentifier("forecast.recalculation.notice")
+                Text(
+                  recalculatedChanged
+                    ? LocalizedStringKey("forecast.recalculated.changed")
+                    : LocalizedStringKey("forecast.recalculated.unchanged")
+                )
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("forecast.recalculation.detail")
+              }
             }
             Section("forecast.summary") {
-              if let output = fixture(), let vnd = output.currencies["VND"] {
+              if let output = fixture(timeZoneIdentifier: timeZoneIdentifier),
+                let vnd = output.currencies["VND"]
+              {
                 LabeledContent("forecast.actual") {
                   amount(vnd.actualMinorUnits)
                     .accessibilityIdentifier("forecast.actual.value")
@@ -77,6 +113,7 @@
             Section {
               Button {
                 missingEstimate.toggle()
+                recalculatedChanged = nil
               } label: {
                 Text(
                   LocalizedStringKey(
@@ -103,17 +140,39 @@
         .monospacedDigit()
     }
 
-    private func fixture() -> SyntheticForecastFixtureAssembler.Result? {
+    private var monthLabel: String { monthLabel(for: timeZoneIdentifier) }
+
+    private func monthLabel(for timeZoneIdentifier: String) -> String {
+      guard
+        let period = try? SyntheticForecastPeriod.current(
+          asOf: Self.asOf, timeZoneIdentifier: timeZoneIdentifier),
+        let timeZone = TimeZone(identifier: period.timeZoneIdentifier)
+      else { return "?" }
+      let formatter = DateFormatter()
+      formatter.locale = locale
+      formatter.timeZone = timeZone
+      formatter.setLocalizedDateFormatFromTemplate("MMyyyy")
+      return formatter.string(from: period.start)
+    }
+
+    private func summary(for timeZoneIdentifier: String) -> String {
+      let month = monthLabel(for: timeZoneIdentifier)
+      let total = fixture(timeZoneIdentifier: timeZoneIdentifier)?
+        .currencies["VND"]?.totalMinorUnits
+      return "\(month)|\(total.map(String.init) ?? "incomplete")"
+    }
+
+    private func fixture(timeZoneIdentifier: String) -> SyntheticForecastFixtureAssembler.Result? {
       do {
-        let now = Date(timeIntervalSince1970: 1_739_595_600)
-        let period = try SyntheticForecastPeriod.current(asOf: now)
+        let period = try SyntheticForecastPeriod.current(
+          asOf: Self.asOf, timeZoneIdentifier: timeZoneIdentifier)
         let payment = SyntheticForecast.Source(id: UUID(), version: 1)
         let estimate = SyntheticForecast.Source(id: UUID(), version: 1)
         let record = LedgerValue(
           minorUnits: 400_000, currencyCode: "VND", direction: .outflow, meaning: .expense,
           amountConfirmed: true, directionConfirmed: true, meaningConfirmed: true,
           category: nil, categoryConfirmed: false, accountID: nil, accountConfirmed: false,
-          sourceID: nil, sourceConfirmed: false, occurredAt: now)
+          sourceID: nil, sourceConfirmed: false, occurredAt: period.asOf)
         let snapshot = LedgerRepository.SyntheticForecastLedgerSnapshot(
           states: [payment: .current], currentValues: [payment: record])
         let actual = SyntheticForecast.Actual(

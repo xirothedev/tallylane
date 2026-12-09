@@ -36,6 +36,29 @@
       XCTAssertEqual(march.end, Date(timeIntervalSince1970: 1_711_954_800))
     }
 
+    func testOneInstantFallsInDifferentMonthsAcrossTimeZones() async throws {
+      let asOf = Date(timeIntervalSince1970: 1_740_789_000)
+      let utc = try SyntheticForecastPeriod.current(asOf: asOf, timeZoneIdentifier: "UTC")
+      let losAngeles = try SyntheticForecastPeriod.current(
+        asOf: asOf, timeZoneIdentifier: "America/Los_Angeles")
+      let kiritimati = try SyntheticForecastPeriod.current(
+        asOf: asOf, timeZoneIdentifier: "Pacific/Kiritimati")
+      var utcCalendar = Calendar(identifier: .gregorian)
+      utcCalendar.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
+      var losAngelesCalendar = Calendar(identifier: .gregorian)
+      losAngelesCalendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Los_Angeles"))
+      var kiritimatiCalendar = Calendar(identifier: .gregorian)
+      kiritimatiCalendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Pacific/Kiritimati"))
+      XCTAssertEqual(utcCalendar.component(.month, from: asOf), 3)
+      XCTAssertEqual(losAngelesCalendar.component(.month, from: asOf), 2)
+      XCTAssertEqual(kiritimatiCalendar.component(.month, from: asOf), 3)
+      XCTAssertNotEqual(utc.start, losAngeles.start)
+      XCTAssertNotEqual(utc.end, losAngeles.end)
+      XCTAssertTrue(utc.contains(asOf))
+      XCTAssertTrue(losAngeles.contains(asOf))
+      XCTAssertTrue(kiritimati.contains(asOf))
+    }
+
     func testForecastMonthRejectsInvalidDateAndTimeZone() async throws {
       XCTAssertThrowsError(
         try SyntheticForecastPeriod.current(asOf: Date(timeIntervalSince1970: .nan))

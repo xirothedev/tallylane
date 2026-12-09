@@ -56,6 +56,25 @@ final class SyntheticForecastPreviewUITests: XCTestCase {
     XCTAssertFalse(total.exists)
   }
 
+  func testChangingTimeZoneRecalculatesAndReports() {
+    configureDevice()
+    let app = XCUIApplication()
+    app.launchArguments = [
+      "--synthetic-forecast", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+    ]
+    app.launch()
+    XCTAssertTrue(app.navigationBars["Test forecast"].waitForExistence(timeout: 10))
+    let picker = app.descendants(matching: .any)["forecast.timezone"]
+    scrollTo(picker, app: app)
+    picker.tap()
+    let utc = app.cells.staticTexts["UTC"]
+    XCTAssertTrue(utc.waitForExistence(timeout: 5))
+    utc.tap()
+    let notice = app.staticTexts["forecast.recalculation.notice"]
+    scrollTo(notice, app: app)
+    XCTAssertTrue(app.staticTexts["The period and figures are unchanged."].exists)
+  }
+
   func testVietnameseIncompleteAtAccessibilityTextSize() {
     configureDevice()
     let app = XCUIApplication()
