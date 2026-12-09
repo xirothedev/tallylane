@@ -68,3 +68,15 @@ not detect unknown or unreported vulnerabilities, and did not run the workflow
 on GitHub Actions or Linux. The network instrumentation sees JavaScript-level
 calls, not a kernel-enforced boundary. No real provider identities, credentials
 or financial data were used.
+
+## Bun migration (2026-12-09)
+
+The package manager and test runner are Bun: `bun.lock` replaces
+`package-lock.json` (migrated from it, so the `sha512` integrities are
+unchanged), `identity-emulators.test.mjs` imports from `bun:test`, and the
+workflow uses `oven-sh/setup-bun` with `bun install --frozen-lockfile
+--ignore-scripts` and `bun test`. The dependency set is unchanged (`emulate`
+0.15.0 with the same transitive versions), so the license, advisory and
+runtime review above still applies to it. Locally verified on macOS arm64 with
+Bun 1.4.6: `bun test` passed both emulator checks (2 tests, 20 expectations).
+The workflow was not re-run on GitHub Actions.
