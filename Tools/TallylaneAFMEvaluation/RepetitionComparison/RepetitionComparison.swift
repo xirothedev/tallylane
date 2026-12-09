@@ -63,7 +63,7 @@ enum RepetitionComparison: Equatable, Sendable {
         problems.append(.unexpectedCaseIDs(repetition: number, caseIDs: unexpected))
       }
       if missing.isEmpty, unexpected.isEmpty, ids.count == expectedIDs.count,
-        let position = zip(expectedIDs, ids).firstIndex(where: { $0 != $1 })
+        let position = expectedIDs.indices.first(where: { expectedIDs[$0] != ids[$0] })
       {
         problems.append(
           .orderDiffers(

@@ -6,7 +6,15 @@
 - `Tools/TallylaneAFMEvaluation/{ClassificationV2,Holdout,InjectionPairs}/FROZEN.txt` (header line, then paths relative to the repository root);
 - every path between `FROZEN-EVIDENCE-EXCLUSIONS-BEGIN` and `-END` in `.swiftlint.yml` is an exact file listed in one of those manifests. A directory or a non-frozen file fails the check.
 
-CI runs it in the `frozen-evidence` job. Run it from the repository root: `Tools/FrozenEvidence/verify-frozen.sh`. It uses `sha256sum` if present, otherwise `shasum -a 256`.
+## What a passing check means
+
+A pass means the files match the manifests **committed in the same tree**. It is an integrity and consistency check against accidental or unreviewed edits. It is not proof against someone who changes both a file and its manifest in one commit, and it is not a cryptographic authenticity guarantee: the manifests are unsigned, and SHA-256 here only detects that bytes differ. To detect a coordinated change, review diffs to `SHA256SUMS`, `FROZEN.txt` and the frozen files themselves, or compare against a trusted earlier commit (for example `git diff <trusted-sha> -- Benchmarks/FoundationModels/v0002-2026-12-08`).
+
+## CI
+
+CI runs it in the `frozen-evidence` job. The job runs only when `.github/workflows/ci.yml` runs: on pushes to `main`, on pull requests whose **base is `main`**, and on manual `workflow_dispatch`. A stacked pull request whose base is another branch (for example `stack/…`) does not trigger this workflow, so none of its jobs run there, including this one. Run the script locally, or dispatch the workflow on the branch, for stacked pull requests.
+
+Run it from the repository root: `Tools/FrozenEvidence/verify-frozen.sh`. It uses `sha256sum` if present, otherwise `shasum -a 256`.
 
 `test-verify-frozen.sh` runs eight offline cases on a temporary copy: an unchanged copy passes; editing either `V2Scoring.swift`, editing a v0001 file, or deleting a frozen file fails; excluding a non-frozen file or a whole directory fails.
 

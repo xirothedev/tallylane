@@ -20,9 +20,17 @@ The type is pure Swift with no Foundation or FoundationModels import. It is not 
 
 ## Tests
 
-`test-repetition-comparison.sh` makes two `swiftc` compiles, so it needs an approved resource slot:
+`test-repetition-comparison.sh` (bash) makes two `swiftc` compiles, so on the shared Mac it needs an approved resource slot. It uses `xcrun --sdk macosx swiftc` when `xcrun` exists, otherwise `swiftc`:
 
 1. `selftest/main.swift`: 11 synthetic checks of the table above (invented ids such as `s1`, `s4`, `s9`).
 2. `repro-frozen-differingIDs/main.swift`: built against the **unchanged** frozen `ClassificationV2/V2Cases.swift` and `V2Scoring.swift`. It expects `order: []` (a real disagreement hidden), `longer: []` (extra case ignored), and a non-zero exit with *Index out of range* for `shorter` (`-Onone`; with `-Ounchecked` the bounds check is removed and the behavior is undefined).
 
-Status on 2026-12-09: **not compiled, not run**. Only static checks ran: SwiftLint 0.65.1 `--strict` reports no violations for these files. The expected trap message follows from Swift's `Array` subscript bounds check and has not been observed.
+CI: the `repetition-comparison` job runs the same script on Linux in the pinned `swift:6.3.2-noble` image, with no network, a read-only root filesystem, and only this directory and `ClassificationV2` mounted read-only. It runs only when the CI workflow runs (pushes to `main`, pull requests based on `main`, manual dispatch), not on stacked pull requests based on another branch. The Linux job has not run yet.
+
+## Recorded runs (2026-12-09, MacBook Pro M5, macOS 27.2, Xcode 27.2, Swift 6.4, approved slot)
+
+1. First run, zsh version of the script: the selftest **failed to compile**. `Zip2Sequence` has no `firstIndex(where:)` (`RepetitionComparison.swift:66`). The repro half passed 4/4, and `shorter` exited with code 133 after printing `Fatal error: Index out of range`.
+2. After the fix (`expectedIDs.indices.first(where:)`), second run of the same zsh script: 6/6 checks passed (selftest 11/11, repro 4/4, `shorter` exit code 133).
+3. Third run, the portable bash version above (`xcrun` path): 6/6 checks passed (selftest 11/11, repro 4/4; bash reported `Trace/BPT trap: 5`, exit code 133).
+
+The trap was observed only on macOS with `-Onone`. The Linux exit code will differ, so the script checks for a non-zero exit plus the message.
