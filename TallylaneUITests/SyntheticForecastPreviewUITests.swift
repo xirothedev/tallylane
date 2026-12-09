@@ -72,7 +72,8 @@ final class SyntheticForecastPreviewUITests: XCTestCase {
     utc.tap()
     let notice = app.staticTexts["forecast.recalculation.notice"]
     scrollTo(notice, app: app)
-    XCTAssertTrue(app.staticTexts["The period and figures are unchanged."].exists)
+    XCTAssertTrue(
+      app.staticTexts["The period or figures changed; see the new values below."].exists)
   }
 
   func testVietnameseIncompleteAtAccessibilityTextSize() {

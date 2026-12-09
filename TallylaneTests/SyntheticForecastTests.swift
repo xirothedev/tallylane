@@ -312,6 +312,93 @@
         absent["VND"]?.sourceIssues, [.init(source: current.sources[0], state: .missing)])
     }
 
+    func testPreviewComparisonDetectsEqualTotalWithChangedComponents() async throws {
+      let period = try SyntheticForecastPeriod.current(
+        asOf: Date(timeIntervalSince1970: 1_739_595_600))
+      let old = SyntheticForecastPreviewState(
+        period: period,
+        result: VNDFixture(actual: 400_000, remaining: 600_000, total: 1_000_000).result())
+      let new = SyntheticForecastPreviewState(
+        period: period,
+        result: VNDFixture(actual: 500_000, remaining: 500_000, total: 1_000_000).result())
+      XCTAssertEqual(old.totalMinorUnits, new.totalMinorUnits)
+      XCTAssertNotEqual(old, new)
+    }
+
+    func testPreviewComparisonDetectsIncompleteReviewDetails() async throws {
+      let period = try SyntheticForecastPeriod.current(
+        asOf: Date(timeIntervalSince1970: 1_739_595_600))
+      let old = SyntheticForecastPreviewState(
+        period: period,
+        result: VNDFixture(actual: 400_000, total: nil, review: [UUID()])
+          .result(needsReview: true))
+      let new = SyntheticForecastPreviewState(
+        period: period,
+        result: VNDFixture(actual: 400_000, total: nil, review: [UUID(), UUID()])
+          .result(needsReview: true))
+      XCTAssertNil(old.totalMinorUnits)
+      XCTAssertNil(new.totalMinorUnits)
+      XCTAssertNotEqual(old, new)
+    }
+
+    func testPreviewComparisonUsesPeriodBoundsNotFormattedMonth() async throws {
+      let asOf = Date(timeIntervalSince1970: 1_739_595_600)
+      let fixture = VNDFixture(actual: 400_000, remaining: 600_000, total: 1_000_000).result()
+      // Both zones display 02/2025 at this instant, but their month bounds differ.
+      XCTAssertEqual(
+        SyntheticForecastPreviewState.compare(
+          from: "Asia/Ho_Chi_Minh", to: "UTC", asOf: asOf, result: { _ in fixture }),
+        .changed)
+      XCTAssertEqual(
+        SyntheticForecastPreviewState.compare(
+          from: "UTC", to: "UTC", asOf: asOf, result: { _ in fixture }),
+        .unchanged)
+    }
+
+    func testPreviewComparisonNeverClaimsUnchangedOnFailure() async throws {
+      let asOf = Date(timeIntervalSince1970: 1_739_595_600)
+      XCTAssertEqual(
+        SyntheticForecastPreviewState.compare(
+          from: "Asia/Ho_Chi_Minh", to: "UTC", asOf: asOf, result: { _ in nil }),
+        .unavailable)
+      XCTAssertEqual(
+        SyntheticForecastPreviewState.compare(
+          from: "Invalid/Nowhere", to: "UTC", asOf: asOf,
+          result: { _ in VNDFixture(total: 1).result() }),
+        .unavailable)
+      XCTAssertEqual(
+        SyntheticForecastPreviewState.compare(
+          from: "UTC", to: "UTC", asOf: asOf,
+          result: { _ in
+            .init(
+              currencies: [:], unresolvedOccurrences: [], overpaidOccurrences: [],
+              partlyAllocatedPayments: [], needsReview: false)
+          }),
+        .unavailable)
+    }
+
+    private struct VNDFixture {
+      var actual: Int64 = 0
+      var remaining: Int64 = 0
+      var total: Int64? = nil
+      var unresolved: [UUID] = []
+      var review: [UUID] = []
+      var issues: [SyntheticForecast.SourceIssue] = []
+
+      func result(needsReview: Bool? = nil) -> SyntheticForecastFixtureAssembler.Result {
+        SyntheticForecastFixtureAssembler.Result(
+          currencies: [
+            "VND": SyntheticForecast.CurrencyResult(
+              actual: [], remaining: [], actualMinorUnits: actual,
+              knownRemainingMinorUnits: remaining, totalMinorUnits: total,
+              unresolvedOccurrences: unresolved, transactionsNeedingReview: review,
+              sourceIssues: issues)
+          ],
+          unresolvedOccurrences: [], overpaidOccurrences: [], partlyAllocatedPayments: [],
+          needsReview: needsReview ?? (total == nil))
+      }
+    }
+
     private func calculate(
       actual: [SyntheticForecast.Actual], remaining: [SyntheticForecast.Remaining],
       coverageComplete: Bool,

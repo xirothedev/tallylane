@@ -6,7 +6,7 @@
     @State private var missingEstimate = true
     @State private var finished = false
     @State private var timeZoneIdentifier = SyntheticForecastPeriod.defaultTimeZoneIdentifier
-    @State private var recalculatedChanged: Bool?
+    @State private var recalculated: SyntheticForecastPreviewRecalculation?
     @Environment(\.locale) private var locale
 
     private static let asOf = Date(timeIntervalSince1970: 1_739_595_600)
@@ -38,21 +38,19 @@
               .pickerStyle(.navigationLink)
               .accessibilityIdentifier("forecast.timezone")
               .onChange(of: timeZoneIdentifier) { old, new in
-                recalculatedChanged = summary(for: old) != summary(for: new)
+                recalculated = SyntheticForecastPreviewState.compare(
+                  from: old, to: new, asOf: Self.asOf,
+                  result: { fixture(timeZoneIdentifier: $0) })
               }
             }
-            if let recalculatedChanged {
+            if let recalculated {
               Section("forecast.recalculation") {
                 Text("forecast.recalculated")
                   .accessibilityIdentifier("forecast.recalculation.notice")
-                Text(
-                  recalculatedChanged
-                    ? LocalizedStringKey("forecast.recalculated.changed")
-                    : LocalizedStringKey("forecast.recalculated.unchanged")
-                )
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("forecast.recalculation.detail")
+                Text(recalculated.messageKey)
+                  .font(.footnote)
+                  .foregroundStyle(.secondary)
+                  .accessibilityIdentifier("forecast.recalculation.detail")
               }
             }
             Section("forecast.summary") {
@@ -113,7 +111,7 @@
             Section {
               Button {
                 missingEstimate.toggle()
-                recalculatedChanged = nil
+                recalculated = nil
               } label: {
                 Text(
                   LocalizedStringKey(
@@ -153,13 +151,6 @@
       formatter.timeZone = timeZone
       formatter.setLocalizedDateFormatFromTemplate("MMyyyy")
       return formatter.string(from: period.start)
-    }
-
-    private func summary(for timeZoneIdentifier: String) -> String {
-      let month = monthLabel(for: timeZoneIdentifier)
-      let total = fixture(timeZoneIdentifier: timeZoneIdentifier)?
-        .currencies["VND"]?.totalMinorUnits
-      return "\(month)|\(total.map(String.init) ?? "incomplete")"
     }
 
     private func fixture(timeZoneIdentifier: String) -> SyntheticForecastFixtureAssembler.Result? {
@@ -212,6 +203,75 @@
       } catch {
         return nil
       }
+    }
+  }
+
+  enum SyntheticForecastPreviewRecalculation: Equatable {
+    case unavailable, unchanged, changed
+
+    var messageKey: LocalizedStringKey {
+      switch self {
+      case .unavailable: "forecast.recalculated.failed"
+      case .unchanged: "forecast.recalculated.unchanged"
+      case .changed: "forecast.recalculated.changed"
+      }
+    }
+  }
+
+  /// Presentation-only snapshot of the values the preview displays. It compares
+  /// deterministic values and counts, never formatted labels or generated fixture IDs.
+  struct SyntheticForecastPreviewState: Equatable {
+    var periodStart: Date
+    var periodEnd: Date
+    var available = false
+    var actualMinorUnits: Int64 = 0
+    var remainingMinorUnits: Int64? = nil
+    var totalMinorUnits: Int64? = nil
+    var needsReview = true
+    var unresolvedOccurrences = 0
+    var transactionsNeedingReview = 0
+    var sourceIssues = 0
+    var overpaidOccurrences = 0
+    var partlyAllocatedPayments = 0
+
+    init(periodStart: Date, periodEnd: Date) {
+      self.periodStart = periodStart
+      self.periodEnd = periodEnd
+    }
+
+    init(period: SyntheticForecastPeriod, result: SyntheticForecastFixtureAssembler.Result?) {
+      self.init(periodStart: period.start, periodEnd: period.end)
+      guard let result, let vnd = result.currencies["VND"] else { return }
+      available = true
+      actualMinorUnits = vnd.actualMinorUnits
+      remainingMinorUnits = vnd.totalMinorUnits == nil ? nil : vnd.knownRemainingMinorUnits
+      totalMinorUnits = vnd.totalMinorUnits
+      needsReview = result.needsReview
+      unresolvedOccurrences = vnd.unresolvedOccurrences.count
+      transactionsNeedingReview = vnd.transactionsNeedingReview.count
+      sourceIssues = vnd.sourceIssues.count
+      overpaidOccurrences = result.overpaidOccurrences.count
+      partlyAllocatedPayments = result.partlyAllocatedPayments.count
+    }
+
+    /// Compares deterministic displayed state for an explicit time-zone change.
+    static func compare(
+      from oldTimeZone: String, to newTimeZone: String, asOf: Date,
+      result: (String) -> SyntheticForecastFixtureAssembler.Result?
+    ) -> SyntheticForecastPreviewRecalculation {
+      guard
+        let oldPeriod = try? SyntheticForecastPeriod.current(
+          asOf: asOf, timeZoneIdentifier: oldTimeZone),
+        let newPeriod = try? SyntheticForecastPeriod.current(
+          asOf: asOf, timeZoneIdentifier: newTimeZone)
+      else { return .unavailable }
+      let oldResult = result(oldTimeZone)
+      let newResult = result(newTimeZone)
+      guard oldResult != nil, newResult != nil else { return .unavailable }
+      let oldState = Self(period: oldPeriod, result: oldResult)
+      let newState = Self(period: newPeriod, result: newResult)
+      guard oldState.available, newState.available else { return .unavailable }
+      return oldState == newState ? .unchanged : .changed
     }
   }
 #endif
