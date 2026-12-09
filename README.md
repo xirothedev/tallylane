@@ -98,7 +98,9 @@ docker pull 'swift:6.4.3-noble@sha256:2bc2056cd84d930f86b8a292858f7696b0e469e95d
 ```
 
 The script mounts only the required sources read-only and limits CPU and memory;
-it does not register a runner or update a remote checkout. The Swift 6.4.3 Linux
+it reuses build and SwiftPM caches from `~/.cache/tallylane` (or
+`$XDG_CACHE_HOME/tallylane`) and does not register a runner or update a remote
+checkout. The Swift 6.4.3 Linux
 image matches the Mac's Swift 6.4 toolchain line. Containers do not make untrusted
 pull-request code safe on a self-hosted machine with access to sensitive
 services. Linux results do not replace app-bundle localization, simulator UI,

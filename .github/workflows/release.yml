@@ -38,7 +38,8 @@ jobs:
           path: |
             DerivedData/Release/SourcePackages
             DerivedData/Release/Build/Intermediates.noindex
-          key: ${{ runner.os }}-xcode-release-${{ hashFiles('Tallylane.xcodeproj/project.pbxproj', 'Package.swift') }}
+            ~/Library/Caches/org.swift.swiftpm
+          key: ${{ runner.os }}-xcode-release-${{ hashFiles('Tallylane.xcodeproj/project.pbxproj', 'Tallylane.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'Package.swift') }}
           restore-keys: |
             ${{ runner.os }}-xcode-release-
 
