@@ -4,13 +4,31 @@ import TallylanePrototype
 struct WorkView: View {
   var onSelect: ((String) -> Void)?
   var selectedID: String?
+  var draftCount = 0
+  var onOpenDrafts: (() -> Void)?
   @Environment(PrototypeStore.self) private var store
+
   var body: some View {
     Group {
-      if store.visibleWork.isEmpty {
+      if store.visibleWork.isEmpty && draftCount == 0 {
         PrototypeStateView(scope: "work")
       } else {
         List {
+          if draftCount > 0, let onOpenDrafts {
+            Button(action: onOpenDrafts) {
+              VStack(alignment: .leading, spacing: 3) {
+                Label("entry.drafts.work.item", systemImage: "tray.full")
+                  .font(.subheadline.weight(.medium))
+                Text("entry.drafts.work.summary")
+                  .font(.caption)
+                  .foregroundStyle(PrototypeTheme.secondaryText)
+              }
+              .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .buttonStyle(.plain)
+            .listRowBackground(PrototypeTheme.surface)
+            .accessibilityIdentifier("work.row.draftCompletion")
+          }
           ForEach(store.visibleWork) { item in
             WorkItemLink(item: item, onSelect: onSelect, selectedID: selectedID)
           }

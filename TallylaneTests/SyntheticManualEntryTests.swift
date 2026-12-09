@@ -807,6 +807,48 @@
       XCTAssertFalse(zero.canCompleteTransaction)
     }
 
+    func testSavedDraftStaysReachableAndUniqueAcrossWorkAndInbox() throws {
+      let store = SyntheticManualEntry.MemoryStore()
+      var draft = SyntheticManualEntry.Draft()
+      draft.amountText = "12000"
+      let first = store.saveDraft(draft)
+      XCTAssertTrue(store.hasDraftWorkItem)
+      XCTAssertEqual(store.draftInboxItems.map(\.draftID), [first.id])
+
+      // Re-saving the same draft updates it instead of creating a second entry.
+      draft.note = "edited"
+      let updated = store.saveDraft(draft, id: first.id)
+      XCTAssertEqual(updated.id, first.id)
+      XCTAssertEqual(store.drafts.count, 1)
+      XCTAssertEqual(store.draftInboxItems.count, 1)
+      XCTAssertEqual(store.draft(id: first.id)?.draft.note, "edited")
+
+      // Reopening by identity preserves the saved state.
+      let reopened = try XCTUnwrap(store.draft(id: first.id))
+      XCTAssertEqual(reopened.draft.amountText, "12000")
+      XCTAssertEqual(reopened.draft.note, "edited")
+
+      store.removeDraft(id: first.id)
+      XCTAssertFalse(store.hasDraftWorkItem)
+      XCTAssertTrue(store.draftInboxItems.isEmpty)
+      XCTAssertNil(store.draft(id: first.id))
+    }
+
+    func testCompletingADraftRemovesItsWorkAndInboxEntry() throws {
+      let store = SyntheticManualEntry.MemoryStore()
+      var draft = SyntheticManualEntry.Draft()
+      draft.amountText = "12000"
+      draft.selectDirection(.outflow)
+      draft.selectMeaning(.expense)
+      let saved = store.saveDraft(draft)
+      XCTAssertEqual(store.draftWorkItemCount, 1)
+      let preview = try store.makePreview(draft, completingDraftID: saved.id)
+      try store.accept(preview, currentDraft: draft, completingDraftID: saved.id)
+      XCTAssertFalse(store.hasDraftWorkItem)
+      XCTAssertTrue(store.draftInboxItems.isEmpty)
+      XCTAssertEqual(store.records.count, 1)
+    }
+
     func testPreviewAcceptanceFailuresKeepTheirMeaning() {
       XCTAssertEqual(
         SyntheticManualEntryView.PreviewAcceptanceFailure(

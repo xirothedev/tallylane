@@ -4,37 +4,64 @@ import TallylanePrototype
 struct InboxView: View {
   var onSelect: ((String) -> Void)?
   var selectedID: String?
+  var draftEntries: [DraftInboxEntry] = []
+  var onOpenDraft: ((UUID) -> Void)?
   @Environment(PrototypeStore.self) private var store
   @Environment(\.prototypeWide) private var wide
 
   var body: some View {
     Group {
-      if store.inbox.isEmpty {
+      if store.inbox.isEmpty && draftEntries.isEmpty {
         PrototypeStateView(scope: "inbox")
       } else {
-        List(store.inbox) { item in
-          Group {
-            if let onSelect {
-              Button {
-                onSelect(item.id)
-              } label: {
-                InboxRow(item: item, taskBadge: store.taskBadge(for: item))
-              }
-              .buttonStyle(.plain)
-            } else {
-              NavigationLink(value: PrototypeRoute.inbox(item.id)) {
-                InboxRow(item: item, taskBadge: store.taskBadge(for: item))
+        List {
+          if !draftEntries.isEmpty {
+            Section("entry.drafts.inbox.title") {
+              ForEach(draftEntries) { entry in
+                Button {
+                  onOpenDraft?(entry.id)
+                } label: {
+                  VStack(alignment: .leading, spacing: 3) {
+                    Text("entry.drafts.inbox.item")
+                      .font(.subheadline.weight(.medium))
+                    Text(entry.summary)
+                      .font(.caption)
+                      .foregroundStyle(PrototypeTheme.secondaryText)
+                  }
+                  .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+                .listRowBackground(wide ? PrototypeTheme.page : PrototypeTheme.surface)
+                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+                .listRowSeparator(.hidden)
+                .accessibilityIdentifier("inbox.row.draft.\(entry.id.uuidString)")
               }
             }
           }
-          .listRowBackground(
-            (wide ? PrototypeTheme.page : PrototypeTheme.surface)
-              .overlay(item.id == selectedID ? PrototypeTheme.accent.opacity(0.12) : .clear)
-          )
-          .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
-          .listRowSeparator(.hidden)
-          .accessibilityAddTraits(item.id == selectedID ? .isSelected : [])
-          .accessibilityIdentifier("inbox.row.\(item.id)")
+          ForEach(store.inbox) { item in
+            Group {
+              if let onSelect {
+                Button {
+                  onSelect(item.id)
+                } label: {
+                  InboxRow(item: item, taskBadge: store.taskBadge(for: item))
+                }
+                .buttonStyle(.plain)
+              } else {
+                NavigationLink(value: PrototypeRoute.inbox(item.id)) {
+                  InboxRow(item: item, taskBadge: store.taskBadge(for: item))
+                }
+              }
+            }
+            .listRowBackground(
+              (wide ? PrototypeTheme.page : PrototypeTheme.surface)
+                .overlay(item.id == selectedID ? PrototypeTheme.accent.opacity(0.12) : .clear)
+            )
+            .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+            .listRowSeparator(.hidden)
+            .accessibilityAddTraits(item.id == selectedID ? .isSelected : [])
+            .accessibilityIdentifier("inbox.row.\(item.id)")
+          }
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)

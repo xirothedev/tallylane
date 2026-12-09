@@ -7,10 +7,29 @@
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    init() {
+    /// `store` may be shared with the prototype shell so saved drafts stay
+    /// reachable after this form closes. `draftID` reopens one saved draft and
+    /// `draftsOnly` starts on the filtered draft list.
+    init(
+      store: SyntheticManualEntry.MemoryStore = SyntheticManualEntry.MemoryStore(),
+      draftID: UUID? = nil,
+      draftsOnly: Bool = false,
+      onDraftsChanged: (() -> Void)? = nil,
+      onFinish: (() -> Void)? = nil
+    ) {
+      self.onDraftsChanged = onDraftsChanged
+      self.onFinish = onFinish
+      var initialStore = store
+      var initialDraft = SyntheticManualEntry.Draft()
+      var initialDraftID: UUID?
+      var initialDraftsOnly = draftsOnly
       #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
-        if arguments.contains("--synthetic-duplicate-source-clear-seed")
+        if let draftID, let record = store.draft(id: draftID) {
+          initialDraft = record.draft
+          initialDraftID = record.id
+          initialDraftsOnly = false
+        } else if arguments.contains("--synthetic-duplicate-source-clear-seed")
           || arguments.contains("--synthetic-duplicate-seed")
         {
           do {
@@ -18,18 +37,21 @@
               arguments.contains("--synthetic-duplicate-source-clear-seed")
               ? try SyntheticManualEntry.makeSourceClearSeed()
               : try SyntheticManualEntry.makeDuplicateOverwriteSeed()
-            _store = State(initialValue: seeded.0)
-            _draft = State(initialValue: seeded.1)
-            return
+            initialStore = seeded.0
+            initialDraft = seeded.1
           } catch {
             // A UI-test seed failed; use the empty synthetic store so the test
             // fails on missing content instead of crashing the app.
           }
         }
       #endif
-      _store = State(initialValue: SyntheticManualEntry.MemoryStore())
-      _draft = State(initialValue: SyntheticManualEntry.Draft())
+      _store = State(initialValue: initialStore)
+      _draft = State(initialValue: initialDraft)
+      _currentDraftID = State(initialValue: initialDraftID)
+      _draftsOnly = State(initialValue: initialDraftsOnly)
     }
+    private let onDraftsChanged: (() -> Void)?
+    private let onFinish: (() -> Void)?
     @State private var draft: SyntheticManualEntry.Draft
     @State private var store: SyntheticManualEntry.MemoryStore
     @State private var preview: SyntheticManualEntry.Preview?
@@ -48,6 +70,7 @@
     @State private var duplicateStaleMessage: String?
     @State private var completionNeedsReview = false
     @State private var contextExpanded = false
+    @State private var draftsOnly: Bool
 
     /// Classifies preview acceptance failures so an incomplete review is not
     /// reported as a malformed amount.
@@ -71,28 +94,34 @@
 
     var body: some View {
       if finished {
-        AppShell()
+        AppShell(draftStore: store)
       } else {
         NavigationStack {
           Form {
-            Section {
-              Label("entry.synthetic.notice", systemImage: "flask")
-              Text("entry.synthetic.detail").font(.footnote).foregroundStyle(.secondary)
+            if draftsOnly {
+              draftsOnlySection
+            } else {
+              Section {
+                Label("entry.synthetic.notice", systemImage: "flask")
+                Text("entry.synthetic.detail").font(.footnote).foregroundStyle(.secondary)
+              }
+              amountSection
+              choicesSection
+              detailsSection
+              draftStatusSection
+              actionSection
+              draftItemsSection
+              debugRecordsSection
             }
-            amountSection
-            choicesSection
-            detailsSection
-            draftStatusSection
-            actionSection
-            draftItemsSection
-            debugRecordsSection
           }
           .navigationTitle("entry.title")
           .navigationBarTitleDisplayMode(.inline)
           .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-              Button("action.cancel") { finished = true }
-                .accessibilityIdentifier("entry.cancel")
+              Button("action.cancel") {
+                if let onFinish { onFinish() } else { finished = true }
+              }
+              .accessibilityIdentifier("entry.cancel")
             }
           }
           .onChange(of: draft.amountText) { _, _ in resetAmount() }
@@ -522,6 +551,49 @@
       }
     }
 
+    /// The filtered-to-drafts screen opened by the derived Work item.
+    @ViewBuilder private var draftsOnlySection: some View {
+      Section {
+        Text("entry.drafts.work.summary").font(.footnote).foregroundStyle(.secondary)
+      } header: {
+        Text("entry.drafts.work.item")
+      }
+      if store.drafts.isEmpty {
+        Section {
+          Text("entry.drafts.empty")
+            .foregroundStyle(.secondary)
+            .accessibilityIdentifier("entry.drafts.empty")
+        }
+      } else {
+        Section("entry.drafts.inbox.title") {
+          ForEach(store.drafts) { record in
+            Button {
+              loadDraft(record)
+              draftsOnly = false
+            } label: {
+              draftRow(record)
+            }
+            .accessibilityIdentifier("entry.draft.open.\(record.id.uuidString)")
+          }
+        }
+      }
+      Section {
+        Button("entry.drafts.new") { draftsOnly = false }
+          .accessibilityIdentifier("entry.drafts.new")
+      }
+    }
+
+    private func draftRow(_ record: SyntheticManualEntry.DraftRecord) -> some View {
+      VStack(alignment: .leading, spacing: 2) {
+        Text("entry.drafts.inbox.item")
+          .foregroundStyle(.primary)
+        Text(draftSummary(record.draft))
+          .font(.footnote)
+          .foregroundStyle(.secondary)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     private var draftItemsSection: some View {
       Group {
         if store.hasDraftWorkItem {
@@ -541,14 +613,7 @@
               Button {
                 loadDraft(record)
               } label: {
-                VStack(alignment: .leading, spacing: 2) {
-                  Text("entry.drafts.inbox.item")
-                    .foregroundStyle(.primary)
-                  Text(draftSummary(record.draft))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                draftRow(record)
               }
               .accessibilityIdentifier("entry.draft.open.\(record.id.uuidString)")
             }
@@ -602,6 +667,7 @@
       savedDraft = false
       saved = true
       completionNeedsReview = false
+      onDraftsChanged?()
     }
 
     private func applyDuplicateStale() {
@@ -643,6 +709,7 @@
       duplicateStaleMessage = nil
       savedDraft = true
       saved = false
+      onDraftsChanged?()
     }
 
     private func loadDraft(_ record: SyntheticManualEntry.DraftRecord) {
