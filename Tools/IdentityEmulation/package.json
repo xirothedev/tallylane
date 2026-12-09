@@ -1,0 +1,11 @@
+{
+  "name": "tallylane-identity-emulation",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "emulate": "0.15.0"
+  }
+}

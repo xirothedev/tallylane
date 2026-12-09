@@ -13,6 +13,9 @@ DerivedData/
 xcuserdata/
 *.xcuserstate
 
+# Bun / JS tooling
+node_modules/
+
 # Local financial samples and diagnostic exports
 PrivateFixtures/
 LocalExports/
