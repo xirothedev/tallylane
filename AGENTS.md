@@ -10,13 +10,14 @@ Use [GLOSSARY.md](GLOSSARY.md) for domain vocabulary.
 - For privacy, data source, or financial content changes, read [COMPLIANCE.md](COMPLIANCE.md).
 - For platform verification or the initial iOS scaffold, read [TODO.md](TODO.md) and [docs/DEVICE-FINDINGS.md](docs/DEVICE-FINDINGS.md).
 - For test routing, Linux offloading, or cross-platform behavior, read [docs/agents/cross-platform-testing.md](docs/agents/cross-platform-testing.md).
+- For build or test performance work, read [docs/agents/build-performance.md](docs/agents/build-performance.md).
 - For research evidence, read [docs/research/references.md](docs/research/references.md) and the relevant section of the original prompt.
 
 ## Core rules
 
 - During the MVP, evaluate existing third-party packages and libraries before building functionality from scratch; prefer a suitable, maintained dependency even when it increases app size. Check platform compatibility, license, security, and compliance with the app's local-first and privacy boundaries; use custom code when no suitable dependency exists.
 - Report the actual scope of build, simulator, and real-device verification performed.
-- Conserve host resources: run builds and simulator tests sequentially with `xcodebuild -jobs 1 -parallel-testing-enabled NO`; reuse build products and avoid unnecessary clean builds.
+- Conserve host resources: use `Tools/ios.sh` for builds and simulator tests (it caps jobs at 1, serializes builds across worktrees, reuses `DerivedData/iPhone`, and skips documentation-only changes); never run two Xcode builds at once and avoid clean builds.
 - Validate and calculate amounts, totals, and forecasts with deterministic code; Foundation Models suggests, classifies, and explains.
 - Create Automations as drafts; users approve them before activation.
 - Preserve evidence tags [V], [S], [I], [H], [U], their sources, and the limits of verification.
