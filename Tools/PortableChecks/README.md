@@ -19,20 +19,19 @@ On a trusted Linux machine with Docker, from a checkout containing the source
 catalog and this package:
 
 ```sh
-image='swift:6.4.3-noble@sha256:2bc2056cd84d930f86b8a292858f7696b0e469e95d06cd74f4a542666dd32222'
-docker pull "$image"
+. Tools/ci-images.env
+docker image inspect "$SWIFT_IMAGE" >/dev/null 2>&1 || docker pull "$SWIFT_IMAGE"
 docker run --rm --network none --read-only --cpus 2 --memory 4g \
   --pids-limit 256 --cap-drop ALL --security-opt no-new-privileges \
   --user "$(id -u):$(id -g)" --tmpfs /tmp:rw,exec,nosuid,size=2g,mode=1777 \
   -e HOME=/tmp \
   -v "$PWD/Tools/PortableChecks:/workspace/Tools/PortableChecks:ro" \
   -v "$PWD/Tallylane/Resources/Localizable.xcstrings:/workspace/Tallylane/Resources/Localizable.xcstrings:ro" \
-  -w /workspace "$image" \
+  -w /workspace "$SWIFT_IMAGE" \
   swift test --package-path Tools/PortableChecks --scratch-path /tmp/swift-build --jobs 1
 ```
 
-The image digest was observed when pulling the official Swift image on
-2026-12-04; review updates before changing it. Only the package and catalog are
+The image is pinned in `Tools/ci-images.env`; review updates before changing it. Only the package and catalog are
 mounted, not the rest of the checkout. Use synthetic or reviewed data only. A container is not
 a sufficient security boundary for executing untrusted pull requests on a
 self-hosted machine with access to sensitive services. This pilot does not
