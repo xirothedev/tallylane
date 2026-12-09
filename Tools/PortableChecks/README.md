@@ -19,7 +19,7 @@ On a trusted Linux machine with Docker, from a checkout containing the source
 catalog and this package:
 
 ```sh
-image='swift:6.3.2-noble@sha256:c4336909a71b2e69b884f4078cdf98c0cd081911632cb349ef72abc4cbed69fc'
+image='swift:6.4.3-noble@sha256:2bc2056cd84d930f86b8a292858f7696b0e469e95d06cd74f4a542666dd32222'
 docker pull "$image"
 docker run --rm --network none --read-only --cpus 2 --memory 4g \
   --pids-limit 256 --cap-drop ALL --security-opt no-new-privileges \

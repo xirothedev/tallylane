@@ -63,6 +63,21 @@ xcodebuild -project Tallylane.xcodeproj -scheme Tallylane \
 
 Run tests sequentially on one installed simulator at a time; reuse the corresponding `DerivedData` when possible. Simulator builds do not require a signing team with the override shown. A physical device requires an appropriate signing configuration and remains unverified. See [device findings](docs/DEVICE-FINDINGS.md) for the observed scaffold results and [TODO.md](TODO.md) for remaining milestones.
 
+### Git hooks
+
+Enable the committed hooks once per clone:
+
+```sh
+./Tools/install-hooks.sh
+```
+
+This sets `core.hooksPath` to `.githooks`:
+
+- `pre-commit` runs fast checks on staged files: Swift Format and SwiftLint for Swift, ShellCheck for shell scripts, actionlint when workflows change, and a guard against conflict markers or whitespace errors.
+- `commit-msg` enforces Conventional Commits, matching the PR title hygiene check.
+- `pre-push` runs the full fast checks over the repository (SwiftLint, Swift Format, actionlint, ShellCheck). It does not build or run tests; CI covers those.
+
+A hook stops with an install hint when a required tool is missing. Use `git commit --no-verify` or `git push --no-verify` to bypass a hook.
 ### Portable prototype checks
 
 `Package.swift` defines `TallylanePrototype`, the fixture-backed, session-only
@@ -78,13 +93,13 @@ On a trusted Linux machine with Docker, pull the pinned image once, then run the
 portable prototype and source-catalog checks from a current checkout:
 
 ```sh
-docker pull 'swift:6.3.2-noble@sha256:c4336909a71b2e69b884f4078cdf98c0cd081911632cb349ef72abc4cbed69fc'
+docker pull 'swift:6.4.3-noble@sha256:2bc2056cd84d930f86b8a292858f7696b0e469e95d06cd74f4a542666dd32222'
 ./Tools/test-linux.sh
 ```
 
 The script mounts only the required sources read-only and limits CPU and memory;
-it does not register a runner or update a remote checkout. The Swift 6.3.2 Linux
-toolchain differs from the Mac's Swift 6.4. Containers do not make untrusted
+it does not register a runner or update a remote checkout. The Swift 6.4.3 Linux
+image matches the Mac's Swift 6.4 toolchain line. Containers do not make untrusted
 pull-request code safe on a self-hosted machine with access to sensitive
 services. Linux results do not replace app-bundle localization, simulator UI,
 or physical-device tests. See [portable catalog checks](Tools/PortableChecks/README.md).
