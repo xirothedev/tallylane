@@ -67,13 +67,14 @@ final class SyntheticForecastPreviewUITests: XCTestCase {
     let picker = app.descendants(matching: .any)["forecast.timezone"]
     scrollTo(picker, app: app)
     picker.tap()
-    let utc = app.cells.staticTexts["UTC"]
+    let utc = app.cells.buttons["UTC"]
     XCTAssertTrue(utc.waitForExistence(timeout: 5))
     utc.tap()
     let notice = app.staticTexts["forecast.recalculation.notice"]
     scrollTo(notice, app: app)
     XCTAssertTrue(
       app.staticTexts["The period or figures changed; see the new values below."].exists)
+    XCTAssertFalse(app.staticTexts["The period and figures are unchanged."].exists)
   }
 
   func testVietnameseIncompleteAtAccessibilityTextSize() {
