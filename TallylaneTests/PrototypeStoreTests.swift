@@ -217,11 +217,11 @@ final class ContextChatTests: XCTestCase {
     store.setDraft("shared draft", for: general)
     XCTAssertEqual(store.proposeChatAttachment(a), .attached)
     XCTAssertEqual(store.proposeChatAttachment(b), .replacementRequiresConfirmation)
-    XCTAssertFalse(store.send("shared draft", context: b))
+    XCTAssertFalse(store.send("shared draft"))
     XCTAssertEqual(store.draft(for: a), "shared draft")
     XCTAssertEqual(store.chatSession.attachment, a)
     store.resolveChatAttachmentReplacement(accept: true)
-    XCTAssertTrue(store.send("shared draft", context: b))
+    XCTAssertTrue(store.send("shared draft"))
     XCTAssertEqual(store.messages(for: general).count, 2)
     XCTAssertEqual(store.messages(for: a).count, 2)
     XCTAssertEqual(store.messages(for: b).first?.attachment, b)
@@ -248,5 +248,32 @@ final class ContextChatTests: XCTestCase {
     XCTAssertTrue(store.messages.isEmpty)
     store.removeChatAttachment()
     XCTAssertTrue(store.send("unfinished"))
+  }
+
+  func testGeneralSendCreatesOneDraftWithoutActivation() async throws {
+    let store = PrototypeStore()
+    XCTAssertTrue(store.send("general request"))
+    let draft = try XCTUnwrap(store.item("chat-draft"))
+    XCTAssertEqual(draft.section, .automations)
+    XCTAssertEqual(draft.status, .draft)
+    XCTAssertEqual(store.messages.count, 2)
+    XCTAssertTrue(store.send("another request"))
+    XCTAssertEqual(store.work.filter { $0.id == "chat-draft" }.count, 1)
+    XCTAssertEqual(store.item("chat-draft")?.status, .draft)
+    store.mockRun("chat-draft")
+    XCTAssertNil(store.inboxItem("mock-run-chat-draft"))
+    XCTAssertEqual(store.feedbackKey, "feedback.approvalRequired")
+  }
+
+  func testItemAttachedSendCreatesSameDraftAndKeepsAttachmentOnTurn() async throws {
+    let store = PrototypeStore()
+    let context = ChatContext.inbox("rent-proposal")
+    XCTAssertEqual(store.proposeChatAttachment(context), .attached)
+    XCTAssertTrue(store.send("item request"))
+    XCTAssertEqual(store.messages.first?.attachment, context)
+    let draft = try XCTUnwrap(store.item("chat-draft"))
+    XCTAssertEqual(draft.section, .automations)
+    XCTAssertEqual(draft.status, .draft)
+    XCTAssertEqual(store.item("rent-draft")?.status, .awaitingApproval)
   }
 }

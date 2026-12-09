@@ -54,7 +54,7 @@ struct ChatPlaceholderView: View {
                 Text("chat.empty.title").font(.title2.weight(.semibold))
                 Text("chat.empty.message").foregroundStyle(.secondary)
                 Button("chat.samplePrompt") {
-                  _ = store.send(String(localized: "chat.samplePrompt"), context: context)
+                  _ = store.send(String(localized: "chat.samplePrompt"))
                 }
                 .buttonStyle(.bordered)
                 .disabled(composerHasMarkedText || !editingText.isEmpty || store.chatSession.pendingReplacement != nil || !store.chatAttachmentAvailable)
@@ -89,7 +89,7 @@ struct ChatPlaceholderView: View {
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("chat.prototype.response")
                   Text("chat.sampleReply")
-                  if context == .general, let draft = store.item("chat-draft") {
+                  if let draft = store.item("chat-draft") {
                     VStack(alignment: .leading, spacing: 20) {
                       WorkItemTitle(item: draft).font(.headline)
                       DraftSummary(item: draft)
@@ -307,7 +307,7 @@ struct ChatPlaceholderView: View {
 
   private func send() {
     guard !composerHasMarkedText else { return }
-    if store.send(input.wrappedValue, context: activeContext) {
+    if store.send(input.wrappedValue) {
       input.wrappedValue = ""
       composing = false
       composerResetToken = UUID()

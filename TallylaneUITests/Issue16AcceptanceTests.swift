@@ -344,6 +344,19 @@ final class Issue16AcceptanceTests: XCTestCase {
     XCTAssertFalse(element("chat.content", in: app).exists)
   }
 
+  func testPhoneItemContextChatShowsDraftCardWithoutActivation() throws {
+    guard UIDevice.current.userInterfaceIdiom == .phone else { throw XCTSkip("iPhone flow") }
+    XCUIDevice.shared.orientation = .portrait
+    let app = launch()
+    app.buttons["navigation.inbox"].tap()
+    openInbox("rent-proposal", in: app)
+    openContext(in: app)
+    send("draft item", in: app)
+    XCTAssertTrue(element("chat.draft", in: app).waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["draft.approve.chat-draft"].exists)
+    XCTAssertFalse(app.buttons["draft.run.chat-draft"].exists)
+  }
+
   func testPhoneChatAttachmentAtAccessibilityTextSize() throws {
     guard UIDevice.current.userInterfaceIdiom == .phone else { throw XCTSkip("iPhone flow") }
     XCUIDevice.shared.orientation = .portrait

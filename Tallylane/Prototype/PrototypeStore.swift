@@ -266,7 +266,7 @@ public final class PrototypeStore {
     return workID
   }
 
-  public func send(_ text: String, context: ChatContext = .general) -> Bool {
+  public func send(_ text: String) -> Bool {
     let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmed.isEmpty else { return false }
     guard trimmed.count <= 2_000 else {
@@ -291,7 +291,7 @@ public final class PrototypeStore {
     if priorDraft != text { chatSession.draft = priorDraft }
     messages.append(.init(content: .user(turn.text), attachment: turn.attachment))
     messages.append(.init(content: .sampleReply, attachment: nil))
-    if context == .general && item("chat-draft") == nil {
+    if item("chat-draft") == nil {
       work.append(
         .init(
           id: "chat-draft", section: .automations, titleKey: "fixture.chat.title",
