@@ -97,6 +97,8 @@ The core milestone includes supported App Shortcuts for receiving data, invoking
 
 Provide an explicit connection test with synthetic input. A successful test records an observed invocation and its time; it does not guarantee that an independent trigger will work in the future. Notification, SMS, Wallet, and share-sheet behavior, fields, and supported applications remain device-dependent and unverified.
 
+Automatic capture may use the user-configured Shortcuts Notification, Message, and Wallet Transaction triggers. Report support per financial app in three separate levels: captured (the notification or message text arrived), parsed (amount, time, and flow direction established), and categorized (a Category assigned automatically). Only parsed or categorized counts as official support. A published count names the level, the apps included, and the conditions that can prevent capture, such as hidden previews, an app lock, muted notifications, or Focus. For banks that send SMS alerts, prefer the Message trigger when the user wants automatic execution without a prompt.
+
 For a publicly documented and permitted integration, the user may initiate a payment handoff to a financial app after seeing the information to be transferred. Pass complete information only where the verified integration supports it; the user reviews and authorizes any payment in the receiving app. Never infer a provider endpoint, recipient, amount, or entitlement. MBBank, Techcombank, MoMo, Timo, ZaloPay, ShopeePay, and Viettel Money are research priorities, not a support promise.
 
 Official financial institution APIs and any licenses or approvals are a possible later expansion, not authorization for direct V1 bank integration.

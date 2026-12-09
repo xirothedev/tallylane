@@ -17,13 +17,14 @@ The iPhone/iPad UI approval gate does not by itself validate Foundation Models, 
 - [ ] Record Xcode, Swift, SDK, and device versions; the owner chose iOS/iPadOS 27 as the initial deployment target. Verify actual supported configurations.
 - [ ] Try SystemLanguageModel, the Vietnamese locale, guided generation, and tool calling; measure errors, quality, tokens, speed, and data access while the device is locked.
 - [ ] Run the [DEVICE-FINDINGS](docs/DEVICE-FINDINGS.md) checklist, especially Notification/Message/Wallet fields, App Intent, background execution, iCloud, and permissions.
+- [ ] Run the bank capture pilot (MBBank, Techcombank, Vietcombank, Timo, MoMo): install the capture intent, configure the Shortcuts automations, and record redacted samples in [docs/bank-verification/matrix.md](docs/bank-verification/matrix.md); claim parsed support only after 20 samples per app.
 - [ ] Compare documented APIs with the SDK, including LongRunningIntent and uncertain retrieval APIs. Provide fallbacks and flags for untested capabilities.
 - [ ] Choose a target/module structure sufficient for the core flow; do not generate the 13 HF* packages from the earlier prompt yet.
 
 ## 2. Data flow, reports, and forecasts
 
 - [ ] Settle the spending account, import source, and transaction models, including source-linking rules when account identifiers are missing.
-- [ ] Collect real samples with sensitive data removed before writing bank/wallet parsers; do not invent formats from memory.
+- [ ] Collect real samples with sensitive data removed before writing bank/wallet parsers; do not invent formats from memory. Keep the generic parser and review queue as the default path for any app without a verified parser, and report support per app in the agreed levels (captured, parsed, categorized).
 - [ ] Specify certainty per field, automatic acceptance criteria, and editing permissions; the 0.8 threshold in the original prompt is [H].
 - [ ] Specify duplicate detection across sources and handling of two identical items; use evidence-based fixtures.
 - [ ] Settle internal transfers, associated transfer fees, cash deposits/withdrawals, refunds within/across periods, and credit card repayments.
