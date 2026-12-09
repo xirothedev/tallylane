@@ -39,8 +39,9 @@ extension NotificationInput {
       if seconds <= noticeLateWindow { return .possible }
       return .distinct
     }
-    // Opposite directions: money moved between the person's own accounts.
-    if seconds <= ownTransferWindow, a.amount == b.amount { return .ownTransfer }
+    // Opposite directions from two different apps: money moved between the person's own
+    // accounts. One app sending both legs is not that evidence.
+    if seconds <= ownTransferWindow, a.amount == b.amount, a.source != b.source { return .ownTransfer }
     return .distinct
   }
 

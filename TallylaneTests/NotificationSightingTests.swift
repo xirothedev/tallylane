@@ -8,10 +8,11 @@
     private let base = Date(timeIntervalSince1970: 1_765_240_000)
 
     private func sighting(
-      amount: Int64, direction: Spending.Direction, secondsLater: TimeInterval
+      amount: Int64, direction: Spending.Direction, secondsLater: TimeInterval,
+      source: NotificationInput.Source = .mb
     ) throws -> NotificationInput.Sighting {
       NotificationInput.Sighting(
-        source: .mb,
+        source: source,
         amount: try Money(minorUnits: amount, currencyCode: "VND"),
         direction: direction,
         occurredAt: base.addingTimeInterval(secondsLater),
@@ -57,12 +58,20 @@
       XCTAssertEqual(
         NotificationInput.assessSighting(
           try sighting(amount: 50_000, direction: .outflow, secondsLater: 0),
-          try sighting(amount: 50_000, direction: .inflow, secondsLater: 30)),
+          try sighting(amount: 50_000, direction: .inflow, secondsLater: 30, source: .tcb)),
         .ownTransfer)
       XCTAssertEqual(
         NotificationInput.assessSighting(
           try sighting(amount: 50_000, direction: .outflow, secondsLater: 0),
-          try sighting(amount: 50_000, direction: .inflow, secondsLater: 120)),
+          try sighting(amount: 50_000, direction: .inflow, secondsLater: 120, source: .tcb)),
+        .distinct)
+    }
+
+    func testBothLegsFromOneAppAreNotOwnTransferEvidence() throws {
+      XCTAssertEqual(
+        NotificationInput.assessSighting(
+          try sighting(amount: 50_000, direction: .outflow, secondsLater: 0),
+          try sighting(amount: 50_000, direction: .inflow, secondsLater: 30)),
         .distinct)
     }
 

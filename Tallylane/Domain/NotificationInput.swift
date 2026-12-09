@@ -47,8 +47,9 @@ enum NotificationInput {
     return .needsReview
   }
 
-  /// Duplicates can arrive seconds apart, even across a minute boundary. The key uses the
-  /// time printed in the message when there is one; the delivery minute is only a fallback.
+  /// Duplicates can arrive seconds apart. The key uses the time printed in the message
+  /// when there is one. Without it the delivery minute is a bucket, so two deliveries that
+  /// straddle a minute boundary get different keys and a windowed match is still needed.
   struct DedupeKey: Hashable {
     let source: Source
     let normalizedBody: String
@@ -58,12 +59,16 @@ enum NotificationInput {
   /// Bank apps push one-time codes and passwords through the same channel as balance
   /// changes. A deny-list is a heuristic, not a guarantee, but a match is never recorded.
   static func containsSensitiveCode(_ text: String) -> Bool {
-    let folded = text.lowercased()
+    // Fold so that a mixed spelling such as "Mã xac thuc" is still recognized.
+    let folded = text.folding(
+      options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "vi_VN"))
+    if folded.range(of: #"\botp\b"#, options: .regularExpression) != nil { return true }
     return sensitiveMarkers.contains { folded.contains($0) }
   }
 
+  // "otp" is checked with word boundaries separately, so "Hotpot" is not a code.
   private static let sensitiveMarkers = [
-    "otp", "mã xác thực", "ma xac thuc", "mã xác nhận", "ma xac nhan", "mã xác minh",
+    "mã xác thực", "ma xac thuc", "mã xác nhận", "ma xac nhan", "mã xác minh",
     "ma xac minh", "mã kích hoạt", "ma kich hoat", "mã bảo mật", "ma bao mat", "mã đăng nhập",
     "ma dang nhap", "mật khẩu", "mat khau", "mật mã", "mat ma", "nhập mã", "nhap ma",
     "verification code", "one-time", "passcode", "password",
@@ -134,9 +139,12 @@ enum NotificationInput {
       throw ParseError.malformedAmount
     }
 
+    // The memo is written by the sender: read the structured fields only before ND.
+    let structured = normalized.components(separatedBy: "ND:").first ?? normalized
+
     var balance: Money?
-    if let sd = normalized.range(of: "SD:") {
-      let rest = normalized[sd.upperBound...]
+    if let sd = structured.range(of: "SD:") {
+      let rest = structured[sd.upperBound...]
       guard let balanceEnd = rest.range(of: "VND") else { throw ParseError.malformedBalance }
       let balanceText = rest[..<balanceEnd.lowerBound].trimmingCharacters(in: .whitespaces)
       do {
@@ -149,8 +157,8 @@ enum NotificationInput {
 
     var counterparty: String?
     for marker in ["DEN:", "TU:"] {
-      guard let range = normalized.range(of: marker) else { continue }
-      let tail = normalized[range.upperBound...]
+      guard let range = structured.range(of: marker) else { continue }
+      let tail = structured[range.upperBound...]
       let value = tail.split(separator: "|", maxSplits: 1).first.map(String.init) ?? String(tail)
       counterparty = value.trimmingCharacters(in: .whitespaces)
     }
@@ -174,7 +182,7 @@ enum NotificationInput {
       balance: balance,
       counterparty: counterparty,
       detail: detail,
-      occurredAt: dateComponents(in: normalized),
+      occurredAt: dateComponents(in: structured),
       accountHint: accountHint,
       reference: nil)
   }

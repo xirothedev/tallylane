@@ -42,11 +42,28 @@
     }
 
     func testOneTimeCodeNotificationsAreRefused() {
-      for text in ["Mã OTP của bạn là 123456", "ma xac thuc: 123456", "Your verification code is 123456"] {
+      for text in [
+        "Mã OTP của bạn là 123456", "ma xac thuc: 123456", "Mã xac thuc: 123456",
+        "Your verification code is 123456",
+      ] {
         XCTAssertThrowsError(try NotificationInput.parse(text, source: .mb)) { error in
           XCTAssertEqual(error as? NotificationInput.ParseError, .sensitiveCode)
         }
       }
+    }
+
+    func testOrdinaryWordsAreNotMistakenForCodes() {
+      XCTAssertFalse(NotificationInput.containsSensitiveCode("Hotpot 20,000VND"))
+      XCTAssertFalse(NotificationInput.containsSensitiveCode("TK 1|GD: -20,000VND"))
+    }
+
+    func testMemoFieldsNeverOverrideStructuredFields() throws {
+      // The memo cannot supply a balance or replace the recipient block.
+      let text =
+        "TK <ACCOUNT>|GD: -20,000VND 09/12/26 09:35 |DEN: SHOP - 1|ND: SD: 1VND TU: FAKE"
+      let draft = try NotificationInput.parse(text, source: .mb)
+      XCTAssertNil(draft.balance)
+      XCTAssertEqual(draft.counterparty, "SHOP - 1")
     }
 
     func testMemoAmountsNeverOverrideStructuredFields() throws {
