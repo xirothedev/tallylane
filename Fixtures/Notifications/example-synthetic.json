@@ -1,7 +1,5 @@
 {
-  "schemaVersion": 1,
-  "sourceBundleID": "com.example.bank",
-  "sourceAppName": "Example Bank",
+  "schemaVersion": 2,
   "trigger": "notification",
   "receivedAt": "2026-12-08T09:30:00+07:00",
   "payload": {
@@ -17,8 +15,7 @@
     "amount": 10000,
     "direction": "outflow",
     "occurredAt": "2026-12-08T09:30:00+07:00",
-    "balance": 1234567,
-    "eventKind": "transfer"
+    "balance": 1234567
   },
   "redaction": {
     "account": "real account number -> <ACCOUNT>",
@@ -26,5 +23,6 @@
     "counterparty": "removed"
   },
   "origin": "synthetic",
-  "notes": "Invented example for the format only. It is not any bank's real notification."
+  "notes": "Invented example for the format only. It is not any bank's real notification.",
+  "sourceApp": "com.example.bank"
 }

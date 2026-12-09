@@ -8,52 +8,71 @@ enum NotificationInput {
     case tcb
     case ocb
     case tpb
+    case other
   }
 
   enum ParseError: Error, Equatable {
     case sensitiveCode
-    case unrecognized, malformedAmount, malformedBalance
-  }
-
-  struct Draft: Equatable {
-    let source: Source
-    let amount: Money
-    let direction: Spending.Direction
-    let balance: Money?
-    let counterparty: String?
-    let detail: String?
-    let occurredAt: DateComponents?
-    let accountHint: String?
-    let reference: String?
-  }
-
-  /// Cross-source comparison, for example an in-app notification and an SMS alert
-  /// describing the same movement. Ambiguity is a review outcome, never an automatic merge.
-  enum Duplicate: Equatable {
-    case sameEvent
-    case distinct
-    case needsReview
-  }
-
-  /// Fields present on both sides must agree; an equal balance confirms the same event.
-  /// Without a shared balance the result stays `needsReview`, because two separate payments
-  /// of the same amount in the same minute are possible.
-  static func assessDuplicate(_ a: Draft, _ b: Draft) -> Duplicate {
-    guard a.amount == b.amount, a.direction == b.direction else { return .distinct }
-    if let lhs = a.accountHint, let rhs = b.accountHint, lhs != rhs { return .distinct }
-    if let lhs = a.balance, let rhs = b.balance, lhs != rhs { return .distinct }
-    if let lhs = a.occurredAt, let rhs = b.occurredAt, lhs != rhs { return .distinct }
-    if a.balance != nil, b.balance != nil { return .sameEvent }
-    return .needsReview
+    case unrecognized
+    case malformedAmount
+    case malformedBalance
   }
 
   /// Duplicates can arrive seconds apart. The key uses the time printed in the message
-  /// when there is one. Without it the delivery minute is a bucket, so two deliveries that
-  /// straddle a minute boundary get different keys and a windowed match is still needed.
+  /// when there is one. Without it the delivery minute is a bucket, so two deliveries
+  /// that straddle a minute boundary get different keys and a windowed match is still needed.
   struct DedupeKey: Hashable {
     let source: Source
     let normalizedBody: String
-    let timeKey: String
+    let time: TimeKey
+  }
+
+  /// What the time part of a dedupe key is.
+  enum TimeKey: Hashable {
+    /// The time printed in the message, with a year only when it printed one.
+    case printed(year: Int?, month: Int, day: Int, hour: Int, minute: Int)
+    /// The delivery minute, used only when the message printed no time.
+    case receivedMinute(Int)
+  }
+
+  static func parse(_ text: String, source: Source, currencyCode: String = "VND") throws -> Draft {
+    try parse(title: "", body: text, source: source, currencyCode: currencyCode)
+  }
+
+  /// Some banks put the amount in the title, so the title is part of the input.
+  static func parse(
+    title: String = "", subtitle: String? = nil, body: String, source: Source,
+    currencyCode: String = "VND"
+  ) throws -> Draft {
+    guard !containsSensitiveCode([title, subtitle ?? "", body].joined(separator: " ")) else {
+      throw ParseError.sensitiveCode
+    }
+    switch source {
+    case .mb: return try parseMB(body, currencyCode: currencyCode)
+    case .tcb: return try parseTCB(title: title, body: body, currencyCode: currencyCode)
+    case .ocb: return try parseOCB(body, currencyCode: currencyCode)
+    case .tpb: return try parseTPB(body, currencyCode: currencyCode)
+    case .other: return try parseGeneric(body, currencyCode: currencyCode)
+    }
+  }
+
+  static func dedupeKey(_ text: String, source: Source, receivedAt: Date) -> DedupeKey {
+    let normalized = normalize(text)
+    let time: TimeKey
+    if let printed = dateComponents(in: normalized) {
+      time = .printed(
+        year: printed.year, month: printed.month ?? 0, day: printed.day ?? 0,
+        hour: printed.hour ?? 0, minute: printed.minute ?? 0)
+    } else {
+      time = .receivedMinute(Int((receivedAt.timeIntervalSince1970 / 60).rounded(.down)))
+    }
+    return DedupeKey(source: source, normalizedBody: normalized, time: time)
+  }
+
+  static func normalize(_ text: String) -> String {
+    text.precomposedStringWithCanonicalMapping
+      .split(whereSeparator: { $0.isWhitespace })
+      .joined(separator: " ")
   }
 
   /// Bank apps push one-time codes and passwords through the same channel as balance
@@ -73,119 +92,6 @@ enum NotificationInput {
     "ma dang nhap", "mật khẩu", "mat khau", "mật mã", "mat ma", "nhập mã", "nhap ma",
     "verification code", "one-time", "passcode", "password",
   ]
-
-  static func parse(_ text: String, source: Source, currencyCode: String = "VND") throws -> Draft {
-    try parse(title: "", body: text, source: source, currencyCode: currencyCode)
-  }
-
-  /// Some banks put the amount in the title, so the title is part of the input.
-  static func parse(
-    title: String = "", subtitle: String? = nil, body: String, source: Source,
-    currencyCode: String = "VND"
-  ) throws -> Draft {
-    guard !containsSensitiveCode([title, subtitle ?? "", body].joined(separator: " ")) else {
-      throw ParseError.sensitiveCode
-    }
-    switch source {
-    case .mb: return try parseMB(body, currencyCode: currencyCode)
-    case .tcb: return try parseTCB(title: title, body: body, currencyCode: currencyCode)
-    case .ocb: return try parseOCB(body, currencyCode: currencyCode)
-    case .tpb: return try parseTPB(body, currencyCode: currencyCode)
-    }
-  }
-
-  static func dedupeKey(
-    _ text: String, source: Source, receivedAt: Date, timeZone: TimeZone
-  ) -> DedupeKey {
-    let normalized = normalize(text)
-    let timeKey: String
-    if let printed = dateComponents(in: normalized) {
-      let parts = [printed.year, printed.month, printed.day, printed.hour, printed.minute]
-        .map { $0.map(String.init) ?? "?" }
-      timeKey = "printed:" + parts.joined(separator: "-")
-    } else {
-      var calendar = Calendar(identifier: .gregorian)
-      calendar.timeZone = timeZone
-      let start = calendar.startOfDay(for: receivedAt)
-      let seconds = receivedAt.timeIntervalSince(start)
-      timeKey = "received:\(start.timeIntervalSince1970 / 60)-\(Int(seconds / 60))"
-    }
-    return DedupeKey(source: source, normalizedBody: normalized, timeKey: timeKey)
-  }
-
-  static func normalize(_ text: String) -> String {
-    text.precomposedStringWithCanonicalMapping
-      .split(whereSeparator: { $0.isWhitespace })
-      .joined(separator: " ")
-  }
-
-  // MB writes amounts with comma grouping ("10,000VND"), so the English locale applies.
-  private static func parseMB(_ text: String, currencyCode: String) throws -> Draft {
-    let normalized = normalize(text)
-    guard normalized.hasPrefix("TK "), let gd = normalized.range(of: "GD:") else {
-      throw ParseError.unrecognized
-    }
-    let afterGD = normalized[gd.upperBound...]
-    guard let amountEnd = afterGD.range(of: "VND") else { throw ParseError.unrecognized }
-    let amountText = afterGD[..<amountEnd.lowerBound].trimmingCharacters(in: .whitespaces)
-    guard let sign = amountText.first, sign == "+" || sign == "-" else {
-      throw ParseError.malformedAmount
-    }
-    let amount: Money
-    do {
-      amount = try AmountInput.parse(
-        String(amountText.dropFirst()), currencyCode: currencyCode, locale: .english)
-    } catch {
-      throw ParseError.malformedAmount
-    }
-
-    // The memo is written by the sender: read the structured fields only before ND.
-    let structured = normalized.components(separatedBy: "ND:").first ?? normalized
-
-    var balance: Money?
-    if let sd = structured.range(of: "SD:") {
-      let rest = structured[sd.upperBound...]
-      guard let balanceEnd = rest.range(of: "VND") else { throw ParseError.malformedBalance }
-      let balanceText = rest[..<balanceEnd.lowerBound].trimmingCharacters(in: .whitespaces)
-      do {
-        balance = try AmountInput.parse(
-          balanceText, currencyCode: currencyCode, locale: .english)
-      } catch {
-        throw ParseError.malformedBalance
-      }
-    }
-
-    var counterparty: String?
-    for marker in ["DEN:", "TU:"] {
-      guard let range = structured.range(of: marker) else { continue }
-      let tail = structured[range.upperBound...]
-      let value = tail.split(separator: "|", maxSplits: 1).first.map(String.init) ?? String(tail)
-      counterparty = value.trimmingCharacters(in: .whitespaces)
-    }
-
-    var detail: String?
-    if let nd = normalized.range(of: "ND:") {
-      detail = String(normalized[nd.upperBound...]).trimmingCharacters(in: .whitespaces)
-    }
-
-    var accountHint: String?
-    if normalized.hasPrefix("TK ") {
-      let tail = normalized.dropFirst(3)
-      accountHint = tail.split(separator: "|", maxSplits: 1).first
-        .map { $0.trimmingCharacters(in: .whitespaces) }
-    }
-
-    return Draft(
-      source: .mb,
-      amount: amount,
-      direction: sign == "+" ? .inflow : .outflow,
-      balance: balance,
-      counterparty: counterparty,
-      detail: detail,
-      occurredAt: dateComponents(in: structured),
-      accountHint: accountHint,
-      reference: nil)
-  }
 
   /// Reads the first printed date and time: DD/MM/YY HH:mm, DD/MM HH:mm, or
   /// DD/MM/YY;HH:mm. A year is absent from some banks. It has no time zone, so it is not a Date.

@@ -1,7 +1,5 @@
 {
-  "schemaVersion": 1,
-  "sourceBundleID": "MB Bank",
-  "sourceAppName": "Thông báo biến động số dư",
+  "schemaVersion": 2,
   "trigger": "notification",
   "receivedAt": "2026-12-08T09:05:10+07:00",
   "payload": {
@@ -17,8 +15,7 @@
     "amount": 5000,
     "direction": "outflow",
     "occurredAt": "2026-12-08T09:05:10+07:00",
-    "balance": 0,
-    "eventKind": "transfer"
+    "balance": 0
   },
   "redaction": {
     "account": "real masked account -> <ACCOUNT>",
@@ -27,5 +24,6 @@
     "timestamp": "shifted to a fixed example time, format DD/MM/YY HH:mm kept"
   },
   "origin": "real-redacted",
-  "notes": "Outflow that leaves a zero balance; SD still appears. The paired inflow and this notification were each delivered twice, and one empty notification with no title or body was also observed."
+  "notes": "Outflow that leaves a zero balance; SD still appears. The paired inflow and this notification were each delivered twice, and one empty notification with no title or body was also observed.",
+  "sourceApp": "MB Bank"
 }

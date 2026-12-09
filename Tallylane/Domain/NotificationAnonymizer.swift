@@ -39,6 +39,7 @@ nonisolated enum NotificationAnonymizer {
   private static let deltaWordsPattern = #"\b(?:tang|giam|thay\s+doi|bien\s+dong)\b"#
   private static let figureTokenPattern = #"[0-9*x•][0-9*x•.,]*"#
   private static let moneyFigurePattern = #"^(?:\d{1,3}(?:[.,]\d{3})+|\d{4,9})(?:[.,]\d{1,2})?$"#
+  private static let longDigitsPattern = #"(?<!\w)\d{10,}(?!\w)(?!\s?(?:vnd|dong|d)\b)"#
   private static let refLabelBeforePattern =
     #"(?:ma\s+gd|ma\s+giao\s+dich|ma\s+tham\s+chieu|so\s+tham\s+chieu|ref(?:erence)?|trace|so\s+ct|ma\s+tra\s+cuu)\W*$"#
 
@@ -48,6 +49,22 @@ nonisolated enum NotificationAnonymizer {
     result = maskAccountNumbers(result)
     result = maskBalances(result)
     return result
+  }
+
+  struct AnonymizedPayload: Equatable {
+    let title: String
+    let subtitle: String
+    let body: String
+    let sender: String
+  }
+
+  /// Anonymizes every text field of a capture payload, not just the body.
+  static func anonymizePayload(
+    title: String, subtitle: String, body: String, sender: String
+  ) -> AnonymizedPayload {
+    AnonymizedPayload(
+      title: anonymize(title), subtitle: anonymize(subtitle), body: anonymize(body),
+      sender: anonymize(sender))
   }
 
   /// Lowercases and strips diacritics, one output scalar per input scalar, so a match
@@ -80,7 +97,8 @@ nonisolated enum NotificationAnonymizer {
     var output = ""
     var cursor = 0
     for match in matches where match.range.location >= cursor {
-      output += original.substring(with: NSRange(location: cursor, length: match.range.location - cursor))
+      output += original.substring(
+        with: NSRange(location: cursor, length: match.range.location - cursor))
       output += replace(match, original.substring(with: match.range), foldedText)
       cursor = match.range.location + match.range.length
     }
@@ -107,6 +125,8 @@ nonisolated enum NotificationAnonymizer {
       in: folded, range: NSRange(location: 0, length: foldedText.length))
     guard !words.isEmpty else { return text }
     let labels = balanceLabelStarts(foldedText)
+    let scanner = NameScanner(
+      words: words, original: original, folded: foldedText, labels: labels)
 
     var output = ""
     var position = 0
@@ -114,15 +134,11 @@ nonisolated enum NotificationAnonymizer {
     while index < words.count {
       let first = foldedText.substring(with: words[index].range)
       var end = index
-      if startsAName(words, index, original: original, folded: foldedText) {
-        end = nameEnd(
-          words, index, original: original, folded: foldedText, labels: labels, allCaps: false)
+      if scanner.startsAName(index) {
+        end = scanner.end(of: index, allCaps: false)
       }
-      if end - index < 2, isUppercaseWord(words[index], original: original),
-        allFamilyNames.contains(first)
-      {
-        end = nameEnd(
-          words, index, original: original, folded: foldedText, labels: labels, allCaps: true)
+      if end - index < 2, scanner.isUppercaseWord(index), allFamilyNames.contains(first) {
+        end = scanner.end(of: index, allCaps: true)
       }
       if end - index >= 2 {
         output += original.substring(
@@ -139,55 +155,55 @@ nonisolated enum NotificationAnonymizer {
     return output
   }
 
-  private static func startsAName(
-    _ words: [NSTextCheckingResult], _ index: Int, original: NSString, folded: NSString
-  ) -> Bool {
-    guard isUppercaseWord(words[index], original: original) else { return false }
-    let word = folded.substring(with: words[index].range)
-    if familyNames.contains(word) { return true }
-    let followedByMiddle =
-      capitalisedAfter(words, index, original: original)
-      && index + 1 < words.count
-      && middleNames.contains(folded.substring(with: words[index + 1].range))
-    if ambiguousFamilyNames.contains(word) { return followedByMiddle }
-    let notAName = notANameBeforeMiddle.union(memoWords)
-    return followedByMiddle && !notAName.contains(word)
-      && capitalisedAfter(words, index + 1, original: original)
-  }
+  private struct NameScanner {
+    let words: [NSTextCheckingResult]
+    let original: NSString
+    let folded: NSString
+    let labels: Set<Int>
 
-  private static func nameEnd(
-    _ words: [NSTextCheckingResult], _ index: Int, original: NSString, folded: NSString,
-    labels: Set<Int>, allCaps: Bool
-  ) -> Int {
-    var next = index + 1
-    while next < words.count, next - index < maxNameWords {
-      let previousEnd = words[next - 1].range.location + words[next - 1].range.length
-      let gap = NSRange(location: previousEnd, length: words[next].range.location - previousEnd)
-      guard original.substring(with: gap) == " " else { break }
-      let word = folded.substring(with: words[next].range)
-      let raw = original.substring(with: words[next].range)
-      let capital = allCaps ? raw.allSatisfy({ !$0.isLetter || $0.isUppercase }) : raw.first?.isUppercase == true
-      if !capital || memoWords.contains(word) || labels.contains(words[next].range.location) {
-        break
-      }
-      next += 1
-      if word.count == 1 { break }
+    func startsAName(_ index: Int) -> Bool {
+      guard isUppercaseWord(index) else { return false }
+      let word = folded.substring(with: words[index].range)
+      if familyNames.contains(word) { return true }
+      let followedByMiddle =
+        capitalisedAfter(index) && index + 1 < words.count
+        && middleNames.contains(folded.substring(with: words[index + 1].range))
+      if ambiguousFamilyNames.contains(word) { return followedByMiddle }
+      let notAName = notANameBeforeMiddle.union(memoWords)
+      return followedByMiddle && !notAName.contains(word) && capitalisedAfter(index + 1)
     }
-    return next
-  }
 
-  private static func isUppercaseWord(_ word: NSTextCheckingResult, original: NSString) -> Bool {
-    original.substring(with: word.range).first?.isUppercase == true
-  }
+    func end(of index: Int, allCaps: Bool) -> Int {
+      var next = index + 1
+      while next < words.count, next - index < maxNameWords {
+        let previousEnd = words[next - 1].range.location + words[next - 1].range.length
+        let gap = NSRange(location: previousEnd, length: words[next].range.location - previousEnd)
+        guard original.substring(with: gap) == " " else { break }
+        let word = folded.substring(with: words[next].range)
+        let raw = original.substring(with: words[next].range)
+        let capital =
+          allCaps
+          ? raw.allSatisfy({ !$0.isLetter || $0.isUppercase }) : raw.first?.isUppercase == true
+        if !capital || memoWords.contains(word) || labels.contains(words[next].range.location) {
+          break
+        }
+        next += 1
+        if word.count == 1 { break }
+      }
+      return next
+    }
 
-  private static func capitalisedAfter(
-    _ words: [NSTextCheckingResult], _ index: Int, original: NSString
-  ) -> Bool {
-    guard index + 1 < words.count else { return false }
-    let end = words[index].range.location + words[index].range.length
-    let gap = NSRange(location: end, length: words[index + 1].range.location - end)
-    guard original.substring(with: gap) == " " else { return false }
-    return isUppercaseWord(words[index + 1], original: original)
+    func capitalisedAfter(_ index: Int) -> Bool {
+      guard index + 1 < words.count else { return false }
+      let end = words[index].range.location + words[index].range.length
+      let gap = NSRange(location: end, length: words[index + 1].range.location - end)
+      guard original.substring(with: gap) == " " else { return false }
+      return isUppercaseWord(index + 1)
+    }
+
+    func isUppercaseWord(_ index: Int) -> Bool {
+      original.substring(with: words[index].range).first?.isUppercase == true
+    }
   }
 
   // MARK: - Accounts
@@ -207,8 +223,7 @@ nonisolated enum NotificationAnonymizer {
       let prefix = ns.substring(to: match.range(at: 1).location)
       return prefix + keepLastDigits(digits)
     }
-    result = edit(#"(?<!\w)\d{10,}(?!\w)(?!\s?(?:vnd|dong|d)\b)"#, in: result) {
-      match, token, folded in
+    result = edit(longDigitsPattern, in: result) { match, token, folded in
       let before = folded.substring(
         with: NSRange(
           location: max(0, match.range.location - 30), length: min(30, match.range.location)))
@@ -280,7 +295,8 @@ nonisolated enum NotificationAnonymizer {
       let deltas = try? NSRegularExpression(pattern: deltaWordsPattern)
     else { return [] }
     var spans: Set<NSRange> = []
-    for label in labels.matches(in: folded, range: NSRange(location: 0, length: foldedText.length)) {
+    for label in labels.matches(in: folded, range: NSRange(location: 0, length: foldedText.length))
+    {
       var position = label.range.location + label.range.length
       let stop = min(foldedText.length, position + balanceReach)
       while position < stop {
@@ -289,16 +305,19 @@ nonisolated enum NotificationAnonymizer {
         let between = foldedText.substring(
           with: NSRange(location: position, length: token.range.location - position))
         if between.contains("\n") || between.contains("+") || between.contains("-")
-          || deltas.firstMatch(in: between, range: NSRange(location: 0, length: (between as NSString).length)) != nil
+          || deltas.firstMatch(
+            in: between, range: NSRange(location: 0, length: (between as NSString).length)) != nil
         {
           break
         }
         var figure = foldedText.substring(with: token.range)
         while let last = figure.last, last == "." || last == "," { figure.removeLast() }
         let start = token.range.location
-        let neighboursBefore = start > 0 ? foldedText.substring(with: NSRange(location: start - 1, length: 1)) : ""
+        let neighboursBefore =
+          start > 0 ? foldedText.substring(with: NSRange(location: start - 1, length: 1)) : ""
         let end = start + figure.count
-        let neighboursAfter = end < foldedText.length
+        let neighboursAfter =
+          end < foldedText.length
           ? foldedText.substring(with: NSRange(location: end, length: 1)) : ""
         if figure.range(of: moneyFigurePattern, options: .regularExpression) != nil,
           neighboursBefore != "/", neighboursAfter != "/"

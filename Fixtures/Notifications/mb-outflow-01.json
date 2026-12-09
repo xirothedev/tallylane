@@ -1,7 +1,5 @@
 {
-  "schemaVersion": 1,
-  "sourceBundleID": "MB Bank",
-  "sourceAppName": "Thông báo biến động số dư",
+  "schemaVersion": 2,
   "trigger": "notification",
   "receivedAt": "2026-12-08T09:35:19+07:00",
   "payload": {
@@ -17,8 +15,7 @@
     "amount": 5000,
     "direction": "outflow",
     "occurredAt": "2026-12-08T09:35:19+07:00",
-    "balance": 5517,
-    "eventKind": "transfer"
+    "balance": 5517
   },
   "redaction": {
     "account": "real masked accounts -> <ACCOUNT>, <ACCOUNT2>",
@@ -28,5 +25,6 @@
     "timestamp": "shifted to a fixed example time, format DD/MM/YY HH:mm kept"
   },
   "origin": "real-redacted",
-  "notes": "MB Bank OTT balance-change notification for an outgoing transfer. The same notification was delivered twice with identical body and timestamp, so importers must deduplicate by source, normalized body, and minute-rounded time. The recipient block (DEN) appears only for outflows."
+  "notes": "MB Bank OTT balance-change notification for an outgoing transfer. The same notification was delivered twice with identical body and timestamp, so importers must deduplicate by source, normalized body, and minute-rounded time. The recipient block (DEN) appears only for outflows.",
+  "sourceApp": "MB Bank"
 }

@@ -1,7 +1,5 @@
 {
-  "schemaVersion": 1,
-  "sourceBundleID": "MB Bank",
-  "sourceAppName": "Thông báo biến động số dư",
+  "schemaVersion": 2,
   "trigger": "notification",
   "receivedAt": "2026-12-08T09:30:00+07:00",
   "payload": {
@@ -17,8 +15,7 @@
     "amount": 10000,
     "direction": "inflow",
     "occurredAt": "2026-12-08T09:30:00+07:00",
-    "balance": 10517,
-    "eventKind": "transfer"
+    "balance": 10517
   },
   "redaction": {
     "account": "real masked account -> <ACCOUNT>",
@@ -27,5 +24,6 @@
     "timestamp": "shifted to a fixed example time, format DD/MM/YY HH:mm kept"
   },
   "origin": "real-redacted",
-  "notes": "MB Bank OTT balance-change notification for an inflow from a MoMo cashout into the owner's account. The App Name parameter carried the notification title, not an app name. Likely an internal transfer; the financial meaning still needs confirmation."
+  "notes": "MB Bank OTT balance-change notification for an inflow from a MoMo cashout into the owner's account. The App Name parameter carried the notification title, not an app name. Likely an internal transfer; the financial meaning still needs confirmation.",
+  "sourceApp": "MB Bank"
 }

@@ -11,13 +11,9 @@
       amount: Int64, direction: Spending.Direction, secondsLater: TimeInterval,
       source: NotificationInput.Source = .mb
     ) throws -> NotificationInput.Sighting {
-      NotificationInput.Sighting(
-        source: source,
-        amount: try Money(minorUnits: amount, currencyCode: "VND"),
-        direction: direction,
-        occurredAt: base.addingTimeInterval(secondsLater),
-        balance: nil,
-        payee: nil)
+      try NotificationFixtures.sighting(
+        amount: amount, direction: direction, at: base.addingTimeInterval(secondsLater),
+        source: source)
     }
 
     func testSameAmountWithinThreeMinutesIsTheSamePayment() throws {
@@ -25,7 +21,7 @@
         NotificationInput.assessSighting(
           try sighting(amount: 20_000, direction: .outflow, secondsLater: 0),
           try sighting(amount: 20_000, direction: .outflow, secondsLater: 120)),
-        .samePayment)
+        .same)
     }
 
     func testLateNoticeIsPossibleNotCertain() throws {
@@ -46,7 +42,7 @@
         NotificationInput.assessSighting(
           try sighting(amount: 32_000, direction: .outflow, secondsLater: 0),
           try sighting(amount: 32_300, direction: .outflow, secondsLater: 30)),
-        .samePayment)
+        .same)
       XCTAssertEqual(
         NotificationInput.assessSighting(
           try sighting(amount: 45_000, direction: .outflow, secondsLater: 0),

@@ -1,7 +1,5 @@
 {
-  "schemaVersion": 1,
-  "sourceBundleID": "MB Bank",
-  "sourceAppName": "Thông báo biến động số dư",
+  "schemaVersion": 2,
   "trigger": "notification",
   "receivedAt": "2026-12-08T09:39:12+07:00",
   "payload": {
@@ -17,8 +15,7 @@
     "amount": 35200,
     "direction": "outflow",
     "occurredAt": "2026-12-08T09:39:12+07:00",
-    "balance": null,
-    "eventKind": "fee"
+    "balance": null
   },
   "redaction": {
     "account": "real masked account -> <ACCOUNT>",
@@ -28,5 +25,6 @@
     "timestamp": "shifted to a fixed example time, format DD/MM/YY HH:mm kept"
   },
   "origin": "real-redacted",
-  "notes": "Annual card fee. There is no space before the SD field (|SD:...), so the parser must not require one. The description repeats the fee amount; it must not create a second Expense."
+  "notes": "Annual card fee. There is no space before the SD field (|SD:...), so the parser must not require one. The description repeats the fee amount; it must not create a second Expense.",
+  "sourceApp": "MB Bank"
 }

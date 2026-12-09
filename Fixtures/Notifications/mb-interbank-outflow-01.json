@@ -1,7 +1,5 @@
 {
-  "schemaVersion": 1,
-  "sourceBundleID": "MB Bank",
-  "sourceAppName": "Thông báo biến động số dư",
+  "schemaVersion": 2,
   "trigger": "notification",
   "receivedAt": "2026-12-08T09:11:20+07:00",
   "payload": {
@@ -17,8 +15,7 @@
     "amount": 5000,
     "direction": "outflow",
     "occurredAt": "2026-12-08T09:11:20+07:00",
-    "balance": null,
-    "eventKind": "transfer"
+    "balance": null
   },
   "redaction": {
     "account": "real masked accounts -> <ACCOUNT>, <ACCOUNT2>",
@@ -28,5 +25,6 @@
     "timestamp": "shifted to a fixed example time, format DD/MM/YY HH:mm kept"
   },
   "origin": "real-redacted",
-  "notes": "Interbank outflow with a DEN (to) counterparty block. The same notification was delivered twice, one second apart, so dedupe must use source, normalized body, and a minute-rounded time, not an exact timestamp."
+  "notes": "Interbank outflow with a DEN (to) counterparty block. The same notification was delivered twice, one second apart, so dedupe must use source, normalized body, and a minute-rounded time, not an exact timestamp.",
+  "sourceApp": "MB Bank"
 }

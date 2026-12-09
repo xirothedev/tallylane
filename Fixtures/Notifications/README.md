@@ -1,6 +1,8 @@
 # Bank notification fixtures
 
-Redacted samples of notifications and messages captured through the user-configured Shortcuts automations. These files feed parser tests; they are not the raw capture.
+Redacted samples of notifications and messages captured through the user-configured Shortcuts automations. They are format references, not the raw capture. The runnable parser tests use inline synthetic values, because a redacted body keeps tokens such as \`<AMOUNT>\` that a parser cannot read.
+
+Current schema version: **2**. Version 2 renamed \`sourceBundleID\` to \`sourceApp\`, dropped the duplicated \`sourceAppName\`, and removed \`eventKind\`, which the parser does not produce.
 
 ## Rules
 
@@ -14,13 +16,12 @@ Redacted samples of notifications and messages captured through the user-configu
 
 | Field | Meaning |
 | --- | --- |
-| `schemaVersion` | Fixture format version, currently 1. |
-| `sourceBundleID` | Bundle identifier passed by the trigger. |
-| `sourceAppName` | Display name at capture time; may be empty. |
+| `schemaVersion` | Fixture format version, currently 2. |
+| `sourceApp` | The App field's value at capture time. It is a display name ("MB Bank") today, not a bundle identifier, and can be empty. |
 | `trigger` | `notification`, `message`, or `wallet`. |
 | `receivedAt` | ISO 8601 timestamp with offset. |
 | `payload` | The observed fields exactly: title, subtitle, body, app, sender, recipients. Null when absent. |
-| `expected` | What a correct parser should extract: currency, amount, direction, occurredAt, balance, eventKind. |
+| `expected` | What a correct parser should extract: currency, amount, direction, occurredAt, balance. Null when the sample is not a transaction. |
 | `redaction` | What was replaced and how. |
 | `origin` | `real-redacted` or `synthetic`. |
 | `notes` | Parser-relevant remarks, such as a missing preview or a truncated body. |

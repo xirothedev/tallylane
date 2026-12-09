@@ -28,6 +28,16 @@
       XCTAssertEqual(NotificationAnonymizer.anonymize(text), text)
     }
 
+    func testPayloadFieldsAreAllAnonymized() {
+      let payload = NotificationAnonymizer.anonymizePayload(
+        title: "TK 19031234567888", subtitle: "TRAN THI B", body: "SD: 5.000.000 VND",
+        sender: "nguyenvanan@gmail.com")
+      XCTAssertEqual(payload.title, "TK **********7888")
+      XCTAssertEqual(payload.subtitle, "NGUYEN VAN A")
+      XCTAssertEqual(payload.body, "SD: 9.999.999 VND")
+      XCTAssertEqual(payload.sender, "***@gmail.com")
+    }
+
     func testBalanceAfterAnAccountNumber() {
       XCTAssertEqual(
         NotificationAnonymizer.anonymize("So du TK 1903***888: 5.000.000"),

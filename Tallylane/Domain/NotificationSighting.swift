@@ -1,24 +1,12 @@
 import Foundation
 
 extension NotificationInput {
-  /// One reading of a payment from one source, used to tell two sightings apart.
+  /// One reading of a payment with an absolute time, used to tell two sightings apart.
   struct Sighting: Equatable {
     let source: Source
-    let amount: Money
-    let direction: Spending.Direction
+    let movement: Movement
     let occurredAt: Date
-    let balance: Money?
     let payee: String?
-  }
-
-  enum SightingMatch: Equatable {
-    /// The same payment seen twice, from one app or two.
-    case samePayment
-    /// The two legs of a transfer between the person's own accounts.
-    case ownTransfer
-    /// Same amount and direction, but far enough apart to need a decision.
-    case possible
-    case distinct
   }
 
   /// Two sightings of one payment arrive within this long of each other.
@@ -31,17 +19,22 @@ extension NotificationInput {
   /// A bank fee can make the two figures differ by this share of the larger amount.
   static let feeSlackRatio = 0.01
 
-  static func assessSighting(_ a: Sighting, _ b: Sighting) -> SightingMatch {
+  static func assessSighting(_ a: Sighting, _ b: Sighting) -> Match {
     let seconds = abs(a.occurredAt.timeIntervalSince(b.occurredAt))
-    if a.direction == b.direction {
-      guard amountsAgree(a.amount, b.amount) else { return .distinct }
-      if seconds <= duplicateWindow { return .samePayment }
+    if let lhs = a.movement.balance, let rhs = b.movement.balance, lhs != rhs { return .distinct }
+    if a.movement.direction == b.movement.direction {
+      guard amountsAgree(a.movement.amount, b.movement.amount) else { return .distinct }
+      if seconds <= duplicateWindow { return .same }
       if seconds <= noticeLateWindow { return .possible }
       return .distinct
     }
     // Opposite directions from two different apps: money moved between the person's own
     // accounts. One app sending both legs is not that evidence.
-    if seconds <= ownTransferWindow, a.amount == b.amount, a.source != b.source { return .ownTransfer }
+    if seconds <= ownTransferWindow, a.movement.amount == b.movement.amount,
+      a.source != b.source
+    {
+      return .ownTransfer
+    }
     return .distinct
   }
 

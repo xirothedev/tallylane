@@ -1,138 +1,228 @@
 import Foundation
 
-// Formats of the other pilot banks, ported from the upstream reference fixtures of
-// my-money-went-bot (MIT, handlers/noti_parser_tcb.py, noti_parser_ocb.py, noti_parser_tpb.py).
-// They are written against that project's anonymized real samples, not against our device
-// evidence: a bank parser is claimed only after our own samples pass fixtures.
+// Formats ported from the upstream reference fixtures of my-money-went-bot (MIT,
+// handlers/noti_parser*.py). They are written against that project's anonymized real
+// samples, not against our device evidence: a bank parser is claimed only after our
+// own samples pass fixtures.
 extension NotificationInput {
-  /// Techcombank push: amount and direction in the title, then Account, Balance, memo.
-  static func parseTCB(title: String, body: String, currencyCode: String) throws -> Draft {
-    let titleText = title.trimmingCharacters(in: .whitespacesAndNewlines)
-    let (direction, amount) = try signedAmount(titleText, currencyCode: currencyCode, locale: .english)
+  /// The "Label: value" shape shared by line-structured bank pushes.
+  struct LabelledLines {
+    let rawLines: [String]
+    let entries: [(label: String, value: String)]
 
-    let lines = body.split(separator: "\n", omittingEmptySubsequences: false)
-      .map { $0.trimmingCharacters(in: .whitespaces) }
-    guard lines.count >= 2,
-      lines[0].lowercased().hasPrefix("account:"),
-      lines[1].lowercased().hasPrefix("balance:")
-    else { throw ParseError.unrecognized }
+    init(_ body: String) {
+      rawLines = body.split(separator: "\n", omittingEmptySubsequences: false)
+        .map { $0.trimmingCharacters(in: .whitespaces) }
+        .filter { !$0.isEmpty }
+      entries = rawLines.map { line in
+        guard let colon = line.firstIndex(of: ":") else { return ("", line) }
+        let label = String(line[..<colon]).folding(
+          options: [.diacriticInsensitive, .caseInsensitive],
+          locale: Locale(identifier: "vi_VN")
+        ).trimmingCharacters(in: .whitespaces)
+        return (
+          label, String(line[line.index(after: colon)...]).trimmingCharacters(in: .whitespaces)
+        )
+      }
+    }
 
-    let account = lines[0].dropFirst("Account:".count).trimmingCharacters(in: .whitespaces)
-    guard account.count >= 4, account.suffix(4).allSatisfy({ $0.isNumber }) else {
+    func first(_ label: String) -> String? {
+      entries.first { $0.label == label }?.value
+    }
+
+    /// The first line labelled 'label' and every line after it.
+    func labelledBlock(_ label: String) -> String? {
+      guard let index = entries.firstIndex(where: { $0.label == label }) else { return nil }
+      let block = ([entries[index].value] + rawLines[(index + 1)...])
+        .joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+      return block.isEmpty ? nil : block
+    }
+
+    /// Every line after the first one labelled 'label', as the sender wrote them.
+    func memo(after label: String) -> String? {
+      guard let index = entries.firstIndex(where: { $0.label == label }) else { return nil }
+      let memo = rawLines[(index + 1)...].joined(separator: "\n")
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+      return memo.isEmpty ? nil : memo
+    }
+  }
+
+  // MARK: - MB Bank
+
+  /// MB OTT balance change: TK|GD: signed amount and time|SD: balance|DEN/TU|ND: memo.
+  static func parseMB(_ text: String, currencyCode: String) throws -> Draft {
+    let normalized = normalize(text)
+    guard normalized.hasPrefix("TK "), let gd = normalized.range(of: "GD:") else {
       throw ParseError.unrecognized
     }
+    let afterGD = normalized[gd.upperBound...]
+    guard let amountEnd = afterGD.range(of: "VND") else { throw ParseError.unrecognized }
+    let (direction, amount) = try signedAmount(
+      String(afterGD[..<amountEnd.lowerBound]), currencyCode: currencyCode, locale: .english)
+
+    // The memo is written by the sender: read the structured fields only before ND.
+    let structured = normalized.components(separatedBy: "ND:").first ?? normalized
+
+    var balance: Money?
+    if let sd = structured.range(of: "SD:") {
+      let rest = structured[sd.upperBound...]
+      guard let end = rest.range(of: "VND") else { throw ParseError.malformedBalance }
+      do {
+        balance = try AmountInput.parse(
+          stripCurrency(String(rest[..<end.lowerBound])), currencyCode: currencyCode,
+          locale: .english)
+      } catch {
+        throw ParseError.malformedBalance
+      }
+    }
+
+    var counterparty: String?
+    for marker in ["DEN:", "TU:"] {
+      guard let range = structured.range(of: marker) else { continue }
+      let tail = structured[range.upperBound...]
+      counterparty =
+        (tail.split(separator: "|", maxSplits: 1).first.map(String.init) ?? String(tail))
+        .trimmingCharacters(in: .whitespaces)
+    }
+
+    var detail: String?
+    if let nd = normalized.range(of: "ND:") {
+      detail = String(normalized[nd.upperBound...]).trimmingCharacters(in: .whitespaces)
+    }
+
+    var accountHint: String?
+    if normalized.hasPrefix("TK ") {
+      accountHint = normalized.dropFirst(3).split(separator: "|", maxSplits: 1).first
+        .map { $0.trimmingCharacters(in: .whitespaces) }
+    }
+
+    return Draft(
+      source: .mb,
+      reading: Reading(
+        movement: Movement(amount: amount, direction: direction, balance: balance),
+        occurredAt: dateComponents(in: structured), accountHint: accountHint),
+      counterparty: counterparty, detail: detail, reference: nil)
+  }
+
+  // MARK: - Techcombank
+
+  /// Techcombank push: amount and direction in the title, then Account, Balance, memo.
+  static func parseTCB(title: String, body: String, currencyCode: String) throws -> Draft {
+    let (direction, amount) = try signedAmount(
+      title, currencyCode: currencyCode, locale: .english)
+    let lines = LabelledLines(body)
+    guard let account = lines.first("account"), account.count >= 4,
+      account.suffix(4).allSatisfy({ $0.isNumber }),
+      let balanceText = lines.first("balance")
+    else { throw ParseError.unrecognized }
     let balance: Money
     do {
       balance = try AmountInput.parse(
-        stripCurrency(String(lines[1].dropFirst("Balance:".count))), currencyCode: currencyCode,
-        locale: .english)
+        stripCurrency(balanceText), currencyCode: currencyCode, locale: .english)
     } catch {
       throw ParseError.malformedBalance
     }
-    let memo = lines.dropFirst(2).joined(separator: "\n")
-      .trimmingCharacters(in: .whitespacesAndNewlines)
     return Draft(
-      source: .tcb, amount: amount, direction: direction, balance: balance,
-      counterparty: nil, detail: memo.isEmpty ? nil : memo, occurredAt: nil,
-      accountHint: account, reference: nil)
+      source: .tcb,
+      reading: Reading(
+        movement: Movement(amount: amount, direction: direction, balance: balance),
+        occurredAt: nil, accountHint: account),
+      counterparty: nil, detail: lines.memo(after: "balance"), reference: nil)
   }
 
-  /// OCB OMNI push: one labelled fact per line, memo possibly spanning lines.
-  static func parseOCB(_ body: String, currencyCode: String) throws -> Draft {
-    let lines = body.split(separator: "\n", omittingEmptySubsequences: false)
-      .map { $0.trimmingCharacters(in: .whitespaces) }
-      .filter { !$0.isEmpty }
-    guard let first = lines.first,
-      first.allSatisfy({ $0.isNumber || $0 == "/" || $0 == " " || $0 == ":" }),
-      let occurredAt = dateComponents(in: first)
-    else { throw ParseError.unrecognized }
+  // MARK: - OCB
 
-    var account: String?
-    var amount: Money?
-    var direction: Spending.Direction?
+  /// OCB OMNI push: date line, then labelled facts, memo possibly spanning lines.
+  static func parseOCB(_ body: String, currencyCode: String) throws -> Draft {
+    let lines = LabelledLines(body)
+    guard let first = lines.rawLines.first,
+      first.allSatisfy({ $0.isNumber || $0 == "/" || $0 == " " || $0 == ":" }),
+      let occurredAt = dateComponents(in: first),
+      let amountText = lines.first("so tien")
+    else { throw ParseError.unrecognized }
+    let (direction, amount) = try signedAmount(
+      amountText, currencyCode: currencyCode, locale: .english)
     var balance: Money?
-    var memo: String?
-    for line in lines.dropFirst() {
-      if line.hasPrefix("Tài khoản:") {
-        account = line.dropFirst("Tài khoản:".count).trimmingCharacters(in: .whitespaces)
-      } else if line.hasPrefix("Số tiền:") {
-        let parsed = try signedAmount(
-          String(line.dropFirst("Số tiền:".count)), currencyCode: currencyCode, locale: .english)
-        direction = parsed.0
-        amount = parsed.1
-      } else if line.hasPrefix("Số dư:") {
-        do {
-          balance = try AmountInput.parse(
-            stripCurrency(String(line.dropFirst("Số dư:".count))), currencyCode: currencyCode,
-            locale: .english)
-        } catch {
-          throw ParseError.malformedBalance
-        }
-      } else if line.hasPrefix("Nội dung:") {
-        memo = String(line.dropFirst("Nội dung:".count)).trimmingCharacters(in: .whitespaces)
-      } else if memo != nil {
-        memo = [memo, line].compactMap { $0 }.joined(separator: "\n")
+    if let balanceText = lines.first("so du") {
+      do {
+        balance = try AmountInput.parse(
+          stripCurrency(balanceText), currencyCode: currencyCode, locale: .english)
+      } catch {
+        throw ParseError.malformedBalance
       }
     }
-    guard let amount, let direction else { throw ParseError.malformedAmount }
     return Draft(
-      source: .ocb, amount: amount, direction: direction, balance: balance,
-      counterparty: nil, detail: memo, occurredAt: occurredAt, accountHint: account,
-      reference: nil)
+      source: .ocb,
+      reading: Reading(
+        movement: Movement(amount: amount, direction: direction, balance: balance),
+        occurredAt: occurredAt, accountHint: lines.first("tai khoan")),
+      counterparty: nil, detail: lines.labelledBlock("noi dung"), reference: nil)
   }
 
-  /// TPBank push: labelled lines; the bank's transaction number is the last line only.
+  // MARK: - TPBank
+
+  /// TPBank push: date line, TK, PS, SD, SD KHA DUNG, optional ND memo, SO GD last.
   static func parseTPB(_ body: String, currencyCode: String) throws -> Draft {
-    let lines = body.split(separator: "\n", omittingEmptySubsequences: false)
-      .map { $0.trimmingCharacters(in: .whitespaces) }
-      .filter { !$0.isEmpty }
-    guard let first = lines.first, first.hasPrefix("(TPBank):") else {
-      throw ParseError.unrecognized
-    }
+    let lines = LabelledLines(body)
+    guard lines.rawLines.count >= 6 else { throw ParseError.unrecognized }
+    let first = lines.rawLines[0]
+    guard first.lowercased().hasPrefix("(tpbank):") else { throw ParseError.unrecognized }
     let dateText = first.dropFirst("(TPBank):".count)
       .replacingOccurrences(of: ";", with: " ")
       .trimmingCharacters(in: .whitespaces)
-    let occurredAt = dateComponents(in: dateText)
-
-    var account: String?
-    var amount: Money?
-    var direction: Spending.Direction?
-    var balance: Money?
-    var memoParts: [String] = []
-    var reference: String?
-    for line in lines.dropFirst() {
-      if line.hasPrefix("TK:") {
-        account = line.dropFirst("TK:".count).trimmingCharacters(in: .whitespaces)
-      } else if line.hasPrefix("PS:") {
-        let parsed = try signedAmount(
-          String(line.dropFirst("PS:".count)), currencyCode: currencyCode, locale: .vietnamese)
-        direction = parsed.0
-        amount = parsed.1
-      } else if line.hasPrefix("SD:") {
-        do {
-          balance = try AmountInput.parse(
-            stripCurrency(String(line.dropFirst("SD:".count))), currencyCode: currencyCode,
-            locale: .vietnamese)
-        } catch {
-          throw ParseError.malformedBalance
-        }
-      } else if line.hasPrefix("ND:") {
-        memoParts = [String(line.dropFirst("ND:".count)).trimmingCharacters(in: .whitespaces)]
-      } else if line.hasPrefix("SO GD:") {
-        if line == lines.last {
-          reference = line.dropFirst("SO GD:".count).trimmingCharacters(in: .whitespaces)
-        } else {
-          memoParts.append(line)
-        }
-      } else if !memoParts.isEmpty {
-        memoParts.append(line)
-      }
+    guard let occurredAt = dateComponents(in: dateText),
+      let account = lines.first("tk"), account.count >= 4,
+      account.suffix(4).allSatisfy({ $0.isNumber }),
+      let amountText = lines.first("ps"),
+      let balanceText = lines.first("sd"),
+      lines.first("sd kha dung") != nil,
+      let last = lines.entries.last, last.label == "so gd"
+    else { throw ParseError.unrecognized }
+    let (direction, amount) = try signedAmount(
+      amountText, currencyCode: currencyCode, locale: .vietnamese)
+    let balance: Money
+    do {
+      balance = try AmountInput.parse(
+        stripCurrency(balanceText), currencyCode: currencyCode, locale: .vietnamese)
+    } catch {
+      throw ParseError.malformedBalance
     }
-    guard let amount, let direction else { throw ParseError.malformedAmount }
-    let memo = memoParts.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+    var memo: String?
+    if let nd = lines.entries.firstIndex(where: { $0.label == "nd" }) {
+      let text = lines.rawLines[(nd + 1)..<(lines.rawLines.count - 1)].joined(separator: "\n")
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+      memo = text.isEmpty ? nil : text
+    }
     return Draft(
-      source: .tpb, amount: amount, direction: direction, balance: balance,
-      counterparty: nil, detail: memo.isEmpty ? nil : memo, occurredAt: occurredAt,
-      accountHint: account, reference: reference)
+      source: .tpb,
+      reading: Reading(
+        movement: Movement(amount: amount, direction: direction, balance: balance),
+        occurredAt: occurredAt, accountHint: account),
+      counterparty: nil, detail: memo, reference: last.value)
+  }
+
+  // MARK: - Generic
+
+  /// Last resort for an app without a verified parser. It finds one signed currency
+  /// amount and nothing else; the caller must send the item to review.
+  static func parseGeneric(_ text: String, currencyCode: String) throws -> Draft {
+    let normalized = normalize(text)
+    guard let match = normalized.firstMatch(of: /([+\-])\s*([0-9][0-9.,]*)\s*(?:VND|₫)/) else {
+      throw ParseError.unrecognized
+    }
+    let direction: Spending.Direction = String(match.1) == "+" ? .inflow : .outflow
+    let digits = String(match.2)
+    let amount: Money
+    do {
+      amount = try AmountInput.parse(digits, currencyCode: currencyCode, locale: .english)
+    } catch {
+      amount = try AmountInput.parse(digits, currencyCode: currencyCode, locale: .vietnamese)
+    }
+    return Draft(
+      source: .other,
+      reading: Reading(
+        movement: Movement(amount: amount, direction: direction, balance: nil),
+        occurredAt: dateComponents(in: normalized), accountHint: nil),
+      counterparty: nil, detail: normalized, reference: nil)
   }
 }

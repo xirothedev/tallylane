@@ -23,7 +23,8 @@
     }
 
     func testFieldLengthIsBounded() {
-      XCTAssertNoThrow(try NotificationPayload.validateField("body", String(repeating: "a", count: 200)))
+      XCTAssertNoThrow(
+        try NotificationPayload.validateField("body", String(repeating: "a", count: 200)))
       XCTAssertThrowsError(
         try NotificationPayload.validateField("body", String(repeating: "a", count: 201))
       ) { error in

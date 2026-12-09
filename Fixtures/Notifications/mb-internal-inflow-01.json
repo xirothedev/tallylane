@@ -1,7 +1,5 @@
 {
-  "schemaVersion": 1,
-  "sourceBundleID": "MB Bank",
-  "sourceAppName": "Thông báo biến động số dư",
+  "schemaVersion": 2,
   "trigger": "notification",
   "receivedAt": "2026-12-08T09:49:13+07:00",
   "payload": {
@@ -17,8 +15,7 @@
     "amount": 5000,
     "direction": "inflow",
     "occurredAt": "2026-12-08T09:49:13+07:00",
-    "balance": 5000,
-    "eventKind": "transfer"
+    "balance": 5000
   },
   "redaction": {
     "account": "real masked account -> <ACCOUNT>",
@@ -27,5 +24,6 @@
     "timestamp": "shifted to a fixed example time, format DD/MM/YY HH:mm kept"
   },
   "origin": "real-redacted",
-  "notes": "Inflow side of an internal MB-to-MB transfer. The paired outflow had no DEN block, and each notification was delivered twice, so dedupe by source, normalized body, and minute is required. Internal transfers omit DEN; direction comes from the sign."
+  "notes": "Inflow side of an internal MB-to-MB transfer. The paired outflow had no DEN block, and each notification was delivered twice, so dedupe by source, normalized body, and minute is required. Internal transfers omit DEN; direction comes from the sign.",
+  "sourceApp": "MB Bank"
 }

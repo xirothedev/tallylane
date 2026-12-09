@@ -1,7 +1,5 @@
 {
-  "schemaVersion": 1,
-  "sourceBundleID": "MB Bank",
-  "sourceAppName": "Thông báo biến động số dư",
+  "schemaVersion": 2,
   "trigger": "notification",
   "receivedAt": "2026-12-08T09:35:15+07:00",
   "payload": {
@@ -17,8 +15,7 @@
     "amount": 20000,
     "direction": "outflow",
     "occurredAt": "2026-12-08T09:35:15+07:00",
-    "balance": null,
-    "eventKind": "payment"
+    "balance": null
   },
   "redaction": {
     "account": "real masked account -> <ACCOUNT>",
@@ -28,5 +25,6 @@
     "timestamp": "shifted to a fixed example time, format DD/MM/YY HH:mm kept"
   },
   "origin": "real-redacted",
-  "notes": "QR payment at a food shop (owner-confirmed). The notification itself does not say whether it was QR, card, or online; DEN carries the merchant name and an identifier. Treat it as an Expense, not a transfer."
+  "notes": "QR payment at a food shop (owner-confirmed). The notification itself does not say whether it was QR, card, or online; DEN carries the merchant name and an identifier. Treat it as an Expense, not a transfer.",
+  "sourceApp": "MB Bank"
 }
