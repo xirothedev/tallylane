@@ -140,20 +140,13 @@ jobs:
         uses: actions/checkout@v7.0.1
 
       - name: Run synthetic selftest and frozen-hazard reproduction
-        shell: bash
-        run: |
-          set -euo pipefail
-          image='swift:6.3.2-noble@sha256:c4336909a71b2e69b884f4078cdf98c0cd081911632cb349ef72abc4cbed69fc'
-          docker pull "$image"
-          docker run --rm --network none --read-only --cpus 2 --memory 4g \
-            --pids-limit 256 --cap-drop ALL --security-opt no-new-privileges \
-            --user "$(id -u):$(id -g)" \
-            --tmpfs /tmp:rw,exec,nosuid,size=1g,mode=1777 \
-            -e HOME=/tmp -e TMPDIR=/tmp \
-            -v "$PWD/Tools/TallylaneAFMEvaluation/RepetitionComparison:/workspace/Tools/TallylaneAFMEvaluation/RepetitionComparison:ro" \
-            -v "$PWD/Tools/TallylaneAFMEvaluation/ClassificationV2:/workspace/Tools/TallylaneAFMEvaluation/ClassificationV2:ro" \
-            -w /workspace "$image" \
-            bash Tools/TallylaneAFMEvaluation/RepetitionComparison/test-repetition-comparison.sh
+        uses: ./.github/actions/swift-container
+        with:
+          image: swift:6.3.2-noble@sha256:c4336909a71b2e69b884f4078cdf98c0cd081911632cb349ef72abc4cbed69fc
+          command: bash Tools/TallylaneAFMEvaluation/RepetitionComparison/test-repetition-comparison.sh
+          mounts: |
+            Tools/TallylaneAFMEvaluation/RepetitionComparison
+            Tools/TallylaneAFMEvaluation/ClassificationV2
 
   swiftlint:
     name: SwiftLint
