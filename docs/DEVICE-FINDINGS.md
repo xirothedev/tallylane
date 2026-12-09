@@ -1,6 +1,478 @@
 # SDK and device verification findings
 
-**No physical-device verification has been run.** The simulator scaffold results below do not validate the remaining checklist. API documentation must not be entered as an experimental result.
+**Physical-device verification is partial.** The results below do not validate the remaining checklist. API documentation must not be entered as an experimental result.
+
+## Personal Team preflight — 2026-12-08
+
+A read-only preflight found the previously used iPhone 12 Pro Max paired and
+available. The device still contains both `dev.xirothedev.tallylane` and the
+separate `dev.xirothedev.TallylaneDeviceProbe`; their presence was observed,
+not their contents. No app was installed, launched, replaced or removed.
+
+The Tallylane project references team ID `X3H779CJ83`, and a locally cached
+development provisioning profile for the app reports the same team ID and a
+personal name. The locally cached LUMA profiles have a different team ID.
+The owner subsequently confirmed in Xcode that this team is a Personal Team;
+the profile's developer-certificate fingerprint also matched an identity
+listed locally. This is not proof that signing or installation will succeed.
+Do not use the former organization's credentials. A future test should use a
+new, independently checked bundle ID
+so neither existing app nor its data is overwritten. Building/signing may
+require new Apple provisioning resources, and installing a new build on the
+physical device requires separate owner approval. No OAuth flow was tested.
+
+At the same checkpoint, Xcode 27 built the Debug iOS app for that device with
+the owner-confirmed Personal Team and separate bundle ID
+`dev.xirothedev.tallylane.personalsmoke20261208`. A read-only exact-bundle
+query before the build returned no installed app for that ID. Xcode created a
+development provisioning profile for the separate ID. Inspection of the built
+app confirmed the intended bundle ID and team; its signed entitlements contain
+the application/team identifiers and development debugging entitlement, with
+no app-group entitlement. Build succeeded with one job and parallel testing
+disabled; a warning said App Intents metadata extraction was skipped because no
+AppIntents framework dependency was found. Log:
+`LocalExports/PersonalTeamBuild-2C80684D-D694-4012-A4B0-BED9E14EBF19.log`.
+This is a signed build, not an install, launch, OAuth test, data-protection test
+or proof that any App Intent is available. No test or new app was run on the
+physical device as part of this build.
+
+With explicit owner approval for this one installation and launch, the first
+installation attempt failed before launch. CoreDevice reported that the device
+had reached its maximum number of installed apps using a free developer
+profile, naming the Tallylane app, DeviceProbe, and
+`dev.xirothedev.tallylane.uitests.xctrunner`. A subsequent read-only exact-ID
+query confirmed the latter is installed as `TallylaneUITests-Runner` and is
+marked removable. Its container contents were not inspected; do not assume it
+contains no data. No app or data was removed, no existing app was overwritten,
+and no launch or OAuth test occurred. A decision about that exact runner is
+required before attempting to free a slot; an install approval is not deletion
+approval. The installation failure is specific to this observed device state,
+not proof of a universal numeric limit.
+
+The owner then separately approved removing only
+`dev.xirothedev.tallylane.uitests.xctrunner`, including any data in that
+runner's own container. The uninstall command reported success, and exact-ID
+read-only checks no longer listed the runner; they continued to list the
+original Tallylane and DeviceProbe apps. This does not independently establish
+the state of either app's data. A retry of the separate app installation was
+started after verifying that the new bundle ID was not listed. CoreDevice
+subsequently reported a successful installation of that separate ID, which an
+exact-ID query also listed. This does not by itself establish that the app
+launched, rendered a screen, or performed an OAuth sign-in.
+
+CoreDevice then reported a successful launch of the separate app; a read-only
+process listing showed its executable running from the installation path
+reported for that app. The owner reported that the app and sample content were
+visible normally. This is a narrow launch/display smoke check, not an automated
+UI test or verification of navigation, OAuth, production storage, background
+execution, notifications, locked access or real data. The signed app's embedded
+development profile reported expiration `2026-12-15 14:36:58 UTC`. The
+separate test app remains installed; no removal was authorized.
+
+## Synthetic forecast calculation — 2026-12-07
+
+Eight DEBUG-only forecast tests passed on the dedicated iOS 27.0 Simulator and
+in a separately assembled Linux ARM64 test package using the same Swift source
+files. A later Simulator regression run passed 27 selected forecast, spending,
+amount-input and transaction-input tests. No forecast UI, persistence, real
+financial data, or physical-device behavior was tested. Exact source identities,
+local logs and limits are in
+`docs/research/synthetic-forecast-foundation.md`.
+At a later source checkpoint that retained positive synthetic source versions,
+the same eight forecast tests passed on Linux ARM64 and 27 selected regression
+tests passed on the Simulator. Source existence and revision status were not
+verified by those tests.
+
+On 2026-12-08, a subsequent source checkpoint passed 14 synthetic forecast
+tests on Linux ARM64 and 33 selected forecast/input regression tests on the
+dedicated Simulator. It tests a separate month-boundary helper and supplied
+fake source states, not actual ledger source validation, period integration,
+forecast UI, or a physical device. See the linked research note for manifests,
+logs, pre-existing warnings, and exact limitations.
+
+A later Simulator checkpoint executed 51 selected forecast, repository, and
+financial-input tests: 50 passed; the protected-directory/SQLite sidecar
+metadata test was skipped because metadata was unavailable on that Simulator.
+The synthetic ledger-source snapshot test passed. This is not verification of
+protected storage, concurrent writer behavior, a production forecast, or a
+physical device. See `docs/research/synthetic-forecast-foundation.md`.
+
+The subsequent synthetic allocation checkpoint passed seven selected Linux
+tests. The iOS Simulator regression run executed 58 selected tests: 57 passed
+and the same protected-storage metadata test was skipped. The allocation
+helper is not wired into a forecast or tested on a physical device; see the
+research note for source identities, warning and limitations.
+
+At the next checkpoint, 21 portable synthetic forecast/allocation tests passed
+on Linux; 59 selected Simulator tests executed with 58 passing and the same
+protected-storage metadata test skipped. A synthetic ledger adapter applied
+explicit month boundaries to current records. No allocation integration,
+production storage, forecast UI, or physical-device behavior was verified.
+
+The later actual-only forecast gate was tested on Simulator: 59 selected tests
+executed, 58 passed, and the protected-storage metadata test was skipped. The
+gate intentionally does not produce a complete forecast total. See the
+research note for exact source identities and remaining integration work.
+
+A later DEBUG fixture assembler checkpoint executed 64 selected tests on
+Simulator: 63 passed and the protected-storage metadata case was skipped.
+It combines synthetic period/ledger inputs and explicit fixture allocations;
+it does not validate production approvals, storage, a forecast UI, or a
+physical device. See the research note for source identities and limitations.
+
+The DEBUG-only forecast preview passed three selected iPhone Simulator UI tests
+and two compiled-app localization tests after an earlier accessibility-size
+test failed before scrolling. The earlier run also hit an Xcode diagnostics
+timeout. The preview uses only fixed in-memory fixtures and is not reachable
+from ordinary app launch. This is not an iPad, VoiceOver, real-device, or
+production-data verification; see the research note for result bundles.
+
+At the later source checkpoint, all three preview UI tests and two compiled
+localization tests passed on iPhone Simulator, including source removal and the
+Vietnamese forecast-time-zone label at accessibility text size. There is still
+no real-device or VoiceOver evidence for the preview.
+
+The same three preview UI tests and two compiled-app localization tests passed
+on an iPad Pro 11-inch (M5) iOS 27.0 Simulator at the matching input checkpoint.
+The iPhone Simulator was shut down without erasure before this sequential run.
+No physical iPad, VoiceOver, or user financial data was tested.
+
+The first unified Work UI checkpoint on iPhone Simulator did not complete:
+`LocalExports/UnifiedWorkPhone-AB73608D-6499-4044-B734-F73E82752AB2.xcresult`
+records the UI-test runner being killed before its connection was established.
+No selected UI test result can be inferred from that run. The corresponding
+synthetic prototype package passed 20 Linux tests and one catalog test, but
+those do not verify SwiftUI or navigation on iOS. That local Docker run did not
+record a complete before/after input manifest, so it is not a cross-platform
+snapshot-parity checkpoint.
+
+A subsequent single-test retry reached the test's launch step but did not
+complete: the Simulator launcher reported Mach error -308 and the bounded
+command exited 124. See
+`LocalExports/UnifiedWorkPhoneRetry-4F15422C-66A1-4AC0-A9A9-C4048D7B5966.log`.
+An independently launched DeviceProbe test was also observed targeting the
+same Simulator during that retry. The overlap is a possible confounder, not a
+proven cause. No further Simulator test was started and the unrelated process
+was not stopped or modified. The unified Work UI remains unverified on iOS.
+The other `xcodebuild` later exited, but its `simctl diagnose` subprocess was
+still running independently on that Simulator when checked. No termination or
+Simulator shutdown was attempted; verification remains deferred until that
+activity finishes and the destination is available.
+
+After the competing activity ended, an isolated iPhone Simulator checkpoint
+passed 13 `PrototypeStoreTests` and four selected UI tests: unified Work
+navigation, accepting a suggested Task from Inbox, renewed Automation approval,
+and compact Work/Inbox row geometry. Result bundle:
+`LocalExports/UnifiedWorkPhoneIsolated-C260A8AD-61AA-42F7-AA13-8E544ADEAEF2.xcresult`.
+The selected source manifest was unchanged during the run, with SHA-256
+`d3d2123799bdedb28d30e1137026a78cb7ce020d248a43a168dfc94bd1b49875`.
+This supersedes neither the failed attempt nor its diagnostic limits; it does
+not establish real-device, VoiceOver, or iPad behavior.
+
+At the same input-manifest digest, two selected landscape iPad Simulator tests
+passed: Work/Inbox selection and opening the existing prototype Chat from Work
+and from the main navigation. Result bundle:
+`LocalExports/UnifiedWorkIPad-AB37BC33-6B30-4836-B3CA-81B9378B796C.xcresult`.
+This checks selected wide-layout navigation only, not the planned unified Chat,
+VoiceOver, other window sizes, or physical iPad behavior.
+
+The new, not-yet-integrated unified Chat state was tested separately: three
+state tests passed on Linux and the same three passed on iPad Simulator. The
+first iOS build exposed that the synchronized app target also picked up the
+package source; it failed with missing `ChatContext` rather than running tests
+(`LocalExports/UnifiedChatStateIPad-7F878A7F-4083-41E9-9992-BAC5587C6DD4.log`).
+After excluding the package-only source from that app target, the retry passed
+(`LocalExports/UnifiedChatStateIPadFix-101D74C9-6332-4524-BF1F-0A7A6C4A9D22.xcresult`,
+input-manifest SHA-256 `1e5286457e6d558e4f3112b6be448cae7511a063593ac6ac84a4774de72b4d4b`).
+The Linux run's before/after manifest was unchanged, SHA-256
+`9d3ff6749b3985649da8c56912cde9ef79f72f2d968d5ad89b6c0e7e8c10958f`.
+These state tests do not exercise the existing Chat UI, marked-text handling,
+persistence, account isolation, or an actual model.
+
+After integrating the session into the prototype UI, the first iPhone
+checkpoint compiled and reported 13 selected unit tests and three UI tests
+passing, but the context-replacement UI test failed because it could not find
+the expected keep-current-context button. The command was stopped by its
+300-second bound while Xcode collected diagnostics; it is not a passing suite.
+Log: `LocalExports/UnifiedChatPhone-8AF3A193-AE5D-49EE-AD43-3510BEF49A06.log`.
+The selected input manifest was unchanged during that run (SHA-256
+`beb7e6b9689a474d8b6be0a283ed3d0a0b511420254c2c3942943f2853c74241`).
+The IME-related tests use programmatic UIKit calls and policy seams; they do not
+verify real Vietnamese keyboard composition or VoiceOver. Diagnosis of the UI
+failure continued in the targeted retry below.
+
+A targeted retry reproduced the failure. Its captured accessibility tree
+showed both replacement actions and a disabled Send button, but each child
+inherited the parent `chat.attachment` identifier instead of its own identifier.
+The identifier was moved to the attachment label, preserving distinct action
+identifiers. The failed diagnostic run is recorded at
+`LocalExports/UnifiedChatReplacementDebug-F5AD113D-AC45-43E4-8494-D891E8B10A5B.log`;
+the fix was then verified by the targeted iPhone Simulator test, which passed:
+`LocalExports/UnifiedChatReplacementFix-9FB1429F-D97C-420D-9BD6-B46EDB8952BD.xcresult`.
+Its unchanged selected input-manifest SHA-256 was
+`4b1c660f5467287fa1d7a09544e8cb05b36324ad990286b29f0185a27ade51eb`.
+The targeted test exercises keeping the original attachment; this is not a
+real IME, VoiceOver, or physical-device verification.
+
+A later run at that same source-manifest digest reported all 13 selected unit
+tests and the first three UI tests passing, including attachment replacement.
+It did not complete the fourth UI test before its 300-second limit; after Chat
+closed, XCTest reported an app-animation idle timeout while waiting for the Work
+view. The run is not a complete suite pass:
+`LocalExports/UnifiedChatPhoneFinal-C6310476-11A9-4495-986B-A8ADCB3A7D74.log`.
+The remaining test passed when rerun independently at the same source digest:
+`LocalExports/UnifiedChatSampleRetry-18D82FB2-6DD6-450C-B4AC-060951B7AB9F.xcresult`.
+This establishes a targeted pass, not that the interrupted combined run passed
+or that its idle timeout cannot recur.
+
+Three wide-layout iPad Simulator tests passed at the same input digest:
+`LocalExports/UnifiedChatIPadWide-C22A8DD4-F090-4A87-9E99-85DE520E241A.xcresult`.
+They cover Work/Inbox selection, the context panel, restoring its draft, and
+opening main Chat. They do not verify maximum accessibility text size, actual
+IME composition, VoiceOver, or physical iPad behavior.
+
+A selected iPhone Simulator UI test also passed at accessibility XXXL text
+size, checking that an attachment and its removal action are reachable:
+`LocalExports/UnifiedChatAccessibilityPhone-3E3406D1-1946-4D6F-B747-14B696E46406.xcresult`,
+unchanged selected input-manifest SHA-256
+`af4f2b051220cbaa3984d8a6884d3a3be97ed6b9d571e5d30f09058942aab5d3`.
+It did not exercise a pending replacement at that size or VoiceOver.
+
+Apple's current [`markedTextRange` documentation](https://developer.apple.com/documentation/uikit/uitextinput/markedtextrange)
+describes marked text as provisional, and the Simulator 27.0 SDK declares
+`textViewDidChange` and `unmarkText`. These sources did not establish real IME
+delegate callback ordering; the proposed callback seam remains a simulator
+test, not evidence for real Vietnamese keyboard behavior.
+
+The callback seam was subsequently tested on iPhone Simulator. A test using
+programmatic marked text checked that provisional text is not committed and
+that final text is committed before the composition flag is cleared; five
+existing policy tests and one Chat close/reopen UI test also passed:
+`LocalExports/ChatCompositionSync-91F3270A-B5EE-48B7-AB1C-078254ED16A5.xcresult`.
+The unchanged selected input-manifest SHA-256 was
+`5bc73006a02bfb30c3eed77816510ac18ff196f8020801a3aade816c7632dfb7`.
+The run reported pre-existing main-actor warnings in the older policy tests;
+their actor annotations were then updated. A separate rerun passed the six
+composition tests and six Chat state tests without those warnings:
+`LocalExports/ChatCompositionActorFix-1D921970-1740-46A6-986F-4B6EFC1B75B9.xcresult`,
+unchanged selected input-manifest SHA-256
+`9cc66e83c422f6ee3e0860312fdc53168ba7e9d7cf0d6fc3dfbc2be5131707b7`.
+This seam test calls the synchronization code directly and does not establish
+the sequence of callbacks from a real Vietnamese IME.
+
+After adding visible prototype/sample-response disclosure, a later iPhone
+Simulator run passed the composition seam and two localization tests, plus
+three UI tests covering the sample reply, context replacement, and attachment
+removal at accessibility XXXL text size:
+`LocalExports/UnifiedChatDisclosurePhone-56319C98-CDEF-457C-858A-B8B66F70E18B.xcresult`.
+The unchanged selected input-manifest SHA-256 was
+`8bb96393f304c70cad3296a240fafb56ca9d64745898f9bbd287e90e6efd6716`.
+The Linux package and source-catalog checks also passed at their separately
+recorded input manifest (`76d69f8ef99838298ffdf1de103a6b53fd024b8d223ae484342d3e05532d9734`).
+These results do not verify VoiceOver, real keyboard IME composition, account
+storage, or model integration.
+
+At that same manifest digest, two selected wide-layout iPad Simulator tests
+passed after the prototype disclosure was added:
+`LocalExports/UnifiedChatDisclosureIPad-AA8D2F76-AAA0-45BC-B482-AD996DC2CDAD.xcresult`.
+They verify selected navigation and draft restoration, not real IME or
+VoiceOver behavior.
+
+A later Release-configuration iPhone Simulator build, with signing disabled,
+also succeeded after the synthetic forecast and memory experiments were added:
+`LocalExports/ChatForecastReleaseSimulator-72005FE9-CC24-4D8C-9EB9-F27105890F01.log`.
+The selected input-manifest SHA-256 was
+`0b2e6721492988379b94796b0d7283d7525f0d36914d0c98a53f7ae10b2db022`.
+This is a compilation result only, not a signed release, Release UI test, or
+physical-device verification.
+
+## Separate diagnostic app — 2026-12-07
+
+With separate owner approval, the updated diagnostic app ran only
+`ProbeClaimRegistryTests.testNewSyntheticClaimRegistrySurvivesReopen` on the
+iPhone 12 Pro Max, iOS 27.3 (24C5037i). The single test passed: it created a
+new test-owned temporary registry with the required current metadata, claimed
+one synthetic ID, reopened it and rejected another claim. The test attempted
+to remove its own temporary directory; cleanup was not independently verified.
+The device reported `passcodeRequired: false` and `unlockedSinceBoot: true`
+immediately before and after the test. The signed diagnostic bundle had the
+expected separate identifier, debugging enabled, and no app group. Result:
+`LocalExports/DeviceProbePhysicalClaim-2F14A2A0-740D-4A54-B327-1EF87EAE305D.xcresult`;
+unchanged build/test input-manifest SHA-256
+`4e569ca7e62c3db4c75f961c49f7c5342774be518578d575ad40c0fa47944bec`.
+No background request or notification was submitted. This does not verify
+system scheduling, termination, locked access, before-first-unlock, backup,
+restore, concurrent device processes, or every sidecar lifecycle. The updated
+diagnostic app remains installed; this does not validate Tallylane's container.
+
+The diagnostic UI's read-only pending-request check passed one targeted
+Vietnamese UI test on the dedicated Simulator after scrolling to the stale-state
+warning. An earlier run failed that warning assertion before the test scrolled;
+the query itself returned. The earlier run's 62 unit tests passed with four
+metadata skips. Results and source identities are in the synthetic verification
+plan. This did not submit or cancel a request, test system invocation, or run on
+the physical iPhone.
+
+At the subsequent source checkpoint, 61 diagnostic Simulator tests passed and
+four protection-metadata cases were skipped. One test interleaved an isolated
+read and a synthetic WAL commit on a second connection; another checked a
+post-read validation failure. This is not evidence of actual system task
+execution or physical-device behavior. Result and source identity:
+`LocalExports/DeviceProbeConsistentSnapshot-BA8886CB-3501-4C13-AB4E-69D6DC81E53E.xcresult`,
+input-manifest SHA-256
+`854a1944706980408989c8c22c1787581cbbf5913554ae4308647b57654b7c9b`.
+No new build was installed on the iPhone.
+
+At a later source checkpoint, the diagnostic observation UI and handler built
+on the dedicated iOS 27.0 Simulator. The unit suite executed 63 tests: 59
+passed and four protection-metadata cases were skipped. The suite used fake
+operations; it did not exercise UI interaction or actual background execution.
+Result: `LocalExports/DeviceProbeSnapshot-7E48292B-7D2F-44DA-9512-9B8ED526CE9F.xcresult`;
+the source-manifest SHA-256 was
+`32b1b10a108444ee0f59a6c4d88628b5c226ad46af50f50d373a762516114363`,
+unchanged before and after. The same source manifest was used for a Release
+Simulator build, which failed at the intentional diagnostic-only guard:
+`LocalExports/DeviceProbeReleaseGuard-494D35E2-E71C-4381-98BA-A7B52D40D506.xcresult`.
+The UI's scheduling control remains disabled. This source was not installed
+on the iPhone, and no background request or notification was submitted.
+
+A separate macOS synthetic-store helper exited its own process immediately
+before and after commit. Fresh processes observed rollback and retained,
+idempotent completion respectively. This is not iPhone termination, power loss,
+locked-device access, or system backup/restore; the source identity and local
+logs are recorded in the synthetic verification plan.
+
+The incomplete `Tools/TallylaneDeviceProbe` Debug target built for iOS
+Simulator; its Release target failed at the intended compile-time guard. Five
+in-memory completion-gate tests passed on a dedicated iPhone 18 Pro Simulator
+running iOS 27.0. Xcode 27.0 used one job with parallel testing disabled; the
+result bundle is `LocalExports/DeviceProbeGate-20261207.xcresult`. The matching
+before/after source-manifest digest and full limitations are recorded in
+`docs/research/synthetic-background-verification-plan.md`. No background task,
+notification, durable store, locked access, or physical iPhone was exercised.
+
+With separate owner approval, on 2026-12-07 the diagnostic app was signed and
+installed under its own bundle ID on the iPhone 12 Pro Max, iOS 27.3
+(24C5037i), after a read-only check found no existing app with that ID. Xcode
+27.0 ran only `ProbeRunLocationTests.testNewRunRequiresProtectionMetadata`:
+1 test passed. While the owner reported the phone unlocked, the test created
+a uniquely named test-owned temporary directory and an empty synthetic file,
+observed Class C protection metadata for both and backup exclusion on the
+directory, and attempted to remove its temporary directory on exit. Cleanup
+was not independently verified. The signed app had no app group, and its
+handler remains fail-closed; no background request or notification was
+submitted. The diagnostic app remains installed. Result:
+`LocalExports/DeviceProbePhysicalLocation-20261207.xcresult`; input-manifest
+SHA-256 `a7a874e5a2f234e84dbdf7da50e0d72aeb047bb11022fa379eea7e0bf2470267`,
+unchanged across build and test. This is not evidence for SQLite or its
+sidecars, device-locked access, before-first-unlock behavior, system backup,
+restore, or actual background execution. It does not validate Tallylane's
+separate app container.
+
+Before that device check, the current unconnected coordinator, policy, store,
+and location tests ran on the dedicated iPhone Simulator: 26 passed and one
+protection-metadata case was skipped. See
+`LocalExports/DeviceProbeCoordinator-20261207.xcresult` and the verification
+plan for the source manifest and limitations.
+
+The owner separately approved updating the diagnostic app and running only
+`ProbeProtectedStoreTests.testNewSyntheticWALFilesHaveProtectionMetadata`.
+On the same iPhone, while the owner reported it unlocked, that one test passed.
+In a newly created synthetic test directory, the test opened a WAL-mode SQLite
+database, recorded one synthetic result, observed Class C metadata for the
+database and the live WAL and SHM files, and reopened the database with the
+expected result. It attempted to remove the test-owned directory; cleanup was
+not independently verified. Result bundle:
+`LocalExports/DeviceProbePhysicalWAL-20261207.xcresult`; source-manifest
+SHA-256 `e49f7698ea55e2d4217bbf494e045edb2915a8c9e8c909755682616d1aa79194`,
+unchanged through build and test. This does not verify every sidecar lifecycle,
+the protected-store wrapper's positive path, locked access, before-first-unlock,
+system backup or restore, or background execution. No task was submitted and
+no notification was sent; the separate diagnostic app remains installed.
+
+With another explicit approval, the same unlocked iPhone ran only
+`ProbeProtectedStoreTests.testProtectedStoreStagesCompletesAndReopensSyntheticRun`.
+That test passed: it created a new protected synthetic store, staged one
+occurrence, committed a synthetic result, reopened the store and observed the
+same result. The test attempted to remove its own temporary directory; cleanup
+was not independently verified. Result bundle:
+`LocalExports/DeviceProbePhysicalProtectedStore-20261207.xcresult`; unchanged
+source-manifest SHA-256
+`d569fe45c1f999c552f22cce7f89278dfdca3845f97503a2081a8ac9c3f9c82b`.
+This does not prove background execution, locked access, before-first-unlock,
+or the protection of transient sidecars throughout their lifecycle.
+
+With separate approval, the owner-confirmed unlocked iPhone ran only
+`ProbeRegistryTests.testSyntheticRegistryReopensAndPreservesObservation`.
+The test passed: it created a new synthetic registry and version 3 store,
+staged and completed a synthetic occurrence, and reopened the registry to
+read its synthetic invocation observation and result. Cleanup of its own
+temporary directory was attempted but not independently verified. Result:
+`LocalExports/DeviceProbePhysicalRegistry-20261207.xcresult`; unchanged input
+manifest SHA-256
+`cab97237706d340294b757860aa0a8387d53bc30c5a35b37444bf4744a3d666c`.
+This does not establish process-termination recovery, actual scheduler
+invocation, locked access, before-first-unlock behavior, or protection of
+transient SQLite sidecars. No background task was submitted and no notification
+was sent.
+
+The subsequent unconnected synthetic SQLite experiment initially failed its
+concurrent-writer test with `SQLITE_BUSY`; after testing explicit retry and a
+test-only bounded wait, 10/10 gate and store tests passed on macOS and on the
+same Simulator. See `docs/research/synthetic-background-verification-plan.md`
+for both result bundles, source identity, and limitations. This does not prove
+crash recovery, file protection, actual background execution, or real-device
+behavior.
+
+An additional unconnected empty-file location experiment passed its two
+existing-path and symlink rejection tests on the same Simulator. Its positive
+protection-metadata test was skipped because the Simulator did not expose the
+required metadata; overall the suite had 12 passes and one skip. No actual
+device, SQLite sidecar, or locked state was tested. Result bundle:
+`LocalExports/DeviceProbeLocation-20261207.xcresult`.
+
+## iPhone synthetic-data checks — 2026-12-06
+
+- On an iPhone 12 Pro Max running iOS 27.3 (24C5037i), Xcode 27.0 built and signed the current uncommitted Debug app. The connected device was paired and Developer Mode was enabled. These checks used synthetic data only.
+- The app unit suite ran on the physical iPhone: 110 tests passed, including five programmatic marked-text policy tests. The test that creates a synthetic SQLite database and its WAL/SHM files observed the expected protection metadata and backup-eligibility values while those files existed, and reopened the database with the expected schema. This does not prove behavior while locked or before first unlock, actual backup/restore, or protection throughout every file lifecycle.
+- The original protection test failed twice because its own extra fixture table violated the ledger's strict schema validation. The test now verifies that rejection, drops only its synthetic fixture table, and then successfully reopens the ledger. No product security check was relaxed. Results: `LocalExports/physical-iphone-protection-repro.txt` and `LocalExports/physical-iphone-unit-suite.txt`; artifacts are local and may contain device or signing details.
+- Two physical-device UI tests passed: retaining a draft across Chat dismissal and reopening; sending and reopening with an empty draft. A user manually reported that a Vietnamese synthetic sentence retained its characters and diacritics across dismissal and reopening. Neither the automated input nor that manual observation proves an active marked-text composition or covers all input methods.
+- In a later manual check, the owner reported that the synthetic unsent draft “Chi tiêu tháng này” retained its characters and diacritics after swiping Chat closed and reopening it on the same iPhone. This is a user-reported interaction, not evidence of an active marked-text composition or a VoiceOver test.
+- The owner also reported that VoiceOver labels and activation worked for the Work, Inbox, Chat and close controls during a manual iPhone check. This is a narrow owner-reported smoke test, not a complete VoiceOver or accessibility audit across screens, text sizes, or languages.
+- Still unverified: app access while locked and before first unlock, backup/restore of the database and sidecars, real marked-text transitions, hardware keyboard/paste, broader VoiceOver and interactive dismissal cases, Foundation Models and PCC. No real financial data is authorized on the basis of these partial checks.
+
+### Locked-device synthetic file probe
+
+After a first device unlock, a separately enabled test created a synthetic ledger in a unique app-container directory and a synthetic control file with `FileProtectionType.complete`. The test reopened the ledger while unlocked and confirmed the control file's protection metadata. On the Mac, the unlocked control and ledger were readable; the copied ledger passed SQLite `integrity_check` and contained one synthetic record.
+
+The first locked-copy attempt is **inconclusive**: the device reported locked before the transfers but unlocked afterward. On a second attempt, `devicectl` reported the device locked before, between, and after the transfers. It could not open the complete-protection control for reading, but copied the `completeUntilFirstUserAuthentication` ledger successfully; the copied ledger matched the unlocked copy's SHA-256 and passed `integrity_check` with one synthetic record. This is an observation of the developer file-transfer service, not proof that the app can execute or access files while backgrounded and locked. The ledger was closed and no WAL/SHM sidecars were present during the locked-copy test. The test does not cover before-first-unlock, backup/restore, or other devices. Local artifacts: `LocalExports/lock-probe-348FDB10-CBB8-4E9F-BA6C-48CF3D75FA99/`; they include synthetic data and device paths.
+
+The owner identified this iPhone as a daily-use device and has no separate test iPhone. No device erase, system backup, or restore was attempted. A safe restore verification remains open; do not treat the synthetic file copy as a backup or restore.
+
+### Restart and first-unlock attempt
+
+On 2026-12-06, after the owner reported restarting the same iPhone and before the owner reported entering the passcode, CoreDevice showed the device as unavailable. The lock-state request and attempts to copy both the synthetic ledger and complete-protection control failed with CoreDevice error 4016, before file access. This does **not** establish the actual first-unlock state, that file protection caused the failures, or whether the app could access its files before first unlock. After the owner reported unlocking, the initial lock-state query timed out, but both files were successfully copied. Each copy matched its pre-restart SHA-256; the copied ledger passed SQLite `integrity_check` and contained one synthetic record. A subsequent lock-state query returned `unlockedSinceBoot: true` and `passcodeRequired: false`. This is a host-side integrity check, not an app-level reopen or system backup/restore. Local logs: `LocalExports/lock-probe-348FDB10-CBB8-4E9F-BA6C-48CF3D75FA99/before-first-unlock-attempt.txt` and `after-reboot-unlocked.txt`; logs may contain device identifiers.
+
+### Isolated synthetic SQLite snapshot and recovery
+
+On 2026-12-06, `SyntheticBackupRecoveryTests` created a synthetic ledger with a transaction revision and a pending manual duplicate review, confirmed a live WAL with frames, used GRDB's database backup API into a separate file, changed the source after the snapshot, and reopened a copy in a fresh isolated directory. The recovered repository retained the expected transaction, revision, total, pending review and candidate, and passed SQLite `integrity_check`. A second test rejected an intentionally invalid synthetic database without changing its contents or the separate source. These tests exercise test-only copy/reopen procedures; they do not implement a user-facing backup or restore feature.
+
+The final 112 app unit tests passed on the physical iPhone, including both recovery tests (`LocalExports/physical-unit-backup-recovery-final.txt`, result bundle `Test-Tallylane-2026.12.06_18-09-54-+0700.xcresult`). Both recovery tests passed on iPhone 18 Pro and iPad Pro 11-inch simulators (`LocalExports/simulator-synthetic-backup-recovery-final.txt` and `LocalExports/ipad-simulator-synthetic-backup-recovery.txt`). On the simulators, the recovery tests intentionally exercise `LedgerRepository` directly because required file-protection metadata was unavailable; they do not verify `LedgerStorage` protection. The first simulator attempt failed closed at protected open; the existing metadata test independently reported a skip for unavailable protection metadata.
+
+The snapshot test is not an Apple Device Hub container import, iCloud or Finder backup/restore, a multi-store atomic snapshot, a lock-state or before-first-unlock test, or a guarantee of crash/power-loss durability. The app's manual-entry UI still uses synthetic in-memory data; these results do not authorize real financial storage.
+
+Primary references: [SQLite backup/corruption guidance](https://www.sqlite.org/howtocorrupt.html#_backup_or_restore_while_a_transaction_is_active), [GRDB database backup](https://github.com/groue/GRDB.swift#backup), [Xcode 27 release notes](https://developer.apple.com/documentation/xcode-release-notes/xcode-27-release-notes), and [Apple device restore guidance](https://support.apple.com/en-us/118105). Firecrawl CLI reached the SQLite and Apple Support sources through the self-hosted server; the Apple Developer Forums page returned a verification screen rather than the discussion itself.
+
+### Simulator regression checkpoint — 2026-12-06
+
+The previous iPhone Simulator destination was no longer available, so the first full-suite invocation failed before running tests (`LocalExports/iphone-simulator-full-checkpoint.txt`). New, separately named iPhone 18 Pro and iPad Pro 11-inch (M5) simulators were created; existing simulator directories were not erased. Xcode 27.0 and iOS 27.0 Simulator were used, with one destination at a time, `-jobs 1`, and parallel testing disabled.
+
+- iPhone: the full Debug suite ran: 111 unit tests passed and one protected-storage metadata test was skipped because protection metadata was unavailable; 48 UI tests passed and 10 iPad-only UI tests were skipped. Log: `LocalExports/iphone-simulator-full-new-device.txt`; result: `Test-Tallylane-2026.12.06_19-49-26-+0700.xcresult`.
+- iPad: `AppShellTests`, `Issue16AcceptanceTests`, and `PrototypeFlowTests` ran using existing build products: 21 UI tests passed and 14 were skipped. Ten skips were iPhone-only tests; four required an accessibility text size not enabled on this simulator. Log: `LocalExports/ipad-simulator-adaptive-checkpoint.txt`; result: `Test-Tallylane-2026.12.06_20-16-06-+0700.xcresult`.
+- Those four iPad-only skipped cases were then rerun with the simulator set to `accessibility-medium`: all four passed, without skips (`LocalExports/ipad-accessibility-size-checkpoint.txt`; result: `Test-Tallylane-2026.12.06_20-39-15-+0700.xcresult`). This is one accessibility text size, not a complete text-size or VoiceOver audit.
+- After returning the iPad simulator to the standard `large` content size, the synthetic manual-entry and capture suites ran separately: 23 tests passed, with no skips (`LocalExports/ipad-simulator-manual-entry-checkpoint.txt`; result: `Test-Tallylane-2026.12.06_20-40-45-+0700.xcresult`). Capture-test attachment names mentioning iPhone are labels, not the destination used in this run.
+
+These results do not establish VoiceOver, real input-method marked-text behavior, physical-device accessibility or protected-storage behavior. The physical iPhone checks above were separate earlier runs; this checkpoint did not rerun them. Local result bundles and logs may contain device or signing information.
 
 ## Local environment inventory — 2026-12-04
 

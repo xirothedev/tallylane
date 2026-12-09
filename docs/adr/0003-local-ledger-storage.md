@@ -18,8 +18,85 @@ Before handling real financial data, establish and test the app-owned file locat
 
 ## Synthetic storage experiment
 
+### Production direction selected; release gates remain open
+
+On 2026-12-08, the owner selected `FileProtectionType.completeUntilFirstUserAuthentication` (Class C) as the production design direction for locally stored financial data. This decision is separate from the earlier synthetic experiment's backup eligibility and does not authorize real data, a new physical-device installation, locked-device testing, migration, or changing existing files. The desired access after the first device unlock does not guarantee execution time, access before first unlock, or prompt background work. Verify protection and access failure behavior for the database, all SQLite sidecars and temporary copies, relevant key lifecycles, safe migration, backup/restore, and the actual production app container before opening the gate. Cloud encryption and recovery need their own design and verification. No decision here changes the prohibition on silently overwriting existing data or backups.
+
 The owner selected normal device-backup eligibility and `FileProtectionType.completeUntilFirstUserAuthentication` (Class C). After the first device unlock following reboot, this class is intended to remain accessible during later locks; the first unlock is of the device, not the first launch of Tallylane. System backup can include iCloud Backup if enabled by the person and is distinct from separately opt-in app iCloud sync. Storage accessibility does not grant iOS background execution or guarantee schedules, Shortcuts delivery, post-reboot work, or operation after force-quit.
 
 `LedgerStorage` remains a synthetic-only experiment using a `TallylaneLedger` directory beneath an application-support root. It selects Class C and checks the protection and backup eligibility metadata of the directory, database and known SQLite sidecars, returning a generic error without logging underlying paths or SQL. An exclusively created empty directory and database receive the selected attributes before SQLite can write data; unknown existing files and the earlier provisional Class A directory are not modified or silently downgraded. This is not a general-purpose race-safe filesystem boundary; a replacement race and the protection of sidecars created later remain unverified.
 
 The iOS 27 Simulator did not return protection metadata for a newly created synthetic directory, so initialization failed closed and the positive database/sidecar metadata test was skipped. Directory inheritance, data protection before and after the first device unlock, backup/restore, and sidecar behavior on physical hardware are unverified. The arbitrary-URL repository initializer remains for synthetic tests and does not apply these controls. Nothing in the app opens this storage for real data; no production-readiness or physical-erasure guarantee follows from this experiment.
+
+### Release guard for synthetic storage
+
+The two synthetic-storage entry points `applicationSupportRoot()` and
+`openSynthetic(in:)` now fail before filesystem access when built without
+`DEBUG`. A selected iPhone Simulator Release test verified that both reject
+and leave a preexisting synthetic marker unchanged:
+`LocalExports/ReleaseStorageFixed-AFE9F92E-B290-4E8A-87EC-2AEFD4BFCDAE.xcresult`,
+selected input-manifest SHA-256
+`ccae6a2ee4eac0912a9436ba58a963a931562632828a5d1f187e3eda41b1be83`.
+The first Release build failed in Xcode's shared SDK module cache; a retry in
+an isolated build directory exposed a separate Release test compilation issue,
+which was corrected before the passing selected test. Those failed attempts
+are not passes. At that checkpoint the guard covered only those two entry
+points: `LedgerRepository(url:)` was still available separately and did not
+supply protected storage. The guard does not establish safe production
+storage, protect arbitrary caller-created files, or verify any device or cloud
+behavior. Keep all real-data release gates closed.
+
+The corresponding selected Debug Simulator run passed 14 tests (eight
+duplicate-review and six storage checks); the protection-metadata/SQLite
+sidecar test was skipped because Simulator did not supply protection metadata.
+Result bundle:
+`LocalExports/DebugStorageGate-8BE7391C-B936-4361-817F-01254D035E1C.xcresult`;
+selected input-manifest SHA-256
+`ccae6a2ee4eac0912a9436ba58a963a931562632828a5d1f187e3eda41b1be83`.
+The Release and Debug runs used the same selected source manifest. Skipping
+the metadata test is not evidence that Class C or SQLite sidecars are
+correctly protected on a device.
+
+A further selected Release Simulator run passed three tests: the synthetic
+storage rejection and two duplicate-review checks using unverified source
+evidence. Its input manifest matches the preceding Release/Debug runs:
+`LocalExports/ReleaseEvidencePolicy-5F52F66A-09C4-456D-AD3A-8300FDD0FB2F.xcresult`.
+The DEBUG-only stable-identity replay test is intentionally not a Release
+capability; the passing checks do not authenticate providers or establish a
+production duplicate/replay contract.
+
+### Repository URL Release guard
+
+The URL initializer is now guarded separately: without `DEBUG`, it throws a
+generic storage error before invoking the private initializer or opening
+SQLite. No test-only build flag bypasses the guard. Debug still permits
+arbitrary URLs for isolated synthetic fixtures and does not provide a safe
+storage boundary for actual financial data. This intentionally does not add
+a production ledger: opening the gate requires a separately designed and
+verified protected implementation.
+
+Before the guard, a Release test with synthetic paths demonstrated that a
+missing database was created instead of rejected; the test also received a
+schema error rather than the required generic storage error for an existing
+synthetic database. The failed run is preserved as
+`LocalExports/RepositoryReleaseGuardRed-EAF9A57D-987F-44FA-8481-83A6A4CDDB50.xcresult`.
+
+After the guard, full Simulator unit selections ran sequentially with the same
+selected input manifest (SHA-256
+`1ebf87c4b8b731cb9a04f6a28eb9b89cd4898ed0af34f44b4664d8fe386f912f`):
+Debug passed 208 tests and skipped one protection-metadata test; Release
+passed 51 and skipped 23. The Release guard test passed for an existing
+synthetic database and a missing path without changing the database bytes or
+directory contents. The Release test build enabled testability. The skipped
+tests depend on synthetic repository fixtures or their fixture setup and were
+not executed as Release behavioral tests; the Debug results do not prove
+equivalent Release storage behavior. Results:
+`LocalExports/RepositoryGuardVerify-78C9154B-D334-43CB-8C81-0EFFDE8964BA-Debug.xcresult`
+and `LocalExports/RepositoryGuardVerify-78C9154B-D334-43CB-8C81-0EFFDE8964BA-Release.xcresult`.
+This is a fail-closed gate, not proof of a protected production repository,
+file-system race resistance, or physical-device behavior.
+
+A subsequent unsigned iOS Simulator Release build with
+`ENABLE_TESTABILITY=NO` also succeeded:
+`LocalExports/RepositoryGuardReleaseBuild-7C946F8E-C222-4591-94C5-F5D77898D810.xcresult`.
+It was a build only, not a runtime test of that build or a device build.

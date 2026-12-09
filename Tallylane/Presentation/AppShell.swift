@@ -15,6 +15,17 @@ struct AppShell: View {
   @State private var previousSelection: AppDestination = .work
   @State private var chatReturnPaths: (work: [PrototypeRoute], inbox: [PrototypeRoute])?
 
+  @State private var manualEntryRequest: ManualEntryRequest?
+
+  #if DEBUG
+    @State private var draftStore: SyntheticManualEntry.MemoryStore
+    @State private var draftsRevision = 0
+
+    init(draftStore: SyntheticManualEntry.MemoryStore = SyntheticManualEntry.MemoryStore()) {
+      _draftStore = State(initialValue: draftStore)
+    }
+  #endif
+
   private var destination: AppDestination { selection ?? .work }
   private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
@@ -65,6 +76,9 @@ struct AppShell: View {
         ChatPlaceholderView(context: context, onClose: { activeChat = nil })
           .presentationDetents([.large])
           .presentationDragIndicator(.visible)
+      }
+      .sheet(item: $manualEntryRequest) { request in
+        manualEntrySheet(request)
       }
       .onChange(of: selection) { old, new in
         if new == .chat { activeChat = nil }
@@ -156,19 +170,25 @@ struct AppShell: View {
     switch destination {
     case .work:
       NavigationStack(path: $workPath) {
-        WorkView(onSelect: selectWork, selectedID: wide ? selectedWorkID : nil)
-          .navigationDestination(for: PrototypeRoute.self) { route in
-            routeContent(route, wide: wide)
-          }
+        WorkView(
+          onSelect: selectWork, selectedID: wide ? selectedWorkID : nil,
+          draftCount: draftCount, onOpenDrafts: openDrafts
+        )
+        .navigationDestination(for: PrototypeRoute.self) { route in
+          routeContent(route, wide: wide)
+        }
       }
     case .chat:
       ChatPlaceholderView(context: .general, onClose: { selectDestination(previousSelection) })
     case .inbox:
       NavigationStack(path: $inboxPath) {
-        InboxView(onSelect: selectInbox, selectedID: wide ? selectedInboxID : nil)
-          .navigationDestination(for: PrototypeRoute.self) { route in
-            routeContent(route, wide: wide)
-          }
+        InboxView(
+          onSelect: selectInbox, selectedID: wide ? selectedInboxID : nil,
+          draftEntries: draftEntries, onOpenDraft: openDraft
+        )
+        .navigationDestination(for: PrototypeRoute.self) { route in
+          routeContent(route, wide: wide)
+        }
       }
     }
   }
@@ -248,13 +268,59 @@ struct AppShell: View {
 
   private func selectInitialDetail() {
     switch destination {
-    case .work: detail = store.work.first.map { .work($0.id) }
+    case .work: detail = store.visibleWork.first.map { .work($0.id) }
     case .inbox: detail = store.inbox.first.map { .inbox($0.id) }
     case .chat: break
     }
   }
 
+  private var draftCount: Int {
+    #if DEBUG
+      _ = draftsRevision
+      return draftStore.drafts.count
+    #else
+      return 0
+    #endif
+  }
+
+  private var draftEntries: [DraftInboxEntry] {
+    #if DEBUG
+      _ = draftsRevision
+      return draftStore.drafts.map { record in
+        let amount = record.draft.amountText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return DraftInboxEntry(
+          id: record.id,
+          summary: amount.isEmpty ? record.draft.currency : "\(amount) \(record.draft.currency)")
+      }
+    #else
+      return []
+    #endif
+  }
+
+  private func openDrafts() {
+    manualEntryRequest = ManualEntryRequest(draftID: nil, draftsOnly: true)
+  }
+
+  private func openDraft(_ id: UUID) {
+    manualEntryRequest = ManualEntryRequest(draftID: id, draftsOnly: false)
+  }
+
+  @ViewBuilder private func manualEntrySheet(_ request: ManualEntryRequest) -> some View {
+    #if DEBUG
+      SyntheticManualEntryView(
+        store: draftStore, draftID: request.draftID, draftsOnly: request.draftsOnly,
+        onDraftsChanged: { draftsRevision += 1 },
+        onFinish: { manualEntryRequest = nil })
+    #else
+      EmptyView()
+    #endif
+  }
+
   private func selectDestination(_ next: AppDestination?) {
+    if next != selection && store.chatCompositionActive {
+      store.notifyChatCompositionBlocksNavigation()
+      return
+    }
     if next == .chat && destination != .chat {
       chatReturnPaths = (workPath, inboxPath)
     } else if destination == .chat && next != .chat, let paths = chatReturnPaths {
@@ -297,6 +363,18 @@ private enum AppDestination: String, CaseIterable, Identifiable {
     }
   }
   var accessibilityID: String { "navigation.\(rawValue)" }
+}
+
+/// A saved transaction draft shown in Inbox; one entry per saved draft.
+struct DraftInboxEntry: Identifiable {
+  let id: UUID
+  let summary: String
+}
+
+private struct ManualEntryRequest: Identifiable {
+  let id = UUID()
+  let draftID: UUID?
+  let draftsOnly: Bool
 }
 
 private struct OpenContextChatKey: EnvironmentKey {

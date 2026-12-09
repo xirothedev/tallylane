@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Full fast checks before pushing. Builds and tests are left to CI.
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+die() { printf 'pre-push: %s\n' "$*" >&2; exit 1; }
+require() { command -v "$1" >/dev/null 2>&1 || die "missing '$1' ($2)"; }
+
+swift format --version >/dev/null 2>&1 || die "missing 'swift format' (install Xcode or a Swift toolchain)"
+require swiftlint "brew install swiftlint"
+require shellcheck "brew install shellcheck"
+require actionlint "brew install actionlint"
+
+echo "pre-push: SwiftLint"
+swiftlint lint --strict --config .swiftlint.yml
+
+echo "pre-push: Swift Format"
+swift format lint --configuration .swift-format --recursive \
+  Tallylane TallylaneTests Package.swift \
+  Tools/PortableChecks/Package.swift Tools/PortableChecks/Tests
+
+echo "pre-push: actionlint"
+actionlint .github/workflows/*.yml
+
+echo "pre-push: pinned images"
+Tools/check-pinned-images.sh
+
+echo "pre-push: ShellCheck"
+while IFS= read -r -d '' file; do
+  shellcheck "$file" || die "shellcheck failed: $file"
+done < <(git ls-files -z -- '*.sh' '*.bash' '*.zsh')

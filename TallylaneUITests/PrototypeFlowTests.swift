@@ -5,17 +5,14 @@ import XCTest
 final class PrototypeFlowTests: XCTestCase {
   override func setUpWithError() throws { continueAfterFailure = false }
 
-  func testWorkPreviewFullListAndDetails() {
+  func testUnifiedWorkListAndDetails() {
     let app = launch(appearance: "dark")
     XCTAssertTrue(element("work.content", in: app).waitForExistence(timeout: 10))
-    XCTAssertFalse(element("work.row.automations.source-review", in: app).exists)
-    let more = element("work.more.automations", in: app)
-    reveal(more, scrolling: element("work.content", in: app))
+    XCTAssertFalse(element("work.more.automations", in: app).exists)
+    XCTAssertFalse(element("work.row.suggested.review-category", in: app).exists)
     capture("work-dark", app: app)
-    more.tap()
     let fourth = element("work.row.automations.source-review", in: app)
-    XCTAssertTrue(fourth.waitForExistence(timeout: 5))
-    reveal(fourth, scrolling: element("work.full.automations", in: app))
+    reveal(fourth, scrolling: element("work.content", in: app))
     fourth.tap()
     XCTAssertTrue(element("work.detail.source-review", in: app).waitForExistence(timeout: 5))
     capture("work-details-dark", app: app)
@@ -47,19 +44,18 @@ final class PrototypeFlowTests: XCTestCase {
     capture("mock-approval-light", app: app)
   }
 
-  func testChatCreatesSampleDraftAndSessionHistory() {
+  func testChatCreatesSampleDraftWithoutSeparateHistory() {
     let app = launch(appearance: "dark")
     app.buttons["chat.open"].tap()
     XCTAssertTrue(element("chat.content", in: app).waitForExistence(timeout: 5))
+    XCTAssertTrue(element("chat.prototype.notice", in: app).exists)
     app.buttons["chat.samplePrompt"].tap()
     XCTAssertTrue(element("chat.draft", in: app).waitForExistence(timeout: 5))
+    XCTAssertTrue(element("chat.prototype.response", in: app).exists)
     XCTAssertTrue(app.buttons["draft.approve.chat-draft"].exists)
     capture("chat-draft-dark", app: app)
-    app.buttons["chat.history"].tap()
-    XCTAssertTrue(element("chat.history.content", in: app).waitForExistence(timeout: 5))
-    capture("chat-history-dark", app: app)
-    app.buttons["chat.new"].tap()
-    XCTAssertTrue(element("chat.empty", in: app).waitForExistence(timeout: 5))
+    XCTAssertFalse(app.buttons["chat.history"].exists)
+    XCTAssertFalse(app.buttons["chat.new"].exists)
     app.buttons["chat.close"].tap()
     XCTAssertTrue(element("work.content", in: app).waitForExistence(timeout: 5))
   }
@@ -80,12 +76,18 @@ final class PrototypeFlowTests: XCTestCase {
 
   func testSuggestedTaskCanBeAcceptedAndCompleted() {
     let app = launch(appearance: "light")
-    let suggestion = element("work.row.suggested.review-category", in: app)
-    reveal(suggestion, scrolling: element("work.content", in: app))
+    element("navigation.inbox", in: app).tap()
+    let suggestion = element("inbox.row.review-item", in: app)
+    reveal(suggestion, scrolling: element("inbox.content", in: app))
     suggestion.tap()
-    let detail = element("work.detail.review-category", in: app)
+    let detail = element("inbox.detail.review-item", in: app)
     XCTAssertTrue(detail.waitForExistence(timeout: 5))
-    app.buttons["task.accept.review-category"].tap()
+    let accept = app.buttons["task.accept.review-category"]
+    reveal(accept, scrolling: detail)
+    accept.tap()
+    let workLink = element("inbox.work.review-item", in: app)
+    reveal(workLink, scrolling: detail)
+    workLink.tap()
     XCTAssertTrue(app.buttons["task.toggle.review-category"].waitForExistence(timeout: 5))
     app.buttons["task.toggle.review-category"].tap()
     XCTAssertTrue(app.staticTexts["Đã xong"].exists)

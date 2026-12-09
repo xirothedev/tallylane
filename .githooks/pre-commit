@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Fast checks on staged files only. The full fast checks run in pre-push;
+# CI runs the build and tests.
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+die() { printf 'pre-commit: %s\n' "$*" >&2; exit 1; }
+require() { command -v "$1" >/dev/null 2>&1 || die "missing '$1' ($2)"; }
+
+swift_files=()
+shell_files=()
+workflow_changed=0
+
+while IFS= read -r -d '' file; do
+  case "$file" in
+    *.swift) swift_files+=("$file") ;;
+    *.sh | *.bash | *.zsh) shell_files+=("$file") ;;
+    .github/workflows/*) workflow_changed=1 ;;
+  esac
+done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+
+git diff --cached --check || die "staged changes contain whitespace errors or conflict markers"
+
+if [ "${#swift_files[@]}" -gt 0 ]; then
+  swift format --version >/dev/null 2>&1 || die "missing 'swift format' (install Xcode or a Swift toolchain)"
+  swift format lint --configuration .swift-format "${swift_files[@]}"
+  require swiftlint "brew install swiftlint"
+  swiftlint lint --strict --config .swiftlint.yml "${swift_files[@]}"
+fi
+
+if [ "${#shell_files[@]}" -gt 0 ]; then
+  require shellcheck "brew install shellcheck"
+  shellcheck "${shell_files[@]}"
+fi
+
+if [ "$workflow_changed" -eq 1 ]; then
+  require actionlint "brew install actionlint"
+  actionlint .github/workflows/*.yml
+fi

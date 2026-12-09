@@ -26,14 +26,13 @@ final class SyntheticManualEntryCaptureTests: XCTestCase {
     XCTAssertEqual(amount.value as? String, "-120000")
     capture("01-iphone-vi-populated-amount")
 
-    let preview = app.buttons["entry.preview"]
-    scrollTo(preview, in: app)
-    preview.tap()
-    XCTAssertTrue(app.navigationBars["Xem trước"].waitForExistence(timeout: 5))
-    XCTAssertEqual(app.descendants(matching: .any)["entry.review.direction"].value as? String, "Xác nhận khi chấp nhận")
-    XCTAssertEqual(app.descendants(matching: .any)["entry.review.meaning"].value as? String, "Cần xác nhận")
-    capture("01b-iphone-vi-unresolved-preview")
-    app.buttons["entry.back"].tap()
+    let primary = app.buttons["entry.primaryAction"]
+    scrollTo(primary, in: app)
+    // Incomplete (meaning unresolved): save draft.
+    XCTAssertTrue(primary.label.contains("Lưu nháp") || primary.label.contains("Save draft"))
+    primary.tap()
+    XCTAssertTrue(app.staticTexts["entry.draft.saved"].waitForExistence(timeout: 5))
+    capture("01b-iphone-vi-draft-saved")
 
     let direction = app.buttons["entry.direction"]
     for _ in 0..<12 where !direction.isHittable { app.swipeDown() }
@@ -50,8 +49,9 @@ final class SyntheticManualEntryCaptureTests: XCTestCase {
     scrollTo(date, in: app)
     app.swipeUp()
     capture("03-iphone-vi-date-and-note")
-    scrollTo(preview, in: app)
-    preview.tap()
+    scrollTo(primary, in: app)
+    XCTAssertTrue(primary.label.contains("Lưu giao dịch") || primary.label.contains("Save transaction"))
+    primary.tap()
     XCTAssertTrue(app.navigationBars["Xem trước"].waitForExistence(timeout: 5))
     XCTAssertTrue(app.navigationBars["Xem trước"].staticTexts["Xem trước"].isHittable)
     XCTAssertTrue(app.staticTexts["Bản thử chỉ lưu trong bộ nhớ, không lưu giao dịch thật."].exists)
@@ -84,23 +84,111 @@ final class SyntheticManualEntryCaptureTests: XCTestCase {
     XCTAssertEqual(amount.value as? String, "-9223372036854775807")
     let returnKey = app.buttons["Done"].firstMatch
     if returnKey.exists && returnKey.isHittable { returnKey.tap() }
-    let preview = app.buttons["entry.preview"]
-    scrollTo(preview, in: app)
-    preview.tap()
+
+    let direction = app.buttons["entry.direction"]
+    scrollTo(direction, in: app)
+    XCTAssertTrue(direction.isHittable)
+    direction.tap()
+    app.buttons["entry.direction.choice.outflow"].tap()
+    let meaning = app.buttons["entry.meaning"]
+    scrollTo(meaning, in: app)
+    meaning.tap()
+    app.buttons["entry.meaning.choice.expense"].tap()
+
+    let primary = app.buttons["entry.primaryAction"]
+    scrollTo(primary, in: app)
+    primary.tap()
     let heading = app.staticTexts["entry.preview.heading"]
     XCTAssertTrue(heading.waitForExistence(timeout: 5))
     XCTAssertTrue(heading.isHittable)
-    XCTAssertTrue(app.buttons["entry.back"].isHittable)
-    XCTAssertTrue(app.buttons["entry.save"].isHittable)
+    let back = app.buttons["entry.back"]
+    scrollTo(back, in: app)
+    XCTAssertTrue(back.isHittable)
+    let save = app.buttons["entry.save"]
+    scrollTo(save, in: app)
+    XCTAssertTrue(save.isHittable)
     capture("08-iphone-vi-accessibility-preview")
-    app.buttons["entry.back"].tap()
+    scrollTo(back, in: app)
+    back.tap()
     for _ in 0..<12 where !amount.isHittable { app.swipeDown() }
     XCTAssertEqual(amount.value as? String, "-9223372036854775807")
   }
 
-  private func scrollTo(_ element: XCUIElement, in app: XCUIApplication) {
-    for _ in 0..<12 where !element.isHittable { app.swipeUp() }
-    XCTAssertTrue(element.isHittable, "Element unavailable: \(element)")
+  func testVietnameseDuplicateReviewScreenshots() {
+    let app = XCUIApplication()
+    app.launchArguments = ["--synthetic-manual-entry", "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN"]
+    app.launch()
+
+    let amount = app.textFields["entry.amount"]
+    XCTAssertTrue(amount.waitForExistence(timeout: 10))
+    amount.tap()
+    amount.typeText("-120000")
+    let done1 = app.buttons["Done"].firstMatch
+    if done1.exists && done1.isHittable { done1.tap() }
+    if app.keyboards.count > 0 { app.navigationBars.firstMatch.tap() }
+    let direction = app.buttons["entry.direction"]
+    scrollTo(direction, in: app)
+    direction.tap()
+    app.buttons["entry.direction.choice.outflow"].tap()
+    let meaning = app.buttons["entry.meaning"]
+    scrollTo(meaning, in: app)
+    meaning.tap()
+    app.buttons["entry.meaning.choice.expense"].tap()
+    let note = app.textFields["entry.note"]
+    scrollTo(note, in: app)
+    note.tap()
+    note.typeText("Ghi chú A")
+    let done2 = app.buttons["Done"].firstMatch; if done2.exists && done2.isHittable { done2.tap() }
+    if app.keyboards.count > 0 {
+      let returnKey = app.keyboards.buttons["return"]
+      if returnKey.exists { returnKey.tap() }
+    }
+
+    let primary = app.buttons["entry.primaryAction"]
+    scrollTo(primary, in: app)
+    primary.tap()
+    XCTAssertTrue(app.navigationBars["Xem trước"].waitForExistence(timeout: 5))
+    app.buttons["entry.save"].tap()
+    XCTAssertTrue(app.staticTexts["entry.saved"].waitForExistence(timeout: 5))
+
+    // Change optional value, same economic key => duplicate dialog.
+    scrollTo(note, in: app)
+    note.tap()
+    note.typeText(" mới")
+    let done3 = app.buttons["Done"].firstMatch; if done3.exists && done3.isHittable { done3.tap() }
+    scrollTo(primary, in: app)
+    primary.tap()
+    XCTAssertTrue(app.navigationBars["Rà soát trùng lặp"].waitForExistence(timeout: 5))
+    capture("09-iphone-vi-duplicate-dialog")
+
+    let overwrite = app.buttons["entry.duplicate.overwrite"]
+    scrollTo(overwrite, in: app)
+    overwrite.tap()
+    XCTAssertTrue(app.navigationBars["Xem trước ghi đè"].waitForExistence(timeout: 5))
+    capture("10-iphone-vi-overwrite-preview-top")
+    app.swipeUp()
+    capture("11-iphone-vi-overwrite-preview-bottom")
+  }
+
+  private func scrollTo(_ element: XCUIElement, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+    if element.isHittable { return }
+    if element.exists {
+      for _ in 0..<4 where !element.isHittable { app.swipeUp() }
+      if element.isHittable { return }
+      for _ in 0..<8 where !element.isHittable { app.swipeDown() }
+      if element.isHittable { return }
+    }
+    // Element not found or still not hittable: scan downward first (avoid jumping to top).
+    for _ in 0..<10 where !element.isHittable { app.swipeUp() }
+    if element.isHittable { return }
+    for _ in 0..<6 where !element.isHittable { app.swipeDown() }
+    if !element.isHittable {
+      let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+      shot.name = "scrollTo-fail-capture"
+      shot.lifetime = .keepAlways
+      add(shot)
+    }
+    XCTAssertTrue(element.isHittable, "Element unavailable: \(element)", file: file, line: line)
   }
 
   private func capture(_ name: String) {

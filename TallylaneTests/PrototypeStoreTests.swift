@@ -46,6 +46,8 @@ final class PrototypeStoreTests: XCTestCase {
   func testAcceptingSuggestionPreservesIdentityAndDoesNotApproveAutomation() async throws {
     let store = PrototypeStore()
     let original = try XCTUnwrap(store.item("review-category"))
+    XCTAssertFalse(store.visibleWork.contains { $0.id == original.id })
+    XCTAssertEqual(store.inboxItem("review-item")?.workID, original.id)
     store.acceptSuggestion(original.id)
     store.acceptSuggestion(original.id)
     let accepted = try XCTUnwrap(store.item(original.id))
@@ -54,7 +56,22 @@ final class PrototypeStoreTests: XCTestCase {
     XCTAssertEqual(accepted.sourceIDs, original.sourceIDs)
     XCTAssertEqual(accepted.originInboxID, original.originInboxID)
     XCTAssertEqual(store.work.filter { $0.id == original.id }.count, 1)
+    XCTAssertTrue(store.visibleWork.contains { $0.id == original.id })
     XCTAssertEqual(store.item("rent-draft")?.status, .awaitingApproval)
+  }
+
+  func testEverySuggestionIsReachableInInboxAndDismissalDoesNotChangeOtherWork() async {
+    let store = PrototypeStore()
+    for suggestion in store.items(in: .suggested) {
+      XCTAssertTrue(store.inbox.contains { $0.workID == suggestion.id }, suggestion.id)
+    }
+    store.dismissInbox("suggestion-cash")
+    XCTAssertNil(store.item("review-cash"))
+    XCTAssertNil(store.inboxItem("suggestion-cash"))
+    XCTAssertEqual(store.item("rent-draft")?.status, .awaitingApproval)
+    store.acceptSuggestion("review-recurring")
+    store.dismissInbox("suggestion-recurring")
+    XCTAssertEqual(store.item("review-recurring")?.status, .todo)
   }
 
   func testReadingRatingAndDismissingInboxDoNotCompleteOrApproveWork() async {
@@ -105,8 +122,7 @@ final class PrototypeStoreTests: XCTestCase {
     let nextSession = PrototypeStore()
     XCTAssertNil(nextSession.item("chat-draft"))
     XCTAssertEqual(nextSession.item("rent-draft")?.status, .awaitingApproval)
-    store.newConversation()
-    XCTAssertTrue(store.messages.isEmpty)
+    XCTAssertEqual(store.messages.count, 4)
   }
 
   func testFailureAndEmptyScenariosAreRecoverableWithoutRealStorage() async {
@@ -193,33 +209,71 @@ final class PrototypeStoreTests: XCTestCase {
 
 @MainActor
 final class ContextChatTests: XCTestCase {
-  func testSeparateContextsPreserveMessagesAndDrafts() async {
+  func testContextsShareConversationAndDraftWithoutReplacingAttachment() async {
     let store = PrototypeStore()
     let general = ChatContext.general
     let a = ChatContext.work("rent-draft")
-    let b = ChatContext.inbox("rent-draft")
-    store.setDraft("general draft", for: general)
-    store.setDraft("work draft", for: a)
-    store.setDraft("inbox draft", for: b)
-    XCTAssertTrue(store.send("first", context: a))
-    XCTAssertTrue(store.send("second", context: b))
-    XCTAssertEqual(store.messages(for: general).count, 0)
+    let b = ChatContext.inbox("rent-proposal")
+    store.setDraft("shared draft", for: general)
+    XCTAssertEqual(store.proposeChatAttachment(a), .attached)
+    XCTAssertEqual(store.proposeChatAttachment(b), .replacementRequiresConfirmation)
+    XCTAssertFalse(store.send("shared draft"))
+    XCTAssertEqual(store.draft(for: a), "shared draft")
+    XCTAssertEqual(store.chatSession.attachment, a)
+    store.resolveChatAttachmentReplacement(accept: true)
+    XCTAssertTrue(store.send("shared draft"))
+    XCTAssertEqual(store.messages(for: general).count, 2)
     XCTAssertEqual(store.messages(for: a).count, 2)
-    XCTAssertEqual(store.messages(for: b).count, 2)
-    if case .user(let text) = store.messages(for: a).first?.content {
-      XCTAssertEqual(text, "first")
-    } else {
-      XCTFail("Missing work message")
-    }
-    if case .user(let text) = store.messages(for: b).first?.content {
-      XCTAssertEqual(text, "second")
-    } else {
-      XCTFail("Missing inbox message")
-    }
-    store.newConversation(context: a)
-    XCTAssertEqual(store.messages(for: b).count, 2)
-    XCTAssertEqual(store.draft(for: general), "general draft")
-    XCTAssertEqual(store.draft(for: b), "inbox draft")
-    XCTAssertEqual(store.draft(for: a), "")
+    XCTAssertEqual(store.messages(for: b).first?.attachment, b)
+    XCTAssertEqual(store.draft(for: general), "")
+  }
+
+  func testSamplePromptPreservesDifferentDraftAndMissingContextIsRejected() async {
+    let store = PrototypeStore()
+    store.setDraft("unfinished", for: .general)
+    XCTAssertEqual(store.proposeChatAttachment(.work("missing")), .invalid)
+    XCTAssertTrue(store.send("sample prompt"))
+    XCTAssertEqual(store.draft(for: .general), "unfinished")
+    XCTAssertEqual(store.messages.count, 2)
+  }
+
+  func testRemovedAttachmentBlocksSendWithoutDiscardingDraft() async {
+    let store = PrototypeStore()
+    store.setDraft("unfinished", for: .general)
+    XCTAssertEqual(store.proposeChatAttachment(.inbox("review-item")), .attached)
+    store.dismissInbox("review-item")
+    XCTAssertFalse(store.chatAttachmentAvailable)
+    XCTAssertFalse(store.send("unfinished"))
+    XCTAssertEqual(store.draft(for: .general), "unfinished")
+    XCTAssertTrue(store.messages.isEmpty)
+    store.removeChatAttachment()
+    XCTAssertTrue(store.send("unfinished"))
+  }
+
+  func testGeneralSendCreatesOneDraftWithoutActivation() async throws {
+    let store = PrototypeStore()
+    XCTAssertTrue(store.send("general request"))
+    let draft = try XCTUnwrap(store.item("chat-draft"))
+    XCTAssertEqual(draft.section, .automations)
+    XCTAssertEqual(draft.status, .draft)
+    XCTAssertEqual(store.messages.count, 2)
+    XCTAssertTrue(store.send("another request"))
+    XCTAssertEqual(store.work.filter { $0.id == "chat-draft" }.count, 1)
+    XCTAssertEqual(store.item("chat-draft")?.status, .draft)
+    store.mockRun("chat-draft")
+    XCTAssertNil(store.inboxItem("mock-run-chat-draft"))
+    XCTAssertEqual(store.feedbackKey, "feedback.approvalRequired")
+  }
+
+  func testItemAttachedSendCreatesSameDraftAndKeepsAttachmentOnTurn() async throws {
+    let store = PrototypeStore()
+    let context = ChatContext.inbox("rent-proposal")
+    XCTAssertEqual(store.proposeChatAttachment(context), .attached)
+    XCTAssertTrue(store.send("item request"))
+    XCTAssertEqual(store.messages.first?.attachment, context)
+    let draft = try XCTUnwrap(store.item("chat-draft"))
+    XCTAssertEqual(draft.section, .automations)
+    XCTAssertEqual(draft.status, .draft)
+    XCTAssertEqual(store.item("rent-draft")?.status, .awaitingApproval)
   }
 }

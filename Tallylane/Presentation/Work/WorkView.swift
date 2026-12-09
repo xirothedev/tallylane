@@ -4,44 +4,33 @@ import TallylanePrototype
 struct WorkView: View {
   var onSelect: ((String) -> Void)?
   var selectedID: String?
+  var draftCount = 0
+  var onOpenDrafts: (() -> Void)?
   @Environment(PrototypeStore.self) private var store
-  @Environment(\.prototypeWide) private var wide
 
   var body: some View {
     Group {
-      if store.work.isEmpty {
+      if store.visibleWork.isEmpty && draftCount == 0 {
         PrototypeStateView(scope: "work")
       } else {
         List {
-          ForEach(WorkSection.allCases) { section in
-            Section {
-              ForEach(Array(store.items(in: section).prefix(3))) { item in
-                WorkItemLink(
-                  item: item, onSelect: onSelect, selectedID: selectedID, sectionSurface: true
-                )
-              }
-              NavigationLink(value: PrototypeRoute.section(section)) {
-                Label("action.seeMore", systemImage: "arrow.right")
+          if draftCount > 0, let onOpenDrafts {
+            Button(action: onOpenDrafts) {
+              VStack(alignment: .leading, spacing: 3) {
+                Label("entry.drafts.work.item", systemImage: "tray.full")
                   .font(.subheadline.weight(.medium))
-                  .foregroundStyle(PrototypeTheme.accent)
-                  .frame(minHeight: 36)
+                Text("entry.drafts.work.summary")
+                  .font(.caption)
+                  .foregroundStyle(PrototypeTheme.secondaryText)
               }
-              .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
-              .listRowSeparator(.hidden)
-              .listRowBackground(PrototypeTheme.section)
-              .accessibilityIdentifier("work.more.\(section.rawValue)")
-            } header: {
-              HStack {
-                Label(LocalizedStringKey(section.titleKey), systemImage: section.symbol)
-                Spacer()
-                Text(store.items(in: section).count, format: .number)
-                  .monospacedDigit()
-              }
-              .font(.caption.weight(.semibold))
-              .textCase(nil)
-              .accessibilityAddTraits(.isHeader)
-              .listRowBackground(wide ? PrototypeTheme.page : PrototypeTheme.canvas)
+              .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .buttonStyle(.plain)
+            .listRowBackground(PrototypeTheme.surface)
+            .accessibilityIdentifier("work.row.draftCompletion")
+          }
+          ForEach(store.visibleWork) { item in
+            WorkItemLink(item: item, onSelect: onSelect, selectedID: selectedID)
           }
         }
         .listStyle(.plain)

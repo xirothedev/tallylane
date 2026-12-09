@@ -4,37 +4,64 @@ import TallylanePrototype
 struct InboxView: View {
   var onSelect: ((String) -> Void)?
   var selectedID: String?
+  var draftEntries: [DraftInboxEntry] = []
+  var onOpenDraft: ((UUID) -> Void)?
   @Environment(PrototypeStore.self) private var store
   @Environment(\.prototypeWide) private var wide
 
   var body: some View {
     Group {
-      if store.inbox.isEmpty {
+      if store.inbox.isEmpty && draftEntries.isEmpty {
         PrototypeStateView(scope: "inbox")
       } else {
-        List(store.inbox) { item in
-          Group {
-            if let onSelect {
-              Button {
-                onSelect(item.id)
-              } label: {
-                InboxRow(item: item, taskBadge: store.taskBadge(for: item))
-              }
-              .buttonStyle(.plain)
-            } else {
-              NavigationLink(value: PrototypeRoute.inbox(item.id)) {
-                InboxRow(item: item, taskBadge: store.taskBadge(for: item))
+        List {
+          if !draftEntries.isEmpty {
+            Section("entry.drafts.inbox.title") {
+              ForEach(draftEntries) { entry in
+                Button {
+                  onOpenDraft?(entry.id)
+                } label: {
+                  VStack(alignment: .leading, spacing: 3) {
+                    Text("entry.drafts.inbox.item")
+                      .font(.subheadline.weight(.medium))
+                    Text(entry.summary)
+                      .font(.caption)
+                      .foregroundStyle(PrototypeTheme.secondaryText)
+                  }
+                  .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+                .listRowBackground(wide ? PrototypeTheme.page : PrototypeTheme.surface)
+                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+                .listRowSeparator(.hidden)
+                .accessibilityIdentifier("inbox.row.draft.\(entry.id.uuidString)")
               }
             }
           }
-          .listRowBackground(
-            (wide ? PrototypeTheme.page : PrototypeTheme.surface)
-              .overlay(item.id == selectedID ? PrototypeTheme.accent.opacity(0.12) : .clear)
-          )
-          .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
-          .listRowSeparator(.hidden)
-          .accessibilityAddTraits(item.id == selectedID ? .isSelected : [])
-          .accessibilityIdentifier("inbox.row.\(item.id)")
+          ForEach(store.inbox) { item in
+            Group {
+              if let onSelect {
+                Button {
+                  onSelect(item.id)
+                } label: {
+                  InboxRow(item: item, taskBadge: store.taskBadge(for: item))
+                }
+                .buttonStyle(.plain)
+              } else {
+                NavigationLink(value: PrototypeRoute.inbox(item.id)) {
+                  InboxRow(item: item, taskBadge: store.taskBadge(for: item))
+                }
+              }
+            }
+            .listRowBackground(
+              (wide ? PrototypeTheme.page : PrototypeTheme.surface)
+                .overlay(item.id == selectedID ? PrototypeTheme.accent.opacity(0.12) : .clear)
+            )
+            .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+            .listRowSeparator(.hidden)
+            .accessibilityAddTraits(item.id == selectedID ? .isSelected : [])
+            .accessibilityIdentifier("inbox.row.\(item.id)")
+          }
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
@@ -169,7 +196,7 @@ struct InboxDetailView: View {
             } else {
               contextActions(item)
             }
-            if let workID = item.workID, store.item(workID) != nil {
+            if let workID = item.workID, let work = store.item(workID), work.section != .suggested {
               NavigationLink("inbox.viewWork", value: PrototypeRoute.work(workID))
                 .accessibilityIdentifier("inbox.work.\(item.id)")
             }
@@ -212,7 +239,11 @@ struct InboxDetailView: View {
         .buttonStyle(.borderedProminent)
         .accessibilityIdentifier("inbox.createDraft.\(item.id)")
       }
-      if item.kind == .review, let id = item.workID {
+      if let id = item.workID, store.item(id)?.section == .suggested {
+        Button("task.accept", systemImage: "plus") { store.acceptSuggestion(id) }
+          .buttonStyle(.borderedProminent)
+          .accessibilityIdentifier("task.accept.\(id)")
+      } else if item.kind == .review, let id = item.workID, store.item(id) != nil {
         NavigationLink("inbox.review.action", value: PrototypeRoute.work(id))
           .buttonStyle(.borderedProminent)
       } else if item.kind != .task {

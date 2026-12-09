@@ -65,23 +65,27 @@
     }
 
     func testParsedAmountSurvivesSyntheticRepositoryReopen() async throws {
-      let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
-        UUID().uuidString)
-      try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-      defer { try? FileManager.default.removeItem(at: directory) }
-      let url = directory.appendingPathComponent("ledger.sqlite")
-      let amount = try AmountInput.parse("1.234,56", currencyCode: "USD", locale: .vietnamese)
-      let value = LedgerValue(
-        minorUnits: amount.minorUnits, currencyCode: amount.currencyCode,
-        direction: .outflow, meaning: .expense, amountConfirmed: true, directionConfirmed: true,
-        meaningConfirmed: true, category: nil, categoryConfirmed: false, accountID: nil,
-        accountConfirmed: false, sourceID: "synthetic", sourceConfirmed: true,
-        occurredAt: Date(timeIntervalSince1970: 0))
-      let id = UUID()
-      do { try LedgerRepository(url: url).create(id: id, value: value) }
-      let reopened = try LedgerRepository(url: url)
-      XCTAssertEqual(try reopened.current(id: id)?.value, value)
-      XCTAssertEqual(try reopened.totals(), ["USD": 123_456])
+      #if !DEBUG
+        throw XCTSkip("Synthetic URL repository is unavailable in Release")
+      #else
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+          UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("ledger.sqlite")
+        let amount = try AmountInput.parse("1.234,56", currencyCode: "USD", locale: .vietnamese)
+        let value = LedgerValue(
+          minorUnits: amount.minorUnits, currencyCode: amount.currencyCode,
+          direction: .outflow, meaning: .expense, amountConfirmed: true, directionConfirmed: true,
+          meaningConfirmed: true, category: nil, categoryConfirmed: false, accountID: nil,
+          accountConfirmed: false, sourceID: "synthetic", sourceConfirmed: true,
+          occurredAt: Date(timeIntervalSince1970: 0))
+        let id = UUID()
+        do { try LedgerRepository(url: url).create(id: id, value: value) }
+        let reopened = try LedgerRepository(url: url)
+        XCTAssertEqual(try reopened.current(id: id)?.value, value)
+        XCTAssertEqual(try reopened.totals(), ["USD": 123_456])
+      #endif
     }
 
     private func parse(_ input: String, _ code: String, _ locale: AmountInput.Locale) throws

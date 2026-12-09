@@ -2,8 +2,13 @@
 set -eu
 
 # Run only the portable package and source-catalog checks, not iOS app tests.
-root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-image='swift:6.3.2-noble@sha256:c4336909a71b2e69b884f4078cdf98c0cd081911632cb349ef72abc4cbed69fc'
+root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+# shellcheck disable=SC1091 # dynamic path to the shared image pins
+. "$root/Tools/ci-images.env"
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/tallylane"
+mkdir -p "$cache/prototype-build" "$cache/catalog-build" "$cache/swiftpm-cache"
+
+docker image inspect "$SWIFT_IMAGE" >/dev/null 2>&1 || docker pull "$SWIFT_IMAGE"
 
 docker run --rm --pull=never --network none --read-only --cpus 2 --memory 4g \
   --pids-limit 256 --cap-drop ALL --security-opt no-new-privileges \
@@ -14,7 +19,10 @@ docker run --rm --pull=never --network none --read-only --cpus 2 --memory 4g \
   -v "$root/TallylaneTests:/workspace/TallylaneTests:ro" \
   -v "$root/Tools/PortableChecks:/workspace/Tools/PortableChecks:ro" \
   -v "$root/Tallylane/Resources/Localizable.xcstrings:/workspace/Tallylane/Resources/Localizable.xcstrings:ro" \
-  -w /workspace "$image" sh -c '
-    swift test --scratch-path /tmp/prototype-build --jobs 1 &&
-    swift test --package-path Tools/PortableChecks --scratch-path /tmp/catalog-build --jobs 1
+  -v "$cache/prototype-build:/cache/prototype-build" \
+  -v "$cache/catalog-build:/cache/catalog-build" \
+  -v "$cache/swiftpm-cache:/cache/swiftpm-cache" \
+  -w /workspace "$SWIFT_IMAGE" sh -c '
+    swift test --scratch-path /cache/prototype-build --cache-path /cache/swiftpm-cache --jobs 1 &&
+    swift test --package-path Tools/PortableChecks --scratch-path /cache/catalog-build --cache-path /cache/swiftpm-cache --jobs 1
   '
