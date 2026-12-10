@@ -32,7 +32,8 @@ final class ConversationSectionsTests: XCTestCase {
     let start = Date(timeIntervalSince1970: 1_000)
     var sections = ConversationSections()
     for index in 0..<4 {
-      XCTAssertNil(sections.recordExchange("Tin \(index)", at: start.addingTimeInterval(Double(index))))
+      XCTAssertNil(
+        sections.recordExchange("Tin \(index)", at: start.addingTimeInterval(Double(index))))
     }
     let recap = try XCTUnwrap(sections.recordExchange("Mới", at: start.addingTimeInterval(1_803)))
     XCTAssertEqual(recap.excerpts, ["Tin 1", "Tin 2", "Tin 3"])

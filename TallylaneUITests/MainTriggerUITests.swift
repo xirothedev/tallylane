@@ -17,7 +17,8 @@ final class MainTriggerUITests: XCTestCase {
     let notice = app.buttons["chat.urgent.notice"]
     XCTAssertTrue(notice.waitForExistence(timeout: 5))
     notice.tap()
-    let detail = app.descendants(matching: .any).matching(identifier: "inbox.detail.rent-proposal").firstMatch
+    let detail = app.descendants(matching: .any).matching(identifier: "inbox.detail.rent-proposal")
+      .firstMatch
     XCTAssertTrue(detail.waitForExistence(timeout: 5))
     let openChat = app.buttons["chat.context.inbox"]
     XCTAssertTrue(openChat.waitForExistence(timeout: 5))

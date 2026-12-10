@@ -22,7 +22,7 @@
       let occurrence = UUID()
       await probe.enable()
       let first = await probe.start(occurrence: occurrence)
-      guard case let .started(attempt) = first else { return XCTFail("Expected start") }
+      guard case .started(let attempt) = first else { return XCTFail("Expected start") }
       let concurrent = await probe.start(occurrence: occurrence)
       XCTAssertEqual(concurrent, .alreadyRunning)
       let completed = await probe.complete(attempt)
@@ -40,10 +40,10 @@
       let occurrence = UUID()
       await probe.enable()
       let first = await probe.start(occurrence: occurrence)
-      guard case let .started(old) = first else { return XCTFail("Expected first attempt") }
+      guard case .started(let old) = first else { return XCTFail("Expected first attempt") }
       await probe.expire(old)
       let retry = await probe.start(occurrence: occurrence)
-      guard case let .started(current) = retry else { return XCTFail("Expected retry") }
+      guard case .started(let current) = retry else { return XCTFail("Expected retry") }
       await probe.expire(old)
       let staleCompletion = await probe.complete(old)
       let accepted = await probe.complete(current)
@@ -57,11 +57,11 @@
       let pending = UUID()
       await probe.enable()
       let first = await probe.start(occurrence: done)
-      guard case let .started(doneAttempt) = first else { return XCTFail("Expected start") }
+      guard case .started(let doneAttempt) = first else { return XCTFail("Expected start") }
       let completed = await probe.complete(doneAttempt)
       XCTAssertTrue(completed)
       let second = await probe.start(occurrence: pending)
-      guard case let .started(pendingAttempt) = second else { return XCTFail("Expected start") }
+      guard case .started(let pendingAttempt) = second else { return XCTFail("Expected start") }
       await probe.disable()
       let stale = await probe.complete(pendingAttempt)
       XCTAssertFalse(stale)
@@ -77,7 +77,7 @@
       await probe.enable()
       let first = await probe.start(occurrence: UUID())
       let second = await probe.start(occurrence: UUID())
-      guard case let .started(a) = first, case let .started(b) = second else {
+      guard case .started(let a) = first, case .started(let b) = second else {
         return XCTFail("Expected distinct starts")
       }
       let completedA = await probe.complete(a)
@@ -100,7 +100,10 @@
         for await value in group { values.append(value) }
         return values
       }
-      let starts = outcomes.filter { if case .started = $0 { return true }; return false }
+      let starts = outcomes.filter {
+        if case .started = $0 { return true }
+        return false
+      }
       let running = outcomes.filter { $0 == .alreadyRunning }
       XCTAssertEqual(starts.count, 1)
       XCTAssertEqual(running.count, 9)

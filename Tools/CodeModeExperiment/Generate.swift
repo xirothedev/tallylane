@@ -3,7 +3,10 @@ import FoundationModels
 
 @Generable
 struct CodeSample {
-  @Guide(description: "A JavaScript program, not JSON. It uses the supplied tool function and ends in an expression.")
+  @Guide(
+    description:
+      "A JavaScript program, not JSON. It uses the supplied tool function and ends in an expression."
+  )
   var javascript: String
 }
 

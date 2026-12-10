@@ -30,7 +30,8 @@
     }
 
     private static func submit() async throws {
-      try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+      try await withCheckedThrowingContinuation {
+        (continuation: CheckedContinuation<Void, Error>) in
         // The iOS 27 SDK says the submission call must not run on the main thread.
         DispatchQueue.global(qos: .utility).async {
           let request = BGAppRefreshTaskRequest(identifier: identifier)

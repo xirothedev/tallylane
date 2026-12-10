@@ -782,7 +782,8 @@
         guard let connection = db else { return XCTFail("Could not create synthetic fixture") }
         XCTAssertEqual(
           sqlite3_exec(
-            connection, "CREATE TABLE sentinel (value TEXT); INSERT INTO sentinel VALUES ('fixture')",
+            connection,
+            "CREATE TABLE sentinel (value TEXT); INSERT INTO sentinel VALUES ('fixture')",
             nil, nil, nil), SQLITE_OK)
         XCTAssertEqual(sqlite3_close(connection), SQLITE_OK)
 

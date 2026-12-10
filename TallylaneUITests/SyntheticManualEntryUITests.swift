@@ -1,5 +1,5 @@
-import XCTest
 import Vision
+import XCTest
 
 @MainActor
 final class SyntheticManualEntryUITests: XCTestCase {
@@ -19,7 +19,10 @@ final class SyntheticManualEntryUITests: XCTestCase {
 
   func testEnglishSyntheticPreviewAndCancel() throws {
     let app = XCUIApplication()
-    app.launchArguments = ["--synthetic-manual-entry", "-debug-disclosure-state", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    app.launchArguments = [
+      "--synthetic-manual-entry", "-debug-disclosure-state", "-AppleLanguages", "(en)",
+      "-AppleLocale", "en_US",
+    ]
     app.launch()
     let amount = app.textFields["entry.amount"]
     XCTAssertTrue(amount.waitForExistence(timeout: 10))
@@ -43,8 +46,11 @@ final class SyntheticManualEntryUITests: XCTestCase {
     XCTAssertTrue(app.buttons["entry.primaryAction"].label.contains("Save transaction"))
     app.buttons["entry.primaryAction"].tap()
     XCTAssertTrue(app.navigationBars["Preview"].waitForExistence(timeout: 5))
-    XCTAssertEqual(app.descendants(matching: .any)["entry.review.direction"].value as? String, "Confirmed on acceptance")
-    XCTAssertEqual(app.descendants(matching: .any)["entry.review.meaning"].value as? String, "Selected")
+    XCTAssertEqual(
+      app.descendants(matching: .any)["entry.review.direction"].value as? String,
+      "Confirmed on acceptance")
+    XCTAssertEqual(
+      app.descendants(matching: .any)["entry.review.meaning"].value as? String, "Selected")
     app.buttons["entry.back"].tap()
     for _ in 0..<4 where !amount.isHittable { app.swipeDown() }
     XCTAssertEqual(amount.value as? String, "-120000", "Back must keep the draft")
@@ -64,7 +70,9 @@ final class SyntheticManualEntryUITests: XCTestCase {
 
   func testInvalidAmountCannotPreview() {
     let app = XCUIApplication()
-    app.launchArguments = ["--synthetic-manual-entry", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    app.launchArguments = [
+      "--synthetic-manual-entry", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+    ]
     app.launch()
     let amount = app.textFields["entry.amount"]
     XCTAssertTrue(amount.waitForExistence(timeout: 10))
@@ -82,7 +90,9 @@ final class SyntheticManualEntryUITests: XCTestCase {
 
   func testValidSyntheticEntryCanBeAcceptedInMemory() {
     let app = XCUIApplication()
-    app.launchArguments = ["--synthetic-manual-entry", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    app.launchArguments = [
+      "--synthetic-manual-entry", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+    ]
     app.launch()
     let amount = app.textFields["entry.amount"]
     XCTAssertTrue(amount.waitForExistence(timeout: 10))
@@ -109,16 +119,20 @@ final class SyntheticManualEntryUITests: XCTestCase {
     XCTAssertEqual(accept.label, "Accept test entry")
     XCTAssertEqual(back.label, "Back to edit")
     // Toolbar placement: accept and back share the same navigation bar row, accept trailing.
-    XCTAssertLessThan(abs(accept.frame.midY - back.frame.midY), max(accept.frame.height, back.frame.height))
+    XCTAssertLessThan(
+      abs(accept.frame.midY - back.frame.midY), max(accept.frame.height, back.frame.height))
     XCTAssertGreaterThan(accept.frame.minX, back.frame.maxX)
-    XCTAssertTrue(app.staticTexts["This test stays in memory and does not save a real transaction."].exists)
+    XCTAssertTrue(
+      app.staticTexts["This test stays in memory and does not save a real transaction."].exists)
     accept.tap()
     XCTAssertTrue(app.staticTexts["entry.saved"].waitForExistence(timeout: 5))
   }
 
   func testIndependentReviewControls() {
     let app = XCUIApplication()
-    app.launchArguments = ["--synthetic-manual-entry", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    app.launchArguments = [
+      "--synthetic-manual-entry", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+    ]
     app.launch()
     let amount = app.textFields["entry.amount"]
     XCTAssertTrue(amount.waitForExistence(timeout: 10))
@@ -144,14 +158,20 @@ final class SyntheticManualEntryUITests: XCTestCase {
     scrollTo(preview, app: app)
     preview.tap()
     XCTAssertTrue(app.navigationBars["Preview"].waitForExistence(timeout: 5))
-    XCTAssertEqual(app.descendants(matching: .any)["entry.review.amount"].value as? String, "Confirmed on acceptance")
-    XCTAssertEqual(app.descendants(matching: .any)["entry.review.direction"].value as? String, "Selected")
-    XCTAssertEqual(app.descendants(matching: .any)["entry.review.meaning"].value as? String, "Selected")
+    XCTAssertEqual(
+      app.descendants(matching: .any)["entry.review.amount"].value as? String,
+      "Confirmed on acceptance")
+    XCTAssertEqual(
+      app.descendants(matching: .any)["entry.review.direction"].value as? String, "Selected")
+    XCTAssertEqual(
+      app.descendants(matching: .any)["entry.review.meaning"].value as? String, "Selected")
   }
 
   func testIncompleteMeaningSavesDraftAndCannotCompleteUntilResolved() {
     let app = XCUIApplication()
-    app.launchArguments = ["--synthetic-manual-entry", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    app.launchArguments = [
+      "--synthetic-manual-entry", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+    ]
     app.launch()
     let amount = app.textFields["entry.amount"]
     XCTAssertTrue(amount.waitForExistence(timeout: 10))
@@ -177,7 +197,9 @@ final class SyntheticManualEntryUITests: XCTestCase {
 
   func testLongBoundaryAmountRetainsFocusAndDraft() {
     let app = XCUIApplication()
-    app.launchArguments = ["--synthetic-manual-entry", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    app.launchArguments = [
+      "--synthetic-manual-entry", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+    ]
     app.launch()
     let amount = app.textFields["entry.amount"]
     XCTAssertTrue(amount.waitForExistence(timeout: 10))
@@ -206,7 +228,8 @@ final class SyntheticManualEntryUITests: XCTestCase {
     XCTAssertTrue(app.buttons["entry.primaryAction"].label.contains("Save transaction"))
     app.buttons["entry.primaryAction"].tap()
     XCTAssertTrue(app.navigationBars["Preview"].waitForExistence(timeout: 5))
-    XCTAssertTrue(app.descendants(matching: .any)["entry.review.amount"].label.contains("9223372036854775807"))
+    XCTAssertTrue(
+      app.descendants(matching: .any)["entry.review.amount"].label.contains("9223372036854775807"))
     let previewCapture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
     previewCapture.name = "boundary-amount-preview"
     previewCapture.lifetime = .keepAlways
@@ -228,7 +251,9 @@ final class SyntheticManualEntryUITests: XCTestCase {
 
   func testRepeatedSaveShowsDuplicateDialogAndCancelPreservesDraft() {
     let app = XCUIApplication()
-    app.launchArguments = ["--synthetic-manual-entry", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    app.launchArguments = [
+      "--synthetic-manual-entry", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+    ]
     app.launch()
     let amount = app.textFields["entry.amount"]
     XCTAssertTrue(amount.waitForExistence(timeout: 10))
@@ -271,13 +296,16 @@ final class SyntheticManualEntryUITests: XCTestCase {
     app.buttons["entry.meaning.choice.expense"].tap()
     let disappears = XCTNSPredicateExpectation(
       predicate: NSPredicate(format: "exists == false"), object: savedLabel)
-    XCTAssertEqual(XCTWaiter.wait(for: [disappears], timeout: 3), .completed,
-                   "Editing after duplicate cancel must clear stale saved feedback")
+    XCTAssertEqual(
+      XCTWaiter.wait(for: [disappears], timeout: 3), .completed,
+      "Editing after duplicate cancel must clear stale saved feedback")
   }
 
   func testDuplicateDialogAddSeparatelyCompletesAndKeepsSaved() {
     let app = XCUIApplication()
-    app.launchArguments = ["--synthetic-manual-entry", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    app.launchArguments = [
+      "--synthetic-manual-entry", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+    ]
     app.launch()
     let amount = app.textFields["entry.amount"]
     XCTAssertTrue(amount.waitForExistence(timeout: 10))
@@ -312,7 +340,9 @@ final class SyntheticManualEntryUITests: XCTestCase {
 
   func testDuplicateDialogOverwritePreviewAndConfirm() {
     let app = XCUIApplication()
-    app.launchArguments = ["--synthetic-manual-entry", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    app.launchArguments = [
+      "--synthetic-manual-entry", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+    ]
     app.launch()
     let amount = app.textFields["entry.amount"]
     XCTAssertTrue(amount.waitForExistence(timeout: 10))
@@ -375,7 +405,8 @@ final class SyntheticManualEntryUITests: XCTestCase {
     XCTAssertTrue(app.navigationBars["Review duplicate"].waitForExistence(timeout: 5))
 
     // Explicitly select B candidate (not A).
-    let candidateB = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "B note")).firstMatch
+    let candidateB = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "B note"))
+      .firstMatch
     scrollTo(candidateB, app: app)
     candidateB.tap()
 
@@ -385,30 +416,47 @@ final class SyntheticManualEntryUITests: XCTestCase {
     XCTAssertTrue(app.navigationBars["Overwrite preview"].waitForExistence(timeout: 5))
 
     // Localized labels must be readable (no raw keys).
-    for label in ["Amount", "Direction", "Meaning", "Category", "Amount status", "Direction status", "Meaning status", "Category status"] {
+    for label in [
+      "Amount", "Direction", "Meaning", "Category", "Amount status", "Direction status",
+      "Meaning status", "Category status",
+    ] {
       let el = app.staticTexts[label]
       if !el.exists { scrollTo(el, app: app) }
       XCTAssertTrue(el.exists, "Expected localized label: \(label)")
     }
     let rawKeys = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "entry."))
-    XCTAssertEqual(rawKeys.count, 0, "Raw localization keys visible: \((0..<rawKeys.count).map { rawKeys.element(boundBy: $0).label })")
+    XCTAssertEqual(
+      rawKeys.count, 0,
+      "Raw localization keys visible: \((0..<rawKeys.count).map { rawKeys.element(boundBy: $0).label })"
+    )
 
     // Rendered Before values (actual UI). Scroll to each row; Form is lazy.
-    func assertValue(_ id: String, equals expected: String, file: StaticString = #file, line: UInt = #line) {
+    func assertValue(
+      _ id: String, equals expected: String, file: StaticString = #file, line: UInt = #line
+    ) {
       let el = app.descendants(matching: .any)[id].firstMatch
       scrollTo(el, app: app)
       XCTAssertTrue(el.exists, "Missing \(id)", file: file, line: line)
       let value = el.value as? String
       let scoped = el.descendants(matching: .staticText)[expected].exists
-      XCTAssertTrue(value == expected || scoped, "Row \(id) accessibility value=\(String(describing: value)) expected=\(expected)", file: file, line: line)
+      XCTAssertTrue(
+        value == expected || scoped,
+        "Row \(id) accessibility value=\(String(describing: value)) expected=\(expected)",
+        file: file, line: line)
     }
-    func assertValueContains(_ id: String, _ expected: String, file: StaticString = #file, line: UInt = #line) {
+    func assertValueContains(
+      _ id: String, _ expected: String, file: StaticString = #file, line: UInt = #line
+    ) {
       let el = app.descendants(matching: .any)[id].firstMatch
       scrollTo(el, app: app)
       XCTAssertTrue(el.exists, "Missing \(id)", file: file, line: line)
       let value = (el.value as? String) ?? ""
-      let scoped = el.descendants(matching: .staticText).matching(NSPredicate(format: "label CONTAINS[c] %@", expected)).firstMatch.exists
-      XCTAssertTrue(value.contains(expected) || scoped, "Row \(id) value=\(value) missing \(expected)", file: file, line: line)
+      let scoped = el.descendants(matching: .staticText).matching(
+        NSPredicate(format: "label CONTAINS[c] %@", expected)
+      ).firstMatch.exists
+      XCTAssertTrue(
+        value.contains(expected) || scoped, "Row \(id) value=\(value) missing \(expected)",
+        file: file, line: line)
     }
 
     assertValue("entry.overwrite.before.amount", equals: "12.34 USD")
@@ -438,7 +486,9 @@ final class SyntheticManualEntryUITests: XCTestCase {
     XCTAssertTrue(app.staticTexts["entry.saved"].waitForExistence(timeout: 5))
 
     // Faithful seam: only chosen candidate (B) revised; A unchanged.
-    let recordA = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@ AND label CONTAINS[c] %@", "note=A note", "v=1")).firstMatch
+    let recordA = app.staticTexts.matching(
+      NSPredicate(format: "label CONTAINS[c] %@ AND label CONTAINS[c] %@", "note=A note", "v=1")
+    ).firstMatch
     scrollTo(recordA, app: app)
     XCTAssertTrue(recordA.exists)
     XCTAssertTrue(recordA.label.contains("cat=A cat"))
@@ -447,7 +497,9 @@ final class SyntheticManualEntryUITests: XCTestCase {
     XCTAssertTrue(recordA.label.contains("revisions=0"))
     XCTAssertTrue(recordA.label.contains("amount=12.34 USD"))
 
-    let recordB = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@ AND label CONTAINS[c] %@", "note=NEW note", "v=2")).firstMatch
+    let recordB = app.staticTexts.matching(
+      NSPredicate(format: "label CONTAINS[c] %@ AND label CONTAINS[c] %@", "note=NEW note", "v=2")
+    ).firstMatch
     scrollTo(recordB, app: app)
     XCTAssertTrue(recordB.exists)
     XCTAssertTrue(recordB.label.contains("cat=<empty>"))
@@ -460,7 +512,9 @@ final class SyntheticManualEntryUITests: XCTestCase {
 
   func testContextDisclosureStateProbeEnglish() {
     let app = XCUIApplication()
-    app.launchArguments = ["--synthetic-manual-entry", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    app.launchArguments = [
+      "--synthetic-manual-entry", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+    ]
     app.launch()
     let disclosure = app.descendants(matching: .any)["entry.context.disclosure"].firstMatch
     XCTAssertTrue(disclosure.waitForExistence(timeout: 10))
@@ -469,24 +523,28 @@ final class SyntheticManualEntryUITests: XCTestCase {
     disclosure.tap()
     let account = app.textFields["entry.account"]
     let source = app.textFields["entry.source"]
-    XCTAssertTrue(account.waitForExistence(timeout: 5), "entry.account should appear after expansion")
+    XCTAssertTrue(
+      account.waitForExistence(timeout: 5), "entry.account should appear after expansion")
     scrollTo(source, app: app)
     XCTAssertTrue(source.exists, "entry.source identifier should be present after expansion")
     // Collapse then expand again to confirm toggle works and IDs remain intact.
     scrollTo(disclosure, app: app)
-    disclosure.tap() // collapse
+    disclosure.tap()  // collapse
     // Do not infer collapsed from lazy child absence.
     scrollTo(disclosure, app: app)
-    disclosure.tap() // expand
+    disclosure.tap()  // expand
     scrollTo(account, app: app)
-    XCTAssertTrue(account.waitForExistence(timeout: 5), "entry.account should appear after re-expansion")
+    XCTAssertTrue(
+      account.waitForExistence(timeout: 5), "entry.account should appear after re-expansion")
     scrollTo(source, app: app)
     XCTAssertTrue(source.exists, "entry.source identifier should be present after re-expansion")
   }
 
   func testContextDisclosureStateProbeVietnamese() {
     let app = XCUIApplication()
-    app.launchArguments = ["--synthetic-manual-entry", "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN"]
+    app.launchArguments = [
+      "--synthetic-manual-entry", "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN",
+    ]
     app.launch()
     let disclosure = app.descendants(matching: .any)["entry.context.disclosure"].firstMatch
     XCTAssertTrue(disclosure.waitForExistence(timeout: 10))
@@ -495,17 +553,19 @@ final class SyntheticManualEntryUITests: XCTestCase {
     disclosure.tap()
     let account = app.textFields["entry.account"]
     let source = app.textFields["entry.source"]
-    XCTAssertTrue(account.waitForExistence(timeout: 5), "entry.account should appear after expansion")
+    XCTAssertTrue(
+      account.waitForExistence(timeout: 5), "entry.account should appear after expansion")
     scrollTo(source, app: app)
     XCTAssertTrue(source.exists, "entry.source identifier should be present after expansion")
     // Collapse then expand again to confirm toggle works and IDs remain intact.
     scrollTo(disclosure, app: app)
-    disclosure.tap() // collapse
+    disclosure.tap()  // collapse
     // Do not infer collapsed from lazy child absence.
     scrollTo(disclosure, app: app)
-    disclosure.tap() // expand
+    disclosure.tap()  // expand
     scrollTo(account, app: app)
-    XCTAssertTrue(account.waitForExistence(timeout: 5), "entry.account should appear after re-expansion")
+    XCTAssertTrue(
+      account.waitForExistence(timeout: 5), "entry.account should appear after re-expansion")
     scrollTo(source, app: app)
     XCTAssertTrue(source.exists, "entry.source identifier should be present after re-expansion")
   }
@@ -524,7 +584,8 @@ final class SyntheticManualEntryUITests: XCTestCase {
     primary.tap()
 
     XCTAssertTrue(app.navigationBars["Rà soát trùng lặp"].waitForExistence(timeout: 5))
-    let candidateB = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "B note")).firstMatch
+    let candidateB = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "B note"))
+      .firstMatch
     scrollTo(candidateB, app: app)
     candidateB.tap()
     let overwrite = app.buttons["entry.duplicate.overwrite"]
@@ -532,13 +593,19 @@ final class SyntheticManualEntryUITests: XCTestCase {
     overwrite.tap()
     XCTAssertTrue(app.navigationBars["Xem trước ghi đè"].waitForExistence(timeout: 5))
 
-    for label in ["Số tiền", "Chiều tiền", "Ý nghĩa", "Danh mục", "Trạng thái số tiền", "Trạng thái chiều tiền", "Trạng thái ý nghĩa", "Trạng thái danh mục"] {
+    for label in [
+      "Số tiền", "Chiều tiền", "Ý nghĩa", "Danh mục", "Trạng thái số tiền", "Trạng thái chiều tiền",
+      "Trạng thái ý nghĩa", "Trạng thái danh mục",
+    ] {
       let el = app.staticTexts[label]
       if !el.exists { scrollTo(el, app: app) }
       XCTAssertTrue(el.exists, "Expected localized label: \(label)")
     }
     let rawKeys = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "entry."))
-    XCTAssertEqual(rawKeys.count, 0, "Raw localization keys visible: \((0..<rawKeys.count).map { rawKeys.element(boundBy: $0).label })")
+    XCTAssertEqual(
+      rawKeys.count, 0,
+      "Raw localization keys visible: \((0..<rawKeys.count).map { rawKeys.element(boundBy: $0).label })"
+    )
 
     let afterCat = app.descendants(matching: .any)["entry.overwrite.after.category"].firstMatch
     scrollTo(afterCat, app: app)
@@ -554,7 +621,10 @@ final class SyntheticManualEntryUITests: XCTestCase {
 
   func testSourceClearToEmptyReachesOverwritePreviewAsEmpty() {
     let app = XCUIApplication()
-    app.launchArguments = ["--synthetic-manual-entry", "--synthetic-duplicate-source-clear-seed", "-debug-source-trace", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    app.launchArguments = [
+      "--synthetic-manual-entry", "--synthetic-duplicate-source-clear-seed", "-debug-source-trace",
+      "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+    ]
     app.launch()
 
     // Seeded draft: same key as candidate B, category="B cat", source="B src".
@@ -565,7 +635,9 @@ final class SyntheticManualEntryUITests: XCTestCase {
     category.clearAndType("")
     let catCleared = (category.value as? String) ?? ""
     let catPh = category.placeholderValue ?? "Category (optional)"
-    XCTAssertTrue(catCleared.isEmpty || catCleared == catPh, "Category should be empty after clear, got: \(catCleared)")
+    XCTAssertTrue(
+      catCleared.isEmpty || catCleared == catPh,
+      "Category should be empty after clear, got: \(catCleared)")
 
     // Edit account (middle transition), then clear source.
     let disclosure = app.descendants(matching: .any)["entry.context.disclosure"].firstMatch
@@ -586,7 +658,9 @@ final class SyntheticManualEntryUITests: XCTestCase {
     source.clearAndType("")
     let srcCleared = (source.value as? String) ?? ""
     let srcPh = source.placeholderValue ?? "Import source (optional)"
-    XCTAssertTrue(srcCleared.isEmpty || srcCleared == srcPh, "Source should be empty after clear, got: \(srcCleared)")
+    XCTAssertTrue(
+      srcCleared.isEmpty || srcCleared == srcPh,
+      "Source should be empty after clear, got: \(srcCleared)")
 
     // Dismiss keyboard and verify both still empty before save.
     dismissKeyboardIfPresent(app)
@@ -597,11 +671,16 @@ final class SyntheticManualEntryUITests: XCTestCase {
     let catOk = catAfterDismiss.isEmpty || catAfterDismiss == catPh
     if !catOk {
       let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-      shot.name = "category-clear-failure"; shot.lifetime = .keepAlways; add(shot)
+      shot.name = "category-clear-failure"
+      shot.lifetime = .keepAlways
+      add(shot)
       let ax = XCTAttachment(string: String(app.debugDescription.prefix(8000)))
-      ax.name = "category-clear-ax"; ax.lifetime = .keepAlways; add(ax)
+      ax.name = "category-clear-ax"
+      ax.lifetime = .keepAlways
+      add(ax)
     }
-    XCTAssertTrue(catOk, "Category should remain empty after dismiss, got: \(catAfterDismiss) | trace=\(tr)")
+    XCTAssertTrue(
+      catOk, "Category should remain empty after dismiss, got: \(catAfterDismiss) | trace=\(tr)")
     scrollTo(disclosure, app: app)
     ensureDisclosureExpanded(disclosure, app: app)
     scrollTo(source, app: app)
@@ -611,11 +690,16 @@ final class SyntheticManualEntryUITests: XCTestCase {
     let srcOk = srcAfterDismiss.isEmpty || srcAfterDismiss == srcPh
     if !srcOk {
       let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-      shot.name = "source-clear-failure"; shot.lifetime = .keepAlways; add(shot)
+      shot.name = "source-clear-failure"
+      shot.lifetime = .keepAlways
+      add(shot)
       let ax = XCTAttachment(string: String(app.debugDescription.prefix(8000)))
-      ax.name = "source-clear-ax"; ax.lifetime = .keepAlways; add(ax)
+      ax.name = "source-clear-ax"
+      ax.lifetime = .keepAlways
+      add(ax)
     }
-    XCTAssertTrue(srcOk, "Source should remain empty after dismiss, got: \(srcAfterDismiss) | trace=\(tr2)")
+    XCTAssertTrue(
+      srcOk, "Source should remain empty after dismiss, got: \(srcAfterDismiss) | trace=\(tr2)")
 
     // Actual UI save -> duplicate -> overwrite preview.
     dismissKeyboardIfPresent(app)
@@ -624,7 +708,8 @@ final class SyntheticManualEntryUITests: XCTestCase {
     primary.tap()
 
     XCTAssertTrue(app.navigationBars["Review duplicate"].waitForExistence(timeout: 5))
-    let candidateB = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "B note")).firstMatch
+    let candidateB = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "B note"))
+      .firstMatch
     scrollTo(candidateB, app: app)
     candidateB.tap()
     let overwrite = app.buttons["entry.duplicate.overwrite"]
@@ -654,7 +739,9 @@ final class SyntheticManualEntryUITests: XCTestCase {
     let trace = app.descendants(matching: .any)["entry.debug.sourceTrace"].firstMatch
     // Trace is at top of preview form; swipe down slightly to reveal if needed.
     for _ in 0..<3 where !trace.exists { app.swipeDown() }
-    XCTAssertTrue(trace.waitForExistence(timeout: 5), "debug source trace must be present when -debug-source-trace is set")
+    XCTAssertTrue(
+      trace.waitForExistence(timeout: 5),
+      "debug source trace must be present when -debug-source-trace is set")
     let tRaw = (trace.value as? String) ?? ""
     let t = tRaw.isEmpty ? trace.label : tRaw
     XCTAssertTrue(t.contains("makeOverwritePreview"), "trace missing makeOverwritePreview: \(t)")
@@ -664,7 +751,9 @@ final class SyntheticManualEntryUITests: XCTestCase {
 
   func testSourceClearToEmptyCommitsToDraft() {
     let app = XCUIApplication()
-    app.launchArguments = ["--synthetic-manual-entry", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    app.launchArguments = [
+      "--synthetic-manual-entry", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+    ]
     app.launch()
 
     let amount = app.textFields["entry.amount"]
@@ -685,7 +774,8 @@ final class SyntheticManualEntryUITests: XCTestCase {
     source.clearAndType("")
     let cleared = (source.value as? String) ?? ""
     let placeholder = source.placeholderValue ?? "Import source (optional)"
-    XCTAssertTrue(cleared.isEmpty || cleared == placeholder, "UI should be empty after clear, got: \(cleared)")
+    XCTAssertTrue(
+      cleared.isEmpty || cleared == placeholder, "UI should be empty after clear, got: \(cleared)")
 
     // Dismiss keyboard and interact with another field, then verify model kept empty.
     dismissKeyboardIfPresent(app)
@@ -701,12 +791,15 @@ final class SyntheticManualEntryUITests: XCTestCase {
     scrollTo(sourceAfter, app: app)
     let v = (sourceAfter.value as? String) ?? ""
     let ph = sourceAfter.placeholderValue ?? "Import source (optional)"
-    XCTAssertTrue(v.isEmpty || v == ph, "Source should remain empty after dismiss/navigate, got: \(v)")
+    XCTAssertTrue(
+      v.isEmpty || v == ph, "Source should remain empty after dismiss/navigate, got: \(v)")
   }
 
   func testClearAndTypeReplacesAndClearsField() {
     let app = XCUIApplication()
-    app.launchArguments = ["--synthetic-manual-entry", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    app.launchArguments = [
+      "--synthetic-manual-entry", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+    ]
     app.launch()
     let note = app.textFields["entry.note"]
     scrollTo(note, app: app)
@@ -723,7 +816,10 @@ final class SyntheticManualEntryUITests: XCTestCase {
 
   func testDuplicateOverwriteSelectsChosenCandidateAndShowsRenderedValues() {
     let app = XCUIApplication()
-    app.launchArguments = ["--synthetic-manual-entry", "-debug-disclosure-state", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    app.launchArguments = [
+      "--synthetic-manual-entry", "-debug-disclosure-state", "-AppleLanguages", "(en)",
+      "-AppleLocale", "en_US",
+    ]
     app.launch()
 
     let amount = app.textFields["entry.amount"]
@@ -837,7 +933,8 @@ final class SyntheticManualEntryUITests: XCTestCase {
     XCTAssertTrue(app.navigationBars["Review duplicate"].waitForExistence(timeout: 5))
 
     // Explicitly select B candidate (not A).
-    let candidateB = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "B note")).firstMatch
+    let candidateB = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "B note"))
+      .firstMatch
     scrollTo(candidateB, app: app)
     candidateB.tap()
 
@@ -847,28 +944,41 @@ final class SyntheticManualEntryUITests: XCTestCase {
     XCTAssertTrue(app.navigationBars["Overwrite preview"].waitForExistence(timeout: 5))
 
     // Rendered before/after values (row-scoped IDs, scrolled; lazy Form).
-    func assertValue(_ id: String, equals expected: String, file: StaticString = #filePath, line: UInt = #line) {
+    func assertValue(
+      _ id: String, equals expected: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
       let el = app.descendants(matching: .any)[id].firstMatch
       scrollTo(el, app: app)
       XCTAssertTrue(el.exists, "Missing \(id)", file: file, line: line)
       let value = el.value as? String
       let scoped = el.descendants(matching: .staticText)[expected].exists
-      XCTAssertTrue(value == expected || scoped, "Row \(id) accessibility value=\(String(describing: value)) expected=\(expected)", file: file, line: line)
+      XCTAssertTrue(
+        value == expected || scoped,
+        "Row \(id) accessibility value=\(String(describing: value)) expected=\(expected)",
+        file: file, line: line)
     }
-    func assertValueContains(_ id: String, _ expected: String, file: StaticString = #filePath, line: UInt = #line) {
+    func assertValueContains(
+      _ id: String, _ expected: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
       let el = app.descendants(matching: .any)[id].firstMatch
       scrollTo(el, app: app)
       XCTAssertTrue(el.exists, "Missing \(id)", file: file, line: line)
       let value = (el.value as? String) ?? ""
-      let scoped = el.descendants(matching: .staticText).matching(NSPredicate(format: "label CONTAINS[c] %@", expected)).firstMatch.exists
-      XCTAssertTrue(value.contains(expected) || scoped, "Row \(id) value=\(value) missing \(expected)", file: file, line: line)
+      let scoped = el.descendants(matching: .staticText).matching(
+        NSPredicate(format: "label CONTAINS[c] %@", expected)
+      ).firstMatch.exists
+      XCTAssertTrue(
+        value.contains(expected) || scoped, "Row \(id) value=\(value) missing \(expected)",
+        file: file, line: line)
     }
     func assertValueNotEmpty(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
       let el = app.descendants(matching: .any)[id].firstMatch
       scrollTo(el, app: app)
       XCTAssertTrue(el.exists, "Missing \(id)", file: file, line: line)
       let value = ((el.value as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-      XCTAssertFalse(value.isEmpty || value == "—" || value == "Not provided" || value == "Chưa có", "Row \(id) unexpectedly empty: \(value)", file: file, line: line)
+      XCTAssertFalse(
+        value.isEmpty || value == "—" || value == "Not provided" || value == "Chưa có",
+        "Row \(id) unexpectedly empty: \(value)", file: file, line: line)
     }
 
     // Before (B) - explicit row-scoped values.
@@ -914,7 +1024,9 @@ final class SyntheticManualEntryUITests: XCTestCase {
     XCTAssertTrue(app.staticTexts["entry.saved"].waitForExistence(timeout: 5))
 
     // Faithful seam: only chosen candidate (B, now containing NEW note) revised; A unchanged.
-    let recordA = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@ AND label CONTAINS[c] %@", "note=A note", "v=1")).firstMatch
+    let recordA = app.staticTexts.matching(
+      NSPredicate(format: "label CONTAINS[c] %@ AND label CONTAINS[c] %@", "note=A note", "v=1")
+    ).firstMatch
     scrollTo(recordA, app: app)
     XCTAssertTrue(recordA.exists)
     XCTAssertTrue(recordA.label.contains("cat=A cat"))
@@ -922,7 +1034,9 @@ final class SyntheticManualEntryUITests: XCTestCase {
     XCTAssertTrue(recordA.label.contains("source=A src"))
     XCTAssertTrue(recordA.label.contains("revisions=0"))
 
-    let recordB = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@ AND label CONTAINS[c] %@", "note=NEW note", "v=2")).firstMatch
+    let recordB = app.staticTexts.matching(
+      NSPredicate(format: "label CONTAINS[c] %@ AND label CONTAINS[c] %@", "note=NEW note", "v=2")
+    ).firstMatch
     scrollTo(recordB, app: app)
     XCTAssertTrue(recordB.exists)
     XCTAssertTrue(recordB.label.contains("cat=<empty>"))
@@ -934,7 +1048,9 @@ final class SyntheticManualEntryUITests: XCTestCase {
 
   func testDraftSaveReopenEditAndCompleteShowsSavedRegression() {
     let app = XCUIApplication()
-    app.launchArguments = ["--synthetic-manual-entry", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    app.launchArguments = [
+      "--synthetic-manual-entry", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+    ]
     app.launch()
     let amount = app.textFields["entry.amount"]
     XCTAssertTrue(amount.waitForExistence(timeout: 10))
@@ -952,7 +1068,9 @@ final class SyntheticManualEntryUITests: XCTestCase {
 
     // Draft appears as Work/Inbox test items inside this synthetic screen.
     let workItem = app.descendants(matching: .any)["entry.drafts.workItem"]
-    let draftOpen = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'entry.draft.open.'")).firstMatch
+    let draftOpen = app.buttons.matching(
+      NSPredicate(format: "identifier BEGINSWITH 'entry.draft.open.'")
+    ).firstMatch
     scrollTo(draftOpen, app: app)
     XCTAssertTrue(workItem.exists)
     XCTAssertTrue(draftOpen.exists)
@@ -976,8 +1094,11 @@ final class SyntheticManualEntryUITests: XCTestCase {
     XCTAssertTrue(primary.label.contains("Save transaction"))
     primary.tap()
     XCTAssertTrue(app.navigationBars["Preview"].waitForExistence(timeout: 5))
-    XCTAssertEqual(app.descendants(matching: .any)["entry.review.direction"].value as? String, "Confirmed on acceptance")
-    XCTAssertEqual(app.descendants(matching: .any)["entry.review.meaning"].value as? String, "Selected")
+    XCTAssertEqual(
+      app.descendants(matching: .any)["entry.review.direction"].value as? String,
+      "Confirmed on acceptance")
+    XCTAssertEqual(
+      app.descendants(matching: .any)["entry.review.meaning"].value as? String, "Selected")
     app.buttons["entry.save"].tap()
 
     // Preview acceptance completes the transaction (regression: entry.saved shown).
@@ -988,7 +1109,9 @@ final class SyntheticManualEntryUITests: XCTestCase {
 
   func testRequiredAmountOptionalNoteAndDateEditor() {
     let app = XCUIApplication()
-    app.launchArguments = ["--synthetic-manual-entry", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    app.launchArguments = [
+      "--synthetic-manual-entry", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+    ]
     app.launch()
     let amount = app.textFields["entry.amount"]
     XCTAssertTrue(amount.waitForExistence(timeout: 10))
@@ -1005,7 +1128,10 @@ final class SyntheticManualEntryUITests: XCTestCase {
     XCTAssertTrue(date.waitForExistence(timeout: 5))
   }
 
-  private func ensureDisclosureExpanded(_ disclosure: XCUIElement, app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+  private func ensureDisclosureExpanded(
+    _ disclosure: XCUIElement, app: XCUIApplication, file: StaticString = #filePath,
+    line: UInt = #line
+  ) {
     let account = app.textFields["entry.account"]
     // If account is already materialized, disclosure is expanded.
     if account.exists { return }
@@ -1017,7 +1143,9 @@ final class SyntheticManualEntryUITests: XCTestCase {
     // Not found after full scan: known initial state for this synthetic form is collapsed.
     scrollTo(disclosure, app: app)
     disclosure.tap()
-    XCTAssertTrue(account.waitForExistence(timeout: 5), "entry.account should appear after expanding disclosure", file: file, line: line)
+    XCTAssertTrue(
+      account.waitForExistence(timeout: 5),
+      "entry.account should appear after expanding disclosure", file: file, line: line)
   }
 
   private func dismissKeyboardIfPresent(_ app: XCUIApplication) {
@@ -1033,7 +1161,9 @@ final class SyntheticManualEntryUITests: XCTestCase {
       _ = app.keyboards.firstMatch.waitForNonExistence(timeout: 2)
     }
   }
-  private func scrollTo(_ element: XCUIElement, app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+  private func scrollTo(
+    _ element: XCUIElement, app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
+  ) {
     if element.isHittable { return }
     // If it exists but is offscreen, nudge gently first (avoid jumping to top and losing position).
     if element.exists {
@@ -1064,7 +1194,8 @@ final class SyntheticManualEntryUITests: XCTestCase {
       text.lifetime = .keepAlways
       add(text)
     }
-    XCTAssertTrue(element.isHittable, "Element not hittable after scroll: \(element)", file: file, line: line)
+    XCTAssertTrue(
+      element.isHittable, "Element not hittable after scroll: \(element)", file: file, line: line)
   }
 
   /// The visible label is intentionally hidden from accessibility to avoid duplicate speech.
@@ -1089,36 +1220,48 @@ final class SyntheticManualEntryUITests: XCTestCase {
     func visibleBox(for needle: String) throws -> CGRect {
       for observation in request.results ?? [] {
         guard let text = observation.topCandidates(1).first,
-              let range = text.string.range(of: needle),
-              let box = try text.boundingBox(for: range)?.boundingBox else { continue }
-        let rect = CGRect(x: screen.minX + box.minX * screen.width,
-                          y: screen.minY + (1 - box.maxY) * screen.height,
-                          width: box.width * screen.width, height: box.height * screen.height)
+          let range = text.string.range(of: needle),
+          let box = try text.boundingBox(for: range)?.boundingBox
+        else { continue }
+        let rect = CGRect(
+          x: screen.minX + box.minX * screen.width,
+          y: screen.minY + (1 - box.maxY) * screen.height,
+          width: box.width * screen.width, height: box.height * screen.height)
         if cellFrame.contains(rect) { return rect }
       }
-      throw NSError(domain: "SyntheticAmountLayout", code: 1,
-                    userInfo: [NSLocalizedDescriptionKey: "Could not locate rendered \"\(needle)\" inside \(cell.frame)"])
+      throw NSError(
+        domain: "SyntheticAmountLayout", code: 1,
+        userInfo: [
+          NSLocalizedDescriptionKey: "Could not locate rendered \"\(needle)\" inside \(cell.frame)"
+        ])
     }
     let label = try visibleBox(for: "Amount")
     let value = try visibleBox(for: "120000")
     let fieldFrame = field.frame.insetBy(dx: -3, dy: -3)
-    XCTAssertTrue(cellFrame.contains(field.frame), "The editable field must remain inside its form cell")
-    XCTAssertTrue(fieldFrame.contains(value), "The full entered value must be visible inside its text field")
-    XCTAssertLessThanOrEqual(label.maxX, field.frame.minX + 3, "The label must not overlap the editable field")
+    XCTAssertTrue(
+      cellFrame.contains(field.frame), "The editable field must remain inside its form cell")
+    XCTAssertTrue(
+      fieldFrame.contains(value), "The full entered value must be visible inside its text field")
+    XCTAssertLessThanOrEqual(
+      label.maxX, field.frame.minX + 3, "The label must not overlap the editable field")
     XCTAssertLessThan(label.maxX, value.minX, "The label and displayed amount must not overlap")
     let overlap = min(label.maxY, value.maxY) - max(label.minY, value.minY)
-    XCTAssertGreaterThan(overlap, min(label.height, value.height) * 0.4,
-                         "The label and displayed amount must occupy the same row")
-    print("Synthetic amount geometry: cell=\(cell.frame), field=\(field.frame), label=\(label), value=\(value)")
+    XCTAssertGreaterThan(
+      overlap, min(label.height, value.height) * 0.4,
+      "The label and displayed amount must occupy the same row")
+    print(
+      "Synthetic amount geometry: cell=\(cell.frame), field=\(field.frame), label=\(label), value=\(value)"
+    )
   }
 }
 
-private extension XCUIElement {
-  func tapIfPresent() {
+extension XCUIElement {
+  fileprivate func tapIfPresent() {
     if exists && isHittable { tap() }
   }
 
-  func clearAndType(_ text: String, file: StaticString = #filePath, line: UInt = #line) {
+  fileprivate func clearAndType(_ text: String, file: StaticString = #filePath, line: UInt = #line)
+  {
     func isEmptyValue(_ s: String) -> Bool {
       if s.isEmpty { return true }
       let ph = placeholderValue ?? ""
@@ -1142,8 +1285,11 @@ private extension XCUIElement {
       } else {
         // Fallback: triple-tap selects line/paragraph in text fields.
         tap(withNumberOfTaps: 3, numberOfTouches: 1)
-        if selectAll.waitForExistence(timeout: 0.5) { selectAll.tap() }
-        else if selectAllVi.exists { selectAllVi.tap() }
+        if selectAll.waitForExistence(timeout: 0.5) {
+          selectAll.tap()
+        } else if selectAllVi.exists {
+          selectAllVi.tap()
+        }
       }
       if text.isEmpty {
         typeText(XCUIKeyboardKey.delete.rawValue)
@@ -1151,10 +1297,14 @@ private extension XCUIElement {
         if !isEmptyValue(cleared) {
           // Last resort: delete remaining chars.
           let remaining = cleared.count
-          if remaining > 0 { typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: remaining + 2)) }
+          if remaining > 0 {
+            typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: remaining + 2))
+          }
         }
         let finalVal = read()
-        XCTAssertTrue(isEmptyValue(finalVal), "Expected field cleared before typing, got: \(finalVal)", file: file, line: line)
+        XCTAssertTrue(
+          isEmptyValue(finalVal), "Expected field cleared before typing, got: \(finalVal)",
+          file: file, line: line)
         return
       } else {
         typeText(text)
@@ -1163,19 +1313,27 @@ private extension XCUIElement {
           // Selection may have failed; recover by clearing and typing once.
           tap()
           press(forDuration: 1.0)
-          if selectAll.waitForExistence(timeout: 1.0) { selectAll.tap() }
-          else if selectAllVi.exists { selectAllVi.tap() }
-          else { tap(withNumberOfTaps: 3, numberOfTouches: 1) }
+          if selectAll.waitForExistence(timeout: 1.0) {
+            selectAll.tap()
+          } else if selectAllVi.exists {
+            selectAllVi.tap()
+          } else {
+            tap(withNumberOfTaps: 3, numberOfTouches: 1)
+          }
           typeText(XCUIKeyboardKey.delete.rawValue)
           let cleared = read()
           if !isEmptyValue(cleared) {
             let remaining = cleared.count
-            if remaining > 0 { typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: remaining + 2)) }
+            if remaining > 0 {
+              typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: remaining + 2))
+            }
           }
           typeText(text)
         }
         let finalActual = read()
-        XCTAssertEqual(finalActual, text, "Expected exact replacement after typing, got: \(finalActual)", file: file, line: line)
+        XCTAssertEqual(
+          finalActual, text, "Expected exact replacement after typing, got: \(finalActual)",
+          file: file, line: line)
         return
       }
     }
@@ -1184,10 +1342,14 @@ private extension XCUIElement {
       tap()
       typeText(text)
       let actual = read()
-      XCTAssertEqual(actual, text, "Expected exact replacement after typing, got: \(actual)", file: file, line: line)
+      XCTAssertEqual(
+        actual, text, "Expected exact replacement after typing, got: \(actual)", file: file,
+        line: line)
     } else {
       let actual = read()
-      XCTAssertTrue(isEmptyValue(actual), "Expected empty value after clear, got: \(actual)", file: file, line: line)
+      XCTAssertTrue(
+        isEmptyValue(actual), "Expected empty value after clear, got: \(actual)", file: file,
+        line: line)
     }
   }
 }

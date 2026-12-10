@@ -119,7 +119,7 @@ public struct PrototypeMessage: Identifiable {
     case sectionRecap(ConversationSections.Recap)
     case questionAnswers([AskQuestionFlow.Answer])
     #if DEBUG && (os(Linux) || os(macOS) || targetEnvironment(simulator))
-    case codeSampleTotal(SyntheticCodeBroker.TotalComponent)
+      case codeSampleTotal(SyntheticCodeBroker.TotalComponent)
     #endif
   }
   public let id = UUID()

@@ -7,9 +7,10 @@ final class LocalizationTests: XCTestCase {
     let root = try XCTUnwrap(
       PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
     let entries = try XCTUnwrap(root["NSPrivacyAccessedAPITypes"] as? [[String: Any]])
-    let defaults = try XCTUnwrap(entries.first {
-      $0["NSPrivacyAccessedAPIType"] as? String == "NSPrivacyAccessedAPICategoryUserDefaults"
-    })
+    let defaults = try XCTUnwrap(
+      entries.first {
+        $0["NSPrivacyAccessedAPIType"] as? String == "NSPrivacyAccessedAPICategoryUserDefaults"
+      })
     XCTAssertEqual(defaults["NSPrivacyAccessedAPITypeReasons"] as? [String], ["CA92.1"])
   }
 

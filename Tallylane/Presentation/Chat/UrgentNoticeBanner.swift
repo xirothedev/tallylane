@@ -7,7 +7,9 @@ struct UrgentNoticeBanner: View {
 
   var body: some View {
     if let notice = store.urgentNotice, let item = store.inboxItem(notice.inboxID) {
-      Button { openInbox(notice.id) } label: {
+      Button {
+        openInbox(notice.id)
+      } label: {
         Label {
           VStack(alignment: .leading, spacing: 3) {
             Text("chat.trigger.urgent.sample").font(.caption.weight(.semibold))

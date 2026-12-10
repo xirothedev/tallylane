@@ -27,9 +27,15 @@ struct ChatMentionPicker: View {
               let items = store.visibleWork.filter { matches(workTitle($0)) }
               if items.isEmpty { empty }
               ForEach(Array(items.prefix(8))) { item in
-                Button { onSelect(.work(item.id)) } label: {
-                  Label { WorkItemTitle(item: item) } icon: { Image(systemName: item.status.symbol) }
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                Button {
+                  onSelect(.work(item.id))
+                } label: {
+                  Label {
+                    WorkItemTitle(item: item)
+                  } icon: {
+                    Image(systemName: item.status.symbol)
+                  }
+                  .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 }
                 .accessibilityIdentifier("chat.mention.work.\(item.id)")
               }
@@ -38,7 +44,9 @@ struct ChatMentionPicker: View {
                 .sorted { ($0.publishedAt ?? .distantPast) > ($1.publishedAt ?? .distantPast) }
               if items.isEmpty { empty }
               ForEach(Array(items.prefix(8))) { item in
-                Button { onSelect(.inbox(item.id)) } label: {
+                Button {
+                  onSelect(.inbox(item.id))
+                } label: {
                   Label(LocalizedStringKey(item.titleKey), systemImage: "tray")
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 }
@@ -50,12 +58,16 @@ struct ChatMentionPicker: View {
         .frame(maxHeight: 220)
       } else {
         currentItem
-        Button { group = .work } label: {
+        Button {
+          group = .work
+        } label: {
           Label("navigation.work", systemImage: "checklist")
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         }
         .accessibilityIdentifier("chat.mention.group.work")
-        Button { group = .inbox } label: {
+        Button {
+          group = .inbox
+        } label: {
           Label("navigation.inbox", systemImage: "tray")
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         }
@@ -77,7 +89,9 @@ struct ChatMentionPicker: View {
     switch current {
     case .work(let id):
       if let item = store.item(id) {
-        Button { onSelect(current) } label: {
+        Button {
+          onSelect(current)
+        } label: {
           VStack(alignment: .leading, spacing: 2) {
             Text("chat.mention.current").font(.caption).foregroundStyle(.secondary)
             WorkItemTitle(item: item)
@@ -87,7 +101,9 @@ struct ChatMentionPicker: View {
       }
     case .inbox(let id):
       if let item = store.inboxItem(id) {
-        Button { onSelect(current) } label: {
+        Button {
+          onSelect(current)
+        } label: {
           VStack(alignment: .leading, spacing: 2) {
             Text("chat.mention.current").font(.caption).foregroundStyle(.secondary)
             Text(LocalizedStringKey(item.titleKey))
@@ -118,8 +134,9 @@ struct ChatMentionPicker: View {
   private func matches(_ title: String) -> Bool {
     let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
       .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: locale)
-    return query.isEmpty || title.folding(
-      options: [.caseInsensitive, .diacriticInsensitive], locale: locale
-    ).contains(query)
+    return query.isEmpty
+      || title.folding(
+        options: [.caseInsensitive, .diacriticInsensitive], locale: locale
+      ).contains(query)
   }
 }

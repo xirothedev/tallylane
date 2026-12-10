@@ -31,7 +31,8 @@
 
       let control = root.appendingPathComponent("synthetic-complete-control.txt")
       try Data("synthetic-control".utf8).write(to: control)
-      try manager.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: control.path)
+      try manager.setAttributes(
+        [.protectionKey: FileProtectionType.complete], ofItemAtPath: control.path)
       let attributes = try manager.attributesOfItem(atPath: control.path)
       XCTAssertEqual(attributes[.protectionKey] as? String, FileProtectionType.complete.rawValue)
       print("[DEVICE-PROBE] Library/Application Support/\(probeName)")

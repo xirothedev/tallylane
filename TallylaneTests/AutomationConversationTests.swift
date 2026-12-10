@@ -60,7 +60,8 @@ final class AutomationConversationTests: XCTestCase {
     let current = ChatContext.work("rent-draft")
     let inbox = ChatContext.inbox("rent-proposal")
     XCTAssertEqual(store.proposeAutomationAttachment(current, id: "rent-draft"), .attached)
-    XCTAssertEqual(store.proposeAutomationAttachment(inbox, id: "rent-draft"), .replacementRequiresConfirmation)
+    XCTAssertEqual(
+      store.proposeAutomationAttachment(inbox, id: "rent-draft"), .replacementRequiresConfirmation)
     XCTAssertNil(store.chatSession.attachment)
     XCTAssertFalse(store.sendAutomation("Hỏi", id: "rent-draft"))
     store.resolveAutomationAttachment(accept: true, id: "rent-draft")
@@ -73,7 +74,8 @@ final class AutomationConversationTests: XCTestCase {
   func testUnavailableAutomationAttachmentDoesNotDiscardDraft() async {
     let store = PrototypeStore()
     store.setAutomationDraft("Bản nháp", id: "rent-draft")
-    XCTAssertEqual(store.proposeAutomationAttachment(.inbox("review-item"), id: "rent-draft"), .attached)
+    XCTAssertEqual(
+      store.proposeAutomationAttachment(.inbox("review-item"), id: "rent-draft"), .attached)
     store.dismissInbox("review-item")
     XCTAssertFalse(store.automationAttachmentAvailable(id: "rent-draft"))
     XCTAssertFalse(store.sendAutomation("Bản nháp", id: "rent-draft"))
@@ -84,12 +86,13 @@ final class AutomationConversationTests: XCTestCase {
 
   func testQuestionsAndAnswersStayInTheirAutomationConversation() async throws {
     let store = PrototypeStore()
-    let question = try XCTUnwrap(ChatQuestion(
-      id: "frequency", prompt: "Khi nào?", mode: .single,
-      options: [
-        .init(id: "week", label: "Hằng tuần", note: "Mỗi tuần"),
-        .init(id: "month", label: "Hằng tháng", note: "Mỗi tháng"),
-      ]))
+    let question = try XCTUnwrap(
+      ChatQuestion(
+        id: "frequency", prompt: "Khi nào?", mode: .single,
+        options: [
+          .init(id: "week", label: "Hằng tuần", note: "Mỗi tuần"),
+          .init(id: "month", label: "Hằng tháng", note: "Mỗi tháng"),
+        ]))
     XCTAssertTrue(store.startQuestions([question], automationID: "rent-draft"))
     XCTAssertNil(store.questions(forAutomation: nil))
     XCTAssertNil(store.questions(forAutomation: "weekly-check"))
@@ -107,12 +110,13 @@ final class AutomationConversationTests: XCTestCase {
 
   func testClosingAutomationQuestionPreservesItsDraftWithoutSending() async throws {
     let store = PrototypeStore()
-    let question = try XCTUnwrap(ChatQuestion(
-      id: "frequency", prompt: "Khi nào?", mode: .single,
-      options: [
-        .init(id: "week", label: "Hằng tuần", note: "Mỗi tuần"),
-        .init(id: "month", label: "Hằng tháng", note: "Mỗi tháng"),
-      ]))
+    let question = try XCTUnwrap(
+      ChatQuestion(
+        id: "frequency", prompt: "Khi nào?", mode: .single,
+        options: [
+          .init(id: "week", label: "Hằng tuần", note: "Mỗi tuần"),
+          .init(id: "month", label: "Hằng tháng", note: "Mỗi tháng"),
+        ]))
     store.setAutomationDraft("Bản nháp", id: "rent-draft")
     XCTAssertTrue(store.startQuestions([question], automationID: "rent-draft"))
     XCTAssertTrue(store.closeQuestions(automationID: "rent-draft"))

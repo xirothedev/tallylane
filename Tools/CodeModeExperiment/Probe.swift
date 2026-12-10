@@ -1,5 +1,5 @@
-import Foundation
 import Darwin
+import Foundation
 
 final class ProbeGate {
   var broker = SyntheticCodeBroker(grants: [.sum], callLimit: 3)
@@ -18,9 +18,12 @@ func probeTool(
   gate.attempts += 1
   guard gate.attempts <= 3, let name, let arg, let output,
     nameLength > 0, nameLength <= 32, argLength > 0, argLength <= 1024,
-    let tool = String(bytes: UnsafeBufferPointer(start: name, count: nameLength).map { UInt8(bitPattern: $0) }, encoding: .utf8),
+    let tool = String(
+      bytes: UnsafeBufferPointer(start: name, count: nameLength).map { UInt8(bitPattern: $0) },
+      encoding: .utf8),
     tool == "sum",
-    let object = try? JSONSerialization.jsonObject(with: Data(bytes: arg, count: argLength)) as? [String: Any],
+    let object = try? JSONSerialization.jsonObject(with: Data(bytes: arg, count: argLength))
+      as? [String: Any],
     Set(object.keys) == ["ids"], let ids = object["ids"] as? [String],
     case .total(let total) = try? gate.broker.call(.sum(ids: ids))
   else { return -1 }
@@ -37,7 +40,10 @@ struct Probe {
     let data = try FileHandle.standardInput.read(upToCount: 4097) ?? Data()
     guard data.count <= 4096, let source = String(data: data, encoding: .utf8),
       !source.utf8.contains(0)
-    else { print("invalid-source"); exit(2) }
+    else {
+      print("invalid-source")
+      exit(2)
+    }
     let gate = ProbeGate()
     let opaque = Unmanaged.passUnretained(gate).toOpaque()
     var result = [CChar](repeating: 0, count: 1024)

@@ -131,7 +131,8 @@
       let broken = folder.appendingPathComponent("ledger.sqlite")
       let invalid = Data("not-a-synthetic-database".utf8)
       try invalid.write(to: broken)
-      try manager.setAttributes([.protectionKey: LedgerStorage.protection], ofItemAtPath: broken.path)
+      try manager.setAttributes(
+        [.protectionKey: LedgerStorage.protection], ofItemAtPath: broken.path)
       XCTAssertThrowsError(try openSyntheticForPlatform(in: restoreRoot))
       XCTAssertEqual(try Data(contentsOf: broken), invalid)
       XCTAssertEqual(try source.current(id: id)?.value, value(100))

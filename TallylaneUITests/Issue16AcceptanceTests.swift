@@ -66,7 +66,9 @@ final class Issue16AcceptanceTests: XCTestCase {
     let done = element("inbox.row.task-draft", in: app)
     let draft = element("inbox.row.rent-proposal", in: app)
     XCTAssertTrue(todo.waitForExistence(timeout: 10))
-    func description(_ row: XCUIElement) -> String { row.label + " " + (row.value as? String ?? "") }
+    func description(_ row: XCUIElement) -> String {
+      row.label + " " + (row.value as? String ?? "")
+    }
     XCTAssertTrue(description(todo).contains("Chưa đọc"))
     XCTAssertTrue(description(todo).contains("Công việc chưa bắt đầu"))
     XCTAssertTrue(description(progress).contains("Công việc đang thực hiện"))
@@ -146,7 +148,8 @@ final class Issue16AcceptanceTests: XCTestCase {
     app.buttons["navigation.chat"].tap()
     XCTAssertTrue(element("chat.content", in: app).waitForExistence(timeout: 5))
     app.buttons["chat.close"].tap()
-    XCTAssertTrue(detail.waitForExistence(timeout: 5), "Main Chat should return to the same Inbox detail")
+    XCTAssertTrue(
+      detail.waitForExistence(timeout: 5), "Main Chat should return to the same Inbox detail")
   }
 
   func testIPadPortraitMainChatRestoresWorkDetailViaSidebar() throws {
@@ -164,7 +167,8 @@ final class Issue16AcceptanceTests: XCTestCase {
     app.buttons["navigation.chat"].tap()
     XCTAssertTrue(element("chat.content", in: app).waitForExistence(timeout: 5))
     app.buttons["navigation.work"].tap()
-    XCTAssertTrue(detail.waitForExistence(timeout: 5), "Sidebar return should preserve the Work detail")
+    XCTAssertTrue(
+      detail.waitForExistence(timeout: 5), "Sidebar return should preserve the Work detail")
   }
 
   func testIPadPortraitContextChatSwipeRestoresInboxDetail() throws {
@@ -432,7 +436,8 @@ final class Issue16AcceptanceTests: XCTestCase {
     XCTAssertTrue(element("chat.content", in: app).waitForExistence(timeout: 5))
     app.buttons["chat.close"].tap()
     XCTAssertTrue(detail.waitForExistence(timeout: 5))
-    XCTAssertTrue(citation.isHittable, "Scrolled citation should remain reachable without scrolling again")
+    XCTAssertTrue(
+      citation.isHittable, "Scrolled citation should remain reachable without scrolling again")
     XCTAssertEqual(citation.frame.midY, previousY, accuracy: 8)
   }
 

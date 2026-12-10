@@ -33,8 +33,10 @@ final class ChatVisitPolicyTests: XCTestCase {
   func testNewDayGreetingCanIncludeUnfinishedOffer() throws {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = TimeZone(secondsFromGMT: 0)!
-    let beforeMidnight = try XCTUnwrap(calendar.date(from: DateComponents(
-      year: 2026, month: 12, day: 9, hour: 23, minute: 45)))
+    let beforeMidnight = try XCTUnwrap(
+      calendar.date(
+        from: DateComponents(
+          year: 2026, month: 12, day: 9, hour: 23, minute: 45)))
     var visits = ChatVisitPolicy(lastGreeting: beforeMidnight)
     let id = visits.markUnfinished(at: beforeMidnight)
     let greeting = visits.visit(at: beforeMidnight.addingTimeInterval(1_800), calendar: calendar)
@@ -49,7 +51,8 @@ final class ChatVisitPolicyTests: XCTestCase {
     let current = visits.markUnfinished(at: start.addingTimeInterval(1))
     XCTAssertFalse(visits.consumeContinuation(id: old))
     XCTAssertFalse(visits.consumeContinuation(id: current))
-    _ = visits.visit(at: start.addingTimeInterval(1_801), calendar: Calendar(identifier: .gregorian))
+    _ = visits.visit(
+      at: start.addingTimeInterval(1_801), calendar: Calendar(identifier: .gregorian))
     XCTAssertTrue(visits.consumeContinuation(id: current))
     XCTAssertFalse(visits.consumeContinuation(id: current))
   }

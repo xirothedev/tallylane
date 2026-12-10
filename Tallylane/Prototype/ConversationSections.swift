@@ -26,7 +26,8 @@ public struct ConversationSections {
 
   private mutating func finishIfIdle(at time: Date) -> Recap? {
     guard let lastActivity, time.timeIntervalSince(lastActivity) >= idleInterval,
-      !excerpts.isEmpty else { return nil }
+      !excerpts.isEmpty
+    else { return nil }
     let recap = Recap(excerpts: excerpts, omittedEarlier: omittedEarlier)
     excerpts = []
     omittedEarlier = false

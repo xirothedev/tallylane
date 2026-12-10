@@ -5,9 +5,11 @@ import XCTest
 final class SyntheticCodeBrokerTests: XCTestCase {
   func testEachToolRequiresItsOwnGrant() throws {
     var broker = SyntheticCodeBroker(grants: [.list], callLimit: 3)
-    XCTAssertEqual(try broker.call(.list), .records([
-      .init(id: "a", amount: 120), .init(id: "b", amount: 80),
-    ]))
+    XCTAssertEqual(
+      try broker.call(.list),
+      .records([
+        .init(id: "a", amount: 120), .init(id: "b", amount: 80),
+      ]))
     XCTAssertThrowsError(try broker.call(.sum(ids: ["a"]))) {
       XCTAssertEqual($0 as? SyntheticCodeBroker.Failure, .notAuthorized)
     }

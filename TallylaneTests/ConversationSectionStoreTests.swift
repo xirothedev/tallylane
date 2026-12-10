@@ -23,7 +23,8 @@ final class ConversationSectionStoreTests: XCTestCase {
     XCTAssertTrue(store.send("Chat chính", at: start))
     XCTAssertTrue(store.sendAutomation("Tiền thuê", id: "rent-draft", at: start))
     XCTAssertTrue(store.sendAutomation("Hằng tuần", id: "weekly-check", at: start))
-    XCTAssertTrue(store.sendAutomation("Tiền thuê sau", id: "rent-draft", at: start.addingTimeInterval(1_800)))
+    XCTAssertTrue(
+      store.sendAutomation("Tiền thuê sau", id: "rent-draft", at: start.addingTimeInterval(1_800)))
     let messages = store.automationMessages(id: "rent-draft")
     XCTAssertEqual(messages.count, 5)
     guard case .sectionRecap(let recap) = messages[2].content else {
@@ -46,12 +47,13 @@ final class ConversationSectionStoreTests: XCTestCase {
   func testQuestionActivityDelaysTheNextSectionBoundary() async throws {
     let store = PrototypeStore()
     let start = Date(timeIntervalSince1970: 1_000)
-    let question = try XCTUnwrap(ChatQuestion(
-      id: "when", prompt: "Khi nào?", mode: .single,
-      options: [
-        .init(id: "week", label: "Hằng tuần", note: "Mỗi tuần"),
-        .init(id: "month", label: "Hằng tháng", note: "Mỗi tháng"),
-      ]))
+    let question = try XCTUnwrap(
+      ChatQuestion(
+        id: "when", prompt: "Khi nào?", mode: .single,
+        options: [
+          .init(id: "week", label: "Hằng tuần", note: "Mỗi tuần"),
+          .init(id: "month", label: "Hằng tháng", note: "Mỗi tháng"),
+        ]))
     XCTAssertTrue(store.send("Yêu cầu", at: start))
     XCTAssertTrue(store.startQuestions([question], at: start.addingTimeInterval(1_000)))
     XCTAssertTrue(store.selectQuestionOption("week", at: start.addingTimeInterval(1_600)))
@@ -68,12 +70,13 @@ final class ConversationSectionStoreTests: XCTestCase {
   func testNewQuestionAfterIdleStartsWithPreviousRequests() async throws {
     let store = PrototypeStore()
     let start = Date(timeIntervalSince1970: 1_000)
-    let question = try XCTUnwrap(ChatQuestion(
-      id: "when", prompt: "Khi nào?", mode: .single,
-      options: [
-        .init(id: "week", label: "Hằng tuần", note: "Mỗi tuần"),
-        .init(id: "month", label: "Hằng tháng", note: "Mỗi tháng"),
-      ]))
+    let question = try XCTUnwrap(
+      ChatQuestion(
+        id: "when", prompt: "Khi nào?", mode: .single,
+        options: [
+          .init(id: "week", label: "Hằng tuần", note: "Mỗi tuần"),
+          .init(id: "month", label: "Hằng tháng", note: "Mỗi tháng"),
+        ]))
     XCTAssertTrue(store.send("Trước đó", at: start))
     XCTAssertTrue(store.startQuestions([question], at: start.addingTimeInterval(1_800)))
     XCTAssertEqual(store.messages.count, 3)

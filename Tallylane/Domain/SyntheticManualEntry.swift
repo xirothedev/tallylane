@@ -196,108 +196,112 @@
     }
 
     #if DEBUG
-    /// DEBUG-only deterministic seed for UI tests. No real data. Does not bypass duplicate assessment/commit logic.
-    static func makeSourceClearSeed() throws -> (MemoryStore, Draft) {
-      let store = MemoryStore()
-      let tz = TimeZone(identifier: "Asia/Ho_Chi_Minh") ?? .current
-      var calendar = Calendar(identifier: .gregorian)
-      calendar.timeZone = tz
-      let date =
-        calendar.date(from: DateComponents(year: 2026, month: 12, day: 5, hour: 9, minute: 30))
-        ?? Date(timeIntervalSince1970: 1_796_500_200)
+      /// DEBUG-only deterministic seed for UI tests. No real data. Does not bypass duplicate assessment/commit logic.
+      static func makeSourceClearSeed() throws -> (MemoryStore, Draft) {
+        let store = MemoryStore()
+        let tz = TimeZone(identifier: "Asia/Ho_Chi_Minh") ?? .current
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = tz
+        let date =
+          calendar.date(from: DateComponents(year: 2026, month: 12, day: 5, hour: 9, minute: 30))
+          ?? Date(timeIntervalSince1970: 1_796_500_200)
 
-      var candidate = Draft()
-      candidate.currency = "USD"
-      candidate.convention = .english
-      candidate.amountText = "12.34"
-      candidate.refreshAmount()
-      candidate.selectDirection(.inflow)
-      candidate.selectMeaning(.income)
-      candidate.note = "B note"
-      candidate.category = "B cat"
-      candidate.account = "B acc"
-      candidate.source = "B src"
-      candidate.date = date
-      candidate.timeZoneID = tz.identifier
-      candidate.categoryConfirmed = true
-      let preview = try store.makePreview(candidate)
-      try store.accept(preview, currentDraft: candidate)
+        var candidate = Draft()
+        candidate.currency = "USD"
+        candidate.convention = .english
+        candidate.amountText = "12.34"
+        candidate.refreshAmount()
+        candidate.selectDirection(.inflow)
+        candidate.selectMeaning(.income)
+        candidate.note = "B note"
+        candidate.category = "B cat"
+        candidate.account = "B acc"
+        candidate.source = "B src"
+        candidate.date = date
+        candidate.timeZoneID = tz.identifier
+        candidate.categoryConfirmed = true
+        let preview = try store.makePreview(candidate)
+        try store.accept(preview, currentDraft: candidate)
 
-      var current = candidate
-      current.note = "NEW note"
-      current.category = "B cat" // test will clear this via UI
-      current.categoryConfirmed = true
-      current.account = "B acc"
-      current.source = "B src" // test will clear this via UI
-      return (store, current)
-    }
-
-    static func makeDuplicateOverwriteSeed() throws -> (MemoryStore, Draft) {
-      let store = MemoryStore()
-      let tz = TimeZone(identifier: "Asia/Ho_Chi_Minh") ?? .current
-      var calendar = Calendar(identifier: .gregorian)
-      calendar.timeZone = tz
-      let date =
-        calendar.date(from: DateComponents(year: 2026, month: 12, day: 5, hour: 9, minute: 30))
-        ?? Date(timeIntervalSince1970: 1_796_500_200)
-
-      func makeDraft(note: String, category: String, account: String, source: String) throws
-        -> Draft
-      {
-        var d = Draft()
-        d.currency = "USD"
-        d.convention = .english
-        d.amountText = "12.34"
-        d.refreshAmount()
-        d.selectDirection(.inflow)
-        d.selectMeaning(.income)
-        d.note = note
-        d.category = category
-        d.account = account
-        d.source = source
-        d.date = date
-        d.timeZoneID = tz.identifier
-        // Keep the suggested amount; direction and meaning were selected above.
-        // Confirm the category as reviewed when non-empty.
-        if !category.isEmpty { d.categoryConfirmed = true }
-        return d
+        var current = candidate
+        current.note = "NEW note"
+        current.category = "B cat"  // test will clear this via UI
+        current.categoryConfirmed = true
+        current.account = "B acc"
+        current.source = "B src"  // test will clear this via UI
+        return (store, current)
       }
 
-      // Record A
-      let draftA = try makeDraft(
-        note: "A note", category: "A cat", account: "A acc", source: "A src")
-      let previewA = try store.makePreview(draftA)
-      try store.accept(previewA, currentDraft: draftA)
+      static func makeDuplicateOverwriteSeed() throws -> (MemoryStore, Draft) {
+        let store = MemoryStore()
+        let tz = TimeZone(identifier: "Asia/Ho_Chi_Minh") ?? .current
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = tz
+        let date =
+          calendar.date(from: DateComponents(year: 2026, month: 12, day: 5, hour: 9, minute: 30))
+          ?? Date(timeIntervalSince1970: 1_796_500_200)
 
-      // Record B (same economic key, different optional fields)
-      let draftB = try makeDraft(
-        note: "B note", category: "B cat", account: "B acc", source: "B src")
-      guard let dupB = try store.assessManualDuplicate(for: draftB) else {
-        throw SeedError.expectedDuplicateReview
+        func makeDraft(note: String, category: String, account: String, source: String) throws
+          -> Draft
+        {
+          var d = Draft()
+          d.currency = "USD"
+          d.convention = .english
+          d.amountText = "12.34"
+          d.refreshAmount()
+          d.selectDirection(.inflow)
+          d.selectMeaning(.income)
+          d.note = note
+          d.category = category
+          d.account = account
+          d.source = source
+          d.date = date
+          d.timeZoneID = tz.identifier
+          // Keep the suggested amount; direction and meaning were selected above.
+          // Confirm the category as reviewed when non-empty.
+          if !category.isEmpty { d.categoryConfirmed = true }
+          return d
+        }
+
+        // Record A
+        let draftA = try makeDraft(
+          note: "A note", category: "A cat", account: "A acc", source: "A src")
+        let previewA = try store.makePreview(draftA)
+        try store.accept(previewA, currentDraft: draftA)
+
+        // Record B (same economic key, different optional fields)
+        let draftB = try makeDraft(
+          note: "B note", category: "B cat", account: "B acc", source: "B src")
+        guard let dupB = try store.assessManualDuplicate(for: draftB) else {
+          throw SeedError.expectedDuplicateReview
+        }
+        // Add separately to keep both records.
+        try store.addSeparately(dupB, currentDraft: draftB)
+
+        // Current draft: same economic key, changed optional values (some empty)
+        var current = try makeDraft(note: "NEW note", category: "", account: "NEW acc", source: "")
+        current.categoryConfirmed = false
+        return (store, current)
       }
-      // Add separately to keep both records.
-      try store.addSeparately(dupB, currentDraft: draftB)
 
-      // Current draft: same economic key, changed optional values (some empty)
-      var current = try makeDraft(note: "NEW note", category: "", account: "NEW acc", source: "")
-      current.categoryConfirmed = false
-      return (store, current)
-    }
-
-    /// A deterministic UI-test seed reached an unexpected state.
-    enum SeedError: Error, Equatable { case expectedDuplicateReview }
-  #endif
+      /// A deterministic UI-test seed reached an unexpected state.
+      enum SeedError: Error, Equatable { case expectedDuplicateReview }
+    #endif
 
     /// Exists only for the lifetime of this debug screen.
     final class MemoryStore {
       #if DEBUG
-      private(set) var sourceTrace: [String] = []
-      private var traceEnabled: Bool { ProcessInfo.processInfo.arguments.contains("-debug-source-trace") }
-      private func trace(_ s: String) { if traceEnabled { sourceTrace.append(s) } }
-      func traceDraft(field: String, oldLen: Int, newLen: Int) { trace("draftSet \(field) oldLen=\(oldLen) newLen=\(newLen)") }
+        private(set) var sourceTrace: [String] = []
+        private var traceEnabled: Bool {
+          ProcessInfo.processInfo.arguments.contains("-debug-source-trace")
+        }
+        private func trace(_ s: String) { if traceEnabled { sourceTrace.append(s) } }
+        func traceDraft(field: String, oldLen: Int, newLen: Int) {
+          trace("draftSet \(field) oldLen=\(oldLen) newLen=\(newLen)")
+        }
       #else
-      private func trace(_ s: String) {}
-      func traceDraft(field: String, oldLen: Int, newLen: Int) {}
+        private func trace(_ s: String) {}
+        func traceDraft(field: String, oldLen: Int, newLen: Int) {}
       #endif
       enum PreviewError: Error, Equatable { case stale, incompleteForTransaction }
       enum DuplicateError: Error, Equatable { case stale, invalidCandidate }
@@ -406,13 +410,16 @@
             record.value.direction == value.direction,
             record.value.meaning == value.meaning
           else { return nil }
-          return DuplicateMatch(id: record.id, version: record.version, value: record.value, draft: record.draft)
+          return DuplicateMatch(
+            id: record.id, version: record.version, value: record.value, draft: record.draft)
         }
         guard !matches.isEmpty else { return nil }
         let candidates = try matches.map { try $0.candidate }
         let event = DuplicateReview.Event(origin: .manual, evidence: nil, interpretation: value)
         let assessment = try DuplicateReview.assess(event, observed: [], candidates: candidates)
-        guard case .review(let review) = assessment, review.destination == .manualReview else { return nil }
+        guard case .review(let review) = assessment, review.destination == .manualReview else {
+          return nil
+        }
         let state = DuplicateReviewState(
           draft: draft, completingDraftID: completingDraftID, completingDraftRevision: revision,
           review: review, matches: matches)
@@ -421,10 +428,16 @@
         return state
       }
 
-      func makeOverwritePreview(_ state: DuplicateReviewState, candidateID: UUID, currentDraft: Draft) throws -> OverwritePreview {
-        trace("makeOverwritePreview sourceLen=\(currentDraft.source.count) catLen=\(currentDraft.category.count)")
+      func makeOverwritePreview(
+        _ state: DuplicateReviewState, candidateID: UUID, currentDraft: Draft
+      ) throws -> OverwritePreview {
+        trace(
+          "makeOverwritePreview sourceLen=\(currentDraft.source.count) catLen=\(currentDraft.category.count)"
+        )
         activeOverwritePreview = nil
-        guard activeDuplicateStateID == state.id, currentDraft == state.draft else { throw DuplicateError.stale }
+        guard activeDuplicateStateID == state.id, currentDraft == state.draft else {
+          throw DuplicateError.stale
+        }
         guard case .overwrite(let plan) = try state.review.plan(.overwrite(candidateID)) else {
           throw DuplicateError.invalidCandidate
         }
@@ -474,12 +487,16 @@
           throw DuplicateError.stale
         }
         let existing = records[index]
-        guard existing.version == preview.plan.expectedVersion, existing.value == preview.plan.before else {
+        guard existing.version == preview.plan.expectedVersion,
+          existing.value == preview.plan.before
+        else {
           activeOverwritePreview = nil
           activeDuplicateStateID = nil
           throw DuplicateError.stale
         }
-        let revision = Revision(before: existing.value, after: newValue, beforeDraft: existing.draft, afterDraft: accepted, origin: "manual", time: Date())
+        let revision = Revision(
+          before: existing.value, after: newValue, beforeDraft: existing.draft,
+          afterDraft: accepted, origin: "manual", time: Date())
         records[index].draft = accepted
         records[index].reviewed = reviewed
         records[index].value = newValue
@@ -515,7 +532,8 @@
           activeDuplicateStateID = nil
           throw DuplicateError.stale
         }
-        let accepted = try acceptNewRecord(from: currentDraft, completingDraftID: completingDraftID, possibleDuplicateOf: linked)
+        let accepted = try acceptNewRecord(
+          from: currentDraft, completingDraftID: completingDraftID, possibleDuplicateOf: linked)
         activeDuplicateStateID = nil
         activeOverwritePreview = nil
         return accepted
@@ -539,13 +557,16 @@
           activePreview = nil
           throw PreviewError.incompleteForTransaction
         }
-        let accepted = try acceptNewRecord(from: active.draft, completingDraftID: completingDraftID, possibleDuplicateOf: [])
+        let accepted = try acceptNewRecord(
+          from: active.draft, completingDraftID: completingDraftID, possibleDuplicateOf: [])
         activePreview = nil
         return accepted
       }
 
       @discardableResult
-      private func acceptNewRecord(from draft: Draft, completingDraftID: UUID?, possibleDuplicateOf: [UUID]) throws -> Draft {
+      private func acceptNewRecord(
+        from draft: Draft, completingDraftID: UUID?, possibleDuplicateOf: [UUID]
+      ) throws -> Draft {
         let accepted = try draft.accepted()
         let reviewed = try accepted.reviewed()
         guard let amount = reviewed.amount.confirmedValue, amount.minorUnits != 0,
@@ -555,7 +576,10 @@
           throw PreviewError.incompleteForTransaction
         }
         let value = try accepted.ledgerValue()
-        records.append(Record(id: UUID(), draft: accepted, reviewed: reviewed, value: value, version: 1, revisions: [], possibleDuplicateOf: possibleDuplicateOf))
+        records.append(
+          Record(
+            id: UUID(), draft: accepted, reviewed: reviewed, value: value, version: 1,
+            revisions: [], possibleDuplicateOf: possibleDuplicateOf))
         if let completingDraftID { removeDraft(id: completingDraftID) }
         return accepted
       }
