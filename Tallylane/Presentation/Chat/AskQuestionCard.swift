@@ -43,9 +43,11 @@ struct AskQuestionCard: View {
         .disabled(hasMarkedText || flow.position == flow.questionCount)
         .accessibilityIdentifier("chat.questions.next")
         Spacer()
-        Button("action.close", systemImage: "xmark") { _ = store.closeQuestions(automationID: automationID) }
-          .disabled(hasMarkedText)
-          .accessibilityIdentifier("chat.questions.close")
+        Button("action.close", systemImage: "xmark") {
+          _ = store.closeQuestions(automationID: automationID)
+        }
+        .disabled(hasMarkedText)
+        .accessibilityIdentifier("chat.questions.close")
       }
       .labelStyle(.iconOnly)
       .buttonStyle(.plain)
@@ -60,7 +62,9 @@ struct AskQuestionCard: View {
         let option = flow.currentQuestion.options[index]
         let selected = flow.selectedOptionIDs.contains(option.id)
         Button {
-          _ = store.selectQuestionOption(option.id, automationID: automationID)
+          let selected = store.selectQuestionOption(option.id, automationID: automationID)
+          // Single choice clears the custom answer, so the composer must show that.
+          if selected, flow.currentQuestion.mode == .single { resetToken = UUID() }
         } label: {
           HStack(alignment: .top, spacing: 12) {
             Text("\(index + 1)")
@@ -87,17 +91,17 @@ struct AskQuestionCard: View {
       HStack(alignment: .bottom, spacing: 12) {
         Image(systemName: "pencil").foregroundStyle(.secondary).accessibilityHidden(true)
         #if canImport(UIKit)
-        ChatComposerTextView(
-          text: customAnswer, prompt: String(localized: "chat.questions.custom"),
-          isFocused: $focused, onSubmit: submit, resetToken: resetToken,
-          hasMarkedText: markedText, identifier: "chat.questions.custom"
-        )
-        .frame(minHeight: 44, maxHeight: 96)
+          ChatComposerTextView(
+            text: customAnswer, prompt: String(localized: "chat.questions.custom"),
+            isFocused: $focused, onSubmit: submit, resetToken: resetToken,
+            hasMarkedText: markedText, identifier: "chat.questions.custom"
+          )
+          .frame(minHeight: 44, maxHeight: 96)
         #else
-        TextField("chat.questions.custom", text: customAnswer, axis: .vertical)
-          .focused($focused)
-          .onSubmit(submit)
-          .accessibilityIdentifier("chat.questions.custom")
+          TextField("chat.questions.custom", text: customAnswer, axis: .vertical)
+            .focused($focused)
+            .onSubmit(submit)
+            .accessibilityIdentifier("chat.questions.custom")
         #endif
         Button("chat.send", systemImage: "arrow.up") { submit() }
           .labelStyle(.iconOnly)

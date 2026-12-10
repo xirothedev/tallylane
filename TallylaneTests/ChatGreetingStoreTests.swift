@@ -23,6 +23,38 @@ final class ChatGreetingStoreTests: XCTestCase {
     let tomorrow = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: first))
     XCTAssertTrue(two.visitMainChat(at: tomorrow, calendar: calendar))
     XCTAssertEqual(two.messages.count, 1)
+    let domain = try XCTUnwrap(preferences.persistentDomain(forName: suite))
+    XCTAssertEqual(domain.keys.sorted(), ["dev.xirothedev.tallylane.prototype.lastGreeting"])
+    XCTAssertNotNil(domain["dev.xirothedev.tallylane.prototype.lastGreeting"] as? Date)
+  }
+
+  func testSubmittingANewQuestionClearsTheOlderUnfinishedOffer() async throws {
+    let store = PrototypeStore()
+    let start = Date(timeIntervalSince1970: 1_000)
+    let first = try XCTUnwrap(
+      ChatQuestion(
+        id: "first", prompt: "Lần đầu?", mode: .single,
+        options: [
+          .init(id: "week", label: "Hằng tuần", note: "Mỗi tuần"),
+          .init(id: "month", label: "Hằng tháng", note: "Mỗi tháng"),
+        ]))
+    let second = try XCTUnwrap(
+      ChatQuestion(
+        id: "second", prompt: "Lần hai?", mode: .single,
+        options: [
+          .init(id: "week", label: "Hằng tuần", note: "Mỗi tuần"),
+          .init(id: "month", label: "Hằng tháng", note: "Mỗi tháng"),
+        ]))
+    XCTAssertTrue(store.visitMainChat(at: start))
+    XCTAssertTrue(store.startQuestions([first], at: start))
+    XCTAssertTrue(store.closeQuestions(at: start))
+    XCTAssertNotNil(store.unfinishedQuestionFlow)
+    XCTAssertTrue(store.startQuestions([second], at: start.addingTimeInterval(60)))
+    XCTAssertNil(store.unfinishedQuestionFlow)
+    XCTAssertTrue(store.selectQuestionOption("week", at: start.addingTimeInterval(61)))
+    XCTAssertTrue(store.submitQuestions(at: start.addingTimeInterval(62)))
+    XCTAssertNil(store.unfinishedQuestionFlow)
+    XCTAssertFalse(store.visitMainChat(at: start.addingTimeInterval(2_000)))
   }
 
   func testUnfinishedQuestionOffersFreshCardWithoutSubmittingOldAnswers() async throws {
@@ -30,12 +62,13 @@ final class ChatGreetingStoreTests: XCTestCase {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = try XCTUnwrap(TimeZone(secondsFromGMT: 0))
     let start = Date(timeIntervalSince1970: 1_000)
-    let question = try XCTUnwrap(ChatQuestion(
-      id: "when", prompt: "Khi nào?", mode: .single,
-      options: [
-        .init(id: "week", label: "Hằng tuần", note: "Mỗi tuần"),
-        .init(id: "month", label: "Hằng tháng", note: "Mỗi tháng"),
-      ]))
+    let question = try XCTUnwrap(
+      ChatQuestion(
+        id: "when", prompt: "Khi nào?", mode: .single,
+        options: [
+          .init(id: "week", label: "Hằng tuần", note: "Mỗi tuần"),
+          .init(id: "month", label: "Hằng tháng", note: "Mỗi tháng"),
+        ]))
     XCTAssertTrue(store.visitMainChat(at: start, calendar: calendar))
     XCTAssertTrue(store.startQuestions([question], at: start))
     XCTAssertTrue(store.selectQuestionOption("week", at: start))
@@ -43,28 +76,33 @@ final class ChatGreetingStoreTests: XCTestCase {
     XCTAssertFalse(store.visitMainChat(at: start.addingTimeInterval(1_799), calendar: calendar))
     XCTAssertTrue(store.visitMainChat(at: start.addingTimeInterval(1_800), calendar: calendar))
     guard case .greeting(let greeting) = store.messages.last?.content,
-      let id = greeting.continuationID else { return XCTFail("Expected an unfinished-work offer") }
+      let id = greeting.continuationID
+    else { return XCTFail("Expected an unfinished-work offer") }
     XCTAssertTrue(store.canContinueQuestions(id: id))
     XCTAssertTrue(store.continueQuestions(id: id, at: start.addingTimeInterval(1_800)))
     XCTAssertEqual(store.questionFlow?.selectedOptionIDs, [])
     XCTAssertFalse(store.canContinueQuestions(id: id))
     XCTAssertFalse(store.submitQuestions(at: start.addingTimeInterval(1_801)))
-    XCTAssertFalse(store.messages.contains { if case .questionAnswers = $0.content { true } else { false } })
+    XCTAssertFalse(
+      store.messages.contains { if case .questionAnswers = $0.content { true } else { false } })
   }
 
   func testClosingAutomationQuestionDoesNotOfferItInMainChat() async throws {
     let store = PrototypeStore()
     let start = Date(timeIntervalSince1970: 1_000)
-    let question = try XCTUnwrap(ChatQuestion(
-      id: "when", prompt: "Khi nào?", mode: .single,
-      options: [
-        .init(id: "week", label: "Hằng tuần", note: "Mỗi tuần"),
-        .init(id: "month", label: "Hằng tháng", note: "Mỗi tháng"),
-      ]))
+    let question = try XCTUnwrap(
+      ChatQuestion(
+        id: "when", prompt: "Khi nào?", mode: .single,
+        options: [
+          .init(id: "week", label: "Hằng tuần", note: "Mỗi tuần"),
+          .init(id: "month", label: "Hằng tháng", note: "Mỗi tháng"),
+        ]))
     XCTAssertTrue(store.visitMainChat(at: start, calendar: Calendar(identifier: .gregorian)))
     XCTAssertTrue(store.startQuestions([question], automationID: "rent-draft", at: start))
     XCTAssertTrue(store.closeQuestions(automationID: "rent-draft", at: start))
-    XCTAssertFalse(store.visitMainChat(at: start.addingTimeInterval(1_800), calendar: Calendar(identifier: .gregorian)))
+    XCTAssertFalse(
+      store.visitMainChat(
+        at: start.addingTimeInterval(1_800), calendar: Calendar(identifier: .gregorian)))
   }
 
   func testMissingPreferenceDomainDoesNotWriteMarker() async throws {
@@ -81,18 +119,20 @@ final class ChatGreetingStoreTests: XCTestCase {
   func testClearingHistoryInvalidatesUnfinishedOffer() async throws {
     let store = PrototypeStore()
     let start = Date(timeIntervalSince1970: 1_000)
-    let question = try XCTUnwrap(ChatQuestion(
-      id: "when", prompt: "Khi nào?", mode: .single,
-      options: [
-        .init(id: "week", label: "Hằng tuần", note: "Mỗi tuần"),
-        .init(id: "month", label: "Hằng tháng", note: "Mỗi tháng"),
-      ]))
+    let question = try XCTUnwrap(
+      ChatQuestion(
+        id: "when", prompt: "Khi nào?", mode: .single,
+        options: [
+          .init(id: "week", label: "Hằng tuần", note: "Mỗi tuần"),
+          .init(id: "month", label: "Hằng tháng", note: "Mỗi tháng"),
+        ]))
     XCTAssertTrue(store.visitMainChat(at: start))
     XCTAssertTrue(store.startQuestions([question], at: start))
     XCTAssertTrue(store.closeQuestions(at: start))
     XCTAssertTrue(store.visitMainChat(at: start.addingTimeInterval(1_800)))
     guard case .greeting(let greeting) = store.messages.last?.content,
-      let id = greeting.continuationID else { return XCTFail("Expected an unfinished-work offer") }
+      let id = greeting.continuationID
+    else { return XCTFail("Expected an unfinished-work offer") }
     store.clearMainChatHistory()
     XCTAssertFalse(store.canContinueQuestions(id: id))
     XCTAssertFalse(store.continueQuestions(id: id, at: start.addingTimeInterval(1_801)))

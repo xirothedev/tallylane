@@ -336,7 +336,9 @@ struct ChatPlaceholderView: View {
         }
       }
       .background(PrototypeTheme.canvas)
-      .safeAreaInset(edge: .top, spacing: 0) { UrgentNoticeBanner() }
+      .safeAreaInset(edge: .top, spacing: 0) {
+        if automationID == nil { UrgentNoticeBanner() }
+      }
       .safeAreaInset(edge: .bottom, spacing: 0) {
         VStack(spacing: 0) {
           if let deferredNotice {

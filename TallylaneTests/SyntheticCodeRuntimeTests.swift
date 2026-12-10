@@ -24,8 +24,8 @@ import XCTest
       XCTAssertEqual(SyntheticCodeRuntime.run("200;", grants: [.sum]), .rejected(calls: 0))
       let wrong = """
         JSON.parse(tool('sum', '{"ids":["a","b"]}'));
-        tool('show_total', '{"total":200}');
-        200;
+        tool('show_total', '{}');
+        999;
         """
       XCTAssertEqual(
         SyntheticCodeRuntime.run(wrong, grants: [.sum, .showTotal]), .rejected(calls: 2))

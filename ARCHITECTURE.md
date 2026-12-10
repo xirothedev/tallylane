@@ -101,7 +101,8 @@ broker-validated result. The example does not invoke a model. The separate
 Mac experiment checks one real Foundation Models output against both the
 research runner and the prototype runtime. The interpreter is disabled for
 Release and physical iOS builds; these checks are not production isolation or
-App Review evidence.
+App Review evidence. QuickJSCore remains an unconditional SwiftPM dependency,
+so Release binary size and on-device behavior still require measurement.
 
 Apple documentation confirms `LanguageModelSession`, structured generation with `@Generable`, instructions, and `Tool` [V-doc]. A data type matching the schema does not prove the content is correct; sources, fields, and action permissions must be validated.
 

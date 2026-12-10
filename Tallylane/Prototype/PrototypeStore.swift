@@ -406,6 +406,8 @@ public final class PrototypeStore {
       return true
     }
     guard questionFlow == nil else { return false }
+    unfinishedQuestionFlow = nil
+    visits.clearUnfinished()
     if let recap = mainSections.beginAgentActivity(at: time) {
       messages.append(.init(content: .sectionRecap(recap), attachment: nil))
     }
@@ -526,6 +528,8 @@ public final class PrototypeStore {
     messages.append(.init(content: .questionAnswers(answers), attachment: nil))
     messages.append(.init(content: .sampleReply, attachment: nil))
     questionFlow = nil
+    unfinishedQuestionFlow = nil
+    visits.clearUnfinished()
     return true
   }
 

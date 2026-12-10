@@ -93,6 +93,29 @@ final class AutomationChatUITests: XCTestCase {
     XCTAssertTrue(app.buttons["chat.samplePrompt"].waitForExistence(timeout: 5))
   }
 
+  func testUrgentMainNoticeStaysOutOfAutomationChat() {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = [
+      "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN", "-prototype-urgent-demo",
+    ]
+    app.launch()
+    let row = app.buttons["work.row.automations.rent-draft"]
+    XCTAssertTrue(row.waitForExistence(timeout: 10))
+    row.tap()
+    let open = app.buttons["chat.automation.open"]
+    XCTAssertTrue(open.waitForExistence(timeout: 5))
+    if !open.isHittable { app.swipeUp() }
+    open.tap()
+    XCTAssertTrue(app.buttons["chat.automation.samplePrompt"].waitForExistence(timeout: 5))
+    XCTAssertFalse(app.buttons["chat.urgent.notice"].exists)
+    app.buttons["chat.close"].tap()
+    let main = app.buttons["chat.context.work"]
+    if !main.isHittable { app.swipeUp() }
+    main.tap()
+    XCTAssertTrue(app.buttons["chat.urgent.notice"].waitForExistence(timeout: 5))
+  }
+
   func testDeletingAutomationClosesItsChatAndKeepsMainConversation() {
     continueAfterFailure = false
     let app = XCUIApplication()
