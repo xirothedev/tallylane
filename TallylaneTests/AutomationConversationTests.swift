@@ -25,6 +25,17 @@ final class AutomationConversationTests: XCTestCase {
     XCTAssertNil(store.item("chat-draft"))
   }
 
+  func testAutomationSampleSendAfterAttachmentProposal() async {
+    // Mirrors the automation chat opening: propose the work context, then send a sample.
+    let store = PrototypeStore()
+    XCTAssertEqual(
+      store.proposeAutomationAttachment(.work("rent-draft"), id: "rent-draft"), .attached)
+    XCTAssertTrue(store.sendAutomation("Mẫu", id: "rent-draft"))
+    XCTAssertEqual(store.automationMessages(id: "rent-draft").count, 2)
+    XCTAssertNil(store.automationSession(id: "rent-draft")?.attachment)
+    XCTAssertTrue(store.messages.isEmpty)
+  }
+
   func testInvalidAutomationCannotGetConversation() async {
     let store = PrototypeStore()
     XCTAssertFalse(store.sendAutomation("Nội dung", id: "check-source"))
