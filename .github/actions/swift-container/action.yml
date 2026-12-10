@@ -1,0 +1,40 @@
+name: Swift container
+description: Run a command in the pinned Swift image with the repository's hardened Docker flags.
+
+inputs:
+  image:
+    description: Swift image pinned by digest (swift:<version>-noble@sha256:<digest>).
+    required: true
+  command:
+    description: Command to run inside the container with bash -c.
+    required: true
+  mounts:
+    description: Newline-separated workspace-relative paths to mount read-only at the same path.
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Run in Swift container
+      shell: bash
+      env:
+        IMAGE: ${{ inputs.image }}
+        COMMAND: ${{ inputs.command }}
+        MOUNTS: ${{ inputs.mounts }}
+      run: |
+        set -euo pipefail
+        args=(
+          --rm --network none --read-only --cpus 2 --memory 4g
+          --pids-limit 256 --cap-drop ALL --security-opt no-new-privileges
+          --user "$(id -u):$(id -g)"
+          --tmpfs /tmp:rw,exec,nosuid,size=1g,mode=1777
+          -e HOME=/tmp -e TMPDIR=/tmp
+          -w /workspace
+        )
+        while IFS= read -r path; do
+          [ -n "$path" ] || continue
+          args+=(-v "$GITHUB_WORKSPACE/$path:/workspace/$path:ro")
+        done <<< "$MOUNTS"
+        docker image inspect "$IMAGE" >/dev/null 2>&1 || docker pull "$IMAGE"
+        docker run "${args[@]}" "$IMAGE" bash -c "$COMMAND"

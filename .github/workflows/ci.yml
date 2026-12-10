@@ -30,6 +30,7 @@ jobs:
       portable: ${{ steps.filter.outputs.portable }}
       swift: ${{ steps.filter.outputs.swift }}
       format: ${{ steps.filter.outputs.format }}
+      evidence: ${{ steps.filter.outputs.evidence }}
     steps:
       - name: Checkout
         if: github.event_name == 'push'
@@ -58,6 +59,12 @@ jobs:
               - '.swift-format'
               - 'Package.swift'
               - 'Tools/PortableChecks/Package.swift'
+              - '.github/workflows/ci.yml'
+            evidence:
+              - 'Benchmarks/FoundationModels/**'
+              - 'Tools/TallylaneAFMEvaluation/**'
+              - 'Tools/FrozenEvidence/**'
+              - '.swiftlint.yml'
               - '.github/workflows/ci.yml'
 
   portable-checks:
@@ -103,6 +110,43 @@ jobs:
               swift test --scratch-path /cache/prototype-build --cache-path /cache/swiftpm-cache --jobs 1 &&
               swift test --package-path Tools/PortableChecks --scratch-path /cache/catalog-build --cache-path /cache/swiftpm-cache --jobs 1
             '
+
+  frozen-evidence:
+    name: Frozen benchmark evidence
+    needs: changes
+    if: >-
+      (github.event_name != 'pull_request' || github.event.pull_request.draft != true) &&
+      (github.event_name == 'workflow_dispatch' || needs.changes.outputs.evidence == 'true')
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Verify frozen manifests and lint exclusions
+        shell: bash
+        run: Tools/FrozenEvidence/verify-frozen.sh
+
+  repetition-comparison:
+    name: Repetition comparison selftest (Linux)
+    needs: changes
+    if: >-
+      (github.event_name != 'pull_request' || github.event.pull_request.draft != true) &&
+      (github.event_name == 'workflow_dispatch' || needs.changes.outputs.evidence == 'true')
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Run synthetic selftest and frozen-hazard reproduction
+        uses: ./.github/actions/swift-container
+        with:
+          image: swift:6.3.2-noble@sha256:c4336909a71b2e69b884f4078cdf98c0cd081911632cb349ef72abc4cbed69fc
+          command: bash Tools/TallylaneAFMEvaluation/RepetitionComparison/test-repetition-comparison.sh
+          mounts: |
+            Tools/TallylaneAFMEvaluation/RepetitionComparison
+            Tools/TallylaneAFMEvaluation/ClassificationV2
 
   swiftlint:
     name: SwiftLint
