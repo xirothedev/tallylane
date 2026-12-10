@@ -244,4 +244,4 @@ jobs:
             -v "$PWD:/work" \
             -w /work \
             "$SWIFT_IMAGE" \
-            swift format lint --configuration .swift-format --recursive Tallylane TallylaneTests TallylaneUITests Tools/CodeModeExperiment Tools/TallylaneDeviceProbe Package.swift Tools/PortableChecks/Package.swift Tools/PortableChecks/Tests
+            swift format lint --strict --configuration .swift-format --recursive Tallylane TallylaneTests TallylaneUITests Tools/CodeModeExperiment Tools/TallylaneDeviceProbe Package.swift Tools/PortableChecks/Package.swift Tools/PortableChecks/Tests
