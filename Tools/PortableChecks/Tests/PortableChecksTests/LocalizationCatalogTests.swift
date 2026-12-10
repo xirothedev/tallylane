@@ -27,7 +27,7 @@ final class LocalizationCatalogTests: XCTestCase {
       .deletingLastPathComponent()  // PortableChecks
       .deletingLastPathComponent()  // Tools
       .deletingLastPathComponent()  // repository root
-    let catalogURL = root.appendingPathComponent("Tallylane/Resources/Localizable.xcstrings")
+    let catalogURL = root.appendingPathComponent("apps/ios/Tallylane/Resources/Localizable.xcstrings")
     let catalog = try JSONDecoder().decode(Catalog.self, from: Data(contentsOf: catalogURL))
 
     XCTAssertEqual(catalog.sourceLanguage, "vi")
