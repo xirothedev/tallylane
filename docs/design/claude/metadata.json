@@ -1,0 +1,1220 @@
+{
+  "schema_version": 1,
+  "source": {
+    "app": "Claude",
+    "platform": "iOS",
+    "version_url": "https://mobbin.com/apps/claude-ios-d4f0ada4-3325-4c8e-9c3e-1115dbd469c9/754cdd57-a1c5-4553-b8fa-1c3c4eba8b2e/flows",
+    "screens_url": "https://mobbin.com/apps/claude-ios-d4f0ada4-3325-4c8e-9c3e-1115dbd469c9/754cdd57-a1c5-4553-b8fa-1c3c4eba8b2e/screens",
+    "captured_at": "2026-12-09",
+    "attribution": "Screenshots curated by Mobbin; the original footer was cropped. Rights belong to their respective owners.",
+    "image_processing": {
+      "operation": "crop_footer",
+      "removed_pixels_from_bottom": 120,
+      "output_height_pixels": 2556,
+      "encoding": "lossless WebP after cropping"
+    }
+  },
+  "scope": {
+    "included": "Home, chat composition and response interactions, related chat settings, voice chat, and conversation navigation.",
+    "excluded": "Onboarding, subscription, standalone projects, artifacts, account settings, and login. Related chat branches with no clear images are listed for coverage, not reconstructed.",
+    "priority_flows": [
+      "Home",
+      "Asking Claude",
+      "Adding a photo",
+      "Copying a message",
+      "Regenerating a message",
+      "Asking Claude (voice chat)"
+    ]
+  },
+  "coverage": {
+    "status": "partial",
+    "included_flows": 34,
+    "reported_screen_positions": 130,
+    "included_screen_positions": 41,
+    "image_files": 21,
+    "note": "Only unblurred screenshots available to the current Mobbin account are included. Omitted positions retain their source order. The same file may appear in multiple flows. Screens gallery was cross-checked; unrelated clear gallery images were excluded."
+  },
+  "focus_interaction": {
+    "name": "Clarification card during message regeneration",
+    "evidence_scope": "Observed UI only. No tool name, tool invocation payload, API schema, event protocol, or underlying implementation is exposed in these images.",
+    "flow": "Regenerating a message",
+    "states": [
+      {
+        "order": 1,
+        "file": "asking-claude-06.webp",
+        "state": "response_actions",
+        "observation": "A completed assistant message has copy, share, play, feedback, and regenerate icons."
+      },
+      {
+        "order": 2,
+        "file": "regenerating-a-message-02.webp",
+        "state": "pending",
+        "observation": "The original user prompt remains, a Claude activity mark appears, and a stop control is visible."
+      },
+      {
+        "order": 3,
+        "file": "regenerating-a-message-03.webp",
+        "state": "question_1",
+        "observation": "A floating card shows question 1 of 2 with numbered choices, a custom-answer row, navigation chevrons, and close.",
+        "question": "Any foods you can't eat or don't like?",
+        "choices": [
+          "No restrictions",
+          "Vegetarian",
+          "No dairy",
+          "Gluten-free"
+        ],
+        "custom_answer_placeholder": "Type your answer..."
+      },
+      {
+        "order": 4,
+        "file": "regenerating-a-message-04.webp",
+        "state": "question_2",
+        "observation": "The card shows question 2 of 2 with two numbered choices and a custom-answer row.",
+        "question": "How much cooking are you up for?",
+        "choices": [
+          "Super easy, barely any cooking",
+          "Some cooking is fine"
+        ],
+        "custom_answer_placeholder": "Type your answer..."
+      },
+      {
+        "order": 5,
+        "file": "regenerating-a-message-05.webp",
+        "state": "custom_answer_entered",
+        "observation": "The keyboard is visible and the card contains '10 minutes cooking' with an orange arrow control.",
+        "custom_answer": "10 minutes cooking"
+      },
+      {
+        "order": 6,
+        "file": "regenerating-a-message-06.webp",
+        "state": "answers_submitted_and_response",
+        "observation": "A user-side bubble displays a Q/A summary for both questions, followed by an assistant answer in progress.",
+        "summary": [
+          {
+            "question": "Any foods you can't eat or don't like?",
+            "answer": "No restrictions"
+          },
+          {
+            "question": "How much cooking are you up for?",
+            "answer": "10 minutes cooking"
+          }
+        ]
+      },
+      {
+        "order": 7,
+        "file": "regenerating-a-message-07.webp",
+        "state": "response_complete",
+        "observation": "The tailored answer ends with action icons, an AI disclaimer, and the normal reply composer."
+      }
+    ],
+    "limits": [
+      "The screenshots do not show the exact selection event for the first answer.",
+      "The card's cancellation behavior, validation, multi-select rules, failure states, and backend tool protocol are not established.",
+      "The sequence is Mobbin's captured flow; intermediate animation or states may be omitted."
+    ]
+  },
+  "related_tool_controls": {
+    "file": "adding-a-photo-04.webp",
+    "observation": "The Add to Chat sheet visibly includes Tool access (Auto), Web search enabled, and Connectors.",
+    "limits": "Their settings screens are not available clearly in the current account; no tool invocation or result format can be inferred from this sheet."
+  },
+  "flows": [
+    {
+      "order": 1,
+      "name": "Home",
+      "parent_flow": null,
+      "reported_screen_count": 4,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2,
+        4
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "home-01.webp",
+          "title": "Home with model availability notice",
+          "description": "The home screen greets the user and shows a model-availability notice above an empty chat composer.",
+          "elements": [
+            "navigation menu",
+            "incognito icon",
+            "availability notice with Learn more and close",
+            "chat composer",
+            "add button",
+            "model and effort chip",
+            "microphone",
+            "voice-mode button"
+          ],
+          "stage": "home"
+        },
+        {
+          "order": 3,
+          "file": "home-03.webp",
+          "title": "Home and empty composer",
+          "description": "The home screen greets the user and places an empty chat composer at the bottom with an upgrade notice.",
+          "elements": [
+            "navigation menu",
+            "incognito icon",
+            "upgrade notice",
+            "chat composer",
+            "add button",
+            "model and effort chip",
+            "microphone",
+            "voice-mode button"
+          ],
+          "stage": "home"
+        }
+      ]
+    },
+    {
+      "order": 2,
+      "name": "Asking Claude",
+      "parent_flow": "Home",
+      "reported_screen_count": 6,
+      "coverage": "complete",
+      "omitted_screen_orders": [],
+      "screens": [
+        {
+          "order": 1,
+          "file": "home-03.webp",
+          "title": "Home and empty composer",
+          "description": "The home screen greets the user and places an empty chat composer at the bottom with an upgrade notice.",
+          "elements": [
+            "navigation menu",
+            "incognito icon",
+            "upgrade notice",
+            "chat composer",
+            "add button",
+            "model and effort chip",
+            "microphone",
+            "voice-mode button"
+          ],
+          "stage": "home"
+        },
+        {
+          "order": 2,
+          "file": "asking-claude-02.webp",
+          "title": "Compose a prompt",
+          "description": "A meal-plan request is typed into the composer; the keyboard and orange send button are visible.",
+          "elements": [
+            "prompt text",
+            "keyboard",
+            "model and effort chip",
+            "add button",
+            "microphone",
+            "send button"
+          ],
+          "stage": "compose"
+        },
+        {
+          "order": 3,
+          "file": "asking-claude-03.webp",
+          "title": "Submitted prompt and response pending",
+          "description": "The submitted request appears as a right-aligned bubble. A response-notifications card and a Claude activity mark appear above the reply composer, whose stop control is visible.",
+          "elements": [
+            "user message bubble",
+            "response notifications card",
+            "Claude activity mark",
+            "reply composer",
+            "stop button"
+          ],
+          "stage": "response_pending"
+        },
+        {
+          "order": 4,
+          "file": "asking-claude-04.webp",
+          "title": "Response streaming",
+          "description": "The assistant begins a formatted meal-plan response with headings and bullet points while the stop control remains visible.",
+          "elements": [
+            "assistant response",
+            "headings",
+            "bulleted list",
+            "notification card",
+            "jump-to-bottom button",
+            "stop button"
+          ],
+          "stage": "response_streaming"
+        },
+        {
+          "order": 5,
+          "file": "asking-claude-05.webp",
+          "title": "Response and restored voice control",
+          "description": "The meal-plan response remains on screen, and the composer displays the voice-mode button rather than the stop control.",
+          "elements": [
+            "assistant response",
+            "notification card",
+            "jump-to-bottom button",
+            "reply composer",
+            "voice-mode button"
+          ],
+          "stage": "response"
+        },
+        {
+          "order": 6,
+          "file": "asking-claude-06.webp",
+          "title": "Completed response actions",
+          "description": "The bottom of the response shows formatting, a row of message actions, an AI-mistakes notice, and the reply composer.",
+          "elements": [
+            "response text",
+            "copy",
+            "share",
+            "play",
+            "positive feedback",
+            "negative feedback",
+            "regenerate",
+            "AI disclaimer",
+            "reply composer"
+          ],
+          "stage": "response_actions"
+        }
+      ]
+    },
+    {
+      "order": 3,
+      "name": "Adding a photo",
+      "parent_flow": "Asking Claude",
+      "reported_screen_count": 7,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2,
+        3,
+        5,
+        6,
+        7
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "home-03.webp",
+          "title": "Home and empty composer",
+          "description": "The home screen greets the user and places an empty chat composer at the bottom with an upgrade notice.",
+          "elements": [
+            "navigation menu",
+            "incognito icon",
+            "upgrade notice",
+            "chat composer",
+            "add button",
+            "model and effort chip",
+            "microphone",
+            "voice-mode button"
+          ],
+          "stage": "home"
+        },
+        {
+          "order": 4,
+          "file": "adding-a-photo-04.webp",
+          "title": "Add to Chat and tool controls",
+          "description": "An Add to Chat sheet shows a camera entry, recent photo thumbnails, file and project entries, Tool access set to Auto, Web search enabled, and Connectors.",
+          "elements": [
+            "close",
+            "All photos",
+            "camera",
+            "recent photo thumbnails",
+            "Add files",
+            "Add to project",
+            "Tool access: Auto",
+            "Web search toggle",
+            "Connectors"
+          ],
+          "stage": "attachment_and_tool_settings"
+        }
+      ]
+    },
+    {
+      "order": 4,
+      "name": "Adding a project",
+      "parent_flow": "Asking Claude",
+      "reported_screen_count": 3,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2,
+        3
+      ],
+      "screens": []
+    },
+    {
+      "order": 5,
+      "name": "Updating tool access",
+      "parent_flow": "Asking Claude",
+      "reported_screen_count": 3,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2,
+        3
+      ],
+      "screens": []
+    },
+    {
+      "order": 6,
+      "name": "Turning off web search",
+      "parent_flow": "Asking Claude",
+      "reported_screen_count": 2,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2
+      ],
+      "screens": []
+    },
+    {
+      "order": 7,
+      "name": "Connectors",
+      "parent_flow": "Asking Claude",
+      "reported_screen_count": 4,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "screens": []
+    },
+    {
+      "order": 8,
+      "name": "Connecting to a connector",
+      "parent_flow": "Connectors",
+      "reported_screen_count": 3,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2,
+        3
+      ],
+      "screens": []
+    },
+    {
+      "order": 9,
+      "name": "Filtering connectors",
+      "parent_flow": "Connectors",
+      "reported_screen_count": 3,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2,
+        3
+      ],
+      "screens": []
+    },
+    {
+      "order": 10,
+      "name": "Disconnecting a connector",
+      "parent_flow": "Connectors",
+      "reported_screen_count": 4,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "screens": []
+    },
+    {
+      "order": 11,
+      "name": "Updating a model",
+      "parent_flow": "Asking Claude",
+      "reported_screen_count": 5,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "home-03.webp",
+          "title": "Home and empty composer",
+          "description": "The home screen greets the user and places an empty chat composer at the bottom with an upgrade notice.",
+          "elements": [
+            "navigation menu",
+            "incognito icon",
+            "upgrade notice",
+            "chat composer",
+            "add button",
+            "model and effort chip",
+            "microphone",
+            "voice-mode button"
+          ],
+          "stage": "home"
+        }
+      ]
+    },
+    {
+      "order": 12,
+      "name": "Updating effort",
+      "parent_flow": "Asking Claude",
+      "reported_screen_count": 3,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2,
+        3
+      ],
+      "screens": []
+    },
+    {
+      "order": 13,
+      "name": "More models",
+      "parent_flow": "Asking Claude",
+      "reported_screen_count": 2,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2
+      ],
+      "screens": []
+    },
+    {
+      "order": 14,
+      "name": "Recording a speech",
+      "parent_flow": "Asking Claude",
+      "reported_screen_count": 5,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "home-03.webp",
+          "title": "Home and empty composer",
+          "description": "The home screen greets the user and places an empty chat composer at the bottom with an upgrade notice.",
+          "elements": [
+            "navigation menu",
+            "incognito icon",
+            "upgrade notice",
+            "chat composer",
+            "add button",
+            "model and effort chip",
+            "microphone",
+            "voice-mode button"
+          ],
+          "stage": "home"
+        }
+      ]
+    },
+    {
+      "order": 15,
+      "name": "Changing speech language",
+      "parent_flow": "Recording a speech",
+      "reported_screen_count": 4,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "screens": []
+    },
+    {
+      "order": 16,
+      "name": "Copying a message",
+      "parent_flow": "Asking Claude",
+      "reported_screen_count": 2,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "asking-claude-06.webp",
+          "title": "Completed response actions",
+          "description": "The bottom of the response shows formatting, a row of message actions, an AI-mistakes notice, and the reply composer.",
+          "elements": [
+            "response text",
+            "copy",
+            "share",
+            "play",
+            "positive feedback",
+            "negative feedback",
+            "regenerate",
+            "AI disclaimer",
+            "reply composer"
+          ],
+          "stage": "response_actions"
+        }
+      ]
+    },
+    {
+      "order": 17,
+      "name": "Changing a share access",
+      "parent_flow": "Asking Claude",
+      "reported_screen_count": 3,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2,
+        3
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "asking-claude-06.webp",
+          "title": "Completed response actions",
+          "description": "The bottom of the response shows formatting, a row of message actions, an AI-mistakes notice, and the reply composer.",
+          "elements": [
+            "response text",
+            "copy",
+            "share",
+            "play",
+            "positive feedback",
+            "negative feedback",
+            "regenerate",
+            "AI disclaimer",
+            "reply composer"
+          ],
+          "stage": "response_actions"
+        }
+      ]
+    },
+    {
+      "order": 18,
+      "name": "Playing a message",
+      "parent_flow": "Asking Claude",
+      "reported_screen_count": 2,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "asking-claude-06.webp",
+          "title": "Completed response actions",
+          "description": "The bottom of the response shows formatting, a row of message actions, an AI-mistakes notice, and the reply composer.",
+          "elements": [
+            "response text",
+            "copy",
+            "share",
+            "play",
+            "positive feedback",
+            "negative feedback",
+            "regenerate",
+            "AI disclaimer",
+            "reply composer"
+          ],
+          "stage": "response_actions"
+        }
+      ]
+    },
+    {
+      "order": 19,
+      "name": "Giving feedback",
+      "parent_flow": "Asking Claude",
+      "reported_screen_count": 4,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2,
+        3,
+        4
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "asking-claude-06.webp",
+          "title": "Completed response actions",
+          "description": "The bottom of the response shows formatting, a row of message actions, an AI-mistakes notice, and the reply composer.",
+          "elements": [
+            "response text",
+            "copy",
+            "share",
+            "play",
+            "positive feedback",
+            "negative feedback",
+            "regenerate",
+            "AI disclaimer",
+            "reply composer"
+          ],
+          "stage": "response_actions"
+        }
+      ]
+    },
+    {
+      "order": 20,
+      "name": "Regenerating a message",
+      "parent_flow": "Asking Claude",
+      "reported_screen_count": 7,
+      "coverage": "complete",
+      "omitted_screen_orders": [],
+      "screens": [
+        {
+          "order": 1,
+          "file": "asking-claude-06.webp",
+          "title": "Completed response actions",
+          "description": "The bottom of the response shows formatting, a row of message actions, an AI-mistakes notice, and the reply composer.",
+          "elements": [
+            "response text",
+            "copy",
+            "share",
+            "play",
+            "positive feedback",
+            "negative feedback",
+            "regenerate",
+            "AI disclaimer",
+            "reply composer"
+          ],
+          "stage": "response_actions"
+        },
+        {
+          "order": 2,
+          "file": "regenerating-a-message-02.webp",
+          "title": "Regeneration pending",
+          "description": "The original user message remains visible with a Claude activity mark and a stop control in the reply composer.",
+          "elements": [
+            "user message bubble",
+            "Claude activity mark",
+            "reply composer",
+            "stop button"
+          ],
+          "stage": "regeneration_pending"
+        },
+        {
+          "order": 3,
+          "file": "regenerating-a-message-03.webp",
+          "title": "Clarification question 1 of 2",
+          "description": "A floating question card asks about dietary restrictions and provides four numbered options and a free-text answer row.",
+          "elements": [
+            "question card",
+            "1 of 2 indicator",
+            "previous and next chevrons",
+            "close",
+            "four numbered options",
+            "Type your answer row"
+          ],
+          "stage": "clarification_question"
+        },
+        {
+          "order": 4,
+          "file": "regenerating-a-message-04.webp",
+          "title": "Clarification question 2 of 2",
+          "description": "The question card asks how much cooking the user is willing to do, showing two numbered choices and a free-text answer row.",
+          "elements": [
+            "question card",
+            "2 of 2 indicator",
+            "previous and next chevrons",
+            "close",
+            "two numbered options",
+            "Type your answer row"
+          ],
+          "stage": "clarification_question"
+        },
+        {
+          "order": 5,
+          "file": "regenerating-a-message-05.webp",
+          "title": "Enter and send a custom answer",
+          "description": "The second question card contains the custom answer '10 minutes cooking'; the keyboard is open and an orange upward-arrow send control appears in the card.",
+          "elements": [
+            "question card",
+            "2 of 2 indicator",
+            "custom answer",
+            "keyboard",
+            "send button",
+            "close"
+          ],
+          "stage": "clarification_input"
+        },
+        {
+          "order": 6,
+          "file": "regenerating-a-message-06.webp",
+          "title": "Submitted answers and response in progress",
+          "description": "A rounded user-side bubble summarizes both questions and answers, including 'No restrictions' and '10 minutes cooking'. The assistant begins a meal-plan response and the composer shows a stop control.",
+          "elements": [
+            "Q&A summary bubble",
+            "assistant response",
+            "formatted heading",
+            "jump-to-bottom button",
+            "reply composer",
+            "stop button"
+          ],
+          "stage": "clarification_submitted"
+        },
+        {
+          "order": 7,
+          "file": "regenerating-a-message-07.webp",
+          "title": "Completed response after clarification",
+          "description": "The end of the tailored meal plan shows formatted sections, a message-action row, an AI-mistakes notice, and a composer ready for another message.",
+          "elements": [
+            "assistant response",
+            "section headings",
+            "copy",
+            "share",
+            "play",
+            "positive feedback",
+            "negative feedback",
+            "regenerate",
+            "AI disclaimer",
+            "reply composer"
+          ],
+          "stage": "response_complete"
+        }
+      ]
+    },
+    {
+      "order": 21,
+      "name": "Adding a chat to project",
+      "parent_flow": "Asking Claude",
+      "reported_screen_count": 6,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "asking-claude-06.webp",
+          "title": "Completed response actions",
+          "description": "The bottom of the response shows formatting, a row of message actions, an AI-mistakes notice, and the reply composer.",
+          "elements": [
+            "response text",
+            "copy",
+            "share",
+            "play",
+            "positive feedback",
+            "negative feedback",
+            "regenerate",
+            "AI disclaimer",
+            "reply composer"
+          ],
+          "stage": "response_actions"
+        }
+      ]
+    },
+    {
+      "order": 22,
+      "name": "Starring a message",
+      "parent_flow": "Asking Claude",
+      "reported_screen_count": 3,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2,
+        3
+      ],
+      "screens": []
+    },
+    {
+      "order": 23,
+      "name": "Renaming a message",
+      "parent_flow": "Asking Claude",
+      "reported_screen_count": 4,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "screens": []
+    },
+    {
+      "order": 24,
+      "name": "Deleting a message",
+      "parent_flow": "Asking Claude",
+      "reported_screen_count": 3,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        1,
+        2
+      ],
+      "screens": [
+        {
+          "order": 3,
+          "file": "home-03.webp",
+          "title": "Home and empty composer",
+          "description": "The home screen greets the user and places an empty chat composer at the bottom with an upgrade notice.",
+          "elements": [
+            "navigation menu",
+            "incognito icon",
+            "upgrade notice",
+            "chat composer",
+            "add button",
+            "model and effort chip",
+            "microphone",
+            "voice-mode button"
+          ],
+          "stage": "home"
+        }
+      ]
+    },
+    {
+      "order": 25,
+      "name": "Asking Claude (voice chat)",
+      "parent_flow": "Home",
+      "reported_screen_count": 5,
+      "coverage": "complete",
+      "omitted_screen_orders": [],
+      "screens": [
+        {
+          "order": 1,
+          "file": "home-03.webp",
+          "title": "Home and empty composer",
+          "description": "The home screen greets the user and places an empty chat composer at the bottom with an upgrade notice.",
+          "elements": [
+            "navigation menu",
+            "incognito icon",
+            "upgrade notice",
+            "chat composer",
+            "add button",
+            "model and effort chip",
+            "microphone",
+            "voice-mode button"
+          ],
+          "stage": "home"
+        },
+        {
+          "order": 2,
+          "file": "asking-claude-voice-chat-02.webp",
+          "title": "Voice chat ready",
+          "description": "Voice mode shows a 'Start talking' prompt over a subtle gradient, with settings, microphone, and close controls.",
+          "elements": [
+            "Start talking",
+            "voice settings",
+            "microphone",
+            "end voice chat"
+          ],
+          "stage": "voice_ready"
+        },
+        {
+          "order": 3,
+          "file": "asking-claude-voice-chat-03.webp",
+          "title": "Voice transcript",
+          "description": "The spoken meal-plan request appears as italic text in the voice interface while settings, microphone, and close controls remain available.",
+          "elements": [
+            "spoken request transcript",
+            "voice settings",
+            "microphone",
+            "end voice chat"
+          ],
+          "stage": "voice_input"
+        },
+        {
+          "order": 4,
+          "file": "asking-claude-voice-chat-04.webp",
+          "title": "Voice response in progress",
+          "description": "The user's request and the assistant's response are shown above an orange gradient; the response text is partially muted.",
+          "elements": [
+            "user message bubble",
+            "assistant response",
+            "feedback controls",
+            "voice settings",
+            "microphone",
+            "end voice chat"
+          ],
+          "stage": "voice_response"
+        },
+        {
+          "order": 5,
+          "file": "asking-claude-voice-chat-05.webp",
+          "title": "Voice response displayed",
+          "description": "The same response is displayed in dark text with a blue-tinted gradient and feedback, settings, microphone, and close controls.",
+          "elements": [
+            "user message bubble",
+            "assistant response",
+            "feedback controls",
+            "voice settings",
+            "microphone",
+            "end voice chat"
+          ],
+          "stage": "voice_response"
+        }
+      ]
+    },
+    {
+      "order": 26,
+      "name": "Updating voice settings",
+      "parent_flow": "Asking Claude (voice chat)",
+      "reported_screen_count": 9,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "asking-claude-voice-chat-05.webp",
+          "title": "Voice response displayed",
+          "description": "The same response is displayed in dark text with a blue-tinted gradient and feedback, settings, microphone, and close controls.",
+          "elements": [
+            "user message bubble",
+            "assistant response",
+            "feedback controls",
+            "voice settings",
+            "microphone",
+            "end voice chat"
+          ],
+          "stage": "voice_response"
+        },
+        {
+          "order": 8,
+          "file": "updating-voice-settings-08.webp",
+          "title": "Voice settings",
+          "description": "A voice-settings sheet shows a voice carousel, language, speed, and selectable hands-free or push-to-talk modes; hands-free is checked.",
+          "elements": [
+            "close",
+            "voice carousel",
+            "language",
+            "speed",
+            "hands-free mode",
+            "push-to-talk mode"
+          ],
+          "stage": "voice_settings"
+        },
+        {
+          "order": 9,
+          "file": "asking-claude-voice-chat-02.webp",
+          "title": "Voice chat ready",
+          "description": "Voice mode shows a 'Start talking' prompt over a subtle gradient, with settings, microphone, and close controls.",
+          "elements": [
+            "Start talking",
+            "voice settings",
+            "microphone",
+            "end voice chat"
+          ],
+          "stage": "voice_ready"
+        }
+      ]
+    },
+    {
+      "order": 27,
+      "name": "Switching to push to talk mode",
+      "parent_flow": "Asking Claude (voice chat)",
+      "reported_screen_count": 4,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "screens": []
+    },
+    {
+      "order": 28,
+      "name": "Asking Claude (push to talk mode)",
+      "parent_flow": "Switching to push to talk mode",
+      "reported_screen_count": 4,
+      "coverage": "unavailable",
+      "omitted_screen_orders": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "screens": []
+    },
+    {
+      "order": 29,
+      "name": "Turning off microphone",
+      "parent_flow": "Asking Claude (voice chat)",
+      "reported_screen_count": 2,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "asking-claude-voice-chat-05.webp",
+          "title": "Voice response displayed",
+          "description": "The same response is displayed in dark text with a blue-tinted gradient and feedback, settings, microphone, and close controls.",
+          "elements": [
+            "user message bubble",
+            "assistant response",
+            "feedback controls",
+            "voice settings",
+            "microphone",
+            "end voice chat"
+          ],
+          "stage": "voice_response"
+        }
+      ]
+    },
+    {
+      "order": 30,
+      "name": "Ending a voice chat",
+      "parent_flow": "Asking Claude (voice chat)",
+      "reported_screen_count": 2,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "asking-claude-voice-chat-05.webp",
+          "title": "Voice response displayed",
+          "description": "The same response is displayed in dark text with a blue-tinted gradient and feedback, settings, microphone, and close controls.",
+          "elements": [
+            "user message bubble",
+            "assistant response",
+            "feedback controls",
+            "voice settings",
+            "microphone",
+            "end voice chat"
+          ],
+          "stage": "voice_response"
+        }
+      ]
+    },
+    {
+      "order": 31,
+      "name": "Switching to incognito chat",
+      "parent_flow": "Home",
+      "reported_screen_count": 2,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "home-03.webp",
+          "title": "Home and empty composer",
+          "description": "The home screen greets the user and places an empty chat composer at the bottom with an upgrade notice.",
+          "elements": [
+            "navigation menu",
+            "incognito icon",
+            "upgrade notice",
+            "chat composer",
+            "add button",
+            "model and effort chip",
+            "microphone",
+            "voice-mode button"
+          ],
+          "stage": "home"
+        }
+      ]
+    },
+    {
+      "order": 32,
+      "name": "Chats",
+      "parent_flow": null,
+      "reported_screen_count": 5,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2,
+        4
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "home-03.webp",
+          "title": "Home and empty composer",
+          "description": "The home screen greets the user and places an empty chat composer at the bottom with an upgrade notice.",
+          "elements": [
+            "navigation menu",
+            "incognito icon",
+            "upgrade notice",
+            "chat composer",
+            "add button",
+            "model and effort chip",
+            "microphone",
+            "voice-mode button"
+          ],
+          "stage": "home"
+        },
+        {
+          "order": 3,
+          "file": "chats-03.webp",
+          "title": "Chat navigation sidebar",
+          "description": "The navigation sidebar lists Chats, Projects, Artifacts, starred and recent conversations, a profile control, and New chat.",
+          "elements": [
+            "Chats",
+            "Projects",
+            "Artifacts",
+            "starred conversations",
+            "recent conversations",
+            "profile",
+            "New chat"
+          ],
+          "stage": "conversation_navigation"
+        },
+        {
+          "order": 5,
+          "file": "chats-05.webp",
+          "title": "Conversation history",
+          "description": "The Chats screen lists conversations with timestamps and includes a filter control, New chat button, and search field.",
+          "elements": [
+            "conversation rows",
+            "timestamps",
+            "filter",
+            "New chat",
+            "search"
+          ],
+          "stage": "conversation_navigation"
+        }
+      ]
+    },
+    {
+      "order": 33,
+      "name": "Searching chats",
+      "parent_flow": "Chats",
+      "reported_screen_count": 2,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "chats-05.webp",
+          "title": "Conversation history",
+          "description": "The Chats screen lists conversations with timestamps and includes a filter control, New chat button, and search field.",
+          "elements": [
+            "conversation rows",
+            "timestamps",
+            "filter",
+            "New chat",
+            "search"
+          ],
+          "stage": "conversation_navigation"
+        }
+      ]
+    },
+    {
+      "order": 34,
+      "name": "Filtering chats",
+      "parent_flow": "Chats",
+      "reported_screen_count": 3,
+      "coverage": "partial",
+      "omitted_screen_orders": [
+        2,
+        3
+      ],
+      "screens": [
+        {
+          "order": 1,
+          "file": "chats-05.webp",
+          "title": "Conversation history",
+          "description": "The Chats screen lists conversations with timestamps and includes a filter control, New chat button, and search field.",
+          "elements": [
+            "conversation rows",
+            "timestamps",
+            "filter",
+            "New chat",
+            "search"
+          ],
+          "stage": "conversation_navigation"
+        }
+      ]
+    }
+  ]
+}

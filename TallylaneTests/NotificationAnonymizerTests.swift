@@ -38,6 +38,20 @@
       XCTAssertEqual(payload.sender, "***@gmail.com")
     }
 
+    func testPrefixedAccountLabelKeepsLastFourWithoutCrashing() {
+      // The account label is not at index 0, so the group range is offset from the token.
+      XCTAssertEqual(
+        NotificationAnonymizer.anonymize("So du TK 19031234567888"),
+        "So du TK **********7888")
+    }
+
+    func testLongBalanceDigitsAreAllReplaced() {
+      // A 10+ digit balance must not keep its last four digits through account masking.
+      XCTAssertEqual(NotificationAnonymizer.anonymize("SD: 19031234567888"), "SD: 99999999999999")
+      XCTAssertEqual(
+        NotificationAnonymizer.anonymize("SD: 19031234567888 VND"), "SD: 99999999999999 VND")
+    }
+
     func testBalanceAfterAnAccountNumber() {
       XCTAssertEqual(
         NotificationAnonymizer.anonymize("So du TK 1903***888: 5.000.000"),

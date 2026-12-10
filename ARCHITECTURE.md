@@ -10,7 +10,7 @@
 > historical and must not be treated as the current product preference. See
 > [PRODUCT.md](PRODUCT.md) and [ADR 0004](docs/adr/0004-provider-managed-cloud-protection.md).
 
-This design document [I] follows the approved behavior in [PRODUCT.md](PRODUCT.md). A SwiftUI navigation scaffold has simulator build and smoke-test evidence, but the data, AI, automation, and sync architecture described here has not been implemented or device-tested. API documentation [V] is recorded in [references](docs/research/references.md); actual checks and limitations are in [DEVICE-FINDINGS](docs/DEVICE-FINDINGS.md).
+This design document [I] follows the approved behavior in [PRODUCT.md](PRODUCT.md). A SwiftUI navigation scaffold has simulator build and smoke-test evidence; a synthetic-only local ledger repository and fixture prototype are implemented and unit-tested. The AI, automation, and sync architecture described here has not been implemented or device-tested. API documentation [V] is recorded in [references](docs/research/references.md); actual checks and limitations are in [DEVICE-FINDINGS](docs/DEVICE-FINDINGS.md).
 
 ## Execution boundaries
 
@@ -22,9 +22,17 @@ V1 orchestration uses explicit steps, short instructions, and a finite set of ut
 
 ## Platforms and modular shape
 
-Target iOS/iPadOS 27 first, with native size-adaptive presentation on iPhone and iPad and a later macOS milestone. Use one application with explicit presentation, domain/calculation, persistence, model, and system-integration boundaries [I]. Extract packages or targets only where testing, platform reuse, or system extensions justify them. The model and data layers must not depend on a particular screen size; platform presentation and capabilities can differ. There is no default backend or account service. The database technology, schema, migration policy, and synchronization implementation are not yet selected.
+Target iOS/iPadOS 27 first, with native size-adaptive presentation on iPhone and iPad and a later macOS milestone. Use one application with explicit presentation, domain/calculation, persistence, model, and system-integration boundaries [I]. Extract packages or targets only where testing, platform reuse, or system extensions justify them. The model and data layers must not depend on a particular screen size; platform presentation and capabilities can differ. There is no default backend or account service. GRDB.swift 7.12.1 is selected for the synthetic-only local SQLite ledger repository ([ADR 0003](docs/adr/0003-local-ledger-storage.md)); its schema and migration policy cover that synthetic slice only. The synchronization implementation is not yet selected.
 
 Build the first UI prototype with fixtures, not persisted user data or a simulated claim of AI execution. The first real slice detects a recurring-spending candidate from fixtures, creates a sourced proposal, obtains approval, runs manually within the approved read-and-Inbox scope, and produces a cited result. User-facing confirmation and deterministic validation remain mandatory. The owner reviews iPhone and iPad UI before visual design is considered final.
+
+The fixture Chat stores only its latest daily-greeting timestamp in the app's
+own UserDefaults domain. Conversation contents, unfinished questions, queue
+state, and Automation conversations remain in memory for the session. The
+marker supports a daily greeting across ordinary app restarts; backup, restore,
+device migration, clock changes, and multi-process races remain unverified.
+It is not a persistence design for financial data or a guarantee that the
+marker cannot move to another device through system restore.
 
 ## Data and decision flow
 
@@ -57,7 +65,7 @@ A single actionable Work item, **Bổ sung giao dịch** (Complete transaction),
 
 Keep the original import event, interpretation, and validated transaction separate. Record the import source, spending account if known, time, certainty of each field, and evidence links. Use the bundle identifier to identify the source app when Shortcuts provides it; each field's behavior requires device testing [S]/[U] under original prompt §3.1.
 
-Manual entry can start from direct input or a user-shared image. On-device Foundation Models may prefill recognized fields when available; missing or unrecognized fields remain blank for the user. PCC is a separately gated planned fallback; no model or image-support claim has been verified on a device. A manual entry may be explicitly saved as a **Transaction draft** even when incomplete; an automatically received incoming event missing required fields is saved as a draft automatically. Drafts are excluded from spending, totals, and forecasts until completed and are distinct from completed transactions. Completing a draft is atomic across interruption: after reopening, either the draft remains or the completed transaction exists, never a lost entry or a duplicate from retrying the same confirmation; two intentionally distinct transactions can be identical.
+Manual entry can start from direct input or a user-shared image. On-device Foundation Models may prefill recognized fields when available; missing or unrecognized fields remain blank for the user. PCC is a separately gated planned fallback; no model or image-support claim has been verified on a device. A manual entry may be explicitly saved as a **Transaction draft** even when incomplete; an automatically received incoming event missing required fields is saved as a draft automatically. Drafts are excluded from spending, totals, and forecasts until completed and are distinct from completed transactions. Completing a draft is intended to be atomic across interruption: after reopening, either the draft remains or the completed transaction exists, never a lost entry or a duplicate from retrying the same confirmation; two intentionally distinct transactions can be identical. In-process SQLite rollback is tested; process-termination and reopen behavior remain unverified.
 
 A completed manual transaction (including an image-assisted one) requires a valid nonzero amount, a direction, and a financial meaning; category and note remain optional. For an image-assisted draft, a sign may suggest direction only and never meaning; a zero or unrecognized amount leaves the amount field blank. A typed zero is not cleared during editing but cannot complete a transaction. This does not adopt a new policy for automatically completing transactions or for nonzero imported items not decided by the owner.
 
@@ -84,6 +92,17 @@ App Shortcuts are available after installation and `ShortcutsLink` opens the app
 Payment handoff is an allowlisted, explicitly user-initiated platform adapter, not an executor for payments. Require publicly documented provider support, any necessary permission, and verified recipient/amount mapping. Treat provider URLs and received content as untrusted; never assume a provider is supported merely because its app exists. Official provider APIs are a later scope decision.
 
 ## Foundation Models and utilities
+
+The owner requested a synthetic Code Mode experiment: model-generated JavaScript composes calls through a single broker, and interactive components are chosen from app-provided shapes with validated data. Investigate a bundled interpreter with resource controls and no direct filesystem or network capability; the broker authorizes each tool independently. Candidate evidence, iOS SDK limits and App Review uncertainty are recorded in [Code Mode research](docs/research/code-mode-ios-runtime-policy-20261209.md). A language VM is not an operating-system security boundary. Do not use real financial data, enable public web access, claim a secure production sandbox, or enable model-generated executable Automation behavior without completing the applicable security, privacy, platform and review gates. The owner approved real AFM testing on a Mac with synthetic data; Mac evidence does not verify iOS behavior. The existing prototype and any proposed experiment must be reported separately.
+
+The Debug Simulator prototype can run a fixed synthetic example from its
+explicitly enabled demo menu. Its total component is created only from a
+broker-validated result. The example does not invoke a model. The separate
+Mac experiment checks one real Foundation Models output against both the
+research runner and the prototype runtime. The interpreter is disabled for
+Release and physical iOS builds; these checks are not production isolation or
+App Review evidence. QuickJSCore remains an unconditional SwiftPM dependency,
+so Release binary size and on-device behavior still require measurement.
 
 Apple documentation confirms `LanguageModelSession`, structured generation with `@Generable`, instructions, and `Tool` [V-doc]. A data type matching the schema does not prove the content is correct; sources, fields, and action permissions must be validated.
 
@@ -155,7 +174,7 @@ Helpful/not-helpful feedback, category corrections, and personal rules are store
 
 ## Storage and calculations
 
-SwiftData with a CloudKit private database is a design direction [I] from the research; model constraints have not been checked [U]. Before choosing a schema, verify defaults, optionality, migration, separation of local-only data, and synchronization of approvals.
+The research proposed SwiftData with a CloudKit private database as a design direction [I]. On 2026-12-09, [ADR 0003](docs/adr/0003-local-ledger-storage.md) instead selected GRDB.swift 7.12.1 for the synthetic-only local ledger repository, because it supplies explicit transactions and migrations without introducing a remote service. Sync remains unimplemented and unselected; before enabling it, verify conflict handling, deletion propagation, separation of local-only data, and synchronization of approvals.
 
 Sync follows the core milestone and is requested by default as described in [PRODUCT.md](PRODUCT.md); the earlier opt-in and separate Chat-history sync choices are historical. Queue local changes for delivery when the system allows; do not promise immediate delivery or infer success without observable evidence. Work remains usable offline and surfaces pending/errors when known. One user-selected primary provider (iCloud or Google Drive) is used; provider-managed protection and recovery replace the earlier end-to-end-encryption requirement, and no end-to-end-encryption or provider-access claim may be made without verification. For competing edits to the same transaction, use one Inbox candidate review item per conflict as described in [PRODUCT.md](PRODUCT.md); rejected, duplicate, or failed items are retained in history on a Transactions page until the user deletes them, with status changes made from history, while deletion wins over an edit. The sync status destination shows general state only, not the provider name or last-success time, and provider selection and authorization remain separate. Resolve remaining conflicts, deletions, retained image scope, approval propagation, and cross-device execution before enabling sync; do not assume Low Power Mode always prevents it.
 
@@ -172,7 +191,7 @@ For forecasts, the calculator returns actual/remaining components and the relati
 | On-device model | Model client by task | Availability, locale, schema, tokens, errors, and background use |
 | Clock and time zones | Time provider for scheduling | Month end, time-zone changes, missed schedules |
 | Notifications/Calendar/Alarm | Planning and platform adapters | Permissions, pending limits, cancellation, and rescheduling |
-| Storage/sync | Repository for the required data | SwiftData/CloudKit, locked device, retries, deletion |
+| Storage/sync | Repository for the required data | GRDB local repository, sync provider, locked device, retries, deletion |
 | Lookup/secrets | Fetcher, data mapping, and secret store | Endpoint, rate limit, Keychain, transmitted data |
 | Knowledge retrieval | Retriever and answer policy | Sources, licenses, Citations, refusals, SDK |
 

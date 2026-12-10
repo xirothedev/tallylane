@@ -6,8 +6,11 @@
   final class SyntheticSyncConflictProbeTests: XCTestCase {
     func testAllChangeCombinationsHaveExplicitOutcomes() throws {
       let account = UUID()
-      let cases: [(SyntheticSyncConflictProbe.Change, SyntheticSyncConflictProbe.Change,
-        SyntheticSyncConflictProbe.Outcome)] = [
+      let cases:
+        [(
+          SyntheticSyncConflictProbe.Change, SyntheticSyncConflictProbe.Change,
+          SyntheticSyncConflictProbe.Outcome
+        )] = [
           (.unchanged, .unchanged, .unchanged),
           (.edited, .unchanged, .inspectLocalEdit),
           (.unchanged, .edited, .inspectRemoteEdit),

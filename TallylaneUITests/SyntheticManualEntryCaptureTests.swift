@@ -10,7 +10,9 @@ final class SyntheticManualEntryCaptureTests: XCTestCase {
 
   func testVietnameseSyntheticEntryReviewScreenshots() {
     let app = XCUIApplication()
-    app.launchArguments = ["--synthetic-manual-entry", "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN"]
+    app.launchArguments = [
+      "--synthetic-manual-entry", "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN",
+    ]
     app.launch()
 
     let amount = app.textFields["entry.amount"]
@@ -50,7 +52,8 @@ final class SyntheticManualEntryCaptureTests: XCTestCase {
     app.swipeUp()
     capture("03-iphone-vi-date-and-note")
     scrollTo(primary, in: app)
-    XCTAssertTrue(primary.label.contains("Lưu giao dịch") || primary.label.contains("Save transaction"))
+    XCTAssertTrue(
+      primary.label.contains("Lưu giao dịch") || primary.label.contains("Save transaction"))
     primary.tap()
     XCTAssertTrue(app.navigationBars["Xem trước"].waitForExistence(timeout: 5))
     XCTAssertTrue(app.navigationBars["Xem trước"].staticTexts["Xem trước"].isHittable)
@@ -69,8 +72,10 @@ final class SyntheticManualEntryCaptureTests: XCTestCase {
 
   func testAccessibilitySizePreviewHeadingAndBack() {
     let app = XCUIApplication()
-    app.launchArguments = ["--synthetic-manual-entry", "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN",
-                           "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+    app.launchArguments = [
+      "--synthetic-manual-entry", "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN",
+      "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+    ]
     app.launch()
     let amount = app.textFields["entry.amount"]
     XCTAssertTrue(amount.waitForExistence(timeout: 10))
@@ -116,7 +121,9 @@ final class SyntheticManualEntryCaptureTests: XCTestCase {
 
   func testVietnameseDuplicateReviewScreenshots() {
     let app = XCUIApplication()
-    app.launchArguments = ["--synthetic-manual-entry", "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN"]
+    app.launchArguments = [
+      "--synthetic-manual-entry", "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN",
+    ]
     app.launch()
 
     let amount = app.textFields["entry.amount"]
@@ -138,7 +145,8 @@ final class SyntheticManualEntryCaptureTests: XCTestCase {
     scrollTo(note, in: app)
     note.tap()
     note.typeText("Ghi chú A")
-    let done2 = app.buttons["Done"].firstMatch; if done2.exists && done2.isHittable { done2.tap() }
+    let done2 = app.buttons["Done"].firstMatch
+    if done2.exists && done2.isHittable { done2.tap() }
     if app.keyboards.count > 0 {
       let returnKey = app.keyboards.buttons["return"]
       if returnKey.exists { returnKey.tap() }
@@ -155,7 +163,8 @@ final class SyntheticManualEntryCaptureTests: XCTestCase {
     scrollTo(note, in: app)
     note.tap()
     note.typeText(" mới")
-    let done3 = app.buttons["Done"].firstMatch; if done3.exists && done3.isHittable { done3.tap() }
+    let done3 = app.buttons["Done"].firstMatch
+    if done3.exists && done3.isHittable { done3.tap() }
     scrollTo(primary, in: app)
     primary.tap()
     XCTAssertTrue(app.navigationBars["Rà soát trùng lặp"].waitForExistence(timeout: 5))
@@ -170,7 +179,10 @@ final class SyntheticManualEntryCaptureTests: XCTestCase {
     capture("11-iphone-vi-overwrite-preview-bottom")
   }
 
-  private func scrollTo(_ element: XCUIElement, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+  private func scrollTo(
+    _ element: XCUIElement, in app: XCUIApplication, file: StaticString = #filePath,
+    line: UInt = #line
+  ) {
     if element.isHittable { return }
     if element.exists {
       for _ in 0..<4 where !element.isHittable { app.swipeUp() }

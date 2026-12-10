@@ -638,7 +638,8 @@
       sameKey.category = "Food"
       sameKey.selectMeaning(.expense)
       let dup = try XCTUnwrap(store.assessManualDuplicate(for: sameKey))
-      let overwrite = try store.makeOverwritePreview(dup, candidateID: originalID, currentDraft: sameKey)
+      let overwrite = try store.makeOverwritePreview(
+        dup, candidateID: originalID, currentDraft: sameKey)
       XCTAssertEqual(overwrite.plan.before.minorUnits, 12000)
       XCTAssertEqual(overwrite.plan.after.minorUnits, 12000)
       try store.commitOverwrite(overwrite, currentDraft: sameKey, completingDraftID: nil)
@@ -662,14 +663,17 @@
       try store.accept(preview, currentDraft: draft)
 
       let dup = try XCTUnwrap(store.assessManualDuplicate(for: draft))
-      // Cancel is represented by not calling addSeparately/commitOverwrite.
+      store.cancelDuplicateReview()
+      // The cancelled decision token is unusable and nothing was written.
+      XCTAssertThrowsError(try store.addSeparately(dup, currentDraft: draft)) {
+        XCTAssertEqual($0 as? SyntheticManualEntry.MemoryStore.DuplicateError, .stale)
+      }
       XCTAssertEqual(store.records.count, 1)
       XCTAssertEqual(store.records[0].version, 1)
       XCTAssertTrue(store.records[0].revisions.isEmpty)
       // Draft can still be saved.
       let saved = store.saveDraft(draft)
       XCTAssertEqual(saved.draft.amountText, "-12000")
-      _ = dup
     }
 
     func testMultipleCandidatesRequireExplicitSelection() throws {
@@ -689,7 +693,8 @@
       let dup2 = try XCTUnwrap(store.assessManualDuplicate(for: draft))
       XCTAssertEqual(dup2.matches.count, 2)
       // Wrong/stale candidate id rejected.
-      XCTAssertThrowsError(try store.makeOverwritePreview(dup2, candidateID: UUID(), currentDraft: draft))
+      XCTAssertThrowsError(
+        try store.makeOverwritePreview(dup2, candidateID: UUID(), currentDraft: draft))
       // Explicit selection works.
       let target = dup2.matches[1].id
       let overwrite = try store.makeOverwritePreview(dup2, candidateID: target, currentDraft: draft)
@@ -713,7 +718,8 @@
       var changed = draft
       changed.note = "new"
       let dup = try XCTUnwrap(store.assessManualDuplicate(for: changed))
-      let overwrite = try store.makeOverwritePreview(dup, candidateID: recordID, currentDraft: changed)
+      let overwrite = try store.makeOverwritePreview(
+        dup, candidateID: recordID, currentDraft: changed)
       try store.commitOverwrite(overwrite, currentDraft: changed)
       XCTAssertEqual(store.records[0].version, 2)
       // Repeated commit rejected (one-use).
@@ -739,13 +745,15 @@
       var changed = draft
       changed.note = "new"
       let dup = try XCTUnwrap(store.assessManualDuplicate(for: changed))
-      let overwrite = try store.makeOverwritePreview(dup, candidateID: recordID, currentDraft: changed)
+      let overwrite = try store.makeOverwritePreview(
+        dup, candidateID: recordID, currentDraft: changed)
 
       // Mutate record first (real overwrite) so previous overwrite preview becomes stale.
       var other = draft
       other.note = "other"
       let dup2 = try XCTUnwrap(store.assessManualDuplicate(for: other))
-      let overwrite2 = try store.makeOverwritePreview(dup2, candidateID: recordID, currentDraft: other)
+      let overwrite2 = try store.makeOverwritePreview(
+        dup2, candidateID: recordID, currentDraft: other)
       try store.commitOverwrite(overwrite2, currentDraft: other)
       XCTAssertEqual(store.records[0].version, 2)
 

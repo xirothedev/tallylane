@@ -2,6 +2,7 @@
   import XCTest
 
   @testable import Tallylane
+  @testable import TallylanePrototype
 
   /// Scripted model results only: no inference, no model framework, no UI. These tests prove
   /// the boundary of a prototype and a test seam. They do not integrate a model and do not
@@ -267,6 +268,7 @@
 
   extension SyntheticModelSuggestionGate.Snapshot {
     /// Test-side mapping from the draft. A production integration would own this mapping.
+    @MainActor
     init(_ draft: SyntheticManualEntry.Draft) {
       self.init(
         amountText: draft.amountText, currency: draft.currency,

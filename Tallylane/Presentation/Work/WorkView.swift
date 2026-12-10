@@ -109,6 +109,7 @@ struct WorkSectionView: View {
 
 struct WorkDetailView: View {
   @Environment(\.openContextChat) private var openContextChat
+  @Environment(\.openAutomationChat) private var openAutomationChat
   @Environment(\.prototypeWide) private var wide
   let itemID: String
   @Environment(PrototypeStore.self) private var store
@@ -122,6 +123,7 @@ struct WorkDetailView: View {
             WorkItemTitle(item: item)
               .font(.title2.weight(.semibold))
               .fixedSize(horizontal: false, vertical: true)
+              .accessibilityAddTraits(.isHeader)
             Text(LocalizedStringKey(item.summaryKey)).foregroundStyle(PrototypeTheme.secondaryText)
             if item.section == .automations {
               DraftSummary(item: item)
@@ -150,6 +152,13 @@ struct WorkDetailView: View {
             }
             .buttonStyle(.bordered)
             .accessibilityIdentifier("chat.context.work")
+            if item.section == .automations {
+              Button("chat.automation.open", systemImage: "bubble.left") {
+                openAutomationChat(item.id)
+              }
+              .buttonStyle(.bordered)
+              .accessibilityIdentifier("chat.automation.open")
+            }
             CitationList(sourceIDs: item.sourceIDs, contextID: item.id)
             if let origin = item.originInboxID, store.inboxItem(origin) != nil {
               NavigationLink("inbox.viewOriginal", value: PrototypeRoute.inbox(origin))

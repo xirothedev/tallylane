@@ -45,8 +45,12 @@ jobs:
           filters: |
             portable:
               - 'Package.swift'
+              - 'Packages/CodeModeBridge/**'
+              - 'Vendor/QuickJS/**'
               - 'Tallylane/Prototype/**'
               - 'TallylaneTests/**'
+              - 'Tools/test-linux.sh'
+              - 'Tools/ci-images.env'
               - 'Tools/PortableChecks/**'
               - 'Fixtures/Notifications/**'
               - 'Tallylane/Resources/Localizable.xcstrings'
@@ -101,6 +105,8 @@ jobs:
             -e HOME=/tmp \
             -v "$PWD/Package.swift:/workspace/Package.swift:ro" \
             -v "$PWD/Tallylane/Prototype:/workspace/Tallylane/Prototype:ro" \
+            -v "$PWD/Packages/CodeModeBridge:/workspace/Packages/CodeModeBridge:ro" \
+            -v "$PWD/Vendor/QuickJS:/workspace/Vendor/QuickJS:ro" \
             -v "$PWD/TallylaneTests:/workspace/TallylaneTests:ro" \
             -v "$PWD/Tools/PortableChecks:/workspace/Tools/PortableChecks:ro" \
             -v "$PWD/Fixtures/Notifications:/workspace/Fixtures/Notifications:ro" \
@@ -110,6 +116,7 @@ jobs:
             -v "$HOME/.cache/tallylane-ci/swiftpm-cache:/cache/swiftpm-cache" \
             -w /workspace "$SWIFT_IMAGE" sh -c '
               swift test --scratch-path /cache/prototype-build --cache-path /cache/swiftpm-cache --jobs 1 &&
+              swift test -c release --filter SyntheticCodeReleaseTests --scratch-path /cache/prototype-build --cache-path /cache/swiftpm-cache --jobs 1 &&
               swift test --package-path Tools/PortableChecks --scratch-path /cache/catalog-build --cache-path /cache/swiftpm-cache --jobs 1
             '
 
@@ -206,6 +213,8 @@ jobs:
             -e HOME=/tmp \
             -v "$PWD/Package.swift:/workspace/Package.swift:ro" \
             -v "$PWD/Tallylane/Prototype:/workspace/Tallylane/Prototype:ro" \
+            -v "$PWD/Packages/CodeModeBridge:/workspace/Packages/CodeModeBridge:ro" \
+            -v "$PWD/Vendor/QuickJS:/workspace/Vendor/QuickJS:ro" \
             -v "$PWD/TallylaneTests:/workspace/TallylaneTests:ro" \
             -v "$HOME/.cache/tallylane-ci/prototype-build:/cache/prototype-build" \
             -v "$HOME/.cache/tallylane-ci/swiftpm-cache:/cache/swiftpm-cache" \
@@ -235,4 +244,4 @@ jobs:
             -v "$PWD:/work" \
             -w /work \
             "$SWIFT_IMAGE" \
-            swift format lint --configuration .swift-format --recursive Tallylane TallylaneTests Package.swift Tools/PortableChecks/Package.swift Tools/PortableChecks/Tests
+            swift format lint --strict --configuration .swift-format --recursive Tallylane TallylaneTests TallylaneUITests Tools/CodeModeExperiment Tools/TallylaneDeviceProbe Package.swift Tools/PortableChecks/Package.swift Tools/PortableChecks/Tests

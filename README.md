@@ -16,7 +16,7 @@ Electricity bills, rent, and fee reminders are examples of automation content. T
 | --- | --- |
 | [PRODUCT.md](PRODUCT.md) | Target users, approved behavior, and acceptance criteria |
 | [GLOSSARY.md](GLOSSARY.md) | Domain vocabulary and distinctions between concepts |
-| [DESIGN.md](DESIGN.md) | Screen structure and three reference images |
+| [docs/design/README.md](docs/design/README.md) | Screen structure, design references, and prototype criteria |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | AI orchestration, utilities, data, and the automation lifecycle |
 | [COMPLIANCE.md](COMPLIANCE.md) | Product, data, and source boundaries; verification before release |
 | [TODO.md](TODO.md) | Implementation order and open decisions |

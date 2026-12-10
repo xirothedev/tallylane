@@ -22,7 +22,11 @@ public struct UnifiedChatSession {
   @discardableResult
   public mutating func proposeAttachment(_ context: ChatContext) -> AttachmentProposal {
     guard context != .general else { return .invalid }
-    guard context != attachment else { return .unchanged }
+    guard context != attachment else {
+      // Re-proposing the current attachment withdraws any pending replacement.
+      pendingReplacement = nil
+      return .unchanged
+    }
     guard attachment == nil else {
       pendingReplacement = context
       return .replacementRequiresConfirmation
@@ -41,6 +45,10 @@ public struct UnifiedChatSession {
   public mutating func removeAttachment() {
     attachment = nil
     pendingReplacement = nil
+  }
+
+  public mutating func clearHistory() {
+    turns.removeAll()
   }
 
   /// A pending replacement must be resolved explicitly before sending.

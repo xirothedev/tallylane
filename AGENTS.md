@@ -5,7 +5,7 @@ Use [GLOSSARY.md](GLOSSARY.md) for domain vocabulary.
 
 ## Task-specific documentation
 
-- For UI or displayed copy changes, read [DESIGN.md](DESIGN.md).
+- For UI or displayed copy changes, read [docs/design/README.md](docs/design/README.md).
 - For data, AI, tools, or scheduling changes, read [ARCHITECTURE.md](ARCHITECTURE.md) and the relevant ADRs.
 - For privacy, data source, or financial content changes, read [COMPLIANCE.md](COMPLIANCE.md).
 - For platform verification or the initial iOS scaffold, read [TODO.md](TODO.md) and [docs/DEVICE-FINDINGS.md](docs/DEVICE-FINDINGS.md).

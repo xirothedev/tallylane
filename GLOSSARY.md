@@ -131,8 +131,32 @@ A reference to data or documents that support an observation, proposal, or resul
 _Avoid_: Unverifiable source link
 
 **Chat conversation**:
-The single account-bound conversation in which a user can discuss general matters and specific **Task**, **Automation**, or **Inbox item** entries.
-_Avoid_: Separate item thread
+A continuous conversation between a user and an agent, either the **Main chat conversation** or an **Automation conversation**.
+_Avoid_: A separate thread for each topic or Inbox item
+
+**Main chat conversation**:
+The user's continuous conversation with the **Proactive agent** about general matters and specific **Task**, **Automation**, or **Inbox item** entries.
+_Avoid_: Automation conversation, a new conversation for each topic
+
+**Automation conversation**:
+The continuous conversation associated with one **Automation**, including its draft and subsequent runs.
+_Avoid_: A separate conversation for each Automation run, Main chat conversation
+
+**Conversation section**:
+A related sequence of messages within a **Chat conversation** about a particular matter or piece of work.
+_Avoid_: A separate conversation, Task, Automation run
+
+**Ask User Question**:
+A request within a **Chat conversation** for the user to answer one or more questions by selecting proposed answers or providing their own.
+_Avoid_: Approval of an Automation, confirmation of a Transaction
+
+**Conversation component**:
+A supported interactive item presented as a message in a **Chat conversation**.
+_Avoid_: An independently created application feature, an Artifact
+
+**Artifact**:
+A document, image, chart, or other content presented within a **Chat conversation** for the user to inspect.
+_Avoid_: The source Transaction itself, an Automation approval
 
 **Proactive agent**:
 The assistant that identifies potentially useful findings or work from information it is authorized to use, without waiting for the user to ask about each one.

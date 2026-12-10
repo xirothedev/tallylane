@@ -1,6 +1,47 @@
 {
   "sourceLanguage": "vi",
   "strings": {
+    "automation.menu": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Tùy chọn tự động hóa" } }, "en": { "stringUnit": { "state": "translated", "value": "Automation options" } } } },
+    "automation.delete": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Xóa tự động hóa" } }, "en": { "stringUnit": { "state": "translated", "value": "Delete automation" } } } },
+    "automation.delete.confirm": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Xóa tự động hóa này?" } }, "en": { "stringUnit": { "state": "translated", "value": "Delete this automation?" } } } },
+    "automation.delete.body": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Hội thoại của tự động hóa sẽ bị xóa. Chỉ mã, tên và thời điểm xóa được giữ lại cho tham chiếu cũ." } }, "en": { "stringUnit": { "state": "translated", "value": "The automation conversation will be deleted. Only its ID, name and deletion time are kept for old references." } } } },
+    "automation.delete.action": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Xóa" } }, "en": { "stringUnit": { "state": "translated", "value": "Delete" } } } },
+    "chat.codeSample.run": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Chạy ví dụ dữ liệu mẫu" } }, "en": { "stringUnit": { "state": "translated", "value": "Run sample data example" } } } },
+    "chat.codeSample.label": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Kết quả dữ liệu mẫu · không phải tiền thật" } }, "en": { "stringUnit": { "state": "translated", "value": "Sample data result · not real money" } } } },
+    "chat.codeSample.sources": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Số dữ liệu mẫu:" } }, "en": { "stringUnit": { "state": "translated", "value": "Sample records:" } } } },
+    "chat.greeting.day": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Chào bạn! Hôm nay bạn muốn xem gì?" } }, "en": { "stringUnit": { "state": "translated", "value": "Hello! What would you like to review today?" } } } },
+    "chat.greeting.unfinished": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Mình còn một phần chưa hoàn tất. Bạn có muốn tiếp tục không?" } }, "en": { "stringUnit": { "state": "translated", "value": "There is unfinished work. Would you like to continue?" } } } },
+    "chat.greeting.dayAndUnfinished": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Chào bạn! Bạn có muốn tiếp tục phần còn dang dở không?" } }, "en": { "stringUnit": { "state": "translated", "value": "Hello! Would you like to continue the unfinished work?" } } } },
+    "chat.greeting.continue": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Tiếp tục" } }, "en": { "stringUnit": { "state": "translated", "value": "Continue" } } } },
+    "chat.queue.waiting": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Đang chờ xử lý" } }, "en": { "stringUnit": { "state": "translated", "value": "Waiting for review" } } } },
+    "chat.queue.agentOnly": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Công việc của trợ lý" } }, "en": { "stringUnit": { "state": "translated", "value": "Assistant work" } } } },
+    "chat.trigger.urgent.sample": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Thông báo khẩn mẫu" } }, "en": { "stringUnit": { "state": "translated", "value": "Sample urgent notice" } } } },
+    "chat.section.recap": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Các yêu cầu trước đó" } }, "en": { "stringUnit": { "state": "translated", "value": "Earlier requests" } } } },
+    "chat.section.omitted": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Một số nội dung đã được rút gọn hoặc không hiển thị." } }, "en": { "stringUnit": { "state": "translated", "value": "Some content was shortened or omitted." } } } },
+    "chat.questions.prompt.automation": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Bạn muốn xem thông tin khi nào?" } }, "en": { "stringUnit": { "state": "translated", "value": "When would you like to review the information?" } } } },
+    "chat.automation.empty.title": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Trò chuyện về tự động hóa này" } }, "en": { "stringUnit": { "state": "translated", "value": "Talk about this automation" } } } },
+    "chat.automation.empty.message": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Bạn có thể thử cuộc trò chuyện mẫu về công việc này." } }, "en": { "stringUnit": { "state": "translated", "value": "Try a sample conversation about this work." } } } },
+    "chat.automation.open": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Trò chuyện với tự động hóa" } }, "en": { "stringUnit": { "state": "translated", "value": "Open automation conversation" } } } },
+    "chat.automation.title": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Trò chuyện của tự động hóa" } }, "en": { "stringUnit": { "state": "translated", "value": "Automation conversation" } } } },
+    "chat.automation.samplePrompt": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Xem phản hồi mẫu" } }, "en": { "stringUnit": { "state": "translated", "value": "Show a sample reply" } } } },
+    "chat.automation.reply": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Đây là phản hồi mẫu. Tin nhắn này không chạy tự động hóa hay thay đổi dữ liệu." } }, "en": { "stringUnit": { "state": "translated", "value": "This is a sample reply. This message does not run the automation or change data." } } } },
+    "chat.mention.current": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Mục đang mở" } }, "en": { "stringUnit": { "state": "translated", "value": "Current item" } } } },
+    "chat.mention.back": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Các nhóm nội dung" } }, "en": { "stringUnit": { "state": "translated", "value": "Content groups" } } } },
+    "chat.mention.empty": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Không tìm thấy mục phù hợp." } }, "en": { "stringUnit": { "state": "translated", "value": "No matching items found." } } } },
+    "chat.questions.demo": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Thử câu hỏi mẫu" } }, "en": { "stringUnit": { "state": "translated", "value": "Try sample questions" } } } },
+    "chat.questions.previous": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Câu trước" } }, "en": { "stringUnit": { "state": "translated", "value": "Previous question" } } } },
+    "chat.questions.next": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Câu tiếp theo" } }, "en": { "stringUnit": { "state": "translated", "value": "Next question" } } } },
+    "chat.questions.custom": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Nhập câu trả lời của bạn..." } }, "en": { "stringUnit": { "state": "translated", "value": "Type your answer..." } } } },
+    "chat.questions.prompt.frequency": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Bạn muốn theo dõi khoản thuê nhà khi nào?" } }, "en": { "stringUnit": { "state": "translated", "value": "When would you like to track rent?" } } } },
+    "chat.questions.frequency.weekly": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Hằng tuần" } }, "en": { "stringUnit": { "state": "translated", "value": "Weekly" } } } },
+    "chat.questions.frequency.weekly.note": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Xem lại mỗi tuần" } }, "en": { "stringUnit": { "state": "translated", "value": "Review each week" } } } },
+    "chat.questions.frequency.monthly": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Hằng tháng" } }, "en": { "stringUnit": { "state": "translated", "value": "Monthly" } } } },
+    "chat.questions.frequency.monthly.note": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Xem lại mỗi tháng" } }, "en": { "stringUnit": { "state": "translated", "value": "Review each month" } } } },
+    "chat.questions.prompt.detail": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Bạn muốn xem thêm thông tin nào?" } }, "en": { "stringUnit": { "state": "translated", "value": "What else would you like to see?" } } } },
+    "chat.questions.detail.amount": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Số tiền" } }, "en": { "stringUnit": { "state": "translated", "value": "Amount" } } } },
+    "chat.questions.detail.amount.note": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Thông tin về số tiền" } }, "en": { "stringUnit": { "state": "translated", "value": "Information about the amount" } } } },
+    "chat.questions.detail.sources": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Nguồn" } }, "en": { "stringUnit": { "state": "translated", "value": "Sources" } } } },
+    "chat.questions.detail.sources.note": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Dữ liệu hỗ trợ thông tin" } }, "en": { "stringUnit": { "state": "translated", "value": "Data supporting the information" } } } },
     "forecast.synthetic.title": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Dự báo thử" } }, "en": { "stringUnit": { "state": "translated", "value": "Test forecast" } } } },
     "forecast.synthetic.notice": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Dữ liệu giả lập; không dùng dữ liệu của bạn." } }, "en": { "stringUnit": { "state": "translated", "value": "Synthetic data; none of your data is used." } } } },
     "forecast.period": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Kỳ giả lập" } }, "en": { "stringUnit": { "state": "translated", "value": "Synthetic period" } } } },
@@ -741,13 +782,13 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dữ liệu hư cấu. AI, lịch chạy và lưu trữ đều mô phỏng; thay đổi chỉ trong phiên này."
+            "value": "Dữ liệu mẫu. AI, lịch chạy và hội thoại chỉ mô phỏng trong phiên; ngày chào gần nhất được lưu trên thiết bị."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fictional data. AI, schedules and storage are simulated; changes last for this session."
+            "value": "Sample data. AI, schedules, and conversations are simulated for this session; the latest greeting date is stored on this device."
           }
         }
       }

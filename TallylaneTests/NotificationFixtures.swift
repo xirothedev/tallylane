@@ -40,12 +40,12 @@
     }
 
     static func sighting(
-      amount: Int64, direction: Spending.Direction, at date: Date,
+      amount: Int64, direction: Spending.Direction, balance: Int64? = nil, at date: Date,
       source: NotificationInput.Source = .mb
     ) throws -> NotificationInput.Sighting {
       NotificationInput.Sighting(
         source: source,
-        movement: try movement(amount: amount, direction: direction, balance: nil),
+        movement: try movement(amount: amount, direction: direction, balance: balance),
         occurredAt: date, payee: nil)
     }
   }

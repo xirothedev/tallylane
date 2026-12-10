@@ -67,10 +67,11 @@ enum NotificationIngest {
         NotificationInput.assessSighting(
           NotificationInput.Sighting(
             source: incoming.source, movement: incoming.reading.movement,
-            occurredAt: incomingDate, payee: incoming.counterparty),
+            occurredAt: incomingDate, payee: incoming.counterparty,
+            accountHint: incoming.reading.accountHint),
           NotificationInput.Sighting(
             source: other.source, movement: other.reading.movement, occurredAt: otherDate,
-            payee: other.counterparty)))
+            payee: other.counterparty, accountHint: other.reading.accountHint)))
     }
     if matches.contains(.same) { return .dropDuplicate }
     if matches.contains(.possible) || matches.contains(.ownTransfer) { return .inbox }

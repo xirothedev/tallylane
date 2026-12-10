@@ -142,7 +142,8 @@
         try receiver.receive(
           EventFixture(
             id: "missing-with-bad-date", minorUnits: nil,
-            occurredAt: Date(timeIntervalSinceReferenceDate: .infinity)).event())
+            occurredAt: Date(timeIntervalSinceReferenceDate: .infinity)
+          ).event())
       ) {
         XCTAssertEqual($0 as? SyntheticDailyFeed.Error, .invalidDate)
       }

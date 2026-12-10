@@ -58,10 +58,25 @@ extension NotificationInput.Draft {
     if let lhs = reading.movement.balance, let rhs = other.reading.movement.balance, lhs != rhs {
       return .distinct
     }
-    if let lhs = reading.occurredAt, let rhs = other.reading.occurredAt, lhs != rhs {
+    if let lhs = reading.occurredAt, let rhs = other.reading.occurredAt,
+      !sharedTimeFieldsAgree(lhs, rhs)
+    {
       return .distinct
     }
     if reading.movement.balance != nil, other.reading.movement.balance != nil { return .same }
     return .possible
+  }
+
+  /// Compares only the time fields both messages printed. A field one message omits is
+  /// unknown, not a disagreement.
+  private func sharedTimeFieldsAgree(_ lhs: DateComponents, _ rhs: DateComponents) -> Bool {
+    let pairs = [
+      (lhs.year, rhs.year), (lhs.month, rhs.month), (lhs.day, rhs.day),
+      (lhs.hour, rhs.hour), (lhs.minute, rhs.minute), (lhs.second, rhs.second),
+    ]
+    return pairs.allSatisfy { left, right in
+      guard let left, let right else { return true }
+      return left == right
+    }
   }
 }

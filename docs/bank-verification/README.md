@@ -1,6 +1,6 @@
 # Bank notification verification
 
-How to verify the V1 capture method for Vietnamese financial apps: user-configured Shortcuts automations (Notification, Message, and Wallet Transaction triggers; Email experimentally) that forward data to a Tallylane App Intent. Bank connections are out of scope, see [ADR 0004](../adr/0004-no-bank-connection-in-v1.md).
+How to verify the V1 capture method for Vietnamese financial apps: user-configured Shortcuts automations (Notification, Message, and Wallet Transaction triggers; Email experimentally) that forward data to a Tallylane App Intent. Bank connections are out of scope, see [ADR 0007](../adr/0007-no-bank-connection-in-v1.md).
 
 ## Scope
 

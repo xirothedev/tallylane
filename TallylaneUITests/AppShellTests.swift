@@ -34,7 +34,9 @@ final class AppShellTests: XCTestCase {
 
   func testGeneralChatDraftSurvivesDismissal_WithTimeline() {
     let app = XCUIApplication()
-    app.launchArguments = ["-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN", "-debug-draft-timeline"]
+    app.launchArguments = [
+      "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN", "-debug-draft-timeline",
+    ]
     app.launch()
     app.buttons["chat.open"].tap()
     let composer = element("chat.composer", in: app)
@@ -47,7 +49,8 @@ final class AppShellTests: XCTestCase {
     let reopened = element("chat.composer", in: app)
     XCTAssertTrue(reopened.waitForExistence(timeout: 10))
     let observed = reopened.value as? String
-    let timeline = app.descendants(matching: .any).matching(identifier: "debug.draftTimeline").firstMatch
+    let timeline = app.descendants(matching: .any).matching(identifier: "debug.draftTimeline")
+      .firstMatch
     let timelineLabel = timeline.exists ? (timeline.label) : "<missing>"
     let attachment = XCTAttachment(string: "observed=\(observed ?? "<nil>")\n\(timelineLabel)")
     attachment.name = "draft-timeline"
@@ -58,7 +61,9 @@ final class AppShellTests: XCTestCase {
 
   func testGeneralChatDraftSurvivesDismissal_WithTimeline_MultilineComposer() {
     let app = XCUIApplication()
-    app.launchArguments = ["-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN", "-debug-draft-timeline"]
+    app.launchArguments = [
+      "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN", "-debug-draft-timeline",
+    ]
     app.launch()
     app.buttons["chat.open"].tap()
     let composer = element("chat.composer", in: app)
@@ -72,9 +77,11 @@ final class AppShellTests: XCTestCase {
     preScreenshot.name = "multiline-composer-pre-dismiss"
     preScreenshot.lifetime = .keepAlways
     add(preScreenshot)
-    let preTimeline = app.descendants(matching: .any).matching(identifier: "debug.draftTimeline").firstMatch
+    let preTimeline = app.descendants(matching: .any).matching(identifier: "debug.draftTimeline")
+      .firstMatch
     let preTimelineLabel = preTimeline.exists ? preTimeline.label : "<missing-timeline>"
-    let preAttachment = XCTAttachment(string: "preDismiss=\(preDismiss ?? "<nil>")\n\(preTimelineLabel)")
+    let preAttachment = XCTAttachment(
+      string: "preDismiss=\(preDismiss ?? "<nil>")\n\(preTimelineLabel)")
     preAttachment.name = "draft-timeline-multiline-pre-dismiss"
     preAttachment.lifetime = .keepAlways
     add(preAttachment)
@@ -85,7 +92,8 @@ final class AppShellTests: XCTestCase {
     let reopened = element("chat.composer", in: app)
     XCTAssertTrue(reopened.waitForExistence(timeout: 10))
     let observed = reopened.value as? String
-    let timeline = app.descendants(matching: .any).matching(identifier: "debug.draftTimeline").firstMatch
+    let timeline = app.descendants(matching: .any).matching(identifier: "debug.draftTimeline")
+      .firstMatch
     let timelineLabel = timeline.exists ? (timeline.label) : "<missing>"
     let attachment = XCTAttachment(string: "observed=\(observed ?? "<nil>")\n\(timelineLabel)")
     attachment.name = "draft-timeline-multiline"
@@ -145,7 +153,8 @@ final class AppShellTests: XCTestCase {
     let cleared = element("chat.composer", in: app)
     XCTAssertTrue(cleared.waitForExistence(timeout: 10))
     let valueAfterSend = (cleared.value as? String) ?? ""
-    XCTAssertTrue(valueAfterSend.isEmpty, "Composer should be empty after send, got: \(valueAfterSend)")
+    XCTAssertTrue(
+      valueAfterSend.isEmpty, "Composer should be empty after send, got: \(valueAfterSend)")
     // Send should dismiss keyboard/focus (programmatic unfocus).
     if hadKeyboard {
       let keyboardGone = NSPredicate(format: "count == 0")
@@ -158,7 +167,8 @@ final class AppShellTests: XCTestCase {
     let reopened = element("chat.composer", in: app)
     XCTAssertTrue(reopened.waitForExistence(timeout: 10))
     let reopenedValue = (reopened.value as? String) ?? ""
-    XCTAssertTrue(reopenedValue.isEmpty, "Draft should not resurrect after send+reopen, got: \(reopenedValue)")
+    XCTAssertTrue(
+      reopenedValue.isEmpty, "Draft should not resurrect after send+reopen, got: \(reopenedValue)")
   }
 
   func testSendClearsDraftAndDoesNotResurrectOnReopen() {
@@ -179,13 +189,15 @@ final class AppShellTests: XCTestCase {
     XCTAssertTrue(sent.waitForExistence(timeout: 10))
     XCTAssertNotEqual(cleared.value as? String, "draft to send")
     let valueAfterSend = (cleared.value as? String) ?? ""
-    XCTAssertTrue(valueAfterSend.isEmpty, "Composer should be empty after send, got: \(valueAfterSend)")
+    XCTAssertTrue(
+      valueAfterSend.isEmpty, "Composer should be empty after send, got: \(valueAfterSend)")
     app.buttons["chat.close"].tap()
     app.buttons["chat.open"].tap()
     let reopened = element("chat.composer", in: app)
     XCTAssertTrue(reopened.waitForExistence(timeout: 10))
     let reopenedValue = (reopened.value as? String) ?? ""
-    XCTAssertTrue(reopenedValue.isEmpty, "Draft should not resurrect after send+reopen, got: \(reopenedValue)")
+    XCTAssertTrue(
+      reopenedValue.isEmpty, "Draft should not resurrect after send+reopen, got: \(reopenedValue)")
   }
 
   private func checkNavigation(language: String, workTitle: String, closeTitle: String) {
