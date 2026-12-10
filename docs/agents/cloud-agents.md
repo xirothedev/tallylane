@@ -19,20 +19,25 @@ then become read-only and changes go through pull requests.
 
 | Key | Purpose |
 | --- | --- |
-| `image` | `swift` image digest, matching `SWIFT_IMAGE` in `Tools/ci-images.env` |
+| `build` | Builds the base image from [.cursor/Dockerfile](../../.cursor/Dockerfile) |
 | `install` | Idempotent toolchain and dependency bootstrap |
 | `start` | Enables the committed git hooks for the agent session |
 
 ## Base image
 
-The image is pinned by digest, not tag, so it also satisfies
+[.cursor/Dockerfile](../../.cursor/Dockerfile) starts `FROM` the digest that
+matches `SWIFT_IMAGE` in `Tools/ci-images.env` and adds `curl` and
+`ca-certificates`. The platform installs its exec-daemon with `curl` before any
+environment script runs, and the `swift` image does not ship it; on the bare
+image the build fails with `curl: command not found` (reported as a terminal
+failure). The digest is used instead of a tag, so it also satisfies
 `Tools/check-pinned-images.sh` (which rejects `swift:X.Y.Z-noble` outside
 `Tools/ci-images.env`). To bump Swift:
 
 1. Run `. Tools/ci-images.env && docker buildx imagetools inspect "${SWIFT_IMAGE%%@*}"`
    to read the current digest for the tag.
-2. Update `SWIFT_IMAGE` in `Tools/ci-images.env` and `image` in
-   `.cursor/environment.json` in one commit.
+2. Update `SWIFT_IMAGE` in `Tools/ci-images.env` and the `FROM` line in
+   `.cursor/Dockerfile` in one commit.
 
 ## Install script
 
