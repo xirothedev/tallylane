@@ -31,7 +31,7 @@ case "$work" in
 esac
 echo "Synthetic experiment output: $work"
 source="$root/Tools/CodeModeExperiment"
-broker="$root/Tallylane/Prototype/SyntheticCodeBroker.swift"
+broker="$root/apps/ios/Tallylane/Prototype/SyntheticCodeBroker.swift"
 before=$(shasum -a 256 "$broker" | awk '{print $1}')
 cp "$broker" "$work/SyntheticCodeBroker.swift"
 

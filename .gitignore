@@ -29,3 +29,8 @@ LocalExports/
 
 # Swift Package Manager local state
 .swiftpm/
+
+# Turborepo and TypeScript build output
+.turbo/
+dist/
+*.tsbuildinfo

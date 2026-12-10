@@ -1,0 +1,19 @@
+{
+  "name": "tallylane",
+  "private": true,
+  "packageManager": "bun@1.4.6",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "ios:build": "turbo run build:ios"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.14"
+  }
+}

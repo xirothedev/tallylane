@@ -3,14 +3,7 @@ import XCTest
 
 final class FixtureCatalogTests: XCTestCase {
   private func fixtureURLs() throws -> [URL] {
-    // The test source is five directories below the repository root.
-    let root = URL(fileURLWithPath: #filePath)
-      .deletingLastPathComponent()  // PortableChecksTests
-      .deletingLastPathComponent()  // Tests
-      .deletingLastPathComponent()  // PortableChecks
-      .deletingLastPathComponent()  // Tools
-      .deletingLastPathComponent()  // repository root
-    let directory = root.appendingPathComponent("Fixtures/Notifications")
+    let directory = RepoPaths.iosPath("Fixtures/Notifications")
     return try FileManager.default.contentsOfDirectory(
       at: directory, includingPropertiesForKeys: nil
     )

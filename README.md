@@ -51,10 +51,10 @@ The original research prompt is preserved [unchanged](docs/research/ios-finance-
 
 ## Build and test
 
-Open `Tallylane.xcodeproj` and select the `Tallylane` scheme and an iOS 27 simulator. For a resource-conserving simulator build, run from the repository root:
+Open `apps/ios/Tallylane.xcodeproj` and select the `Tallylane` scheme and an iOS 27 simulator. For a resource-conserving simulator build, run from the repository root:
 
 ```sh
-xcodebuild -project Tallylane.xcodeproj -scheme Tallylane \
+xcodebuild -project apps/ios/Tallylane.xcodeproj -scheme Tallylane \
   -configuration Debug -sdk iphonesimulator27.0 \
   -destination 'generic/platform=iOS Simulator' \
   -derivedDataPath DerivedData/iPhone \
@@ -80,7 +80,7 @@ This sets `core.hooksPath` to `.githooks`:
 A hook stops with an install hint when a required tool is missing. Use `git commit --no-verify` or `git push --no-verify` to bypass a hook.
 ### Portable prototype checks
 
-`Package.swift` defines `TallylanePrototype`, the fixture-backed, session-only
+`apps/ios/Package.swift` defines `TallylanePrototype`, the fixture-backed, session-only
 prototype state used by the iOS app. It is not the financial domain layer and
 cannot schedule, persist data, or run a model. Its existing unit tests can run on
 macOS or Linux, independently of the app bundle:
