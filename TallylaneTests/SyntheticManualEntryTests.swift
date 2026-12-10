@@ -662,14 +662,17 @@
       try store.accept(preview, currentDraft: draft)
 
       let dup = try XCTUnwrap(store.assessManualDuplicate(for: draft))
-      // Cancel is represented by not calling addSeparately/commitOverwrite.
+      store.cancelDuplicateReview()
+      // The cancelled decision token is unusable and nothing was written.
+      XCTAssertThrowsError(try store.addSeparately(dup, currentDraft: draft)) {
+        XCTAssertEqual($0 as? SyntheticManualEntry.MemoryStore.DuplicateError, .stale)
+      }
       XCTAssertEqual(store.records.count, 1)
       XCTAssertEqual(store.records[0].version, 1)
       XCTAssertTrue(store.records[0].revisions.isEmpty)
       // Draft can still be saved.
       let saved = store.saveDraft(draft)
       XCTAssertEqual(saved.draft.amountText, "-12000")
-      _ = dup
     }
 
     func testMultipleCandidatesRequireExplicitSelection() throws {
