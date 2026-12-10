@@ -26,6 +26,14 @@ Target iOS/iPadOS 27 first, with native size-adaptive presentation on iPhone and
 
 Build the first UI prototype with fixtures, not persisted user data or a simulated claim of AI execution. The first real slice detects a recurring-spending candidate from fixtures, creates a sourced proposal, obtains approval, runs manually within the approved read-and-Inbox scope, and produces a cited result. User-facing confirmation and deterministic validation remain mandatory. The owner reviews iPhone and iPad UI before visual design is considered final.
 
+The fixture Chat stores only its latest daily-greeting timestamp in the app's
+own UserDefaults domain. Conversation contents, unfinished questions, queue
+state, and Automation conversations remain in memory for the session. The
+marker supports a daily greeting across ordinary app restarts; backup, restore,
+device migration, clock changes, and multi-process races remain unverified.
+It is not a persistence design for financial data or a guarantee that the
+marker cannot move to another device through system restore.
+
 ## Data and decision flow
 
 ```mermaid
@@ -84,6 +92,16 @@ App Shortcuts are available after installation and `ShortcutsLink` opens the app
 Payment handoff is an allowlisted, explicitly user-initiated platform adapter, not an executor for payments. Require publicly documented provider support, any necessary permission, and verified recipient/amount mapping. Treat provider URLs and received content as untrusted; never assume a provider is supported merely because its app exists. Official provider APIs are a later scope decision.
 
 ## Foundation Models and utilities
+
+The owner requested a synthetic Code Mode experiment: model-generated JavaScript composes calls through a single broker, and interactive components are chosen from app-provided shapes with validated data. Investigate a bundled interpreter with resource controls and no direct filesystem or network capability; the broker authorizes each tool independently. Candidate evidence, iOS SDK limits and App Review uncertainty are recorded in [Code Mode research](docs/research/code-mode-ios-runtime-policy-20261209.md). A language VM is not an operating-system security boundary. Do not use real financial data, enable public web access, claim a secure production sandbox, or enable model-generated executable Automation behavior without completing the applicable security, privacy, platform and review gates. The owner approved real AFM testing on a Mac with synthetic data; Mac evidence does not verify iOS behavior. The existing prototype and any proposed experiment must be reported separately.
+
+The Debug Simulator prototype can run a fixed synthetic example from its
+explicitly enabled demo menu. Its total component is created only from a
+broker-validated result. The example does not invoke a model. The separate
+Mac experiment checks one real Foundation Models output against both the
+research runner and the prototype runtime. The interpreter is disabled for
+Release and physical iOS builds; these checks are not production isolation or
+App Review evidence.
 
 Apple documentation confirms `LanguageModelSession`, structured generation with `@Generable`, instructions, and `Tool` [V-doc]. A data type matching the schema does not prove the content is correct; sources, fields, and action permissions must be validated.
 

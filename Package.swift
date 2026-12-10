@@ -9,10 +9,26 @@ let package = Package(
     .library(name: "TallylanePrototype", targets: ["TallylanePrototype"])
   ],
   targets: [
-    .target(name: "TallylanePrototype", path: "Tallylane/Prototype"),
+    .target(
+      name: "QuickJSCore", path: "Vendor/QuickJS", exclude: ["README.md"],
+      sources: ["quickjs.c", "dtoa.c", "cutils.c", "libregexp.c", "libunicode.c"],
+      resources: [.copy("LICENSE"), .copy("LICENSE-UNICODE.txt")],
+      publicHeadersPath: "include",
+      cSettings: [
+        .define("_GNU_SOURCE"), .define("CONFIG_VERSION", to: "\"2026-06-04\"")
+      ],
+      linkerSettings: [.linkedLibrary("m", .when(platforms: [.linux]))]
+    ),
+    .target(
+      name: "CodeModeBridge", dependencies: ["QuickJSCore"], path: "Packages/CodeModeBridge",
+      publicHeadersPath: "include",
+      cSettings: [.define("TALLYLANE_SYNTHETIC_CODE_MODE", .when(configuration: .debug))]
+    ),
+    .target(
+      name: "TallylanePrototype", dependencies: ["CodeModeBridge"], path: "Tallylane/Prototype"),
     .testTarget(
       name: "TallylanePrototypeTests",
-      dependencies: ["TallylanePrototype"],
+      dependencies: ["TallylanePrototype", "CodeModeBridge"],
       path: "TallylaneTests",
       exclude: [
         "ChatComposerMarkedTextPolicyTests.swift",

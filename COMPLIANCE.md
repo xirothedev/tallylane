@@ -28,6 +28,13 @@ This document contains design requirements and a verification register, not lega
 
 Shared screenshots can contain highly sensitive financial information. Ask the user whether to retain the original locally or delete it after review; do not include originals or unredacted derived text in logs, fixtures, tickets, or QA captures. Synthetic data is required for shared development evidence. A deleted image cannot be shown as an available source. Verify the behavior of app-owned temporary files and any operating-system copies before making deletion guarantees. An interrupted review may resume from a protected local temporary original; this is a product requirement, not evidence that the file, its protection, or its deletion has been verified.
 
+The fixture Chat stores its latest greeting timestamp in its own UserDefaults
+domain, without storing Chat text or financial data there. The privacy manifest
+declares `NSPrivacyAccessedAPICategoryUserDefaults` with reason `CA92.1` for
+this app-owned use, per [Apple's required-reason API guidance](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitype).
+Backup, restore, and migration of that marker remain
+unverified; this is not approval for real financial-data storage or sync.
+
 The owner's 2026-12-08 choice of Class C as the local financial-data protection direction is not a privacy or security approval for production. Verify the actual database, sidecars, temporary files, key lifecycle, backup behavior, and lock-state failure handling before accepting real financial data. This choice does not decide app-managed cloud encryption, recovery, or provider permissions, and does not justify claims of physical deletion or guaranteed background access. The owner does not want a separate in-app explanation of the protection-class tradeoff; applicable disclosures and system permission requirements remain in force.
 
 ### Apple PCC and future cloud models

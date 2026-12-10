@@ -114,6 +114,13 @@ public struct PrototypeMessage: Identifiable {
   public enum Content {
     case user(String)
     case sampleReply
+    case automationReply
+    case greeting(ChatVisitPolicy.Greeting)
+    case sectionRecap(ConversationSections.Recap)
+    case questionAnswers([AskQuestionFlow.Answer])
+    #if DEBUG && (os(Linux) || os(macOS) || targetEnvironment(simulator))
+    case codeSampleTotal(SyntheticCodeBroker.TotalComponent)
+    #endif
   }
   public let id = UUID()
   public let content: Content

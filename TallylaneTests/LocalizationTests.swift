@@ -1,6 +1,18 @@
 import XCTest
 
 final class LocalizationTests: XCTestCase {
+  func testPrivacyManifestDeclaresAppOwnedDefaultsUse() throws {
+    let url = try XCTUnwrap(Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
+    let data = try Data(contentsOf: url)
+    let root = try XCTUnwrap(
+      PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+    let entries = try XCTUnwrap(root["NSPrivacyAccessedAPITypes"] as? [[String: Any]])
+    let defaults = try XCTUnwrap(entries.first {
+      $0["NSPrivacyAccessedAPIType"] as? String == "NSPrivacyAccessedAPICategoryUserDefaults"
+    })
+    XCTAssertEqual(defaults["NSPrivacyAccessedAPITypeReasons"] as? [String], ["CA92.1"])
+  }
+
   func testVietnameseIsTheDevelopmentLanguage() {
     XCTAssertEqual(Bundle.main.developmentLocalization, "vi")
   }

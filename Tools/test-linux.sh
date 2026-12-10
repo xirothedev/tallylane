@@ -16,9 +16,12 @@ docker run --rm --pull=never --network none --read-only --cpus 2 --memory 4g \
   -e HOME=/tmp \
   -v "$root/Package.swift:/workspace/Package.swift:ro" \
   -v "$root/Tallylane/Prototype:/workspace/Tallylane/Prototype:ro" \
+  -v "$root/Packages/CodeModeBridge:/workspace/Packages/CodeModeBridge:ro" \
+  -v "$root/Vendor/QuickJS:/workspace/Vendor/QuickJS:ro" \
   -v "$root/TallylaneTests:/workspace/TallylaneTests:ro" \
   -v "$root/Tools/PortableChecks:/workspace/Tools/PortableChecks:ro" \
   -v "$root/Tallylane/Resources/Localizable.xcstrings:/workspace/Tallylane/Resources/Localizable.xcstrings:ro" \
+  -v "$root/Fixtures/Notifications:/workspace/Fixtures/Notifications:ro" \
   -v "$cache/prototype-build:/cache/prototype-build" \
   -v "$cache/catalog-build:/cache/catalog-build" \
   -v "$cache/swiftpm-cache:/cache/swiftpm-cache" \

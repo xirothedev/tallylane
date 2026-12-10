@@ -43,6 +43,10 @@ public struct UnifiedChatSession {
     pendingReplacement = nil
   }
 
+  public mutating func clearHistory() {
+    turns.removeAll()
+  }
+
   /// A pending replacement must be resolved explicitly before sending.
   @discardableResult
   public mutating func send() -> Bool {

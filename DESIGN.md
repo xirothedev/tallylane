@@ -18,7 +18,20 @@ These images are references for layout and interaction feel. Issue content, acco
 
 ## Navigation
 
-The owner subsequently selected a simpler experience: a unified Work list, Inbox for proactive items and review, and one Chat conversation rather than separate threads. Individual transaction review, Automation approval, and evidence access remain required. The session-only prototype now presents a unified Work list, routes its sample suggestions through Inbox, and has a single in-memory Chat with removable item context. Its navigation still reflects the older design. The revised Chat and its composition safeguards require Simulator and real-input verification; this prototype does not implement persistent account data or a production workflow.
+The owner subsequently selected a unified Work list, Inbox for notifications and review, a continuous main Chat conversation, and one conversation per Automation rather than topic threads. Individual transaction review, Automation approval, and evidence access remain required. The session-only prototype presents a unified Work list, routes its sample suggestions through Inbox, and has a main Chat with removable item context. It also has a separate, in-memory sample conversation per Automation, with its own removable item context. Automation Chat does not yet have the full question, section, or deletion behavior described below. Its navigation still reflects the older design. Chat and its composition safeguards require Simulator and real-input verification; this prototype does not implement persistent account data or a production workflow.
+
+The prototype's 30-minute boundary shows a bounded extract of earlier user
+requests, with an omission notice where needed. It is not an AI-generated
+summary and does not classify whether topics are related. The queue, greeting,
+resumption, persistence and deletion behavior below remain incomplete. A
+debug-only urgent sample can show a notice linked to an existing Inbox item;
+viewing that item leaves the queued trigger unresolved. This does not create
+real background triggers or demonstrate a running agent.
+
+When the Debug Simulator demo menu is enabled, Chat can display a separate
+component from a fixed synthetic Code Mode example. The label says that the
+data is a sample, and the example does not claim to call a model. The Mac
+Foundation Models experiment is separate from this UI.
 
 The owner supplied Linear screenshots as interaction references for a menu containing account switching, configurable destination ordering, secondary pages, Settings, and Search at the bottom. Initially the dock contains Work, Inbox, Chat, and Search in that order, with Search opening directly in the fourth position; a separate clear menu entry opens secondary destinations, account switching, and Settings. The destinations can be reordered; the menu placement and adaptive iPad behavior require design verification. A detailed Settings page contains account management and deletion, including a choice to delete Chat history or both history and memory. Do not copy Linear's brand, account content, icons, or proprietary assets.
 
@@ -26,7 +39,7 @@ A sync status and information destination is reachable from the extended dock me
 
 A Transactions page is reachable from the extended dock menu, with the Linear reference used for interaction only. Rejected, duplicate, or failed conflict items are kept in history until the user deletes them; the user enters history to change their status. Deleting one retained item shows only a confirmation dialog with no additional information, and the separate transaction-with-history deletion disclosure still applies. Statuses, transitions, whether an item can become a completed transaction, and whether a transition needs fresh confirmation remain open; do not assume retained items are completed transactions or count them toward totals; treatment after a status change remains open.
 
-Design iPhone and iPad for their available space, with accessible names for icon-only controls. On iPad, adapt the same Work, Inbox, Chat, and Search destinations to available space, such as a sidebar in wide layouts, rather than merely enlarging the iPhone dock. Adapt layouts without losing page position, the single conversation, or unfinished input. The detailed Chat presentation on each device remains open and needs prototype review; do not infer additional destinations solely from the icons in the Linear references.
+Design iPhone and iPad for their available space, with accessible names for icon-only controls. On iPad, adapt the same Work, Inbox, Chat, and Search destinations to available space, such as a sidebar in wide layouts, rather than merely enlarging the iPhone dock. Adapt layouts without losing page position, conversation identity, or unfinished input. The detailed Chat presentation on each device remains open and needs prototype review; do not infer additional destinations solely from the icons in the Linear references.
 
 Use a shared page layout for Work and Hộp thư, with consistent title placement, safe-area spacing, and compact, readable rows. Remove unexplained top whitespace. The owner's Linear screenshots are interaction and layout references, not permission to reuse names, logos, avatars, account content, icons, or source code.
 
@@ -74,7 +87,22 @@ On wide iPad layouts, separate the sidebar and main list/detail areas with restr
 
 ## Chat
 
-- Use one continuous conversation, not separate general and per-item threads, and do not offer new-conversation or old-thread navigation. Preserve unfinished input, marked-text composition, and the underlying page. When Chat is opened from an item, propose a visible, removable attachment; never silently replace an existing attachment or send an unsent draft. Chat entry and adaptive presentation remain to be clarified.
+- Use one continuous main conversation, not separate general and per-item threads. Each Automation has a separate conversation across its draft and runs; do not offer new-conversation or old-thread navigation. Preserve unfinished input, marked-text composition, and the underlying page. When Chat is opened from an item, propose a visible, removable attachment; never silently replace an existing attachment or send an unsent draft. Chat entry and adaptive presentation need prototype review.
+- Use the supplied dark Linear screenshots for the app shell and the supplied Claude and Dot screenshots for Chat. Dot informs the continuous timeline, separate agent and user bubbles, timestamp separators, and progress messages; Claude informs composition, formatted content, response actions, and the Ask User Question card. Keep a single visible timeline; section identifiers are internal. The new Linear and Claude image sets are light, so they do not establish their exact dark-mode colors or missing interactions. Use the older dark Linear references and the supplied web palette where their roles match the screenshots; do not copy logos or other proprietary assets. Complete light appearance after the dark design, without breaking the existing localization structure.
+- Typing `@` opens a selector above the composer. Show the current item first when one exists, followed by available content groups. Selecting a group shows recent authorized items and supports searching that group. Show the selected item's readable name and allow removal; internal identifiers are not the user-facing label. Do not claim that unsupported groups or external connectors work.
+- An Ask User Question card shows its question position, single- or multiple-choice options with notes, a custom-answer row, navigation, and close. Submitting shows a question-and-answer summary. Closing does not submit; the old card is not reopened. A return greeting can offer to continue unfinished work in a new section. Conversation components and artifacts appear as independent messages with a maximum width and content-driven height.
+
+### Reference mapping for the current prototype
+
+| Tallylane surface or flow | Primary reference | Evidence and scope |
+| --- | --- | --- |
+| Work list, Inbox, dock and navigation | `docs/design/references/linear-work-list.png`, `linear-inbox.png`, `linear-navigation-menu.png`; `docs/design/linear/issues-03.webp`, `inbox-02.webp` | Existing lists and navigation need visual refinement. The light and dark captures show different versions; use the dark images for appearance, not as proof of unseen interactions. |
+| Work and Inbox detail | `docs/design/linear/issue-detail-02.webp` through `issue-detail-06.webp`, `issue-detail-inbox-02.webp` | Adapt layout and property grouping, while retaining actual Tallylane status, source and approval semantics. |
+| Manual entry and review | `docs/design/linear/creating-an-issue-02.webp` through `creating-an-issue-08.webp` | Nearest form example only; it does not establish financial entry or confirmation behavior. |
+| Main Chat and progress messages | The seven owner-provided Dot screenshots; `docs/design/claude/asking-claude-02.webp` through `asking-claude-06.webp` | Dot informs continuous message bubbles and progress; Claude informs formatted responses and composer. Do not include reference assets or brand marks. |
+| Ask User Question | `docs/design/claude/regenerating-a-message-03.webp` through `regenerating-a-message-07.webp` | Screens show card layout and submitted summary; cancellation, multi-select, validation and backend details are owner decisions, not observed reference behavior. |
+| Context selection, components and artifacts | The owner-provided Dot screenshots 4 and 7; `docs/design/claude/adding-a-photo-04.webp` | Context groups must correspond to supported Tallylane data. External connectors and photo/tool settings are not established product capabilities. |
+| Automation conversation | Nearest Chat references above | No direct Automation-chat reference is available. The owner-defined separate conversation and its no-queue boundary take precedence. |
 - The session-only prototype displays item references, not immutable source snapshots. It does not send them to a model or establish production citation, account-isolation, or deletion behavior. If a referenced item is unavailable before send, the prototype blocks sending until the attachment is removed or changed.
 - Users can ask about data, request analysis, or create or edit an Automation draft.
 - Data answers have Citations that can be opened; calculation results retain their sources and time.

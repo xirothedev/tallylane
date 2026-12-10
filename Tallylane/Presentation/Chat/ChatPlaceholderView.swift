@@ -1,12 +1,17 @@
+import Accessibility
 import SwiftUI
 import TallylanePrototype
 
 // This is a scripted, session-only Chat preview; no model is called.
 struct ChatPlaceholderView: View {
   var context: ChatContext = .general
+  var automationID: String?
+  var focusOnOpen: Bool = false
   var onClose: (() -> Void)?
   @Environment(PrototypeStore.self) private var store
+  @Environment(\.openMainTriggerInbox) private var openTriggerInbox
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.scenePhase) private var scenePhase
   @State private var activeContext: ChatContext
   @State private var editingText = ""
   @State private var composerResetToken = UUID()
@@ -14,9 +19,17 @@ struct ChatPlaceholderView: View {
   @State private var pendingContextSwitch: ChatContext? = nil
   @State private var pendingClose = false
   @State private var deferredNotice: String? = nil
+  @AccessibilityFocusState private var panelFocused: Bool
 
-  init(context: ChatContext = .general, onClose: (() -> Void)? = nil) {
+  init(
+    context: ChatContext = .general,
+    automationID: String? = nil,
+    focusOnOpen: Bool = false,
+    onClose: (() -> Void)? = nil
+  ) {
     self.context = context
+    self.automationID = automationID
+    self.focusOnOpen = focusOnOpen
     self.onClose = onClose
     _activeContext = State(initialValue: context)
   }
@@ -29,11 +42,30 @@ struct ChatPlaceholderView: View {
         #if DEBUG
         store.recordDraftEvent("binding.set", context: String(describing: activeContext), value: $0)
         #endif
-        store.setDraft($0, for: activeContext)
+        if let automationID { store.setAutomationDraft($0, id: automationID) }
+        else { store.setDraft($0, for: activeContext) }
       }
     )
   }
-  private var messages: [PrototypeMessage] { store.messages(for: activeContext) }
+  private var messages: [PrototypeMessage] {
+    if let automationID { return store.automationMessages(id: automationID) }
+    return store.messages(for: activeContext)
+  }
+  private var hasConversationContent: Bool {
+    messages.contains { message in
+      if case .greeting = message.content { return false }
+      return true
+    }
+  }
+  private var visibleSession: UnifiedChatSession? {
+    if let automationID { return store.automationSession(id: automationID) }
+    return store.chatSession
+  }
+  private var attachmentIsReady: Bool {
+    guard let visibleSession, visibleSession.pendingReplacement == nil else { return false }
+    if let automationID { return store.automationAttachmentAvailable(id: automationID) }
+    return store.chatAttachmentAvailable
+  }
   @FocusState private var composing: Bool
 
   var body: some View {
@@ -44,21 +76,65 @@ struct ChatPlaceholderView: View {
             Text("demo.notice.body")
               .font(.caption)
               .foregroundStyle(.secondary)
+              .accessibilityFocused($panelFocused)
               .accessibilityIdentifier("chat.prototype.notice")
-            if messages.isEmpty {
+            if let automationID, let item = store.item(automationID) {
+              WorkItemTitle(item: item)
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            }
+            if automationID == nil, !store.queuedMainTriggers.isEmpty {
+              VStack(alignment: .leading, spacing: 8) {
+                Text("chat.queue.waiting").font(.caption.weight(.semibold))
+                ForEach(store.queuedMainTriggers, id: \.id) { trigger in
+                  if let item = store.inboxForMainTrigger(id: trigger.id) {
+                    Button { openTriggerInbox(trigger.id) } label: {
+                      Text(LocalizedStringKey(item.titleKey))
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
+                    .disabled(composerHasMarkedText)
+                    .accessibilityIdentifier("chat.queue.item.\(trigger.id)")
+                  } else if store.mainTriggerHasInbox(id: trigger.id) {
+                    Text("chat.attachment.unavailable").foregroundStyle(.secondary)
+                  } else {
+                    Text("chat.queue.agentOnly").foregroundStyle(.secondary)
+                  }
+                }
+              }
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .padding(14)
+              .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: 16))
+            }
+            #if DEBUG && targetEnvironment(simulator)
+            if automationID == nil, store.showsDebugMenu {
+              Button("chat.codeSample.run", systemImage: "chevron.left.forwardslash.chevron.right") {
+                _ = store.runCodeModeSample()
+              }
+              .disabled(composerHasMarkedText || store.scenario == .failure)
+              .accessibilityIdentifier("chat.codeSample.run")
+            }
+            #endif
+            if !hasConversationContent {
               VStack(spacing: 18) {
                 Image(systemName: "bubble.left.and.bubble.right")
                   .font(.largeTitle)
                   .foregroundStyle(PrototypeTheme.accent)
                   .accessibilityHidden(true)
-                Text("chat.empty.title").font(.title2.weight(.semibold))
-                Text("chat.empty.message").foregroundStyle(.secondary)
-                Button("chat.samplePrompt") {
-                  _ = store.send(String(localized: "chat.samplePrompt"))
+                Text(LocalizedStringKey(automationID == nil ? "chat.empty.title" : "chat.automation.empty.title"))
+                  .font(.title2.weight(.semibold))
+                  .accessibilityAddTraits(.isHeader)
+                Text(LocalizedStringKey(automationID == nil ? "chat.empty.message" : "chat.automation.empty.message"))
+                  .foregroundStyle(.secondary)
+                Button(LocalizedStringKey(automationID == nil ? "chat.samplePrompt" : "chat.automation.samplePrompt")) {
+                  if let automationID {
+                    _ = store.sendAutomation(String(localized: "chat.automation.samplePrompt"), id: automationID)
+                  } else {
+                    _ = store.send(String(localized: "chat.samplePrompt"))
+                  }
                 }
                 .buttonStyle(.bordered)
-                .disabled(composerHasMarkedText || !editingText.isEmpty || store.chatSession.pendingReplacement != nil || !store.chatAttachmentAvailable)
-                .accessibilityIdentifier("chat.samplePrompt")
+                .disabled(composerHasMarkedText || !editingText.isEmpty || !attachmentIsReady)
+                .accessibilityIdentifier(automationID == nil ? "chat.samplePrompt" : "chat.automation.samplePrompt")
               }
               .multilineTextAlignment(.center)
               .frame(maxWidth: .infinity)
@@ -82,6 +158,92 @@ struct ChatPlaceholderView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)
                 .id(message.id)
+              case .questionAnswers(let answers):
+                VStack(alignment: .leading, spacing: 12) {
+                  ForEach(answers.indices, id: \.self) { index in
+                    let answer = answers[index]
+                    VStack(alignment: .leading, spacing: 4) {
+                      Text(verbatim: answer.question).fontWeight(.semibold)
+                      Text(verbatim: answer.answers.joined(separator: ", "))
+                    }
+                  }
+                }
+                .padding(14)
+                .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: 16))
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .id(message.id)
+              #if DEBUG && targetEnvironment(simulator)
+              case .codeSampleTotal(let component):
+                VStack(alignment: .leading, spacing: 8) {
+                  Text("chat.codeSample.label")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("chat.codeSample.label")
+                  Text(component.total, format: .number)
+                    .font(.title2.weight(.semibold))
+                    .accessibilityIdentifier("chat.codeSample.total")
+                  HStack {
+                    Text("chat.codeSample.sources")
+                    Text(component.sourceIDs.count, format: .number)
+                  }
+                  .font(.caption)
+                  .foregroundStyle(.secondary)
+                }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(PrototypeTheme.surface, in: RoundedRectangle(cornerRadius: 16))
+                .overlay(RoundedRectangle(cornerRadius: 16).stroke(PrototypeTheme.separator))
+                .id(message.id)
+              #endif
+              case .greeting(let greeting):
+                VStack(alignment: .leading, spacing: 10) {
+                  switch greeting.kind {
+                  case .day:
+                    Text("chat.greeting.day").accessibilityIdentifier("chat.greeting.message")
+                  case .unfinished:
+                    Text("chat.greeting.unfinished").accessibilityIdentifier("chat.greeting.message")
+                  case .dayAndUnfinished:
+                    Text("chat.greeting.dayAndUnfinished").accessibilityIdentifier("chat.greeting.message")
+                  }
+                  if let id = greeting.continuationID, store.canContinueQuestions(id: id) {
+                    Button("chat.greeting.continue") { _ = store.continueQuestions(id: id) }
+                      .disabled(composerHasMarkedText)
+                      .accessibilityIdentifier("chat.greeting.continue")
+                  }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .id(message.id)
+              case .sectionRecap(let recap):
+                VStack(alignment: .leading, spacing: 6) {
+                  Text("chat.section.recap")
+                    .font(.caption.weight(.semibold))
+                    .accessibilityIdentifier("chat.section.recap")
+                  ForEach(recap.excerpts.indices, id: \.self) { index in
+                    Text(verbatim: recap.excerpts[index])
+                      .font(.footnote)
+                      .accessibilityIdentifier("chat.section.excerpt.\(index)")
+                  }
+                  if recap.omittedEarlier {
+                    Text("chat.section.omitted").font(.caption)
+                  }
+                }
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .id(message.id)
+              case .automationReply:
+                VStack(alignment: .leading, spacing: 14) {
+                  Text("chat.scripted")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                  Text("chat.automation.reply")
+                    .accessibilityIdentifier("chat.automation.reply")
+                  Button("chat.questions.demo", systemImage: "questionmark.bubble") {
+                    presentSampleQuestions()
+                  }
+                  .disabled(composerHasMarkedText || store.questions(forAutomation: automationID) != nil)
+                  .accessibilityIdentifier("chat.questions.demo")
+                }
+                .id(message.id)
               case .sampleReply:
                 VStack(alignment: .leading, spacing: 14) {
                   Text("chat.scripted")
@@ -89,9 +251,16 @@ struct ChatPlaceholderView: View {
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("chat.prototype.response")
                   Text("chat.sampleReply")
+                  Button("chat.questions.demo", systemImage: "questionmark.bubble") {
+                    presentSampleQuestions()
+                  }
+                  .disabled(composerHasMarkedText || store.questions(forAutomation: automationID) != nil)
+                  .accessibilityIdentifier("chat.questions.demo")
                   if let draft = store.item("chat-draft") {
                     VStack(alignment: .leading, spacing: 20) {
-                      WorkItemTitle(item: draft).font(.headline)
+                      WorkItemTitle(item: draft)
+                        .font(.headline)
+                        .accessibilityAddTraits(.isHeader)
                       DraftSummary(item: draft)
                       CitationList(sourceIDs: draft.sourceIDs, contextID: "chat-draft")
                     }
@@ -119,10 +288,29 @@ struct ChatPlaceholderView: View {
           .frame(maxWidth: .infinity)
         }
         .onChange(of: messages.count) { _, _ in
-          if let last = messages.last { proxy.scrollTo(last.id, anchor: .top) }
+          if let last = messages.last {
+            proxy.scrollTo(last.id, anchor: .top)
+            if case .sampleReply = last.content {
+              AccessibilityNotification.Announcement(
+                String(localized: "chat.sampleReply")
+              ).post()
+            }
+          }
+        }
+        .onChange(of: deferredNotice) { _, newValue in
+          guard let newValue else { return }
+          AccessibilityNotification.Announcement(newValue).post()
+        }
+        .onChange(of: store.scenario) { _, newScenario in
+          if newScenario == .failure {
+            AccessibilityNotification.Announcement(
+              String(localized: "chat.failed")
+            ).post()
+          }
         }
       }
       .background(PrototypeTheme.canvas)
+      .safeAreaInset(edge: .top, spacing: 0) { UrgentNoticeBanner() }
       .safeAreaInset(edge: .bottom, spacing: 0) {
         VStack(spacing: 0) {
           if let deferredNotice {
@@ -135,11 +323,22 @@ struct ChatPlaceholderView: View {
               .background(PrototypeTheme.surface)
               .accessibilityIdentifier("chat.composition.deferredNotice")
           }
-          attachmentControls
-          composer
+          if let flow = store.questions(forAutomation: automationID) {
+            AskQuestionCard(flow: flow, automationID: automationID, hasMarkedText: $composerHasMarkedText)
+          } else {
+            if let mention = ChatMentionQuery(draft: editingText), !composerHasMarkedText {
+              ChatMentionPicker(current: automationID.map { .work($0) } ?? activeContext, search: mention.search) { selected in
+                guard !composerHasMarkedText, proposeAttachment(selected) != .invalid else { return }
+                input.wrappedValue = mention.draftWithoutMention
+                composerResetToken = UUID()
+              }
+            }
+            attachmentControls
+            composer
+          }
         }
       }
-      .navigationTitle("navigation.chat")
+      .navigationTitle(LocalizedStringKey(automationID == nil ? "navigation.chat" : "chat.automation.title"))
       .navigationBarTitleDisplayMode(.inline)
       .accessibilityElement(children: .contain)
       .accessibilityIdentifier("chat.content")
@@ -163,8 +362,16 @@ struct ChatPlaceholderView: View {
       .interactiveDismissDisabled(composerHasMarkedText || pendingClose)
       .onAppear {
         activeContext = context
-        editingText = store.draft(for: activeContext)
-        if context != .general { store.proposeChatAttachment(context) }
+        if let automationID { editingText = store.automationDraft(id: automationID) }
+        else {
+          editingText = store.draft(for: activeContext)
+          _ = store.visitMainChat()
+        }
+        if let automationID { store.proposeAutomationAttachment(.work(automationID), id: automationID) }
+        else if context != .general { store.proposeChatAttachment(context) }
+        if focusOnOpen {
+          DispatchQueue.main.async { panelFocused = true }
+        }
         #if DEBUG
         store.recordDraftEvent("onAppear", context: String(describing: activeContext), value: editingText)
         #endif
@@ -180,6 +387,9 @@ struct ChatPlaceholderView: View {
           deferredNotice = String(localized: "chat.composition.pendingContextSwitch")
         } else {
           applyContextSwitch(to: newContext)
+          if focusOnOpen {
+            DispatchQueue.main.async { panelFocused = true }
+          }
         }
       }
       .onChange(of: composerHasMarkedText) { _, isMarked in
@@ -197,6 +407,10 @@ struct ChatPlaceholderView: View {
         } else {
           deferredNotice = nil
         }
+        if automationID == nil { _ = store.visitMainChat() }
+      }
+      .onChange(of: scenePhase) { _, phase in
+        if phase == .active, automationID == nil { _ = store.visitMainChat() }
       }
       #if DEBUG
       .overlay(alignment: .bottomLeading) {
@@ -236,12 +450,15 @@ struct ChatPlaceholderView: View {
         .focused($composing)
         .submitLabel(.send)
         .onSubmit(send)
+        .accessibilityLabel(Text("chat.prompt"))
         .accessibilityIdentifier("chat.composer")
       #endif
       Button("chat.send", systemImage: "arrow.up") { send() }
         .labelStyle(.iconOnly)
         .buttonStyle(.borderedProminent)
-        .disabled(composerHasMarkedText || store.chatSession.pendingReplacement != nil || !store.chatAttachmentAvailable || input.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(Rectangle())
+        .disabled(composerHasMarkedText || !attachmentIsReady || input.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         .accessibilityIdentifier("chat.send")
     }
     .padding(16)
@@ -250,18 +467,21 @@ struct ChatPlaceholderView: View {
   }
 
   @ViewBuilder private var attachmentControls: some View {
-    if let attachment = store.chatSession.attachment {
+    if let session = visibleSession, let attachment = session.attachment {
       VStack(alignment: .leading, spacing: 8) {
         Label("chat.attachment.label", systemImage: "paperclip")
           .font(.caption.weight(.semibold))
           .accessibilityIdentifier("chat.attachment")
         attachmentTitle(attachment)
         Button("chat.attachment.remove", systemImage: "xmark.circle") {
-          store.removeChatAttachment()
+          if let automationID { store.removeAutomationAttachment(id: automationID) }
+          else { store.removeChatAttachment() }
         }
+        .frame(minHeight: 44, alignment: .leading)
+        .contentShape(Rectangle())
         .disabled(composerHasMarkedText)
         .accessibilityIdentifier("chat.attachment.remove")
-        if let replacement = store.chatSession.pendingReplacement {
+        if let replacement = session.pendingReplacement {
           Text("chat.attachment.replacePrompt").font(.caption)
           attachmentTitle(replacement)
           ViewThatFits(in: .horizontal) {
@@ -278,10 +498,10 @@ struct ChatPlaceholderView: View {
   }
 
   @ViewBuilder private var replacementActions: some View {
-    Button("chat.attachment.replace") { store.resolveChatAttachmentReplacement(accept: true) }
+    Button("chat.attachment.replace") { resolveAttachment(accept: true) }
       .disabled(composerHasMarkedText)
       .accessibilityIdentifier("chat.attachment.replace")
-    Button("chat.attachment.keep") { store.resolveChatAttachmentReplacement(accept: false) }
+    Button("chat.attachment.keep") { resolveAttachment(accept: false) }
       .disabled(composerHasMarkedText)
       .accessibilityIdentifier("chat.attachment.keep")
   }
@@ -305,13 +525,53 @@ struct ChatPlaceholderView: View {
     if newContext != .general { store.proposeChatAttachment(newContext) }
   }
 
+  private func proposeAttachment(_ context: ChatContext) -> UnifiedChatSession.AttachmentProposal {
+    if let automationID { return store.proposeAutomationAttachment(context, id: automationID) }
+    return store.proposeChatAttachment(context)
+  }
+
+  private func resolveAttachment(accept: Bool) {
+    if let automationID { store.resolveAutomationAttachment(accept: accept, id: automationID) }
+    else { store.resolveChatAttachmentReplacement(accept: accept) }
+  }
+
   private func send() {
     guard !composerHasMarkedText else { return }
-    if store.send(input.wrappedValue) {
+    let sent: Bool
+    if let automationID { sent = store.sendAutomation(input.wrappedValue, id: automationID) }
+    else { sent = store.send(input.wrappedValue) }
+    if sent {
       input.wrappedValue = ""
       composing = false
       composerResetToken = UUID()
     }
+  }
+
+  private func presentSampleQuestions() {
+    let frequencyPrompt = automationID == nil
+      ? String(localized: "chat.questions.prompt.frequency")
+      : String(localized: "chat.questions.prompt.automation")
+    guard !composerHasMarkedText,
+      let frequency = ChatQuestion(
+        id: "frequency", prompt: frequencyPrompt,
+        mode: .single,
+        options: [
+          .init(id: "weekly", label: String(localized: "chat.questions.frequency.weekly"),
+            note: String(localized: "chat.questions.frequency.weekly.note")),
+          .init(id: "monthly", label: String(localized: "chat.questions.frequency.monthly"),
+            note: String(localized: "chat.questions.frequency.monthly.note")),
+        ]),
+      let detail = ChatQuestion(
+        id: "detail", prompt: String(localized: "chat.questions.prompt.detail"),
+        mode: .multiple,
+        options: [
+          .init(id: "amount", label: String(localized: "chat.questions.detail.amount"),
+            note: String(localized: "chat.questions.detail.amount.note")),
+          .init(id: "sources", label: String(localized: "chat.questions.detail.sources"),
+            note: String(localized: "chat.questions.detail.sources.note")),
+        ])
+    else { return }
+    _ = store.startQuestions([frequency, detail], automationID: automationID)
   }
 }
 
@@ -328,6 +588,7 @@ struct ChatComposerTextView: UIViewRepresentable {
   var onSubmit: () -> Void
   var resetToken: UUID = UUID()
   var hasMarkedText: Binding<Bool> = .constant(false)
+  var identifier: String = "chat.composer"
 
   private static let placeholderTag = 999
 
@@ -362,7 +623,7 @@ struct ChatComposerTextView: UIViewRepresentable {
     view.textContainerInset = UIEdgeInsets(top: 8, left: 4, bottom: 8, right: 4)
     view.textContainer.lineFragmentPadding = 0
     view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-    view.accessibilityIdentifier = "chat.composer"
+    view.accessibilityIdentifier = identifier
     view.accessibilityLabel = prompt
     view.returnKeyType = .send
 
@@ -373,6 +634,7 @@ struct ChatComposerTextView: UIViewRepresentable {
     placeholder.textColor = .placeholderText
     placeholder.numberOfLines = 1
     placeholder.translatesAutoresizingMaskIntoConstraints = false
+    placeholder.isAccessibilityElement = false
     placeholder.tag = Self.placeholderTag
     view.addSubview(placeholder)
     NSLayoutConstraint.activate([

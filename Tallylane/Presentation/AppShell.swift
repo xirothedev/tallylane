@@ -5,13 +5,15 @@ import UIKit
 struct AppShell: View {
   @Environment(\.horizontalSizeClass) private var horizontalSizeClass
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-  @State private var store = PrototypeStore(arguments: ProcessInfo.processInfo.arguments)
+  @State private var store = AppShell.makeStore()
   @State private var selection: AppDestination? = .work
   @State private var detail: PrototypeDetail? = .work("rent-draft")
   @State private var columns: NavigationSplitViewVisibility = .all
   @State private var workPath: [PrototypeRoute] = []
   @State private var inboxPath: [PrototypeRoute] = []
   @State private var activeChat: ChatContext?
+  @State private var automationChat: AutomationChatRoute?
+  @State private var pendingTriggerInbox: String?
   @State private var previousSelection: AppDestination = .work
   @State private var chatReturnPaths: (work: [PrototypeRoute], inbox: [PrototypeRoute])?
 
@@ -28,6 +30,27 @@ struct AppShell: View {
 
   private var destination: AppDestination { selection ?? .work }
   private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+  @MainActor private static func makeStore() -> PrototypeStore {
+    let arguments = ProcessInfo.processInfo.arguments
+    #if DEBUG
+    let prefix = "dev.xirothedev.tallylane.test.greeting."
+    if let index = arguments.firstIndex(of: "-prototype-greeting-suite"),
+      arguments.indices.contains(index + 1)
+    {
+      let suite = arguments[index + 1]
+      if suite.hasPrefix(prefix), UUID(uuidString: String(suite.dropFirst(prefix.count))) != nil,
+        let preferences = UserDefaults(suiteName: suite)
+      {
+        return PrototypeStore(
+          arguments: arguments, preferences: preferences, preferencesDomain: suite)
+      }
+    }
+    #endif
+    return PrototypeStore(
+      arguments: arguments, preferences: .standard,
+      preferencesDomain: Bundle.main.bundleIdentifier)
+  }
 
   var body: some View {
     GeometryReader { geometry in
@@ -60,13 +83,34 @@ struct AppShell: View {
         }
         if isPad, wide, let context = activeChat, context != .general {
           Divider()
-          ChatPlaceholderView(context: context, onClose: { activeChat = nil })
+          ChatPlaceholderView(context: context, focusOnOpen: true, onClose: { activeChat = nil })
+            .frame(width: min(400, geometry.size.width * 0.36))
+            .accessibilityIdentifier("chat.panel")
+        } else if isPad, wide, let automationChat {
+          Divider()
+          ChatPlaceholderView(
+            automationID: automationChat.id, focusOnOpen: true,
+            onClose: { self.automationChat = nil })
             .frame(width: min(400, geometry.size.width * 0.36))
             .accessibilityIdentifier("chat.panel")
         }
       }
-      .environment(\.openContextChat, { context in activeChat = context })
-      .overlay(alignment: .top) { FeedbackBanner() }
+      .environment(\.openContextChat, { context in
+        automationChat = nil
+        activeChat = context
+      })
+      .environment(\.openAutomationChat, { id in
+        activeChat = nil
+        automationChat = AutomationChatRoute(id: id)
+      })
+      .overlay(alignment: .top) {
+        VStack(spacing: 4) {
+          if activeChat == nil, automationChat == nil, destination != .chat {
+            UrgentNoticeBanner()
+          }
+          FeedbackBanner()
+        }
+      }
       .sheet(
         item: Binding(
           get: { isPad && wide ? nil : activeChat },
@@ -77,13 +121,31 @@ struct AppShell: View {
           .presentationDetents([.large])
           .presentationDragIndicator(.visible)
       }
+      .sheet(
+        item: Binding(
+          get: { isPad && wide ? nil : automationChat },
+          set: { automationChat = $0 }
+        )
+      ) { route in
+        ChatPlaceholderView(automationID: route.id, onClose: { automationChat = nil })
+          .presentationDetents([.large])
+          .presentationDragIndicator(.visible)
+      }
       .sheet(item: $manualEntryRequest) { request in
         manualEntrySheet(request)
       }
       .onChange(of: selection) { old, new in
-        if new == .chat { activeChat = nil }
+        if new == .chat {
+          activeChat = nil
+          automationChat = nil
+        }
         if old != .chat, let old { previousSelection = old }
-        if old != .chat && new != .chat { selectInitialDetail() }
+        if new == .inbox, let id = pendingTriggerInbox {
+          detail = .inbox(id)
+          pendingTriggerInbox = nil
+        } else if old != .chat && new != .chat {
+          selectInitialDetail()
+        }
       }
       .onChange(of: store.scenario) { _, _ in
         workPath = []
@@ -91,6 +153,7 @@ struct AppShell: View {
         chatReturnPaths = nil
         selectInitialDetail()
       }
+      .environment(\.openMainTriggerInbox, { id in openTriggerInbox(id, wide: wide) })
     }
     .environment(store)
     .tint(PrototypeTheme.accent)
@@ -301,6 +364,21 @@ struct AppShell: View {
     manualEntryRequest = ManualEntryRequest(draftID: nil, draftsOnly: true)
   }
 
+  private func openTriggerInbox(_ triggerID: String, wide: Bool) {
+    guard !store.chatCompositionActive else {
+      store.notifyChatCompositionBlocksNavigation()
+      return
+    }
+    guard let item = store.inboxForMainTrigger(id: triggerID) else { return }
+    store.acknowledgeUrgentNotice(id: triggerID)
+    activeChat = nil
+    automationChat = nil
+    if selection != .inbox { pendingTriggerInbox = item.id }
+    selectDestination(.inbox)
+    if wide { detail = .inbox(item.id) }
+    else { inboxPath = [.inbox(item.id)] }
+  }
+
   private func openDraft(_ id: UUID) {
     manualEntryRequest = ManualEntryRequest(draftID: id, draftsOnly: false)
   }
@@ -380,9 +458,30 @@ private struct ManualEntryRequest: Identifiable {
 private struct OpenContextChatKey: EnvironmentKey {
   static let defaultValue: (ChatContext) -> Void = { _ in }
 }
+
+private struct AutomationChatRoute: Identifiable {
+  let id: String
+}
+
+private struct OpenAutomationChatKey: EnvironmentKey {
+  static let defaultValue: (String) -> Void = { _ in }
+}
+
+private struct OpenMainTriggerInboxKey: EnvironmentKey {
+  static let defaultValue: (String) -> Void = { _ in }
+}
+
 extension EnvironmentValues {
   var openContextChat: (ChatContext) -> Void {
     get { self[OpenContextChatKey.self] }
     set { self[OpenContextChatKey.self] = newValue }
+  }
+  var openAutomationChat: (String) -> Void {
+    get { self[OpenAutomationChatKey.self] }
+    set { self[OpenAutomationChatKey.self] = newValue }
+  }
+  var openMainTriggerInbox: (String) -> Void {
+    get { self[OpenMainTriggerInboxKey.self] }
+    set { self[OpenMainTriggerInboxKey.self] = newValue }
   }
 }
