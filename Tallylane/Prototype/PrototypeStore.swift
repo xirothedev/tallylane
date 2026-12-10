@@ -281,13 +281,7 @@ public final class PrototypeStore {
 
   @discardableResult
   public func sendAutomation(_ text: String, id: String, at time: Date = Date()) -> Bool {
-    recordDraftEvent(
-      "sendAutomation.enter", context: id,
-      value: "composition=\(chatCompositionActive) attach=\(automationAttachmentAvailable(id: id)) pending=\(automationChats[id]?.session.pendingReplacement != nil)")
-    guard !chatCompositionActive, item(id)?.section == .automations else {
-      recordDraftEvent("sendAutomation.guard1", context: id, value: "false")
-      return false
-    }
+    guard !chatCompositionActive, item(id)?.section == .automations else { return false }
     guard scenario != .failure else {
       feedbackKey = "chat.failed"
       return false
@@ -312,7 +306,6 @@ public final class PrototypeStore {
     chat.messages.append(.init(content: .automationReply, attachment: nil))
     automationChats[id] = chat
     feedbackKey = nil
-    recordDraftEvent("sendAutomation.ok", context: id, value: "messages=\(chat.messages.count)")
     return true
   }
 
