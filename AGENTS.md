@@ -29,6 +29,15 @@ Use [GLOSSARY.md](GLOSSARY.md) for domain vocabulary.
 
 `references/` holds upstream projects as submodules, each under its own license (see `references/README.md`). Agents may read them and adapt material into Tallylane while preserving the upstream license notice. Do not edit files inside a submodule; sync with `Tools/sync-references.sh` or the scheduled workflow.
 
+## Grok Cloud Agents
+
+Cloud agents (Grok Cloud Agents dashboard) run on a Linux VM; see [docs/agents/cloud-agents.md](docs/agents/cloud-agents.md) for the environment setup.
+
+- No Xcode or iOS simulator here: you cannot build the iOS app or run simulator tests. Verify portable code with `swift test --jobs 1` from `apps/ios` and say what remains unverified.
+- Run one Swift build or test at a time and reuse build products.
+- Before pushing, run `swift format lint`, `swiftlint`, `actionlint`, and `shellcheck`; the enabled git hooks do this.
+- Treat `references/` submodules as read-only inputs.
+
 ## Agent skills
 
 ### Issue tracker
