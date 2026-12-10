@@ -24,7 +24,12 @@ extension NotificationInput {
     if let lhs = a.movement.balance, let rhs = b.movement.balance, lhs != rhs { return .distinct }
     if a.movement.direction == b.movement.direction {
       guard amountsAgree(a.movement.amount, b.movement.amount) else { return .distinct }
-      if seconds <= duplicateWindow { return .same }
+      if seconds <= duplicateWindow {
+        // An equal balance from both messages confirms one event. Without it the
+        // window is only a hint, so the item goes to review instead of being dropped.
+        if let lhs = a.movement.balance, let rhs = b.movement.balance, lhs == rhs { return .same }
+        return .possible
+      }
       if seconds <= noticeLateWindow { return .possible }
       return .distinct
     }
@@ -40,9 +45,11 @@ extension NotificationInput {
 
   static func amountsAgree(_ a: Money, _ b: Money) -> Bool {
     guard a.currencyCode == b.currencyCode else { return false }
-    let larger = max(a.minorUnits, b.minorUnits)
-    let difference = abs(a.minorUnits - b.minorUnits)
-    let slack = Int64((Double(larger) * feeSlackRatio).rounded(.down))
-    return difference <= slack
+    let (difference, overflow) = a.minorUnits.subtractingReportingOverflow(b.minorUnits)
+    // A true difference beyond Int64 can never fit the fee slack.
+    guard !overflow else { return false }
+    let larger = max(a.minorUnits.magnitude, b.minorUnits.magnitude)
+    let slack = UInt64((Double(larger) * feeSlackRatio).rounded(.down))
+    return difference.magnitude <= slack
   }
 }

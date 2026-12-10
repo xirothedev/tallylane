@@ -82,10 +82,32 @@
       let timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Ho_Chi_Minh"))
       // The exact comparison rejects the different printed minutes; only the window can match.
       XCTAssertEqual(NotificationIngest.route(incoming, against: [known]), .review)
-      // The one-minute window resolves it.
+      // Without a balance the one-minute window is only a hint: Inbox, never a silent drop.
       XCTAssertEqual(
-        NotificationIngest.route(incoming, against: [known], timeZone: timeZone),
-        .dropDuplicate)
+        NotificationIngest.route(incoming, against: [known], timeZone: timeZone), .inbox)
+    }
+
+    func testWindowedRouteDropsOnlyWithEqualBalances() throws {
+      let known = try NotificationFixtures.draft(
+        amount: 20_000, direction: .outflow, balance: 35_517,
+        occurredAt: DateComponents(year: 2026, month: 12, day: 9, hour: 9, minute: 35))
+      let incoming = try NotificationFixtures.draft(
+        amount: 20_000, direction: .outflow, balance: 35_517,
+        occurredAt: DateComponents(year: 2026, month: 12, day: 9, hour: 9, minute: 36))
+      let timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Ho_Chi_Minh"))
+      XCTAssertEqual(
+        NotificationIngest.route(incoming, against: [known], timeZone: timeZone), .dropDuplicate)
+    }
+
+    func testYearlessPrintedTimeStaysAmbiguous() throws {
+      let known = try NotificationFixtures.draft(
+        amount: 20_000, direction: .outflow, balance: nil,
+        occurredAt: DateComponents(year: 2026, month: 12, day: 9, hour: 9, minute: 35))
+      let incoming = try NotificationFixtures.draft(
+        amount: 20_000, direction: .outflow, balance: nil,
+        occurredAt: DateComponents(month: 12, day: 9, hour: 9, minute: 35))
+      // A field only one message printed is unknown, not a disagreement.
+      XCTAssertEqual(NotificationIngest.route(incoming, against: [known]), .inbox)
     }
 
     func testWindowedRouteKeepsDifferentBalancesApart() throws {
