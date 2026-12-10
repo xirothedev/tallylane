@@ -38,7 +38,7 @@ nonisolated enum NotificationAnonymizer {
     #"(?<!bien dong )\b(?:sd|sdc|sdck|sdkd|so\s+du|balance|bal|du\s+no|han\s+muc|kha\s+dung|available|avail)\b"#
   private static let deltaWordsPattern = #"\b(?:tang|giam|thay\s+doi|bien\s+dong)\b"#
   private static let figureTokenPattern = #"[0-9*x•][0-9*x•.,]*"#
-  private static let moneyFigurePattern = #"^(?:\d{1,3}(?:[.,]\d{3})+|\d{4,9})(?:[.,]\d{1,2})?$"#
+  private static let moneyFigurePattern = #"^(?:\d{1,3}(?:[.,]\d{3})+|\d{4,})(?:[.,]\d{1,2})?$"#
   private static let longDigitsPattern = #"(?<!\w)\d{10,}(?!\w)(?!\s?(?:vnd|dong|d)\b)"#
   private static let refLabelBeforePattern =
     #"(?:ma\s+gd|ma\s+giao\s+dich|ma\s+tham\s+chieu|so\s+tham\s+chieu|ref(?:erence)?|trace|so\s+ct|ma\s+tra\s+cuu)\W*$"#
@@ -215,13 +215,18 @@ nonisolated enum NotificationAnonymizer {
       return hasMask && digits >= keptDigits ? keepLastDigits(token) : token
     }
     result = edit(
-      #"\b(?:stk|tk|so\s+tk|so\s+tai\s+khoan|tai\s+khoan|acc(?:ount)?|a/c|card|visa|mastercard|the)(?:\b|(?<=tk)(?=\d))[\s:.]{0,3}(\d{4,})(?!\d)(?!\s?(?:vnd|dong|d)\b)"#,
+      #"\b(?:stk|tk|so\s+tk|so\s+tai\s+khoan|tai\s+khoan|acc(?:ount)?|a/c|card|visa|mastercard|the)(?:\b|(?<=tk)(?=\d))[\s:.]{0,3}(\d(?:[ .]?\d)*)(?!\d)(?!\s?(?:vnd|dong|d)\b)"#,
       in: result
     ) { match, token, _ in
       let ns = token as NSString
-      let digits = ns.substring(with: match.range(at: 1))
-      let prefix = ns.substring(to: match.range(at: 1).location)
-      return prefix + keepLastDigits(digits)
+      // Group ranges are relative to the whole text; rebase them onto this token.
+      let group = match.range(at: 1)
+      let relative = NSRange(
+        location: group.location - match.range.location, length: group.length)
+      guard relative.location >= 0, relative.location + relative.length <= ns.length else {
+        return token
+      }
+      return ns.substring(to: relative.location) + keepLastDigits(ns.substring(with: relative))
     }
     result = edit(longDigitsPattern, in: result) { match, token, folded in
       let before = folded.substring(
@@ -229,6 +234,10 @@ nonisolated enum NotificationAnonymizer {
           location: max(0, match.range.location - 30), length: min(30, match.range.location)))
       if before.range(of: refLabelBeforePattern, options: .regularExpression) != nil {
         return token
+      }
+      if before.range(of: balanceLabelPattern, options: .regularExpression) != nil {
+        // This is a balance, not an account number: replace every digit.
+        return token.map { $0.isNumber ? "9" : String($0) }.joined()
       }
       return keepLastDigits(token)
     }
