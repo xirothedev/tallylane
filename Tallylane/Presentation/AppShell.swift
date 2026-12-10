@@ -143,7 +143,9 @@ struct AppShell: View {
         if new == .inbox, let id = pendingTriggerInbox {
           detail = .inbox(id)
           pendingTriggerInbox = nil
-        } else if old != .chat && new != .chat {
+        } else if new != .chat, (old != .chat || new != previousSelection) {
+          // Leaving Chat for a different destination must not keep the pre-chat detail;
+          // closing Chat still returns to the detail it was opened from.
           selectInitialDetail()
         }
       }

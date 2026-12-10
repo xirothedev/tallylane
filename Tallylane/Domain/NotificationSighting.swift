@@ -7,6 +7,7 @@ extension NotificationInput {
     let movement: Movement
     let occurredAt: Date
     let payee: String?
+    var accountHint: String? = nil
   }
 
   /// Two sightings of one payment arrive within this long of each other.
@@ -22,6 +23,8 @@ extension NotificationInput {
   static func assessSighting(_ a: Sighting, _ b: Sighting) -> Match {
     let seconds = abs(a.occurredAt.timeIntervalSince(b.occurredAt))
     if let lhs = a.movement.balance, let rhs = b.movement.balance, lhs != rhs { return .distinct }
+    // Like the exact comparison: a known account that differs means a different payment.
+    if let lhs = a.accountHint, let rhs = b.accountHint, lhs != rhs { return .distinct }
     if a.movement.direction == b.movement.direction {
       guard amountsAgree(a.movement.amount, b.movement.amount) else { return .distinct }
       if seconds <= duplicateWindow {

@@ -716,15 +716,16 @@ public final class PrototypeStore {
 
   @discardableResult
   public func taskFromInbox(_ id: String) -> String? {
-    guard let entry = inboxItem(id) else { return nil }
+    guard let index = inbox.firstIndex(where: { $0.id == id }) else { return nil }
     let workID = "task-from-\(id)"
     if item(workID) == nil {
       work.append(
         .init(
-          id: workID, section: .tasks, titleKey: entry.titleKey,
+          id: workID, section: .tasks, titleKey: inbox[index].titleKey,
           summaryKey: "fixture.inboxTask.summary", status: .todo,
-          sourceIDs: entry.sourceIDs, originInboxID: id))
+          sourceIDs: inbox[index].sourceIDs, originInboxID: id))
     }
+    inbox[index].workID = workID
     feedbackKey = "feedback.accepted"
     return workID
   }

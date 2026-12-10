@@ -63,6 +63,7 @@
     @State private var editingDate = false
     @State private var currentDraftID: UUID?
     @State private var suppressDraftChangeReset = false
+    @State private var loadedDraftSnapshot: SyntheticManualEntry.Draft?
     @State private var duplicateState: SyntheticManualEntry.MemoryStore.DuplicateReviewState?
     @State private var overwritePreview: SyntheticManualEntry.MemoryStore.OverwritePreview?
     @State private var selectedDuplicateCandidateID: UUID?
@@ -124,11 +125,17 @@
               .accessibilityIdentifier("entry.cancel")
             }
           }
-          .onChange(of: draft.amountText) { _, _ in resetAmount() }
-          .onChange(of: draft.currency) { _, _ in resetAmount() }
-          .onChange(of: draft.convention) { _, _ in resetAmount() }
+          .onChange(of: draft.amountText) { _, _ in
+            if !isRestoringLoadedDraft { resetAmount() }
+          }
+          .onChange(of: draft.currency) { _, _ in
+            if !isRestoringLoadedDraft { resetAmount() }
+          }
+          .onChange(of: draft.convention) { _, _ in
+            if !isRestoringLoadedDraft { resetAmount() }
+          }
           .onChange(of: draft.category) { old, new in
-            draft.categoryConfirmed = false
+            if !isRestoringLoadedDraft { draft.categoryConfirmed = false }
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("-debug-source-trace") {
               store.traceDraft(field: "category", oldLen: old.count, newLen: new.count)
@@ -713,6 +720,7 @@
     }
 
     private func loadDraft(_ record: SyntheticManualEntry.DraftRecord) {
+      loadedDraftSnapshot = record.draft
       draft = record.draft
       currentDraftID = record.id
       error = nil
@@ -872,6 +880,13 @@
       } catch {
         self.error = .malformed
       }
+    }
+
+    /// True while the form still holds exactly the draft that was just loaded, so the
+    /// field onChange handlers do not mistake the load for a user edit.
+    private var isRestoringLoadedDraft: Bool {
+      guard let loadedDraftSnapshot else { return false }
+      return draft == loadedDraftSnapshot
     }
 
     private func resetAmount() {
