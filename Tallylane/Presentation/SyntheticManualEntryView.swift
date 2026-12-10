@@ -1,4 +1,5 @@
 #if DEBUG
+  import Accessibility
   import SwiftUI
 
   /// Available only through an explicit DEBUG launch argument; the store is in-memory.
@@ -91,7 +92,11 @@
         }
       }
     }
+    private enum ErrorFocusField: Hashable {
+      case previewStale, validationError, duplicateStale, incomplete, duplicateNotice
+    }
     @FocusState private var amountFocused: Bool
+    @AccessibilityFocusState private var errorFocus: ErrorFocusField?
 
     var body: some View {
       if finished {
@@ -238,23 +243,32 @@
                           Spacer()
                           if selectedDuplicateCandidateID == match.id {
                             Image(systemName: "checkmark")
-                              .accessibilityLabel(Text("entry.duplicate.selected"))
+                              .accessibilityHidden(true)
                           }
                         }
                       }
+                      .accessibilityAddTraits(
+                        selectedDuplicateCandidateID == match.id ? .isSelected : []
+                      )
                       .accessibilityIdentifier("entry.duplicate.candidate.\(match.id.uuidString)")
                     }
                   }
                   if let duplicateNotice {
                     Section {
-                      Text(duplicateNotice).font(.footnote).foregroundStyle(.red)
+                      Text(duplicateNotice)
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                        .accessibilityFocused($errorFocus, equals: .duplicateNotice)
                     }
                   }
                   Section {
                     Button("entry.duplicate.overwritePreview") {
                       guard let selected = selectedDuplicateCandidateID else {
-                        duplicateNotice = NSLocalizedString(
+                        let notice = NSLocalizedString(
                           "entry.duplicate.selectCandidate", comment: "")
+                        duplicateNotice = notice
+                        errorFocus = .duplicateNotice
+                        AccessibilityNotification.Announcement(notice).post()
                         return
                       }
                       do {
@@ -353,7 +367,6 @@
               Text("entry.amount.section")
               Text("*").foregroundStyle(requiredMarkerColor).accessibilityHidden(true)
             }
-            .accessibilityHidden(true)
             TextField("entry.amount.label", text: $draft.amountText)
               .keyboardType(.numbersAndPunctuation)
               .submitLabel(.done)
@@ -421,7 +434,9 @@
               draft.selectDirection(value)
             } label: {
               Text(LocalizedStringKey("entry.direction." + value.rawValue))
-            }.accessibilityIdentifier("entry.direction.choice.\(value.rawValue)")
+            }
+            .accessibilityAddTraits(draft.direction == value ? .isSelected : [])
+            .accessibilityIdentifier("entry.direction.choice.\(value.rawValue)")
           }
         } label: {
           choiceLabel("entry.direction", value: "entry.direction." + draft.direction.rawValue)
@@ -441,7 +456,9 @@
               draft.selectMeaning(value)
             } label: {
               Text(LocalizedStringKey("entry.meaning." + value.rawValue))
-            }.accessibilityIdentifier("entry.meaning.choice.\(value.rawValue)")
+            }
+            .accessibilityAddTraits(draft.meaning == value ? .isSelected : [])
+            .accessibilityIdentifier("entry.meaning.choice.\(value.rawValue)")
           }
         } label: {
           choiceLabel("entry.meaning", value: "entry.meaning." + draft.meaning.rawValue)
@@ -506,8 +523,10 @@
         .accessibilityIdentifier("entry.date.edit")
         DisclosureGroup(isExpanded: $contextExpanded) {
           TextField("entry.account", text: $draft.account)
+            .accessibilityLabel(Text("entry.account"))
             .accessibilityIdentifier("entry.account")
           TextField("entry.source", text: $draft.source)
+            .accessibilityLabel(Text("entry.source"))
             .accessibilityIdentifier("entry.source")
           Text("entry.context.help").font(.footnote).foregroundStyle(.secondary)
           LabeledContent("entry.timezone", value: draft.timeZoneID)
@@ -548,20 +567,24 @@
         if previewStale {
           Label("entry.preview.stale", systemImage: "exclamationmark.circle")
             .foregroundStyle(.red)
+            .accessibilityFocused($errorFocus, equals: .previewStale)
         }
         if let error {
           Label(LocalizedStringKey(errorKey(error)), systemImage: "exclamationmark.circle")
             .foregroundStyle(.red)
+            .accessibilityFocused($errorFocus, equals: .validationError)
             .accessibilityIdentifier("entry.preview.error")
         }
         if let duplicateStaleMessage {
           Label(duplicateStaleMessage, systemImage: "exclamationmark.circle")
             .foregroundStyle(.red)
+            .accessibilityFocused($errorFocus, equals: .duplicateStale)
             .accessibilityIdentifier("entry.duplicate.staleMessage")
         }
         if completionNeedsReview {
           Label("entry.preview.incomplete", systemImage: "exclamationmark.circle")
             .foregroundStyle(.red)
+            .accessibilityFocused($errorFocus, equals: .incomplete)
             .accessibilityIdentifier("entry.preview.incomplete")
         }
         Button {
@@ -570,6 +593,29 @@
           Text(primaryActionKey)
         }
         .accessibilityIdentifier("entry.primaryAction")
+      }
+      .onChange(of: error) { _, newError in
+        if let newError {
+          announceValidationError(
+            NSLocalizedString(errorKey(newError), comment: ""), focus: .validationError)
+        }
+      }
+      .onChange(of: completionNeedsReview) { _, needsReview in
+        if needsReview {
+          announceValidationError(
+            NSLocalizedString("entry.preview.incomplete", comment: ""), focus: .incomplete)
+        }
+      }
+      .onChange(of: previewStale) { _, stale in
+        if stale {
+          announceValidationError(
+            NSLocalizedString("entry.preview.stale", comment: ""), focus: .previewStale)
+        }
+      }
+      .onChange(of: duplicateStaleMessage) { _, message in
+        if let message {
+          announceValidationError(message, focus: .duplicateStale)
+        }
       }
     }
 
@@ -595,6 +641,7 @@
             } label: {
               draftRow(record)
             }
+            .accessibilityLabel(draftAccessibilityLabel(record.draft))
             .accessibilityIdentifier("entry.draft.open.\(record.id.uuidString)")
           }
         }
@@ -637,6 +684,7 @@
               } label: {
                 draftRow(record)
               }
+              .accessibilityLabel(draftAccessibilityLabel(record.draft))
               .accessibilityIdentifier("entry.draft.open.\(record.id.uuidString)")
             }
           }
@@ -751,6 +799,22 @@
       let amount = draft.amountText.isEmpty ? "—" : "\(draft.amountText) \(draft.currency)"
       let meaning = NSLocalizedString("entry.meaning.\(draft.meaning.rawValue)", comment: "")
       return "\(amount) · \(meaning)"
+    }
+
+    private func draftAccessibilityLabel(_ draft: SyntheticManualEntry.Draft) -> String {
+      let itemTitle = NSLocalizedString("entry.drafts.inbox.item", comment: "")
+      let trimmedAmount = draft.amountText.trimmingCharacters(in: .whitespacesAndNewlines)
+      let amount =
+        trimmedAmount.isEmpty
+        ? NSLocalizedString("entry.value.notProvided", comment: "")
+        : "\(trimmedAmount) \(draft.currency)"
+      let meaning = NSLocalizedString("entry.meaning.\(draft.meaning.rawValue)", comment: "")
+      return "\(itemTitle), \(amount), \(meaning)"
+    }
+
+    private func announceValidationError(_ message: String, focus: ErrorFocusField) {
+      errorFocus = focus
+      AccessibilityNotification.Announcement(message).post()
     }
 
     @ViewBuilder

@@ -1,3 +1,4 @@
+import Accessibility
 import SwiftUI
 import TallylanePrototype
 
@@ -11,11 +12,15 @@ struct DraftSummary: View {
     VStack(alignment: .leading, spacing: 18) {
       StatusBadge(status: item.status)
         .accessibilityIdentifier("draft.status.\(item.id)")
-      Text("draft.instructions.title").font(.subheadline.weight(.semibold))
+      Text("draft.instructions.title")
+        .font(.subheadline.weight(.semibold))
+        .accessibilityAddTraits(.isHeader)
       Text("draft.instructions.body").foregroundStyle(PrototypeTheme.secondaryText)
       field("draft.scope.title", "draft.scope.body")
       VStack(alignment: .leading, spacing: 4) {
-        Text("draft.schedule.title").font(.subheadline.weight(.semibold))
+        Text("draft.schedule.title")
+          .font(.subheadline.weight(.semibold))
+          .accessibilityAddTraits(.isHeader)
         if let schedule = item.customSchedule {
           Text(verbatim: schedule).foregroundStyle(PrototypeTheme.secondaryText)
         } else {
@@ -69,7 +74,9 @@ struct DraftSummary: View {
 
   private func field(_ title: LocalizedStringKey, _ body: LocalizedStringKey) -> some View {
     VStack(alignment: .leading, spacing: 4) {
-      Text(title).font(.subheadline.weight(.semibold))
+      Text(title)
+        .font(.subheadline.weight(.semibold))
+        .accessibilityAddTraits(.isHeader)
       Text(body).foregroundStyle(PrototypeTheme.secondaryText)
     }
   }
@@ -82,6 +89,7 @@ struct DraftEditor: View {
   @State private var title: String
   @State private var schedule: String
   @State private var invalid = false
+  @AccessibilityFocusState private var validationFocused: Bool
 
   init(item: PrototypeWorkItem) {
     self.item = item
@@ -100,13 +108,19 @@ struct DraftEditor: View {
       Form {
         Section("draft.edit.fields") {
           TextField("draft.name", text: $title, axis: .vertical)
+            .accessibilityLabel(Text("draft.name"))
             .accessibilityIdentifier("draft.editor.title")
           TextField("draft.schedule.title", text: $schedule, axis: .vertical)
+            .accessibilityLabel(Text("draft.schedule.title"))
             .accessibilityIdentifier("draft.editor.schedule")
         }
         Section {
           Text("draft.edit.notice")
-          if invalid { Text("draft.validation").foregroundStyle(.red) }
+          if invalid {
+            Text("draft.validation")
+              .foregroundStyle(.red)
+              .accessibilityFocused($validationFocused)
+          }
         }
       }
       .navigationTitle("draft.edit.title")
@@ -121,6 +135,10 @@ struct DraftEditor: View {
               dismiss()
             } else {
               invalid = true
+              validationFocused = true
+              AccessibilityNotification.Announcement(
+                String(localized: "draft.validation")
+              ).post()
             }
           }
           .accessibilityIdentifier("draft.editor.save")

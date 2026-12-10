@@ -1,4 +1,5 @@
 #if DEBUG
+  import Accessibility
   import SwiftUI
 
   /// A launch-argument-only fixture, with no persistent or user financial data.
@@ -30,6 +31,7 @@
             }
             Section("forecast.period") {
               LabeledContent("forecast.month", value: monthLabel)
+                .accessibilityValue(monthAccessibilityLabel)
               Picker("forecast.timezone", selection: $timeZoneIdentifier) {
                 ForEach(Self.timeZoneIdentifiers, id: \.self) { identifier in
                   Text(identifier).tag(identifier)
@@ -38,9 +40,15 @@
               .pickerStyle(.navigationLink)
               .accessibilityIdentifier("forecast.timezone")
               .onChange(of: timeZoneIdentifier) { old, new in
-                recalculated = SyntheticForecastPreviewState.compare(
+                let result = SyntheticForecastPreviewState.compare(
                   from: old, to: new, asOf: Self.asOf,
                   result: { fixture(timeZoneIdentifier: $0) })
+                recalculated = result
+                let header = Bundle.main.localizedString(
+                  forKey: "forecast.recalculated", value: nil, table: nil)
+                let detail = Bundle.main.localizedString(
+                  forKey: result.messageKeyString, value: nil, table: nil)
+                AccessibilityNotification.Announcement("\(header) \(detail)").post()
               }
             }
             if let recalculated {
@@ -138,9 +146,12 @@
         .monospacedDigit()
     }
 
-    private var monthLabel: String { monthLabel(for: timeZoneIdentifier) }
+    private var monthLabel: String { monthLabel(for: timeZoneIdentifier, template: "MMyyyy") }
+    private var monthAccessibilityLabel: String {
+      monthLabel(for: timeZoneIdentifier, template: "MMMMyyyy")
+    }
 
-    private func monthLabel(for timeZoneIdentifier: String) -> String {
+    private func monthLabel(for timeZoneIdentifier: String, template: String) -> String {
       guard
         let period = try? SyntheticForecastPeriod.current(
           asOf: Self.asOf, timeZoneIdentifier: timeZoneIdentifier),
@@ -149,7 +160,7 @@
       let formatter = DateFormatter()
       formatter.locale = locale
       formatter.timeZone = timeZone
-      formatter.setLocalizedDateFormatFromTemplate("MMyyyy")
+      formatter.setLocalizedDateFormatFromTemplate(template)
       return formatter.string(from: period.start)
     }
 
@@ -209,12 +220,16 @@
   enum SyntheticForecastPreviewRecalculation: Equatable {
     case unavailable, unchanged, changed
 
-    var messageKey: LocalizedStringKey {
+    var messageKeyString: String {
       switch self {
       case .unavailable: "forecast.recalculated.failed"
       case .unchanged: "forecast.recalculated.unchanged"
       case .changed: "forecast.recalculated.changed"
       }
+    }
+
+    var messageKey: LocalizedStringKey {
+      LocalizedStringKey(messageKeyString)
     }
   }
 

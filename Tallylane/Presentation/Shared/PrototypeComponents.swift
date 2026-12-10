@@ -1,3 +1,4 @@
+import Accessibility
 import SwiftUI
 import TallylanePrototype
 
@@ -28,19 +29,27 @@ struct FeedbackBanner: View {
   @Environment(PrototypeStore.self) private var store
 
   var body: some View {
-    if let feedback = store.feedbackKey {
-      Text(LocalizedStringKey(feedback))
-        .font(.subheadline.weight(.medium))
-        .foregroundStyle(.primary)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(PrototypeTheme.separator))
-        .padding(.horizontal, 16)
-        .padding(.top, 8)
-        .accessibilityIdentifier("prototype.feedback")
-        .transition(.move(edge: .top).combined(with: .opacity))
+    Group {
+      if let feedback = store.feedbackKey {
+        Text(LocalizedStringKey(feedback))
+          .font(.subheadline.weight(.medium))
+          .foregroundStyle(.primary)
+          .padding(.horizontal, 16)
+          .padding(.vertical, 12)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+          .overlay(RoundedRectangle(cornerRadius: 14).stroke(PrototypeTheme.separator))
+          .padding(.horizontal, 16)
+          .padding(.top, 8)
+          .accessibilityIdentifier("prototype.feedback")
+          .transition(.move(edge: .top).combined(with: .opacity))
+      }
+    }
+    .onChange(of: store.feedbackKey) { _, newKey in
+      guard let newKey else { return }
+      AccessibilityNotification.Announcement(
+        Bundle.main.localizedString(forKey: newKey, value: nil, table: nil)
+      ).post()
     }
   }
 }
@@ -60,6 +69,7 @@ struct PrototypeMenu: View {
                 LocalizedStringKey(scenario.titleKey),
                 systemImage: store.scenario == scenario ? "checkmark" : "circle")
             }
+            .accessibilityAddTraits(store.scenario == scenario ? .isSelected : [])
             .accessibilityIdentifier("demo.\(scenario.rawValue)")
           }
         }
@@ -72,6 +82,7 @@ struct PrototypeMenu: View {
                 LocalizedStringKey(appearance.titleKey),
                 systemImage: store.appearance == appearance ? "checkmark" : "circle")
             }
+            .accessibilityAddTraits(store.appearance == appearance ? .isSelected : [])
             .accessibilityIdentifier("appearance.\(appearance.rawValue)")
           }
         }
@@ -204,6 +215,7 @@ struct WorkRow: View {
             HStack(spacing: 4) {
               Text(LocalizedStringKey(item.summaryKey)).lineLimit(1)
               Text("·")
+                .accessibilityHidden(true)
               Text(LocalizedStringKey(item.status.titleKey))
                 .fixedSize(horizontal: true, vertical: false)
             }
@@ -266,6 +278,7 @@ struct SourceDetailView: View {
         Section {
           Text(LocalizedStringKey(source.titleKey))
             .font(.title3.weight(.semibold))
+            .accessibilityAddTraits(.isHeader)
           LabeledContent("source.amount") {
             Text(source.amountVND, format: .currency(code: "VND").precision(.fractionLength(0)))
               .monospacedDigit()

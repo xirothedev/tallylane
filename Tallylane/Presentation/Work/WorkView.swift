@@ -123,6 +123,7 @@ struct WorkDetailView: View {
             WorkItemTitle(item: item)
               .font(.title2.weight(.semibold))
               .fixedSize(horizontal: false, vertical: true)
+              .accessibilityAddTraits(.isHeader)
             Text(LocalizedStringKey(item.summaryKey)).foregroundStyle(PrototypeTheme.secondaryText)
             if item.section == .automations {
               DraftSummary(item: item)

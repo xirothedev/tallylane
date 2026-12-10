@@ -135,9 +135,12 @@ final class AutomationChatUITests: XCTestCase {
     let confirm = app.buttons["Xóa"]
     XCTAssertTrue(confirm.waitForExistence(timeout: 5))
     confirm.tap()
-    XCTAssertFalse(app.buttons["chat.automation.menu"].waitForExistence(timeout: 3))
+    XCTAssertTrue(app.buttons["chat.automation.menu"].waitForNonExistence(timeout: 10))
     XCTAssertFalse(app.buttons["chat.automation.open"].exists)
-    app.navigationBars.buttons.firstMatch.tap()
+    // iOS 27 exposes the back button at app level rather than under navigationBars.
+    let back = app.buttons["BackButton"].firstMatch
+    XCTAssertTrue(back.waitForExistence(timeout: 5))
+    back.tap()
     XCTAssertFalse(app.buttons["work.row.automations.rent-draft"].exists)
     XCTAssertTrue(app.buttons["chat.open"].waitForExistence(timeout: 5))
   }

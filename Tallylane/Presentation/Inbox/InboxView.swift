@@ -181,6 +181,7 @@ struct InboxDetailView: View {
             Text(LocalizedStringKey(item.titleKey))
               .font(.title2.weight(.semibold))
               .fixedSize(horizontal: false, vertical: true)
+              .accessibilityAddTraits(.isHeader)
             Text(LocalizedStringKey(item.bodyKey))
               .font(.body)
               .textSelection(.enabled)
@@ -198,6 +199,8 @@ struct InboxDetailView: View {
             }
             if let workID = item.workID, let work = store.item(workID), work.section != .suggested {
               NavigationLink("inbox.viewWork", value: PrototypeRoute.work(workID))
+                .frame(minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
                 .accessibilityIdentifier("inbox.work.\(item.id)")
             }
             Button("action.dismiss", role: .destructive) {
@@ -205,6 +208,8 @@ struct InboxDetailView: View {
               dismiss()
             }
             .font(.subheadline)
+            .frame(minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
             .accessibilityIdentifier("inbox.dismiss.\(item.id)")
           }
           .padding(24)
