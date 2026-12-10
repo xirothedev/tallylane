@@ -144,7 +144,6 @@ struct ChatPlaceholderView: View {
                   LocalizedStringKey(
                     automationID == nil ? "chat.samplePrompt" : "chat.automation.samplePrompt")
                 ) {
-                  store.recordDraftEvent("sample.tap", context: String(describing: automationID), value: "")
                   if let automationID {
                     _ = store.sendAutomation(
                       String(localized: "chat.automation.samplePrompt"), id: automationID)
@@ -461,7 +460,6 @@ struct ChatPlaceholderView: View {
         }
       }
       .onChange(of: composerHasMarkedText) { _, isMarked in
-        store.recordDraftEvent("marked.changed", context: "chat", value: String(isMarked))
         guard !isMarked else { return }
         if pendingClose {
           pendingClose = false
