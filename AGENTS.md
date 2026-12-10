@@ -24,6 +24,10 @@ Use [GLOSSARY.md](GLOSSARY.md) for domain vocabulary.
 - Write project and engineering documentation in English. Keep product UI copy Vietnamese-first, with English localization prepared.
 - Use accurate Vietnamese diacritics in user-facing copy.
 
+## Reference submodules
+
+`references/` holds upstream projects as submodules, each under its own license (see `references/README.md`). Agents may read them and adapt material into Tallylane while preserving the upstream license notice. Do not edit files inside a submodule; sync with `Tools/sync-references.sh` or the scheduled workflow.
+
 ## Agent skills
 
 ### Issue tracker

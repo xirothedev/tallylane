@@ -151,3 +151,11 @@ _Avoid_: Proof that an automation will always run
 **Payment handoff**:
 A user-initiated transfer of payment information to a supported financial app where the user reviews and authorizes any payment.
 _Avoid_: Tallylane payment, automatic money transfer
+
+**Bank connection**:
+A direct data link to a **Spending account** provided through an official bank API or a licensed aggregator.
+_Avoid_: Notification capture, Shortcuts import
+
+**Notification capture**:
+An **Import source** that receives another app's notification text through a user-configured Shortcuts automation.
+_Avoid_: Bank connection, reading notifications directly
