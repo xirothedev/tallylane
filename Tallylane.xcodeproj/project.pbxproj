@@ -46,6 +46,7 @@
 				Prototype/ConversationSections.swift,
 				Prototype/SyntheticCodeBroker.swift,
 				Prototype/SyntheticCodeRuntime.swift,
+				Prototype/SectionSummary.swift,
 				Prototype/PrototypeFixtures.swift,
 				Prototype/PrototypeModels.swift,
 				Prototype/PrototypeStore.swift,
