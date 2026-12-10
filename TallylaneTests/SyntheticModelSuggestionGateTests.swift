@@ -268,6 +268,7 @@
 
   extension SyntheticModelSuggestionGate.Snapshot {
     /// Test-side mapping from the draft. A production integration would own this mapping.
+    @MainActor
     init(_ draft: SyntheticManualEntry.Draft) {
       self.init(
         amountText: draft.amountText, currency: draft.currency,
