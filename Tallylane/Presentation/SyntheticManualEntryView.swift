@@ -137,16 +137,16 @@
           .onChange(of: draft.category) { old, new in
             if !isRestoringLoadedDraft { draft.categoryConfirmed = false }
             #if DEBUG
-            if ProcessInfo.processInfo.arguments.contains("-debug-source-trace") {
-              store.traceDraft(field: "category", oldLen: old.count, newLen: new.count)
-            }
+              if ProcessInfo.processInfo.arguments.contains("-debug-source-trace") {
+                store.traceDraft(field: "category", oldLen: old.count, newLen: new.count)
+              }
             #endif
           }
           .onChange(of: draft.source) { old, new in
             #if DEBUG
-            if ProcessInfo.processInfo.arguments.contains("-debug-source-trace") {
-              store.traceDraft(field: "source", oldLen: old.count, newLen: new.count)
-            }
+              if ProcessInfo.processInfo.arguments.contains("-debug-source-trace") {
+                store.traceDraft(field: "source", oldLen: old.count, newLen: new.count)
+              }
             #endif
           }
           .onChange(of: draft) { _, _ in
@@ -202,7 +202,18 @@
               }
             }
           }
-          .sheet(isPresented: Binding(get: { duplicateState != nil }, set: { if !$0 { if overwritePreview == nil { store.cancelDuplicateReview() }; duplicateState = nil; duplicateNotice = nil; selectedDuplicateCandidateID = nil } })) {
+          .sheet(
+            isPresented: Binding(
+              get: { duplicateState != nil },
+              set: {
+                if !$0 {
+                  if overwritePreview == nil { store.cancelDuplicateReview() }
+                  duplicateState = nil
+                  duplicateNotice = nil
+                  selectedDuplicateCandidateID = nil
+                }
+              })
+          ) {
             if let dup = duplicateState {
               NavigationStack {
                 Form {
@@ -242,11 +253,13 @@
                   Section {
                     Button("entry.duplicate.overwritePreview") {
                       guard let selected = selectedDuplicateCandidateID else {
-                        duplicateNotice = NSLocalizedString("entry.duplicate.selectCandidate", comment: "")
+                        duplicateNotice = NSLocalizedString(
+                          "entry.duplicate.selectCandidate", comment: "")
                         return
                       }
                       do {
-                        let op = try store.makeOverwritePreview(dup, candidateID: selected, currentDraft: draft)
+                        let op = try store.makeOverwritePreview(
+                          dup, candidateID: selected, currentDraft: draft)
                         duplicateNotice = nil
                         overwritePreview = op
                         duplicateState = nil
@@ -283,7 +296,8 @@
               }
             }
           }
-          .sheet(item: $overwritePreview, onDismiss: { store.cancelOverwritePreview() }) { preview in
+          .sheet(item: $overwritePreview, onDismiss: { store.cancelOverwritePreview() }) {
+            preview in
             NavigationStack {
               Form {
                 Section("entry.duplicate.before") {
@@ -293,7 +307,8 @@
                   overwriteFields(preview.afterDraft, prefix: "after")
                 }
                 Section {
-                  Text("entry.duplicate.overwriteHistoryNote").font(.footnote).foregroundStyle(.secondary)
+                  Text("entry.duplicate.overwriteHistoryNote").font(.footnote).foregroundStyle(
+                    .secondary)
                 }
               }
               .navigationTitle("entry.duplicate.overwritePreviewTitle")
@@ -632,16 +647,16 @@
     private var debugRecordsSection: some View {
       Group {
         #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-debug-source-trace") {
-          Section("entry.debug.trace") {
-            let traceText = store.sourceTrace.joined(separator: "|")
-            Text(traceText)
-              .font(.caption2)
-              .accessibilityIdentifier("entry.debug.sourceTrace")
-              .accessibilityLabel(traceText)
-              .accessibilityValue(traceText)
+          if ProcessInfo.processInfo.arguments.contains("-debug-source-trace") {
+            Section("entry.debug.trace") {
+              let traceText = store.sourceTrace.joined(separator: "|")
+              Text(traceText)
+                .font(.caption2)
+                .accessibilityIdentifier("entry.debug.sourceTrace")
+                .accessibilityLabel(traceText)
+                .accessibilityValue(traceText)
+            }
           }
-        }
         #endif
         if !store.records.isEmpty {
           Section("entry.debug.records.title") {
@@ -744,21 +759,35 @@
       LabeledContent("entry.amount.section", value: amount)
         .accessibilityIdentifier("entry.overwrite.\(prefix).amount")
         .accessibilityValue(amount)
-      LabeledContent("entry.review.amountStatus", value: d.amountConfirmed ? NSLocalizedString("entry.status.selected", comment: "") : NSLocalizedString("entry.status.unreviewed", comment: ""))
+      LabeledContent(
+        "entry.review.amountStatus",
+        value: d.amountConfirmed
+          ? NSLocalizedString("entry.status.selected", comment: "")
+          : NSLocalizedString("entry.status.unreviewed", comment: ""))
       let dir = directionLabel(d.direction)
       LabeledContent("entry.direction", value: dir)
         .accessibilityIdentifier("entry.overwrite.\(prefix).direction")
         .accessibilityValue(dir)
-      LabeledContent("entry.review.directionStatus", value: confirmationLabel(confirmed: d.directionConfirmed, unresolved: d.direction == .unresolved))
+      LabeledContent(
+        "entry.review.directionStatus",
+        value: confirmationLabel(
+          confirmed: d.directionConfirmed, unresolved: d.direction == .unresolved))
       let meaning = meaningLabel(d.meaning)
       LabeledContent("entry.meaning", value: meaning)
         .accessibilityIdentifier("entry.overwrite.\(prefix).meaning")
         .accessibilityValue(meaning)
-      LabeledContent("entry.review.meaningStatus", value: confirmationLabel(confirmed: d.meaningConfirmed, unresolved: d.meaning == .unresolved))
+      LabeledContent(
+        "entry.review.meaningStatus",
+        value: confirmationLabel(
+          confirmed: d.meaningConfirmed, unresolved: d.meaning == .unresolved))
       LabeledContent("entry.category.section", value: displayOptional(d.category))
         .accessibilityIdentifier("entry.overwrite.\(prefix).category")
         .accessibilityValue(accessibilityOptional(d.category))
-      LabeledContent("entry.review.categoryStatus", value: confirmationLabel(confirmed: d.categoryConfirmed, unresolved: d.category.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
+      LabeledContent(
+        "entry.review.categoryStatus",
+        value: confirmationLabel(
+          confirmed: d.categoryConfirmed,
+          unresolved: d.category.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
       LabeledContent("entry.note", value: displayOptional(d.note))
         .accessibilityIdentifier("entry.overwrite.\(prefix).note")
         .accessibilityValue(accessibilityOptional(d.note))
@@ -808,7 +837,9 @@
 
     private func confirmationLabel(confirmed: Bool, unresolved: Bool) -> String {
       if unresolved { return NSLocalizedString("entry.status.unreviewed", comment: "") }
-      return confirmed ? NSLocalizedString("entry.status.selected", comment: "") : NSLocalizedString("entry.status.suggested", comment: "")
+      return confirmed
+        ? NSLocalizedString("entry.status.selected", comment: "")
+        : NSLocalizedString("entry.status.suggested", comment: "")
     }
 
     private func displayOptional(_ value: String) -> String {
@@ -823,7 +854,9 @@
       return trimmed.isEmpty ? NSLocalizedString("entry.value.notProvided", comment: "") : trimmed
     }
 
-    private func candidateSummary(_ match: SyntheticManualEntry.MemoryStore.DuplicateMatch) -> String {
+    private func candidateSummary(_ match: SyntheticManualEntry.MemoryStore.DuplicateMatch)
+      -> String
+    {
       let amount = MinorUnitText.string(
         minorUnits: match.value.minorUnits, currencyCode: match.value.currencyCode, locale: locale)
       let dir = directionLabel(match.draft.direction)
@@ -833,7 +866,8 @@
 
     private func recordDebugSummary(_ record: SyntheticManualEntry.Record) -> String {
       let amount = MinorUnitText.string(
-        minorUnits: record.value.minorUnits, currencyCode: record.value.currencyCode, locale: locale)
+        minorUnits: record.value.minorUnits, currencyCode: record.value.currencyCode, locale: locale
+      )
       let note = record.draft.note.trimmingCharacters(in: .whitespacesAndNewlines)
       let cat = record.draft.category.trimmingCharacters(in: .whitespacesAndNewlines)
       let account = record.draft.account.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -850,11 +884,13 @@
         "source=\(source.isEmpty ? "<empty>" : source)",
         "tz=\(record.draft.timeZoneID)",
         "date=\(date)",
-        "revisions=\(record.revisions.count)"
+        "revisions=\(record.revisions.count)",
       ].joined(separator: " | ")
     }
 
-    private func candidateDetails(_ match: SyntheticManualEntry.MemoryStore.DuplicateMatch) -> String {
+    private func candidateDetails(_ match: SyntheticManualEntry.MemoryStore.DuplicateMatch)
+      -> String
+    {
       var parts: [String] = [match.draft.dateText(locale: locale)]
       let note = match.draft.note.trimmingCharacters(in: .whitespacesAndNewlines)
       if !note.isEmpty { parts.append(note) }

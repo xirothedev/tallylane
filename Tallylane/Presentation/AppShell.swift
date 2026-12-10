@@ -34,18 +34,18 @@ struct AppShell: View {
   @MainActor private static func makeStore() -> PrototypeStore {
     let arguments = ProcessInfo.processInfo.arguments
     #if DEBUG
-    let prefix = "dev.xirothedev.tallylane.test.greeting."
-    if let index = arguments.firstIndex(of: "-prototype-greeting-suite"),
-      arguments.indices.contains(index + 1)
-    {
-      let suite = arguments[index + 1]
-      if suite.hasPrefix(prefix), UUID(uuidString: String(suite.dropFirst(prefix.count))) != nil,
-        let preferences = UserDefaults(suiteName: suite)
+      let prefix = "dev.xirothedev.tallylane.test.greeting."
+      if let index = arguments.firstIndex(of: "-prototype-greeting-suite"),
+        arguments.indices.contains(index + 1)
       {
-        return PrototypeStore(
-          arguments: arguments, preferences: preferences, preferencesDomain: suite)
+        let suite = arguments[index + 1]
+        if suite.hasPrefix(prefix), UUID(uuidString: String(suite.dropFirst(prefix.count))) != nil,
+          let preferences = UserDefaults(suiteName: suite)
+        {
+          return PrototypeStore(
+            arguments: arguments, preferences: preferences, preferencesDomain: suite)
+        }
       }
-    }
     #endif
     return PrototypeStore(
       arguments: arguments, preferences: .standard,
@@ -90,19 +90,26 @@ struct AppShell: View {
           Divider()
           ChatPlaceholderView(
             automationID: automationChat.id, focusOnOpen: true,
-            onClose: { self.automationChat = nil })
-            .frame(width: min(400, geometry.size.width * 0.36))
-            .accessibilityIdentifier("chat.panel")
+            onClose: { self.automationChat = nil }
+          )
+          .frame(width: min(400, geometry.size.width * 0.36))
+          .accessibilityIdentifier("chat.panel")
         }
       }
-      .environment(\.openContextChat, { context in
-        automationChat = nil
-        activeChat = context
-      })
-      .environment(\.openAutomationChat, { id in
-        activeChat = nil
-        automationChat = AutomationChatRoute(id: id)
-      })
+      .environment(
+        \.openContextChat,
+        { context in
+          automationChat = nil
+          activeChat = context
+        }
+      )
+      .environment(
+        \.openAutomationChat,
+        { id in
+          activeChat = nil
+          automationChat = AutomationChatRoute(id: id)
+        }
+      )
       .overlay(alignment: .top) {
         VStack(spacing: 4) {
           if activeChat == nil, automationChat == nil, destination != .chat {
@@ -143,7 +150,7 @@ struct AppShell: View {
         if new == .inbox, let id = pendingTriggerInbox {
           detail = .inbox(id)
           pendingTriggerInbox = nil
-        } else if new != .chat, (old != .chat || new != previousSelection) {
+        } else if new != .chat, old != .chat || new != previousSelection {
           // Leaving Chat for a different destination must not keep the pre-chat detail;
           // closing Chat still returns to the detail it was opened from.
           selectInitialDetail()
@@ -377,8 +384,7 @@ struct AppShell: View {
     automationChat = nil
     if selection != .inbox { pendingTriggerInbox = item.id }
     selectDestination(.inbox)
-    if wide { detail = .inbox(item.id) }
-    else { inboxPath = [.inbox(item.id)] }
+    if wide { detail = .inbox(item.id) } else { inboxPath = [.inbox(item.id)] }
   }
 
   private func openDraft(_ id: UUID) {
