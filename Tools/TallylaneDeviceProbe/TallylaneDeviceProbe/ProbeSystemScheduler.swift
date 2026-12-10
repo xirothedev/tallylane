@@ -7,6 +7,7 @@
   /// it must only be reached through an explicit user test action.
   nonisolated enum ProbeSystemScheduler {
     enum SubmissionError: Error { case unavailable }
+    typealias VoidContinuation = CheckedContinuation<Void, Error>
     static let identifier = "dev.xirothedev.TallylaneDeviceProbe.refresh"
 
     static func request(
@@ -30,8 +31,7 @@
     }
 
     private static func submit() async throws {
-      try await withCheckedThrowingContinuation {
-        (continuation: CheckedContinuation<Void, Error>) in
+      try await withCheckedThrowingContinuation { (continuation: VoidContinuation) in
         // The iOS 27 SDK says the submission call must not run on the main thread.
         DispatchQueue.global(qos: .utility).async {
           let request = BGAppRefreshTaskRequest(identifier: identifier)
