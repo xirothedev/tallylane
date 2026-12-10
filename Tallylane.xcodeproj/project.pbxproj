@@ -51,6 +51,12 @@
 				Prototype/PrototypeModels.swift,
 				Prototype/PrototypeStore.swift,
 				Prototype/UnifiedChatSession.swift,
+				Prototype/SyntheticBackgroundProbe.swift,
+				Prototype/SyntheticBackupPreview.swift,
+				Prototype/SyntheticIdentityLinkProbe.swift,
+				Prototype/SyntheticMemoryEpochProbe.swift,
+				Prototype/SyntheticModelSuggestionGate.swift,
+				Prototype/SyntheticSyncConflictProbe.swift,
 			);
 			target = A40000000000000000000001 /* Tallylane */;
 		};
