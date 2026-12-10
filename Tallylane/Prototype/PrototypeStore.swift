@@ -26,7 +26,6 @@ public final class PrototypeStore {
     var messages: [PrototypeMessage] = []
     var sections = ConversationSections()
     var questionFlow: AskQuestionFlow?
-    var unfinishedQuestionFlow: AskQuestionFlow?
   }
 
   public private(set) var work: [PrototypeWorkItem] = []
@@ -491,7 +490,6 @@ public final class PrototypeStore {
       else { return false }
       flow.close()
       chat.sections.recordActivity(at: time)
-      chat.unfinishedQuestionFlow = flow
       chat.questionFlow = nil
       automationChats[automationID] = chat
       return true
