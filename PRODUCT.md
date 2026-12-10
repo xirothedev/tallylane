@@ -16,7 +16,7 @@ Tallylane helps them record, understand, and track their combined spending. The 
 | Inbox | Proactive findings, anomalies and requests for review, with details, sources and relevant actions |
 | Chat | One continuous main conversation for questions and analysis, plus one conversation per Automation |
 
-Layout details and reference images are in [DESIGN.md](DESIGN.md).
+Layout details and reference images are in [docs/design/README.md](docs/design/README.md).
 
 ## Core user flow
 

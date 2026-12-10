@@ -43,7 +43,7 @@ Research workers reported Firecrawl CLI search failures (HTTP 400 and, for cloud
 ## Order of precedence
 
 1. [PRODUCT.md](../../PRODUCT.md) records behavior decided by the project owner.
-2. [ARCHITECTURE.md](../../ARCHITECTURE.md), [DESIGN.md](../../DESIGN.md), and [COMPLIANCE.md](../../COMPLIANCE.md) explain the design within that scope.
+2. [ARCHITECTURE.md](../../ARCHITECTURE.md), [docs/design/README.md](../../docs/design/README.md), and [COMPLIANCE.md](../../COMPLIANCE.md) explain the design within that scope.
 3. The [original prompt](ios-finance-habit-app-scaffold-prompt.md) preserves the facts, evidence labels, and research sources. Its HabitFinance/HF* proposals, fixed bill features, old forecast formula, and 6–8 week schedule do not automatically override current decisions.
 
 The original prompt was copied byte for byte from the file supplied by the project owner; its links, citations, and [V]/[S]/[I]/[H]/[U] labels are records from the original research. The context setup session did not reopen all 67 sources or independently verify every legal and tariff claim.

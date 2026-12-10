@@ -1,18 +1,22 @@
-# Tallylane experience design
+# Design
 
-The project owner approved these UX decisions on 2026-12-04. Product behavior follows [PRODUCT.md](PRODUCT.md); vocabulary follows [GLOSSARY.md](GLOSSARY.md).
+UI/UX design documentation for Tallylane: approved experience decisions, visual references, navigation, screen structure, and prototype criteria.
+
+This page consolidates the design specification formerly kept in the root `DESIGN.md`.
+
+The project owner approved these UX decisions on 2026-12-04. Product behavior follows [PRODUCT.md](../../PRODUCT.md); vocabulary follows [GLOSSARY.md](../../GLOSSARY.md).
 
 ## Visual references
 
 | Image supplied by the project owner | What to learn from it |
 | --- | --- |
-| [Linear — list](docs/design/references/linear-work-list.png) | Compact lists, status symbols, prominent titles, and a bottom dock |
-| [Linear — Inbox](docs/design/references/linear-inbox.png) | Read/unread states, titles, and secondary information that is easy to scan |
-| [Linear — chat](docs/design/references/linear-chat.png) | A separate Chat view, close/history controls at the top, and a composer at the bottom |
-| [Linear — navigation menu](docs/design/references/linear-navigation-menu.png) | Compact menu, secondary destinations, Settings, and Search |
-| [Linear — account switcher](docs/design/references/linear-account-switcher.png) | An account switcher presented from the menu |
-| [Linear — navigation customization](docs/design/references/linear-customize-navigation.png) | Reordering destinations and managing visibility |
-| [Linear — settings](docs/design/references/linear-settings.png) | A concise Settings page and dock presentation |
+| [Linear — list](references/linear-work-list.png) | Compact lists, status symbols, prominent titles, and a bottom dock |
+| [Linear — Inbox](references/linear-inbox.png) | Read/unread states, titles, and secondary information that is easy to scan |
+| [Linear — chat](references/linear-chat.png) | A separate Chat view, close/history controls at the top, and a composer at the bottom |
+| [Linear — navigation menu](references/linear-navigation-menu.png) | Compact menu, secondary destinations, Settings, and Search |
+| [Linear — account switcher](references/linear-account-switcher.png) | An account switcher presented from the menu |
+| [Linear — navigation customization](references/linear-customize-navigation.png) | Reordering destinations and managing visibility |
+| [Linear — settings](references/linear-settings.png) | A concise Settings page and dock presentation |
 
 These images are references for layout and interaction feel. Issue content, accounts, brand icons, and measurements in the images are not Tallylane product content. Build independent components and semantic color tokens inspired by Linear's palette; do not copy proprietary logos, icons, code, or other assets. Exact mobile token values remain unverified.
 
@@ -135,7 +139,7 @@ Mark required fields with a red asterisk and an accessible required-state label.
 | Delayed analysis | Actual execution time and the time of the data analyzed |
 | Notification permission denied | Content remains readable in Inbox and the due list |
 
-AI-generated content is clearly labeled; labeling rules and content boundaries are in [COMPLIANCE.md](COMPLIANCE.md). Results must state when taxes or tariffs have not been verified.
+AI-generated content is clearly labeled; labeling rules and content boundaries are in [COMPLIANCE.md](../../COMPLIANCE.md). Results must state when taxes or tariffs have not been verified.
 
 ## Draft reminders
 

@@ -36,7 +36,7 @@ The iPhone/iPad UI approval gate does not by itself validate Foundation Models, 
 
 ## 3. Chat, Inbox, Tasks, and Automations
 
-- [ ] Prototype a unified Work list, grouped Inbox review, one account-bound Chat, Search and the adaptive navigation described in `DESIGN.md`; preserve citations, per-transaction confirmation, and Automation approval.
+- [ ] Prototype a unified Work list, grouped Inbox review, one account-bound Chat, Search and the adaptive navigation described in `docs/design/README.md`; preserve citations, per-transaction confirmation, and Automation approval.
 - [ ] Implement and evaluate light/dark design, text sizes, accessibility, and empty/error states on iPhone and iPad.
 - [ ] Build utilities for reading/calculating within scope; the model drafts structured proposals, and the executor validates permissions and data.
 - [ ] Specify the approval lifecycle, configuration changes, edits during execution, pause/cancellation, and logs for each run.
