@@ -15,10 +15,13 @@ final class DiagnosticUITests: XCTestCase {
     _ = sample.waitForExistence(timeout: 5)
     let f = sample.frame
     let center = CGPoint(x: f.midX, y: f.midY)
-    for e in app.descendants(matching: .any).allElementsBoundByIndex where e.frame.contains(center) {
+    for e in app.descendants(matching: .any).allElementsBoundByIndex where e.frame.contains(center)
+    {
       print("DIAG over: type=\(e.elementType.rawValue) id=\(e.identifier) frame=\(e.frame)")
     }
     sample.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
-    print("DIAG top-edge reply=\(app.staticTexts["chat.automation.reply"].waitForExistence(timeout: 3))")
+    print(
+      "DIAG top-edge reply=\(app.staticTexts["chat.automation.reply"].waitForExistence(timeout: 3))"
+    )
   }
 }

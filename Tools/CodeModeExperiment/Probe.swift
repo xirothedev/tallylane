@@ -7,6 +7,8 @@ final class ProbeGate {
   var brokerTotal: Int?
 }
 
+// The C bridge calls back with a fixed C signature.
+// swiftlint:disable:next function_parameter_count
 func probeTool(
   _ raw: UnsafeMutableRawPointer?,
   _ name: UnsafePointer<CChar>?, _ nameLength: Int,
@@ -53,7 +55,7 @@ struct Probe {
     print("attempts=\(gate.attempts) status=\(status)")
     if status == 0 {
       let bytes = result.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }
-      let value = String(decoding: bytes, as: UTF8.self)
+      let value = String(bytes: bytes, encoding: .utf8) ?? ""
       guard let brokerTotal = gate.brokerTotal, value == String(brokerTotal) else {
         print("validation=failed")
         exit(1)

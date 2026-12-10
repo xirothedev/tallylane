@@ -310,8 +310,7 @@
               }
             }
           }
-          .sheet(item: $overwritePreview, onDismiss: { store.cancelOverwritePreview() }) {
-            preview in
+          .sheet(item: $overwritePreview, onDismiss: dismissOverwritePreview) { preview in
             NavigationStack {
               Form {
                 Section("entry.duplicate.before") {
@@ -738,6 +737,10 @@
       saved = true
       completionNeedsReview = false
       onDraftsChanged?()
+    }
+
+    private func dismissOverwritePreview() {
+      store.cancelOverwritePreview()
     }
 
     private func applyDuplicateStale() {

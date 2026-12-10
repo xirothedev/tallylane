@@ -25,7 +25,7 @@
         tl_code_run(pointer, bytes.count, codeTool, opaque, &output, 1_024)
       }
       let resultBytes = output.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }
-      let result = Int(String(decoding: resultBytes, as: UTF8.self))
+      let result = String(bytes: resultBytes, encoding: .utf8).flatMap(Int.init)
       guard status == 0, !gate.denied, let expected = gate.total, result == expected else {
         return .rejected(calls: gate.calls)
       }
@@ -49,6 +49,8 @@
     }
   }
 
+  // The C bridge calls back with a fixed C signature, so this keeps those parameters.
+  // swiftlint:disable:next function_parameter_count
   private func codeTool(
     _ opaque: UnsafeMutableRawPointer?,
     _ name: UnsafePointer<CChar>?, _ nameLength: Int,
