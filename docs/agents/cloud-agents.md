@@ -44,7 +44,7 @@ failure). The digest is used instead of a tag, so it also satisfies
 Runs on every full Build from the workspace root and must stay idempotent:
 
 - apt: `shellcheck` and `unzip` when missing (root, or `sudo` when not root).
-- bun `1.4.6`, matching `packageManager` in `package.json`.
+- bun `1.4.5`, the latest published release. `package.json` pins `1.4.6`, which has no Linux release asset yet; bump both once it is published.
 - SwiftLint `0.65.1` (the `SWIFTLINT_IMAGE` tag) and actionlint `v1.7.12` into
   `~/.local/bin`.
 - PATH lines in `~/.bashrc`, `~/.profile` and
