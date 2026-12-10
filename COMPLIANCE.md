@@ -98,7 +98,7 @@ Estimating a bill type is a utility capability for Automations; it does not repl
 | --- | --- | --- |
 | App Store 2.5.1 / 2.5.2 | [V-original] rules, [I] application | Public APIs; data-only automation; actual capabilities |
 | App Store 3.2.1(viii), 5.1.1(ix) | [V-original]/[I] | Tracking/education positioning, publishing entity and account |
-| Privacy / privacy label | No app or network implementation yet | Actual transmitted data, SDKs, iCloud, lookup, support/export |
+| Privacy / privacy label | Local app implementation exists (synthetic-only ledger); no network transmission implemented | Actual transmitted data, SDKs, iCloud, lookup, support/export |
 | Privacy manifest | [U] in the research | Required-reason APIs and manifest based on the actual SDK |
 | AI classification in Vietnam | [U] no legal counsel opinion yet | Applicable law, classification before use and when functionality changes |
 | Personal and sensitive financial data | [S]/[U] for some original provisions | Grounds for processing, data deletion, impact assessment, cross-border transfers if any |
