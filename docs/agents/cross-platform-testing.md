@@ -87,13 +87,13 @@ real financial data to make a test pass.
 
 ## Current package boundary
 
-`Package.swift` currently defines `TallylanePrototype`; its source is the
-fixture-backed prototype, not all of `Tallylane/Domain`. The app-bundle
+`apps/ios/Package.swift` currently defines `TallylanePrototype`; its source is the
+fixture-backed prototype, not all of `apps/ios/Tallylane/Domain`. The app-bundle
 localization test and UI tests are separate from portable catalog validation.
 Recheck membership before every run rather than assuming old test counts or
 using a previously green snapshot.
 
-On 2026-12-05, the current `TallylaneTests` directory contained additional
+On 2026-12-05, the current `apps/ios/TallylaneTests` directory contained additional
 app-only tests while the package test target excluded only
 `LocalizationTests.swift`. An unchanged snapshot of `Tools/test-linux.sh`
 failed compiling `SidebarSelectionTests.swift` because Linux has no `UIKit`;

@@ -17,7 +17,7 @@ swiftlint lint --strict --config .swiftlint.yml
 
 echo "pre-push: Swift Format"
 swift format lint --configuration .swift-format --recursive \
-  Tallylane TallylaneTests Package.swift \
+  apps/ios/Tallylane apps/ios/TallylaneTests apps/ios/Package.swift \
   Tools/PortableChecks/Package.swift Tools/PortableChecks/Tests
 
 echo "pre-push: actionlint"

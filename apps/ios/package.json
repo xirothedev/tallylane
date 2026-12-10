@@ -1,0 +1,9 @@
+{
+  "name": "@tallylane/ios",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "build:ios": "xcodebuild -project Tallylane.xcodeproj -scheme Tallylane -configuration Debug -destination 'generic/platform=iOS Simulator' -jobs 1 -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO build",
+    "test:portable": "sh ../../Tools/test-linux.sh"
+  }
+}

@@ -26,7 +26,7 @@ docker run --rm --network none --read-only --cpus 2 --memory 4g \
   --user "$(id -u):$(id -g)" --tmpfs /tmp:rw,exec,nosuid,size=2g,mode=1777 \
   -e HOME=/tmp \
   -v "$PWD/Tools/PortableChecks:/workspace/Tools/PortableChecks:ro" \
-  -v "$PWD/Tallylane/Resources/Localizable.xcstrings:/workspace/Tallylane/Resources/Localizable.xcstrings:ro" \
+  -v "$PWD/apps/ios/Tallylane/Resources/Localizable.xcstrings:/workspace/Tallylane/Resources/Localizable.xcstrings:ro" \
   -w /workspace "$SWIFT_IMAGE" \
   swift test --package-path Tools/PortableChecks --scratch-path /tmp/swift-build --jobs 1
 ```

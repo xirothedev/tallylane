@@ -14,14 +14,14 @@ docker run --rm --pull=never --network none --read-only --cpus 2 --memory 4g \
   --pids-limit 256 --cap-drop ALL --security-opt no-new-privileges \
   --user "$(id -u):$(id -g)" --tmpfs /tmp:rw,exec,nosuid,size=2g,mode=1777 \
   -e HOME=/tmp \
-  -v "$root/Package.swift:/workspace/Package.swift:ro" \
-  -v "$root/Tallylane/Prototype:/workspace/Tallylane/Prototype:ro" \
-  -v "$root/Packages/CodeModeBridge:/workspace/Packages/CodeModeBridge:ro" \
-  -v "$root/Vendor/QuickJS:/workspace/Vendor/QuickJS:ro" \
-  -v "$root/TallylaneTests:/workspace/TallylaneTests:ro" \
+  -v "$root/apps/ios/Package.swift:/workspace/Package.swift:ro" \
+  -v "$root/apps/ios/Tallylane/Prototype:/workspace/Tallylane/Prototype:ro" \
+  -v "$root/apps/ios/Packages/CodeModeBridge:/workspace/Packages/CodeModeBridge:ro" \
+  -v "$root/apps/ios/Vendor/QuickJS:/workspace/Vendor/QuickJS:ro" \
+  -v "$root/apps/ios/TallylaneTests:/workspace/TallylaneTests:ro" \
   -v "$root/Tools/PortableChecks:/workspace/Tools/PortableChecks:ro" \
-  -v "$root/Tallylane/Resources/Localizable.xcstrings:/workspace/Tallylane/Resources/Localizable.xcstrings:ro" \
-  -v "$root/Fixtures/Notifications:/workspace/Fixtures/Notifications:ro" \
+  -v "$root/apps/ios/Tallylane/Resources/Localizable.xcstrings:/workspace/Tallylane/Resources/Localizable.xcstrings:ro" \
+  -v "$root/apps/ios/Fixtures/Notifications:/workspace/Fixtures/Notifications:ro" \
   -v "$cache/prototype-build:/cache/prototype-build" \
   -v "$cache/catalog-build:/cache/catalog-build" \
   -v "$cache/swiftpm-cache:/cache/swiftpm-cache" \

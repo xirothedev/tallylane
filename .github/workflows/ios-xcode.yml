@@ -37,7 +37,7 @@ jobs:
             DerivedData/CI/SourcePackages
             DerivedData/CI/Build/Intermediates.noindex
             ~/Library/Caches/org.swift.swiftpm
-          key: ${{ runner.os }}-xcode-debug-${{ hashFiles('Tallylane.xcodeproj/project.pbxproj', 'Tallylane.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'Package.swift') }}
+          key: ${{ runner.os }}-xcode-debug-${{ hashFiles('apps/ios/Tallylane.xcodeproj/project.pbxproj', 'apps/ios/Tallylane.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'apps/ios/Package.swift') }}
           restore-keys: |
             ${{ runner.os }}-xcode-debug-
 
@@ -48,7 +48,7 @@ jobs:
           # Resource-conserving flags follow AGENTS.md.
           # TODO(iOS27): Confirm simulator name/OS for the iOS 27 runtime on the runner.
           xcodebuild \
-            -project Tallylane.xcodeproj \
+            -project apps/ios/Tallylane.xcodeproj \
             -scheme Tallylane \
             -configuration Debug \
             -sdk iphonesimulator \

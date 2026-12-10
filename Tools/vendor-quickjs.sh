@@ -18,7 +18,7 @@ if [ "$actual" != "$expected" ]; then
   exit 2
 fi
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
-target="$root/Vendor/QuickJS"
+target="$root/apps/ios/Vendor/QuickJS"
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/tallylane-quickjs-vendor.XXXXXXXX")
 files='quickjs.c quickjs-atom.h quickjs-opcode.h dtoa.c dtoa.h cutils.c cutils.h list.h libunicode.c libunicode.h libunicode-table.h libregexp.c libregexp.h libregexp-opcode.h LICENSE'
 for file in $files quickjs.h; do

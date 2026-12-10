@@ -10,7 +10,7 @@ final class FixtureCatalogTests: XCTestCase {
       .deletingLastPathComponent()  // PortableChecks
       .deletingLastPathComponent()  // Tools
       .deletingLastPathComponent()  // repository root
-    let directory = root.appendingPathComponent("Fixtures/Notifications")
+    let directory = root.appendingPathComponent("apps/ios/Fixtures/Notifications")
     return try FileManager.default.contentsOfDirectory(
       at: directory, includingPropertiesForKeys: nil
     )
