@@ -1,4 +1,4 @@
-// swift-tools-version: 6.0
+// swift-tools-version: 6.4
 import PackageDescription
 
 // The prototype is synthetic, session-only UI state, not the financial domain layer.
@@ -15,7 +15,7 @@ let package = Package(
       resources: [.copy("LICENSE"), .copy("LICENSE-UNICODE.txt")],
       publicHeadersPath: "include",
       cSettings: [
-        .define("_GNU_SOURCE"), .define("CONFIG_VERSION", to: "\"2026-06-04\"")
+        .define("_GNU_SOURCE"), .define("CONFIG_VERSION", to: "\"2026-06-04\""),
       ],
       linkerSettings: [.linkedLibrary("m", .when(platforms: [.linux]))]
     ),
