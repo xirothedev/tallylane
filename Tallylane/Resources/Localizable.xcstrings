@@ -1,6 +1,11 @@
 {
   "sourceLanguage": "vi",
   "strings": {
+    "automation.menu": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Tùy chọn tự động hóa" } }, "en": { "stringUnit": { "state": "translated", "value": "Automation options" } } } },
+    "automation.delete": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Xóa tự động hóa" } }, "en": { "stringUnit": { "state": "translated", "value": "Delete automation" } } } },
+    "automation.delete.confirm": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Xóa tự động hóa này?" } }, "en": { "stringUnit": { "state": "translated", "value": "Delete this automation?" } } } },
+    "automation.delete.body": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Hội thoại của tự động hóa sẽ bị xóa. Chỉ mã, tên và thời điểm xóa được giữ lại cho tham chiếu cũ." } }, "en": { "stringUnit": { "state": "translated", "value": "The automation conversation will be deleted. Only its ID, name and deletion time are kept for old references." } } } },
+    "automation.delete.action": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Xóa" } }, "en": { "stringUnit": { "state": "translated", "value": "Delete" } } } },
     "chat.codeSample.run": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Chạy ví dụ dữ liệu mẫu" } }, "en": { "stringUnit": { "state": "translated", "value": "Run sample data example" } } } },
     "chat.codeSample.label": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Kết quả dữ liệu mẫu · không phải tiền thật" } }, "en": { "stringUnit": { "state": "translated", "value": "Sample data result · not real money" } } } },
     "chat.codeSample.sources": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Số dữ liệu mẫu:" } }, "en": { "stringUnit": { "state": "translated", "value": "Sample records:" } } } },

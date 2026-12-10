@@ -92,4 +92,30 @@ final class AutomationChatUITests: XCTestCase {
     XCTAssertFalse(app.staticTexts["Hằng tuần"].exists)
     XCTAssertTrue(app.buttons["chat.samplePrompt"].waitForExistence(timeout: 5))
   }
+
+  func testDeletingAutomationClosesItsChatAndKeepsMainConversation() {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = ["-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN"]
+    app.launch()
+    let row = app.buttons["work.row.automations.rent-draft"]
+    XCTAssertTrue(row.waitForExistence(timeout: 10))
+    row.tap()
+    let open = app.buttons["chat.automation.open"]
+    XCTAssertTrue(open.waitForExistence(timeout: 5))
+    if !open.isHittable { app.swipeUp() }
+    open.tap()
+    let menu = app.buttons["chat.automation.menu"]
+    XCTAssertTrue(menu.waitForExistence(timeout: 5))
+    menu.tap()
+    app.buttons["Xóa tự động hóa"].tap()
+    let confirm = app.buttons["Xóa"]
+    XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+    confirm.tap()
+    XCTAssertFalse(app.buttons["chat.automation.menu"].waitForExistence(timeout: 3))
+    XCTAssertFalse(app.buttons["chat.automation.open"].exists)
+    app.navigationBars.buttons.firstMatch.tap()
+    XCTAssertFalse(app.buttons["work.row.automations.rent-draft"].exists)
+    XCTAssertTrue(app.buttons["chat.open"].waitForExistence(timeout: 5))
+  }
 }

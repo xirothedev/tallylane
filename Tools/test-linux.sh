@@ -27,5 +27,6 @@ docker run --rm --pull=never --network none --read-only --cpus 2 --memory 4g \
   -v "$cache/swiftpm-cache:/cache/swiftpm-cache" \
   -w /workspace "$SWIFT_IMAGE" sh -c '
     swift test --scratch-path /cache/prototype-build --cache-path /cache/swiftpm-cache --jobs 1 &&
+    swift test -c release --filter SyntheticCodeReleaseTests --scratch-path /cache/prototype-build --cache-path /cache/swiftpm-cache --jobs 1 &&
     swift test --package-path Tools/PortableChecks --scratch-path /cache/catalog-build --cache-path /cache/swiftpm-cache --jobs 1
   '

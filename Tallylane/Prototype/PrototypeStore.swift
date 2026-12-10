@@ -13,6 +13,14 @@ public final class PrototypeStore {
     public let inboxID: String
   }
 
+  /// Minimal metadata kept after an Automation is deleted; never its conversation.
+  public struct AutomationReference: Equatable, Sendable {
+    public let id: String
+    public let titleKey: String
+    public let customTitle: String?
+    public let deletedAt: Date
+  }
+
   private struct AutomationChat {
     var session = UnifiedChatSession()
     var messages: [PrototypeMessage] = []
@@ -33,25 +41,29 @@ public final class PrototypeStore {
   private var mainQueue = ConversationQueue()
   private var triggerInbox: [String: String] = [:]
   private var urgentNotices: [UrgentNotice] = []
+  public private(set) var deletedAutomations: [String: AutomationReference] = [:]
   private static let greetingKey = "dev.xirothedev.tallylane.prototype.lastGreeting"
   private let preferences: UserDefaults?
   private let preferencesDomain: String?
   private var visits: ChatVisitPolicy
 
   #if DEBUG
-  public struct DraftTimelineEvent: Sendable {
-    public let order: Int
-    public let name: String
-    public let context: String
-    public let value: String
-    public let valueLength: Int
-  }
-  public private(set) var draftTimeline: [DraftTimelineEvent] = []
-  public var draftTimelineRecording = false
-  public func recordDraftEvent(_ name: String, context: String, value: String) {
-    guard draftTimelineRecording else { return }
-    draftTimeline.append(.init(order: draftTimeline.count, name: name, context: context, value: value, valueLength: value.count))
-  }
+    public struct DraftTimelineEvent: Sendable {
+      public let order: Int
+      public let name: String
+      public let context: String
+      public let value: String
+      public let valueLength: Int
+    }
+    public private(set) var draftTimeline: [DraftTimelineEvent] = []
+    public var draftTimelineRecording = false
+    public func recordDraftEvent(_ name: String, context: String, value: String) {
+      guard draftTimelineRecording else { return }
+      draftTimeline.append(
+        .init(
+          order: draftTimeline.count, name: name, context: context, value: value,
+          valueLength: value.count))
+    }
   #endif
 
   public func messages(for context: ChatContext) -> [PrototypeMessage] {
@@ -63,7 +75,7 @@ public final class PrototypeStore {
   public func setDraft(_ value: String, for context: ChatContext) {
     chatSession.draft = value
     #if DEBUG
-    recordDraftEvent("store.setDraft", context: String(describing: context), value: value)
+      recordDraftEvent("store.setDraft", context: String(describing: context), value: value)
     #endif
   }
   public private(set) var scenario: PrototypeScenario = .samples
@@ -71,7 +83,7 @@ public final class PrototypeStore {
   public private(set) var feedbackKey: String?
   public let showsDebugMenu: Bool
   #if DEBUG
-  public let showsDraftTimelineDebug: Bool
+    public let showsDraftTimelineDebug: Bool
   #endif
 
   public init(
@@ -91,8 +103,8 @@ public final class PrototypeStore {
       || arguments.contains("-prototype-scenario")
       || arguments.contains("-prototype-appearance")
     #if DEBUG
-    showsDraftTimelineDebug = arguments.contains("-debug-draft-timeline")
-    draftTimelineRecording = showsDraftTimelineDebug
+      showsDraftTimelineDebug = arguments.contains("-debug-draft-timeline")
+      draftTimelineRecording = showsDraftTimelineDebug
     #endif
     load(.samples)
     if let index = arguments.firstIndex(of: "-prototype-scenario"),
@@ -108,28 +120,29 @@ public final class PrototypeStore {
       self.appearance = appearance
     }
     #if DEBUG
-    if arguments.contains("-prototype-section-demo") {
-      let start = Date(timeIntervalSince1970: 1_000)
-      _ = send("Yêu cầu mẫu thứ nhất", at: start)
-      _ = send("Yêu cầu mẫu tiếp theo", at: start.addingTimeInterval(1_800))
-    }
-    if arguments.contains("-prototype-urgent-demo") {
-      _ = enqueueMainTrigger(
-        id: "sample-rent-alert", group: "rent", kind: .importantAndUrgent,
-        inboxID: "rent-proposal", requiresReview: true)
-    }
-    if arguments.contains("-prototype-unfinished-demo"), let question = ChatQuestion(
-      id: "sample-frequency", prompt: "Bạn muốn xem thông tin khi nào?", mode: .single,
-      options: [
-        .init(id: "weekly", label: "Hằng tuần", note: "Mỗi tuần"),
-        .init(id: "monthly", label: "Hằng tháng", note: "Mỗi tháng"),
-      ])
-    {
-      let earlier = Date().addingTimeInterval(-1_801)
-      _ = startQuestions([question], at: earlier)
-      _ = selectQuestionOption("weekly", at: earlier)
-      _ = closeQuestions(at: earlier)
-    }
+      if arguments.contains("-prototype-section-demo") {
+        let start = Date(timeIntervalSince1970: 1_000)
+        _ = send("Yêu cầu mẫu thứ nhất", at: start)
+        _ = send("Yêu cầu mẫu tiếp theo", at: start.addingTimeInterval(1_800))
+      }
+      if arguments.contains("-prototype-urgent-demo") {
+        _ = enqueueMainTrigger(
+          id: "sample-rent-alert", group: "rent", kind: .importantAndUrgent,
+          inboxID: "rent-proposal", requiresReview: true)
+      }
+      if arguments.contains("-prototype-unfinished-demo"),
+        let question = ChatQuestion(
+          id: "sample-frequency", prompt: "Bạn muốn xem thông tin khi nào?", mode: .single,
+          options: [
+            .init(id: "weekly", label: "Hằng tuần", note: "Mỗi tuần"),
+            .init(id: "monthly", label: "Hằng tháng", note: "Mỗi tháng"),
+          ])
+      {
+        let earlier = Date().addingTimeInterval(-1_801)
+        _ = startQuestions([question], at: earlier)
+        _ = selectQuestionOption("weekly", at: earlier)
+        _ = closeQuestions(at: earlier)
+      }
     #endif
   }
 
@@ -148,6 +161,7 @@ public final class PrototypeStore {
     questionFlow = nil
     unfinishedQuestionFlow = nil
     visits.clearUnfinished()
+    deletedAutomations = [:]
     feedbackKey = nil
   }
 
@@ -235,6 +249,24 @@ public final class PrototypeStore {
     automationChats[id] = chat
   }
 
+  /// Deletes the Automation and its conversation, retaining only reference metadata.
+  @discardableResult
+  public func deleteAutomation(id: String, at time: Date = Date()) -> Bool {
+    guard let index = work.firstIndex(where: { $0.id == id }),
+      work[index].section == .automations
+    else { return false }
+    let item = work[index]
+    deletedAutomations[id] = AutomationReference(
+      id: id, titleKey: item.titleKey, customTitle: item.customTitle, deletedAt: time)
+    work.remove(at: index)
+    automationChats[id] = nil
+    return true
+  }
+
+  public func automationReference(id: String) -> AutomationReference? {
+    deletedAutomations[id]
+  }
+
   public func automationAttachmentAvailable(id: String) -> Bool {
     guard let session = automationSession(id: id) else { return false }
     guard let attachment = session.attachment else { return true }
@@ -288,36 +320,39 @@ public final class PrototypeStore {
   }
 
   #if DEBUG && (os(Linux) || os(macOS) || targetEnvironment(simulator))
-  @discardableResult
-  public func runCodeModeSample(at time: Date = Date()) -> Bool {
-    guard !chatCompositionActive, scenario != .failure else { return false }
-    let source = """
-      const records = JSON.parse(tool("list", "{}")).records;
-      const value = JSON.parse(tool("sum", JSON.stringify({ids: records.map(r => r.id)}))).total;
-      tool("show_total", "{}");
-      value;
-      """
-    guard case .accepted(_, _, let components, _) = SyntheticCodeRuntime.run(
-      source, grants: [.list, .sum, .showTotal]), components.count == 1,
-      let component = components.first else { return false }
-    if let recap = mainSections.beginAgentActivity(at: time) {
-      messages.append(.init(content: .sectionRecap(recap), attachment: nil))
+    @discardableResult
+    public func runCodeModeSample(at time: Date = Date()) -> Bool {
+      guard !chatCompositionActive, scenario != .failure else { return false }
+      let source = """
+        const records = JSON.parse(tool("list", "{}")).records;
+        const value = JSON.parse(tool("sum", JSON.stringify({ids: records.map(r => r.id)}))).total;
+        tool("show_total", "{}");
+        value;
+        """
+      guard
+        case .accepted(_, _, let components, _) = SyntheticCodeRuntime.run(
+          source, grants: [.list, .sum, .showTotal]), components.count == 1,
+        let component = components.first
+      else { return false }
+      if let recap = mainSections.beginAgentActivity(at: time) {
+        messages.append(.init(content: .sectionRecap(recap), attachment: nil))
+      }
+      messages.append(.init(content: .codeSampleTotal(component), attachment: nil))
+      return true
     }
-    messages.append(.init(content: .codeSampleTotal(component), attachment: nil))
-    return true
-  }
   #endif
 
   @discardableResult
   public func visitMainChat(at time: Date = Date(), calendar: Calendar = .current) -> Bool {
     guard !chatCompositionActive else { return false }
     if let preferences, let preferencesDomain,
-      let stored = preferences.persistentDomain(forName: preferencesDomain)?[Self.greetingKey] as? Date
+      let stored = preferences.persistentDomain(forName: preferencesDomain)?[Self.greetingKey]
+        as? Date
     {
       visits.restoreLastGreeting(stored)
     }
     guard let greeting = visits.visit(at: time, calendar: calendar) else { return false }
-    if (greeting.kind == .day || greeting.kind == .dayAndUnfinished),
+    if greeting.kind == .day || greeting.kind == .dayAndUnfinished,
       let preferences, let preferencesDomain, !preferencesDomain.isEmpty
     {
       preferences.set(time, forKey: Self.greetingKey)
@@ -356,7 +391,9 @@ public final class PrototypeStore {
   public func startQuestions(
     _ questions: [ChatQuestion], automationID: String? = nil, at time: Date = Date()
   ) -> Bool {
-    guard !chatCompositionActive, let flow = AskQuestionFlow(questions: questions) else { return false }
+    guard !chatCompositionActive, let flow = AskQuestionFlow(questions: questions) else {
+      return false
+    }
     if let id = automationID {
       guard item(id)?.section == .automations else { return false }
       var chat = automationChats[id] ?? AutomationChat()
@@ -382,7 +419,8 @@ public final class PrototypeStore {
   ) -> Bool {
     guard !chatCompositionActive else { return false }
     if let automationID {
-      guard item(automationID)?.section == .automations, var chat = automationChats[automationID] else { return false }
+      guard item(automationID)?.section == .automations, var chat = automationChats[automationID]
+      else { return false }
       let selected = chat.questionFlow?.select(optionID: id) ?? false
       if selected { chat.sections.recordActivity(at: time) }
       automationChats[automationID] = chat
@@ -397,7 +435,8 @@ public final class PrototypeStore {
     _ text: String, automationID: String? = nil, at time: Date = Date()
   ) {
     if let automationID {
-      guard item(automationID)?.section == .automations, var chat = automationChats[automationID] else { return }
+      guard item(automationID)?.section == .automations, var chat = automationChats[automationID]
+      else { return }
       guard chat.questionFlow != nil else { return }
       chat.questionFlow?.setCustomAnswer(text)
       chat.sections.recordActivity(at: time)
@@ -413,7 +452,8 @@ public final class PrototypeStore {
   public func nextQuestion(automationID: String? = nil, at time: Date = Date()) -> Bool {
     guard !chatCompositionActive else { return false }
     if let automationID {
-      guard item(automationID)?.section == .automations, var chat = automationChats[automationID] else { return false }
+      guard item(automationID)?.section == .automations, var chat = automationChats[automationID]
+      else { return false }
       let moved = chat.questionFlow?.next() ?? false
       if moved { chat.sections.recordActivity(at: time) }
       automationChats[automationID] = chat
@@ -428,7 +468,8 @@ public final class PrototypeStore {
   public func previousQuestion(automationID: String? = nil, at time: Date = Date()) -> Bool {
     guard !chatCompositionActive else { return false }
     if let automationID {
-      guard item(automationID)?.section == .automations, var chat = automationChats[automationID] else { return false }
+      guard item(automationID)?.section == .automations, var chat = automationChats[automationID]
+      else { return false }
       let moved = chat.questionFlow?.previous() ?? false
       if moved { chat.sections.recordActivity(at: time) }
       automationChats[automationID] = chat
@@ -444,7 +485,8 @@ public final class PrototypeStore {
     guard !chatCompositionActive else { return false }
     if let automationID {
       guard item(automationID)?.section == .automations, var chat = automationChats[automationID],
-        var flow = chat.questionFlow else { return false }
+        var flow = chat.questionFlow
+      else { return false }
       flow.close()
       chat.sections.recordActivity(at: time)
       chat.unfinishedQuestionFlow = flow
@@ -466,7 +508,8 @@ public final class PrototypeStore {
     guard !chatCompositionActive else { return false }
     if let automationID {
       guard item(automationID)?.section == .automations, var chat = automationChats[automationID],
-        let answers = chat.questionFlow?.submit() else { return false }
+        let answers = chat.questionFlow?.submit()
+      else { return false }
       if let recap = chat.sections.recordExchange(questionSummary(answers), at: time) {
         chat.messages.append(.init(content: .sectionRecap(recap), attachment: nil))
       }
@@ -514,7 +557,8 @@ public final class PrototypeStore {
   }
 
   @discardableResult
-  public func proposeChatAttachment(_ context: ChatContext) -> UnifiedChatSession.AttachmentProposal {
+  public func proposeChatAttachment(_ context: ChatContext) -> UnifiedChatSession.AttachmentProposal
+  {
     guard chatContextAvailable(context) else { return .invalid }
     return chatSession.proposeAttachment(context)
   }
@@ -641,6 +685,10 @@ public final class PrototypeStore {
   public func dismissInbox(_ id: String) {
     if let suggestionID = inboxItem(id)?.workID {
       work.removeAll { $0.id == suggestionID && $0.section == .suggested }
+    }
+    // Processing the linked item resolves its trigger; merely reading it does not.
+    for triggerID in triggerInbox.filter({ $0.value == id }).map(\.key) {
+      resolveMainTrigger(id: triggerID)
     }
     inbox.removeAll { $0.id == id }
     feedbackKey = "feedback.dismissed"
