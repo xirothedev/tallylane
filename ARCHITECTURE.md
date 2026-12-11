@@ -1,10 +1,18 @@
 # Proposed Tallylane architecture
 
+> **Decision under review:** The owner now requests account-wide sync by default,
+> replacing the earlier opt-in and separate Chat-sync product direction described
+> below. The implementation, authorization, privacy, and security consequences
+> are unresolved; the older sync statements are historical and must not be
+> treated as the current product preference. See [PRODUCT.md](PRODUCT.md).
+
 This design document [I] follows the approved behavior in [PRODUCT.md](PRODUCT.md). A SwiftUI navigation scaffold has simulator build and smoke-test evidence, but the data, AI, automation, and sync architecture described here has not been implemented or device-tested. API documentation [V] is recorded in [references](docs/research/references.md); actual checks and limitations are in [DEVICE-FINDINGS](docs/DEVICE-FINDINGS.md).
 
 ## Execution boundaries
 
-Financial data and model analysis remain on device. Use `SystemLanguageModel` for AI, checking model status and language before each relevant flow. iCloud sync is opt-in. Other connections are used only for functions the user has requested or configured, under [COMPLIANCE.md](COMPLIANCE.md).
+The owner selected `completeUntilFirstUserAuthentication` (Class C) as the production design direction for app-owned local financial data on 2026-12-08. This does not authorize real-data storage or imply that a storage implementation has passed the device, SQLite sidecar, first-unlock, backup/restore, migration, or key-management gates. Keep the existing `LedgerStorage` experiment synthetic-only until those gates are independently met; do not alter existing files or protection classes implicitly. Cloud encryption and recovery remain separate, unverified designs. See [ADR 0003](docs/adr/0003-local-ledger-storage.md) and [DEVICE-FINDINGS](docs/DEVICE-FINDINGS.md).
+
+Prefer on-device `SystemLanguageModel` for AI, checking model status and language before each relevant flow. Apple PCC is a planned cloud execution path when additional capability is needed or the on-device model is unavailable; it must not receive financial data until the security, privacy, disclosure, and platform gates in [COMPLIANCE.md](COMPLIANCE.md) are resolved. A third-party cloud LLM is a V1.1 direction, not an implemented or approved provider. iCloud sync is separately opt-in.
 
 V1 orchestration uses explicit steps, short instructions, and a finite set of utilities. The number of Swift packages is not settled. The 13-package `HF*` diagram in the research prompt is an earlier proposal, not a current scaffold requirement.
 
@@ -39,9 +47,15 @@ flowchart TD
 
 These are logical boundaries [I], not yet an Xcode target or module structure.
 
-## Data import and field review
+## Data import, drafts, and field review
+
+A single actionable Work item, **Bổ sung giao dịch** (Complete transaction), opens Transactions filtered to drafts. It appears while any drafts exist, disappears when none exist, and reappears when later drafts exist. It is not one Task per draft and is a derived work item distinct from a Suggested task and from an Automation until clarified; do not invent Task status or historical semantics for it.
 
 Keep the original import event, interpretation, and validated transaction separate. Record the import source, spending account if known, time, certainty of each field, and evidence links. Use the bundle identifier to identify the source app when Shortcuts provides it; each field's behavior requires device testing [S]/[U] under original prompt §3.1.
+
+Manual entry can start from direct input or a user-shared image. On-device Foundation Models may prefill recognized fields when available; missing or unrecognized fields remain blank for the user. PCC is a separately gated planned fallback; no model or image-support claim has been verified on a device. A manual entry may be explicitly saved as a **Transaction draft** even when incomplete; an automatically received incoming event missing required fields is saved as a draft automatically. Drafts are excluded from spending, totals, and forecasts until completed and are distinct from completed transactions.
+
+A completed manual transaction (including an image-assisted one) requires a valid nonzero amount, a direction, and a financial meaning; category and note remain optional. For an image-assisted draft, a sign may suggest direction only and never meaning; a zero or unrecognized amount leaves the amount field blank. A typed zero is not cleared during editing but cannot complete a transaction. This does not adopt a new policy for automatically completing transactions or for nonzero imported items not decided by the owner.
 
 Build specific parsers only from real samples with sensitive data removed. A string with multiple numbers can contain a transaction amount, balance, or fee; the model must identify the source span, and the validator confirms the amount before recording it. Without samples, keep a stub or send the data for review; do not invent bank formats.
 
@@ -49,7 +63,11 @@ Duplicate detection uses source evidence, event identifiers when available, and 
 
 Internal transfers can have two sides in two spending accounts, but do not assume both sides are always available. Specify matching rules, associated fees, and refunds across periods through fixtures before using them in official figures.
 
-Every transaction change records a revision with before/after values, origin, and time. A revision is not an additional transaction. Ambiguous automatically received duplicates go to Inbox; manual shares offer overwrite, add separately, or cancel. Overwrite previews changes and retains revisions and provenance; adding separately warns about double counting and links the possible match. Deletion and source changes must not leave citations pretending to reference unchanged available data. Define atomic writes, failure recovery, and deletion behavior before implementation; see [ADR 0002](docs/adr/0002-transaction-revisions.md).
+Every transaction change records a revision with before/after values, origin, and time. A revision is not an additional transaction. When an automatically received incoming event may duplicate an existing transaction and the evidence is ambiguous, send it to Inbox for the user to decide. For a manual suspected duplicate, when the user presses Save show a dialog with choices to review and overwrite with history, add separately with a warning and link, or cancel/back. If the user cancels that dialog from a draft, preserve the draft and return to editing with no overwrite and no new transaction. If multiple candidates exist, the user explicitly selects one candidate and previews changes before confirming overwrite. Overwrite previews changes and retains revisions and provenance; adding separately warns about double counting and links the possible match.
+
+Preserve the ADR 0002 rule for an independent incoming event awaiting duplicate review: deleting a candidate removes that candidate's links but keeps the independent pending event and its other candidate links. If the last candidate is removed, the input remains pending for explicit review; it is not automatically recorded or declared unique. Before deleting a transaction and its history, disclose that any independent pending automatic duplicate-review input remains and may contain similar content, and allow the user to open and remove that pending input separately. Do not imply physical erasure or automatic deletion of that independent pending input.
+
+Deletion and source changes must not leave citations pretending to reference unchanged available data. Define atomic writes, failure recovery, and deletion behavior before implementation; see [ADR 0002](docs/adr/0002-transaction-revisions.md).
 
 ## Screenshot and Shortcuts boundaries
 
@@ -79,7 +97,7 @@ The model has no unrestricted write access. Drafting uses permission to create p
 
 Notifications, CSV, lookup responses, and quoted content are input data. Keep them separate from app instructions and tool scope. Include only the data needed for the task in context. Use user-confirmed information and utility results for personalization; do not rely on claims that the model remembers or fine-tunes itself.
 
-When the model is unavailable, fails, does not support the locale, or exhausts the context budget, fall back to direct controls and existing deterministic results. Do not switch to a cloud LLM. Context truncation, utilities per run, timeouts, and Vietnamese quality require measurement [U].
+When the on-device model is unavailable or insufficient, PCC is a planned alternative only after its security, privacy, disclosure, entitlement, availability, and platform gates are resolved. Otherwise fall back to direct controls and existing deterministic results. Do not silently switch to an unapproved cloud provider. A V1.1 third-party cloud path needs its own provider and data-handling decisions. Context truncation, utilities per run, timeouts, and Vietnamese quality require measurement [U].
 
 ## Automation definitions and Automation runs
 
@@ -115,6 +133,8 @@ Apple describes non-streaming `respond` as more suitable for background use [V-d
 
 Store the intended schedule, time zone, and last execution time to detect missed runs. At the next valid opportunity, process outstanding data and state its freshness. Policies for coalescing missed occurrences, expiring work that is no longer useful, time-zone changes, and rate limits must be settled before enabling automatic execution; do not blindly replay all old reminders.
 
+Draft-completion reminders are a separate owner-decided case: at draft creation, create its actionable Inbox item immediately. Each draft has one Inbox reminder entry updated on subsequent reminders, with an action that directly opens the draft. The default reminder interval is weekly; the user can change or disable it. The first external notification is sent after a week if the draft is still incomplete, subject to system permission and runtime/notification limits. External reminders use system notifications only (no in-app banner), with generic privacy-safe copy containing no amount or source; tapping opens the relevant content. Respect system notification permission. If permission is denied, Work and Inbox continue to show draft-completion information; do not claim guaranteed scheduling, notification delivery, or background execution. When several drafts are due, at most one external notification opens the draft-filtered list, while Inbox retains and updates an actionable entry per draft. Grouping external notices beyond this rule and missed-run policy remain undecided.
+
 The iOS 27 documentation describes `LongRunningIntent` for lengthy work, but integration, actual runtime, and locked-device behavior remain [U-SDK/device]. `BGContinuedProcessingTaskRequest` continues work the user initiated in the foreground [V-doc]; it does not replace an autonomous scheduler.
 
 Lessons from OpenCode v2: separate definitions, triggers, state, and results; save instructions with enough context to run independently. The proposal → Inbox → approval flow and Citations are Tallylane-specific requirements. Do not carry shell/code executors or desktop assumptions of an always-running service into iOS.
@@ -125,7 +145,7 @@ A Citation can point to a transaction, data scope, calculation, Automation run, 
 
 The UI renders amounts from validated utility results. The model can explain them but must not create new financial figures. Observations without valid sources are held for handling or replaced with a message that evidence is insufficient.
 
-Helpful/not-helpful feedback, category corrections, and personal rules stay on device. Persistent rules can be viewed, edited, and deleted; retroactive application requires a separate user action.
+Helpful/not-helpful feedback, category corrections, and personal rules are stored on device. Whether any task-relevant part may be transmitted to PCC is an open data-scope and privacy decision, not implied by local storage. Persistent rules can be viewed, edited, and deleted; retroactive application requires a separate user action.
 
 ## Storage and calculations
 
@@ -135,7 +155,7 @@ Sync follows the core milestone and is opt-in. Queue local changes for delivery 
 
 Money uses integer minor units and an ISO currency code; VND uses đồng units [I]. Multiplication by measured quantities or exchange rates needs explicit Decimal, rounding, and overflow rules. Transaction and schedule dates retain their time zones; the default for the Vietnamese market is `Asia/Ho_Chi_Minh` [I].
 
-Proposed domain records: transactions, spending accounts, import sources, categories, recurring items, estimates/forecasts, Automation draft/definition/run, Task/Suggested task, Inbox item, Citation, and feedback. These are responsibility groups, not a confirmed schema.
+Proposed domain records: transactions, transaction drafts, spending accounts, import sources, categories, recurring items, estimates/forecasts, Automation draft/definition/run, Task/Suggested task, Inbox item, Citation, and feedback. These are responsibility groups, not a confirmed schema. Transaction drafts are distinct from completed transactions and from Automation drafts.
 
 For forecasts, the calculator returns actual/remaining components and the relationships needed to remove double counting. Provenance can combine multiple inputs; do not force a figure derived from several sources into a single label that loses its supporting evidence.
 

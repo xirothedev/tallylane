@@ -1,0 +1,625 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 110;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		B10000000000000000000001 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = B20000000000000000000001 /* GRDB */; };
+		B10000000000000000000002 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = B20000000000000000000002 /* GRDB */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		D57EA21330C5BFC4006E977B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D57EA1FD30C5BFC3006E977B /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D57EA20430C5BFC3006E977B;
+			remoteInfo = TallylaneDeviceProbe;
+		};
+		D57EA21D30C5BFC4006E977B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D57EA1FD30C5BFC3006E977B /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D57EA20430C5BFC3006E977B;
+			remoteInfo = TallylaneDeviceProbe;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		D57EA20530C5BFC3006E977B /* TallylaneDeviceProbe.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TallylaneDeviceProbe.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D57EA21230C5BFC4006E977B /* TallylaneDeviceProbeTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TallylaneDeviceProbeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		D57EA21C30C5BFC4006E977B /* TallylaneDeviceProbeUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TallylaneDeviceProbeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		D57EA22E30C5BFE8006E977B /* Exceptions for "TallylaneDeviceProbe" folder in "TallylaneDeviceProbe" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = D57EA20430C5BFC3006E977B /* TallylaneDeviceProbe */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		D57EA20730C5BFC3006E977B /* TallylaneDeviceProbe */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				D57EA22E30C5BFE8006E977B /* Exceptions for "TallylaneDeviceProbe" folder in "TallylaneDeviceProbe" target */,
+			);
+			path = TallylaneDeviceProbe;
+			sourceTree = "<group>";
+		};
+		D57EA21530C5BFC4006E977B /* TallylaneDeviceProbeTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = TallylaneDeviceProbeTests;
+			sourceTree = "<group>";
+		};
+		D57EA21F30C5BFC4006E977B /* TallylaneDeviceProbeUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = TallylaneDeviceProbeUITests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		D57EA20230C5BFC3006E977B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+				B10000000000000000000001 /* GRDB in Frameworks */,
+			);
+		};
+		D57EA20F30C5BFC4006E977B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+				B10000000000000000000002 /* GRDB in Frameworks */,
+			);
+		};
+		D57EA21930C5BFC4006E977B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		D57EA1FC30C5BFC3006E977B = {
+			isa = PBXGroup;
+			children = (
+				D57EA20730C5BFC3006E977B /* TallylaneDeviceProbe */,
+				D57EA21530C5BFC4006E977B /* TallylaneDeviceProbeTests */,
+				D57EA21F30C5BFC4006E977B /* TallylaneDeviceProbeUITests */,
+				D57EA20630C5BFC3006E977B /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		D57EA20630C5BFC3006E977B /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				D57EA20530C5BFC3006E977B /* TallylaneDeviceProbe.app */,
+				D57EA21230C5BFC4006E977B /* TallylaneDeviceProbeTests.xctest */,
+				D57EA21C30C5BFC4006E977B /* TallylaneDeviceProbeUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		D57EA20430C5BFC3006E977B /* TallylaneDeviceProbe */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D57EA22430C5BFC4006E977B /* Build configuration list for PBXNativeTarget "TallylaneDeviceProbe" */;
+			buildPhases = (
+				D57EA20130C5BFC3006E977B /* Sources */,
+				D57EA20230C5BFC3006E977B /* Frameworks */,
+				D57EA20330C5BFC3006E977B /* Resources */,
+			);
+			buildRules = (
+			);
+			fileSystemSynchronizedGroups = (
+				D57EA20730C5BFC3006E977B /* TallylaneDeviceProbe */,
+			);
+			name = TallylaneDeviceProbe;
+			packageProductDependencies = (
+				B20000000000000000000001 /* GRDB */,
+			);
+			productName = TallylaneDeviceProbe;
+			productReference = D57EA20530C5BFC3006E977B /* TallylaneDeviceProbe.app */;
+			productType = "com.apple.product-type.application";
+		};
+		D57EA21130C5BFC4006E977B /* TallylaneDeviceProbeTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D57EA22730C5BFC4006E977B /* Build configuration list for PBXNativeTarget "TallylaneDeviceProbeTests" */;
+			buildPhases = (
+				D57EA20E30C5BFC4006E977B /* Sources */,
+				D57EA20F30C5BFC4006E977B /* Frameworks */,
+				D57EA21030C5BFC4006E977B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D57EA21430C5BFC4006E977B /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				D57EA21530C5BFC4006E977B /* TallylaneDeviceProbeTests */,
+			);
+			name = TallylaneDeviceProbeTests;
+			packageProductDependencies = (
+				B20000000000000000000002 /* GRDB */,
+			);
+			productName = TallylaneDeviceProbeTests;
+			productReference = D57EA21230C5BFC4006E977B /* TallylaneDeviceProbeTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		D57EA21B30C5BFC4006E977B /* TallylaneDeviceProbeUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D57EA22A30C5BFC4006E977B /* Build configuration list for PBXNativeTarget "TallylaneDeviceProbeUITests" */;
+			buildPhases = (
+				D57EA21830C5BFC4006E977B /* Sources */,
+				D57EA21930C5BFC4006E977B /* Frameworks */,
+				D57EA21A30C5BFC4006E977B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D57EA21E30C5BFC4006E977B /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				D57EA21F30C5BFC4006E977B /* TallylaneDeviceProbeUITests */,
+			);
+			name = TallylaneDeviceProbeUITests;
+			productName = TallylaneDeviceProbeUITests;
+			productReference = D57EA21C30C5BFC4006E977B /* TallylaneDeviceProbeUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		D57EA1FD30C5BFC3006E977B /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2700;
+				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+					D57EA20430C5BFC3006E977B = {
+						CreatedOnToolsVersion = 27.0;
+					};
+					D57EA21130C5BFC4006E977B = {
+						CreatedOnToolsVersion = 27.0;
+						TestTargetID = D57EA20430C5BFC3006E977B;
+					};
+					D57EA21B30C5BFC4006E977B = {
+						CreatedOnToolsVersion = 27.0;
+						TestTargetID = D57EA20430C5BFC3006E977B;
+					};
+				};
+			};
+			buildConfigurationList = D57EA20030C5BFC3006E977B /* Build configuration list for PBXProject "TallylaneDeviceProbe" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = D57EA1FC30C5BFC3006E977B;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				B30000000000000000000001 /* XCRemoteSwiftPackageReference "GRDB.swift" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = D57EA20630C5BFC3006E977B /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				D57EA20430C5BFC3006E977B /* TallylaneDeviceProbe */,
+				D57EA21130C5BFC4006E977B /* TallylaneDeviceProbeTests */,
+				D57EA21B30C5BFC4006E977B /* TallylaneDeviceProbeUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		D57EA20330C5BFC3006E977B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		D57EA21030C5BFC4006E977B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		D57EA21A30C5BFC4006E977B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		D57EA20130C5BFC3006E977B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		D57EA20E30C5BFC4006E977B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		D57EA21830C5BFC4006E977B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		D57EA21430C5BFC4006E977B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D57EA20430C5BFC3006E977B /* TallylaneDeviceProbe */;
+			targetProxy = D57EA21330C5BFC4006E977B /* PBXContainerItemProxy */;
+		};
+		D57EA21E30C5BFC4006E977B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D57EA20430C5BFC3006E977B /* TallylaneDeviceProbe */;
+			targetProxy = D57EA21D30C5BFC4006E977B /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		D57EA22230C5BFC4006E977B /* Debug configuration for PBXProject "TallylaneDeviceProbe" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		D57EA22330C5BFC4006E977B /* Release configuration for PBXProject "TallylaneDeviceProbe" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		D57EA22530C5BFC4006E977B /* Debug configuration for PBXNativeTarget "TallylaneDeviceProbe" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SELECTED_FILES = readonly;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TallylaneDeviceProbe/Info.plist;
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphoneos*]" = UIStatusBarStyleDefault;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphonesimulator*]" = UIStatusBarStyleDefault;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.xirothedev.TallylaneDeviceProbe;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = auto;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx xros xrsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2,7";
+				XROS_DEPLOYMENT_TARGET = 27.0;
+			};
+			name = Debug;
+		};
+		D57EA22630C5BFC4006E977B /* Release configuration for PBXNativeTarget "TallylaneDeviceProbe" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SELECTED_FILES = readonly;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TallylaneDeviceProbe/Info.plist;
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphoneos*]" = UIStatusBarStyleDefault;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphonesimulator*]" = UIStatusBarStyleDefault;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.xirothedev.TallylaneDeviceProbe;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = auto;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx xros xrsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2,7";
+				XROS_DEPLOYMENT_TARGET = 27.0;
+			};
+			name = Release;
+		};
+		D57EA22830C5BFC4006E977B /* Debug configuration for PBXNativeTarget "TallylaneDeviceProbeTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.xirothedev.TallylaneDeviceProbeTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx xros xrsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2,7";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/TallylaneDeviceProbe.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/TallylaneDeviceProbe";
+				XROS_DEPLOYMENT_TARGET = 27.0;
+			};
+			name = Debug;
+		};
+		D57EA22930C5BFC4006E977B /* Release configuration for PBXNativeTarget "TallylaneDeviceProbeTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.xirothedev.TallylaneDeviceProbeTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx xros xrsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2,7";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/TallylaneDeviceProbe.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/TallylaneDeviceProbe";
+				XROS_DEPLOYMENT_TARGET = 27.0;
+			};
+			name = Release;
+		};
+		D57EA22B30C5BFC4006E977B /* Debug configuration for PBXNativeTarget "TallylaneDeviceProbeUITests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.xirothedev.TallylaneDeviceProbeUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx xros xrsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2,7";
+				TEST_TARGET_NAME = TallylaneDeviceProbe;
+				XROS_DEPLOYMENT_TARGET = 27.0;
+			};
+			name = Debug;
+		};
+		D57EA22C30C5BFC4006E977B /* Release configuration for PBXNativeTarget "TallylaneDeviceProbeUITests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.xirothedev.TallylaneDeviceProbeUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx xros xrsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2,7";
+				TEST_TARGET_NAME = TallylaneDeviceProbe;
+				XROS_DEPLOYMENT_TARGET = 27.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		D57EA20030C5BFC3006E977B /* Build configuration list for PBXProject "TallylaneDeviceProbe" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D57EA22230C5BFC4006E977B /* Debug configuration for PBXProject "TallylaneDeviceProbe" */,
+				D57EA22330C5BFC4006E977B /* Release configuration for PBXProject "TallylaneDeviceProbe" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		D57EA22430C5BFC4006E977B /* Build configuration list for PBXNativeTarget "TallylaneDeviceProbe" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D57EA22530C5BFC4006E977B /* Debug configuration for PBXNativeTarget "TallylaneDeviceProbe" */,
+				D57EA22630C5BFC4006E977B /* Release configuration for PBXNativeTarget "TallylaneDeviceProbe" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		D57EA22730C5BFC4006E977B /* Build configuration list for PBXNativeTarget "TallylaneDeviceProbeTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D57EA22830C5BFC4006E977B /* Debug configuration for PBXNativeTarget "TallylaneDeviceProbeTests" */,
+				D57EA22930C5BFC4006E977B /* Release configuration for PBXNativeTarget "TallylaneDeviceProbeTests" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		D57EA22A30C5BFC4006E977B /* Build configuration list for PBXNativeTarget "TallylaneDeviceProbeUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D57EA22B30C5BFC4006E977B /* Debug configuration for PBXNativeTarget "TallylaneDeviceProbeUITests" */,
+				D57EA22C30C5BFC4006E977B /* Release configuration for PBXNativeTarget "TallylaneDeviceProbeUITests" */,
+			);
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		B30000000000000000000001 /* XCRemoteSwiftPackageReference "GRDB.swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/groue/GRDB.swift.git";
+			requirement = { kind = exactVersion; version = 7.12.1; };
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		B20000000000000000000001 /* GRDB */ = {isa = XCSwiftPackageProductDependency; package = B30000000000000000000001 /* XCRemoteSwiftPackageReference "GRDB.swift" */; productName = GRDB; };
+		B20000000000000000000002 /* GRDB */ = {isa = XCSwiftPackageProductDependency; package = B30000000000000000000001 /* XCRemoteSwiftPackageReference "GRDB.swift" */; productName = GRDB; };
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = D57EA1FD30C5BFC3006E977B /* Project object */;
+	validationLevel = 1;
+}

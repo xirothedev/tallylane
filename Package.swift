@@ -15,6 +15,8 @@ let package = Package(
       dependencies: ["TallylanePrototype"],
       path: "TallylaneTests",
       exclude: [
+        "ChatComposerMarkedTextPolicyTests.swift",
+        "ChatComposerSyncTests.swift",
         "LocalizationTests.swift",
         "SidebarSelectionTests.swift",
         "SyntheticManualEntryTests.swift",

@@ -46,9 +46,8 @@ final class Issue16AcceptanceTests: XCTestCase {
     XCTAssertTrue(description.contains("Theo dõi tiền thuê nhà"), description)
     XCTAssertTrue(description.contains("ngày 1 hằng tháng"), description)
     XCTAssertTrue(description.contains("Chờ duyệt"), description)
-    XCTAssertFalse(element("work.row.automations.source-review", in: app).exists)
     XCTAssertFalse(element("work.row.suggested.review-coverage", in: app).exists)
-    XCTAssertFalse(element("work.row.tasks.check-notes", in: app).exists)
+    XCTAssertFalse(element("work.more.automations", in: app).exists)
     app.buttons["navigation.inbox"].tap()
     let inbox = element("inbox.row.task-check", in: app)
     XCTAssertTrue(inbox.waitForExistence(timeout: 5))
@@ -291,7 +290,7 @@ final class Issue16AcceptanceTests: XCTestCase {
     )
   }
 
-  func testPhoneSeparateContextDraftsAndExplicitClose() throws {
+  func testPhoneUnifiedConversationAndAttachmentReplacement() throws {
     guard UIDevice.current.userInterfaceIdiom == .phone else { throw XCTSkip("iPhone flow") }
     XCUIDevice.shared.orientation = .portrait
     let app = launch()
@@ -306,37 +305,29 @@ final class Issue16AcceptanceTests: XCTestCase {
 
     openInbox("spending-finding", in: app)
     openContext(in: app)
-    XCTAssertFalse(app.staticTexts["alpha"].exists)
-    send("bravo", in: app)
-    typeDraft("draft b", in: app)
+    XCTAssertTrue(app.staticTexts["alpha"].exists)
+    XCTAssertEqual(app.descendants(matching: .any)["chat.composer"].value as? String, "draft a")
+    XCTAssertTrue(element("chat.attachment", in: app).exists)
     app.buttons["chat.close"].tap()
     back(in: app)
 
     openInbox("rent-proposal", in: app)
     openContext(in: app)
     XCTAssertTrue(app.staticTexts["alpha"].waitForExistence(timeout: 5))
-    XCTAssertFalse(app.staticTexts["bravo"].exists)
-    XCTAssertEqual(app.textFields["chat.composer"].value as? String, "draft a")
+    XCTAssertEqual(app.descendants(matching: .any)["chat.composer"].value as? String, "draft a")
+    XCTAssertTrue(app.buttons["chat.attachment.keep"].exists)
+    XCTAssertFalse(app.buttons["chat.send"].isEnabled)
+    app.buttons["chat.attachment.keep"].tap()
+    XCTAssertTrue(app.buttons["chat.send"].isEnabled)
     app.buttons["chat.close"].tap()
     back(in: app)
 
     app.buttons["chat.open"].tap()
-    XCTAssertTrue(element("chat.empty", in: app).waitForExistence(timeout: 5))
-    XCTAssertFalse(app.staticTexts["alpha"].exists)
-    XCTAssertFalse(app.staticTexts["bravo"].exists)
-    send("charlie", in: app)
-    typeDraft("general", in: app)
+    XCTAssertTrue(app.staticTexts["alpha"].waitForExistence(timeout: 5))
+    XCTAssertEqual(app.descendants(matching: .any)["chat.composer"].value as? String, "draft a")
+    app.buttons["chat.attachment.remove"].tap()
+    XCTAssertFalse(element("chat.attachment", in: app).exists)
     app.buttons["chat.close"].tap()
-    app.buttons["chat.open"].tap()
-    XCTAssertTrue(app.staticTexts["charlie"].waitForExistence(timeout: 5))
-    XCTAssertEqual(app.textFields["chat.composer"].value as? String, "general")
-    app.buttons["chat.close"].tap()
-
-    openInbox("spending-finding", in: app)
-    openContext(in: app)
-    XCTAssertTrue(app.staticTexts["bravo"].waitForExistence(timeout: 5))
-    XCTAssertFalse(app.staticTexts["charlie"].exists)
-    XCTAssertEqual(app.textFields["chat.composer"].value as? String, "draft b")
   }
 
   func testPhoneSwipeDismissRestoresInboxDetail() throws {
@@ -351,6 +342,29 @@ final class Issue16AcceptanceTests: XCTestCase {
     top.press(forDuration: 0.1, thenDragTo: bottom)
     XCTAssertTrue(element("inbox.detail.rent-proposal", in: app).waitForExistence(timeout: 5))
     XCTAssertFalse(element("chat.content", in: app).exists)
+  }
+
+  func testPhoneChatAttachmentAtAccessibilityTextSize() throws {
+    guard UIDevice.current.userInterfaceIdiom == .phone else { throw XCTSkip("iPhone flow") }
+    XCUIDevice.shared.orientation = .portrait
+    let app = XCUIApplication()
+    app.launchArguments = [
+      "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN",
+      "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+    ]
+    app.launch()
+    app.buttons["navigation.inbox"].tap()
+    openInbox("task-check", in: app)
+    openContext(in: app)
+    let attachment = element("chat.attachment", in: app)
+    let remove = app.buttons["chat.attachment.remove"]
+    let composer = element("chat.composer", in: app)
+    XCTAssertTrue(attachment.waitForExistence(timeout: 5))
+    XCTAssertTrue(remove.isHittable)
+    XCTAssertTrue(composer.isHittable)
+    remove.tap()
+    XCTAssertFalse(attachment.exists)
+    XCTAssertTrue(composer.isHittable)
   }
 
   func testPhoneMainChatSwipeRestoresInboxDetail() throws {
@@ -374,7 +388,7 @@ final class Issue16AcceptanceTests: XCTestCase {
     XCUIDevice.shared.orientation = .portrait
     let app = launch()
     app.buttons["chat.open"].tap()
-    let composer = app.textFields["chat.composer"]
+    let composer = app.descendants(matching: .any)["chat.composer"]
     XCTAssertTrue(composer.waitForExistence(timeout: 5))
     composer.tap()
     let text = "Chi tiêu tháng này"
@@ -382,7 +396,7 @@ final class Issue16AcceptanceTests: XCTestCase {
     XCTAssertEqual(composer.value as? String, text)
     app.buttons["chat.close"].tap()
     app.buttons["chat.open"].tap()
-    XCTAssertEqual(app.textFields["chat.composer"].value as? String, text)
+    XCTAssertEqual(app.descendants(matching: .any)["chat.composer"].value as? String, text)
   }
 
   func testIPadReturnPreservesSelectedDetailAndScroll() throws {
@@ -432,7 +446,7 @@ final class Issue16AcceptanceTests: XCTestCase {
     XCTAssertTrue(detail.waitForExistence(timeout: 5))
     for _ in 0..<5 where !context.isHittable { detail.swipeUp() }
     context.tap()
-    XCTAssertEqual(app.textFields["chat.composer"].value as? String, "ipad draft")
+    XCTAssertEqual(app.descendants(matching: .any)["chat.composer"].value as? String, "ipad draft")
     app.buttons["chat.close"].tap()
     XCTAssertTrue(detail.exists)
   }
@@ -470,7 +484,7 @@ final class Issue16AcceptanceTests: XCTestCase {
   }
 
   private func typeDraft(_ text: String, in app: XCUIApplication) {
-    let composer = app.textFields["chat.composer"]
+    let composer = app.descendants(matching: .any)["chat.composer"]
     XCTAssertTrue(composer.waitForExistence(timeout: 5))
     composer.tap()
     composer.typeText(text)

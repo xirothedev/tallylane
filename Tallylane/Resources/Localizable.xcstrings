@@ -1,6 +1,26 @@
 {
   "sourceLanguage": "vi",
   "strings": {
+    "forecast.synthetic.title": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Dự báo thử" } }, "en": { "stringUnit": { "state": "translated", "value": "Test forecast" } } } },
+    "forecast.synthetic.notice": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Dữ liệu giả lập; không dùng dữ liệu của bạn." } }, "en": { "stringUnit": { "state": "translated", "value": "Synthetic data; none of your data is used." } } } },
+    "forecast.period": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Kỳ giả lập" } }, "en": { "stringUnit": { "state": "translated", "value": "Synthetic period" } } } },
+    "forecast.month": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Tháng" } }, "en": { "stringUnit": { "state": "translated", "value": "Month" } } } },
+    "forecast.timezone": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Múi giờ dự báo" } }, "en": { "stringUnit": { "state": "translated", "value": "Forecast time zone" } } } },
+    "forecast.summary": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Chi tiêu mẫu" } }, "en": { "stringUnit": { "state": "translated", "value": "Sample spending" } } } },
+    "forecast.actual": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Đã chi" } }, "en": { "stringUnit": { "state": "translated", "value": "Spent" } } } },
+    "forecast.remaining": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Còn dự kiến" } }, "en": { "stringUnit": { "state": "translated", "value": "Estimated remaining" } } } },
+    "forecast.total": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Dự báo mẫu" } }, "en": { "stringUnit": { "state": "translated", "value": "Sample forecast" } } } },
+    "forecast.incomplete": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Chưa đủ dữ liệu để dự báo" } }, "en": { "stringUnit": { "state": "translated", "value": "Not enough data for a forecast" } } } },
+    "forecast.incomplete.detail": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Đã chi là số đã biết. Nguồn ước tính giả lập còn thiếu, nên chưa có tổng dự báo." } }, "en": { "stringUnit": { "state": "translated", "value": "Spent is known. The synthetic estimate source is missing, so there is no forecast total yet." } } } },
+    "forecast.unavailable": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Không thể tính bản thử. Hãy đóng và thử lại." } }, "en": { "stringUnit": { "state": "translated", "value": "This test calculation is unavailable. Close it and try again." } } } },
+    "forecast.sources": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Nguồn giả lập" } }, "en": { "stringUnit": { "state": "translated", "value": "Synthetic sources" } } } },
+    "forecast.synthetic.payment": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Giao dịch giả lập" } }, "en": { "stringUnit": { "state": "translated", "value": "Synthetic transaction" } } } },
+    "forecast.synthetic.payment.detail": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Khoản chi giả lập đã được liên kết với ước tính mẫu." } }, "en": { "stringUnit": { "state": "translated", "value": "The synthetic expense is linked to the sample estimate." } } } },
+    "forecast.synthetic.estimate": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Ước tính giả lập" } }, "en": { "stringUnit": { "state": "translated", "value": "Synthetic estimate" } } } },
+    "forecast.synthetic.estimate.detail": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Ước tính mẫu trước khi trừ khoản đã trả; không phải hóa đơn thật." } }, "en": { "stringUnit": { "state": "translated", "value": "Sample estimate before deducting the payment; this is not a real bill." } } } },
+    "forecast.synthetic.estimate.missing": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Nguồn ước tính giả lập chưa có" } }, "en": { "stringUnit": { "state": "translated", "value": "Synthetic estimate source unavailable" } } } },
+    "forecast.synthetic.useEstimate": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Thử khi có nguồn ước tính" } }, "en": { "stringUnit": { "state": "translated", "value": "Try with an estimate source" } } } },
+    "forecast.synthetic.removeEstimate": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Thử khi thiếu nguồn ước tính" } }, "en": { "stringUnit": { "state": "translated", "value": "Try without an estimate source" } } } },
     "entry.status.suggested": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Gợi ý, chưa xác nhận" } }, "en": { "stringUnit": { "state": "translated", "value": "Suggested, not yet confirmed" } } } },
     "entry.preview.stale": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Dữ liệu đã thay đổi. Hãy xem lại bản thử." } }, "en": { "stringUnit": { "state": "translated", "value": "The data changed. Preview the test again." } } } },
     "entry.amount.fullValue": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Toàn bộ số đã nhập" } }, "en": { "stringUnit": { "state": "translated", "value": "Full entered amount" } } } },
@@ -26,6 +46,8 @@
     "entry.format.help": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Chỉ hỗ trợ VND và USD; không làm tròn. Chọn đúng quy ước dấu phân cách." } }, "en": { "stringUnit": { "state": "translated", "value": "Only VND and USD are supported; amounts are not rounded. Select the matching separator format." } } } },
     "entry.confirm.amount": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Đã xác nhận số tiền" } }, "en": { "stringUnit": { "state": "translated", "value": "Amount confirmed" } } } },
     "entry.direction.section": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Chiều tiền" } }, "en": { "stringUnit": { "state": "translated", "value": "Direction" } } } },
+    "entry.value.notProvided": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Chưa cung cấp" } }, "en": { "stringUnit": { "state": "translated", "value": "Not provided" } } } },
+    "entry.debug.records.title": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Bản ghi thử nghiệm (DEBUG)" } }, "en": { "stringUnit": { "state": "translated", "value": "Debug records (test)" } } } },
     "entry.direction": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Chiều tiền" } }, "en": { "stringUnit": { "state": "translated", "value": "Direction" } } } },
     "entry.direction.unresolved": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Chưa xác định" } }, "en": { "stringUnit": { "state": "translated", "value": "Unresolved" } } } },
     "entry.direction.inflow": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Tiền vào" } }, "en": { "stringUnit": { "state": "translated", "value": "Inflow" } } } },
@@ -42,6 +64,10 @@
     "entry.meaning.help": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Chuyển nội bộ chỉ áp dụng giữa các tài khoản chi tiêu của cùng một người. Quy tắc hoàn tiền và phí chưa được xác định." } }, "en": { "stringUnit": { "state": "translated", "value": "Internal transfers are between the same person's spending accounts. Refund and fee rules are not yet established." } } } },
     "entry.confirm.meaning": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Đã xác nhận ý nghĩa" } }, "en": { "stringUnit": { "state": "translated", "value": "Meaning confirmed" } } } },
     "entry.category.section": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Danh mục" } }, "en": { "stringUnit": { "state": "translated", "value": "Category" } } } },
+    "entry.review.amountStatus": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Trạng thái số tiền" } }, "en": { "stringUnit": { "state": "translated", "value": "Amount status" } } } },
+    "entry.review.directionStatus": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Trạng thái chiều tiền" } }, "en": { "stringUnit": { "state": "translated", "value": "Direction status" } } } },
+    "entry.review.meaningStatus": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Trạng thái ý nghĩa" } }, "en": { "stringUnit": { "state": "translated", "value": "Meaning status" } } } },
+    "entry.review.categoryStatus": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Trạng thái danh mục" } }, "en": { "stringUnit": { "state": "translated", "value": "Category status" } } } },
     "entry.category.placeholder": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Danh mục (không bắt buộc)" } }, "en": { "stringUnit": { "state": "translated", "value": "Category (optional)" } } } },
     "entry.category.uncategorized": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Chưa phân loại" } }, "en": { "stringUnit": { "state": "translated", "value": "Uncategorized" } } } },
     "entry.category.help": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Chi tiêu đã xác nhận vẫn được tính khi chưa phân loại." } }, "en": { "stringUnit": { "state": "translated", "value": "A confirmed expense can still count when uncategorized." } } } },
@@ -62,6 +88,31 @@
     "entry.zero.unresolved": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Chính sách cho số tiền bằng không chưa được quyết định." } }, "en": { "stringUnit": { "state": "translated", "value": "The policy for zero amounts is unresolved." } } } },
     "entry.save.synthetic": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Chấp nhận bản thử" } }, "en": { "stringUnit": { "state": "translated", "value": "Accept test entry" } } } },
     "entry.saved": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Đã chấp nhận trong bộ nhớ thử nghiệm" } }, "en": { "stringUnit": { "state": "translated", "value": "Accepted in test memory" } } } },
+    "entry.duplicate.addSeparately": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Thêm riêng" } }, "en": { "stringUnit": { "state": "translated", "value": "Add separately" } } } },
+    "entry.duplicate.addSeparately.warning": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Thêm riêng có thể làm trùng chi tiêu. Hai mục sẽ được giữ để bạn rà soát." } }, "en": { "stringUnit": { "state": "translated", "value": "Adding separately may double-count spending. Both entries will be kept for review." } } } },
+    "entry.duplicate.after": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Sau" } }, "en": { "stringUnit": { "state": "translated", "value": "After" } } } },
+    "entry.duplicate.before": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Trước" } }, "en": { "stringUnit": { "state": "translated", "value": "Before" } } } },
+    "entry.duplicate.cancel": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Huỷ" } }, "en": { "stringUnit": { "state": "translated", "value": "Cancel" } } } },
+    "entry.duplicate.candidates": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Giao dịch có thể trùng" } }, "en": { "stringUnit": { "state": "translated", "value": "Possible matches" } } } },
+    "entry.duplicate.message": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Đã tìm thấy giao dịch đã lưu có cùng số tiền, hướng và ý nghĩa. Hãy chọn xử lý; không có gì bị ghi đè tự động." } }, "en": { "stringUnit": { "state": "translated", "value": "A saved transaction with the same amount, direction, and meaning was found. Choose what to do; nothing is overwritten automatically." } } } },
+    "entry.duplicate.overwriteConfirm": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Ghi đè giao dịch" } }, "en": { "stringUnit": { "state": "translated", "value": "Overwrite transaction" } } } },
+    "entry.duplicate.overwriteHistoryNote": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Ghi đè sẽ cập nhật giao dịch đã chọn và giữ lịch sử trước/sau trong bộ nhớ thử nghiệm." } }, "en": { "stringUnit": { "state": "translated", "value": "Overwrite will update the selected transaction and keep before/after history in test memory." } } } },
+    "entry.duplicate.overwritePreview": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Xem trước ghi đè" } }, "en": { "stringUnit": { "state": "translated", "value": "Preview overwrite" } } } },
+    "entry.duplicate.overwritePreviewTitle": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Xem trước ghi đè" } }, "en": { "stringUnit": { "state": "translated", "value": "Overwrite preview" } } } },
+    "entry.duplicate.reviewTitle": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Rà soát trùng lặp" } }, "en": { "stringUnit": { "state": "translated", "value": "Review duplicate" } } } },
+    "entry.duplicate.selectCandidate": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Chọn một giao dịch để xem trước ghi đè." } }, "en": { "stringUnit": { "state": "translated", "value": "Select a transaction to preview overwrite." } } } },
+    "entry.duplicate.selected": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Đã chọn" } }, "en": { "stringUnit": { "state": "translated", "value": "Selected" } } } },
+    "entry.duplicate.stale": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Lựa chọn trùng lặp đã cũ. Hãy thử lại." } }, "en": { "stringUnit": { "state": "translated", "value": "The duplicate choice is stale. Try again." } } } },
+    "entry.duplicate.title": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Có thể trùng giao dịch" } }, "en": { "stringUnit": { "state": "translated", "value": "Possible duplicate" } } } },
+    "entry.draft.editing": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Đang sửa một bản nháp thử nghiệm trong bộ nhớ." } }, "en": { "stringUnit": { "state": "translated", "value": "Editing a test draft in memory." } } } },
+    "entry.draft.saved": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Đã lưu nháp trong bộ nhớ thử nghiệm" } }, "en": { "stringUnit": { "state": "translated", "value": "Draft saved in test memory" } } } },
+    "entry.drafts.inbox.item": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Bổ sung giao dịch nháp" } }, "en": { "stringUnit": { "state": "translated", "value": "Complete draft transaction" } } } },
+    "entry.drafts.inbox.title": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Hộp thư nháp (thử nghiệm)" } }, "en": { "stringUnit": { "state": "translated", "value": "Draft inbox (test)" } } } },
+    "entry.drafts.work.item": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Bổ sung giao dịch" } }, "en": { "stringUnit": { "state": "translated", "value": "Complete transaction" } } } },
+    "entry.drafts.work.summary": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Mục dẫn xuất trong bộ nhớ cho các bản nháp chưa hoàn tất." } }, "en": { "stringUnit": { "state": "translated", "value": "In-memory derived item for incomplete drafts." } } } },
+    "entry.drafts.work.title": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Việc cần làm (thử nghiệm)" } }, "en": { "stringUnit": { "state": "translated", "value": "Work (test)" } } } },
+    "entry.saveDraft": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Lưu nháp" } }, "en": { "stringUnit": { "state": "translated", "value": "Save draft" } } } },
+    "entry.saveTransaction": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Lưu giao dịch" } }, "en": { "stringUnit": { "state": "translated", "value": "Save transaction" } } } },
     "entry.back": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Quay lại sửa" } }, "en": { "stringUnit": { "state": "translated", "value": "Back to edit" } } } },
     "entry.error.currency": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Đơn vị tiền này chưa được hỗ trợ." } }, "en": { "stringUnit": { "state": "translated", "value": "This currency is not supported." } } } },
     "entry.error.malformed": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Số tiền không đúng định dạng; kiểm tra dấu và dấu phân cách." } }, "en": { "stringUnit": { "state": "translated", "value": "Invalid amount; check the sign and separators." } } } },
@@ -318,70 +369,36 @@
         }
       }
     },
-    "chat.history": {
+    "chat.composition.pendingClose": {
       "extractionState": "manual",
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lịch sử phiên này"
+            "value": "Đang có dấu thanh chưa xác nhận. Hãy hoàn tất hoặc hủy dấu thanh để đóng chat."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Session history"
+            "value": "Marked text is still active. Finish or cancel composition before closing chat."
           }
         }
       }
     },
-    "chat.history.empty": {
+    "chat.composition.pendingContextSwitch": {
       "extractionState": "manual",
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa có tin nhắn."
+            "value": "Đang có dấu thanh chưa xác nhận. Hãy hoàn tất hoặc hủy dấu thanh để chuyển ngữ cảnh."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No messages yet."
-          }
-        }
-      }
-    },
-    "chat.history.notice": {
-      "extractionState": "manual",
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tin nhắn chỉ được giữ trong phiên này."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Messages are kept only for this session."
-          }
-        }
-      }
-    },
-    "chat.new": {
-      "extractionState": "manual",
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cuộc trò chuyện mới"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New conversation"
+            "value": "Marked text is still active. Finish or cancel composition before switching context."
           }
         }
       }
@@ -443,13 +460,13 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gợi ý"
+            "value": "Phản hồi mẫu"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Suggestion"
+            "value": "Sample response"
           }
         }
       }
@@ -2881,6 +2898,42 @@
             "value": "Needs review"
           }
         }
+      }
+    },
+    "chat.attachment.label": {
+      "localizations": {
+        "vi": { "stringUnit": { "state": "translated", "value": "Ngữ cảnh đính kèm" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Attached context" } }
+      }
+    },
+    "chat.attachment.remove": {
+      "localizations": {
+        "vi": { "stringUnit": { "state": "translated", "value": "Bỏ đính kèm" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Remove attachment" } }
+      }
+    },
+    "chat.attachment.replacePrompt": {
+      "localizations": {
+        "vi": { "stringUnit": { "state": "translated", "value": "Thay ngữ cảnh đính kèm bằng mục này?" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Replace the attached context with this item?" } }
+      }
+    },
+    "chat.attachment.replace": {
+      "localizations": {
+        "vi": { "stringUnit": { "state": "translated", "value": "Thay ngữ cảnh" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Replace context" } }
+      }
+    },
+    "chat.attachment.keep": {
+      "localizations": {
+        "vi": { "stringUnit": { "state": "translated", "value": "Giữ ngữ cảnh cũ" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Keep current context" } }
+      }
+    },
+    "chat.attachment.unavailable": {
+      "localizations": {
+        "vi": { "stringUnit": { "state": "translated", "value": "Mục không còn khả dụng" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Item no longer available" } }
       }
     },
     "chat.context.open": {

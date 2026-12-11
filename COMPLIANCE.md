@@ -1,5 +1,12 @@
 # Tallylane product and source boundaries
 
+> **Owner-requested change under review:** The owner now wants account-wide sync
+> by default across Apple/Google sign-in, replacing the earlier opt-in product
+> preference. The opt-in table entry below records the former boundary, not an
+> approved legal conclusion for the new proposal. Provider permissions, lawful
+> basis, disclosures, data scope, and release gates remain unresolved; no new
+> transmission is authorized by this note alone. See [PRODUCT.md](PRODUCT.md).
+
 This document contains design requirements and a verification register, not legal conclusions. There has been no legal counsel review or App Review result. Sources are distinguished in [references](docs/research/references.md); the legal tables and original quotations remain unchanged in research prompt §3–§5 and §10.
 
 ## Data and connections
@@ -7,7 +14,7 @@ This document contains design requirements and a verification register, not lega
 | Approved scope | Requirement |
 | --- | --- |
 | Transaction data | Entered by the user, shared as screenshots, supplied in files, or deliberately passed through Shortcuts |
-| AI analysis | On device with SystemLanguageModel; no switch to PCC or a cloud LLM |
+| AI analysis | Prefer on-device SystemLanguageModel. Apple PCC is a planned cloud path subject to the review gates below; a third-party cloud LLM is a V1.1 direction, with no provider approved |
 | Banking and money | No bank login/scraping, aggregator integration, payment execution, or custody of money; a documented, permitted, user-initiated payment handoff may be offered |
 | iCloud | Opt-in; explain which data syncs through the user's iCloud |
 | Public lookup | Only for approved requests/configuration, calling the endpoint directly; do not send transactions beyond the permitted scope |
@@ -17,9 +24,19 @@ This document contains design requirements and a verification register, not lega
 
 Shared screenshots can contain highly sensitive financial information. Ask the user whether to retain the original locally or delete it after review; do not include originals or unredacted derived text in logs, fixtures, tickets, or QA captures. Synthetic data is required for shared development evidence. A deleted image cannot be shown as an available source. Verify the behavior of app-owned temporary files and any operating-system copies before making deletion guarantees.
 
+The owner's 2026-12-08 choice of Class C as the local financial-data protection direction is not a privacy or security approval for production. Verify the actual database, sidecars, temporary files, key lifecycle, backup behavior, and lock-state failure handling before accepting real financial data. This choice does not decide app-managed cloud encryption, recovery, or provider permissions, and does not justify claims of physical deletion or guaranteed background access. The owner does not want a separate in-app explanation of the protection-class tradeoff; applicable disclosures and system permission requirements remain in force.
+
+### Apple PCC and future cloud models
+
+PCC is server-side processing, not an on-device model. The owner intends to use it when more capability is needed or the on-device model is unavailable. The proposed automatic enablement with disclosure in terms and no in-app notice is conditional on sufficient protection and is not a final consent or release decision. Before transmitting financial data to PCC, verify Apple documentation applicable to third-party app requests, entitlement and device availability, data categories and minimization, retention and access, privacy labels and App Review requirements, and applicable legal and disclosure obligations. Obtain appropriate review where needed; do not treat Apple's general security claims as legal approval.
+
+Apple describes PCC's security architecture and states that personal data is processed for the request and not retained ([Apple Security](https://security.apple.com/blog/private-cloud-compute/)); Apple also describes limited request metadata in its [privacy information](https://www.apple.com/legal/privacy/data/en/intelligence-engine/). These are Apple statements, not independent verification of this application's integration. Specific applicability to Foundation Models requests from third-party apps, training and retention details, and required disclosures remain [U]. No real financial data is authorized for PCC until these gates are resolved.
+
+A third-party cloud LLM is a V1.1 direction for some devices that cannot use the Apple model paths, including consideration of OS versions below 27. Provider selection, deployment targets, data scope, user controls, security review, and legal compliance are undecided; do not imply that all such devices will be supported.
+
 UserNotifications and notification extensions handle the app's own notifications [V-original]. The path for receiving notifications from other apps is user-configured Shortcuts, with fields and conditions requiring device testing [S]/[U]. Do not use private APIs or Accessory Notifications to read bank notifications.
 
-Do not describe data as “never leaving the device” when users can enable iCloud. The original research notes that iCloud protection depends on the data type and Advanced Data Protection [V]/[I]; verify the actual configuration before using the phrase “end-to-end encrypted.”
+Do not describe data as “never leaving the device” when users can enable iCloud or when an approved PCC path is in use. The original research notes that iCloud protection depends on the data type and Advanced Data Protection [V]/[I]; verify the actual configuration before using the phrase “end-to-end encrypted.”
 
 ## AI-generated content and figures
 
@@ -51,6 +68,8 @@ A model finding creates only a draft. The user approves the data, schedule/condi
 An Automation is configuration data for supported utilities; it does not download or execute remote scripts, shells, or plugins. Drawing ideas from OpenCode v2 does not authorize the app to execute arbitrary code.
 
 Notifications, Calendar/Reminders, and iCloud permissions are optional. Users who deny permission can still view data and Inbox in the app. Show execution time/data time clearly, because iOS background execution does not guarantee fresh analysis will finish on time [V-doc]/[I].
+
+Draft-completion reminders create an actionable Inbox item immediately at draft creation; the first external notification is sent after a week if the draft is still incomplete, subject to system permission and runtime/notification limits. External notifications use generic, privacy-safe copy containing no amount or source. Tapping opens the relevant content. When several drafts are due, at most one external notification opens the draft-filtered list while Inbox retains and updates an actionable entry per draft. No guarantee of scheduling, notification delivery, or background execution is claimed.
 
 ## Tariffs and licenses
 

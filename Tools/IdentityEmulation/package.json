@@ -1,0 +1,11 @@
+{
+  "name": "tallylane-identity-emulation",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test identity-emulators.test.mjs"
+  },
+  "devDependencies": {
+    "emulate": "0.15.0"
+  }
+}

@@ -39,13 +39,15 @@ import Foundation
       sourceIDs: ["uncategorized"], originInboxID: "review-item"),
     .init(
       id: "review-cash", section: .suggested, titleKey: "fixture.cash.title",
-      summaryKey: "fixture.cash.summary", status: .suggested),
+      summaryKey: "fixture.cash.summary", status: .suggested, originInboxID: "suggestion-cash"),
     .init(
       id: "review-recurring", section: .suggested, titleKey: "fixture.recurring.title",
-      summaryKey: "fixture.recurring.summary", status: .suggested, sourceIDs: rentSources),
+      summaryKey: "fixture.recurring.summary", status: .suggested, sourceIDs: rentSources,
+      originInboxID: "suggestion-recurring"),
     .init(
       id: "review-coverage", section: .suggested, titleKey: "fixture.coverage.title",
-      summaryKey: "fixture.coverage.summary", status: .suggested),
+      summaryKey: "fixture.coverage.summary", status: .suggested,
+      originInboxID: "suggestion-coverage"),
     .init(
       id: "check-source", section: .tasks, titleKey: "fixture.check.title",
       summaryKey: "fixture.check.summary", status: .todo, sourceIDs: ["uncategorized"],
@@ -90,6 +92,15 @@ import Foundation
         id: "review-item", kind: .review, titleKey: "inbox.review.title",
         bodyKey: "inbox.review.body", sourceIDs: ["uncategorized"], workID: "review-category",
         publishedAt: daysAgo(13)),
+      .init(
+        id: "suggestion-cash", kind: .review, titleKey: "fixture.cash.title",
+        bodyKey: "fixture.cash.summary", sourceIDs: [], workID: "review-cash"),
+      .init(
+        id: "suggestion-recurring", kind: .review, titleKey: "fixture.recurring.title",
+        bodyKey: "fixture.recurring.summary", sourceIDs: rentSources, workID: "review-recurring"),
+      .init(
+        id: "suggestion-coverage", kind: .review, titleKey: "fixture.coverage.title",
+        bodyKey: "fixture.coverage.summary", sourceIDs: [], workID: "review-coverage"),
       .init(
         id: "sample-result", kind: .result, titleKey: "inbox.result.title",
         bodyKey: "inbox.result.body", sourceIDs: rentSources, workID: "weekly-check",

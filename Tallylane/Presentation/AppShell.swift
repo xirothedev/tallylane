@@ -248,13 +248,17 @@ struct AppShell: View {
 
   private func selectInitialDetail() {
     switch destination {
-    case .work: detail = store.work.first.map { .work($0.id) }
+    case .work: detail = store.visibleWork.first.map { .work($0.id) }
     case .inbox: detail = store.inbox.first.map { .inbox($0.id) }
     case .chat: break
     }
   }
 
   private func selectDestination(_ next: AppDestination?) {
+    if next != selection && store.chatCompositionActive {
+      store.notifyChatCompositionBlocksNavigation()
+      return
+    }
     if next == .chat && destination != .chat {
       chatReturnPaths = (workPath, inboxPath)
     } else if destination == .chat && next != .chat, let paths = chatReturnPaths {
