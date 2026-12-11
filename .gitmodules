@@ -10,3 +10,6 @@
 [submodule "references/ethio-bank-sms-parser"]
 	path = references/ethio-bank-sms-parser
 	url = https://github.com/eyobbegashaw/ethio-bank-sms-parser.git
+[submodule "references/openbot"]
+	path = references/openbot
+	url = https://github.com/nightly-labs/openbot
