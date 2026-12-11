@@ -16,9 +16,66 @@
       var answer: (Experiment.Case) throws -> Experiment.Label
       func status() -> Experiment.ModelStatus { modelStatus }
       func supports(_ language: Experiment.Language) -> Bool { supported.contains(language) }
-      func suggest(_ fixture: Experiment.Case, greedy: Bool) async throws -> Experiment.Label {
-        try answer(fixture)
+      func suggest(_ fixture: Experiment.Case, greedy: Bool) async throws -> Experiment.Suggestion {
+        Experiment.Suggestion(label: try answer(fixture))
       }
+    }
+
+    func testHoldoutIsDisjointFromPrimaryAndHasItsOwnExpectations() async throws {
+      let primaryIDs = Set(Experiment.cases(.primary).map(\.id))
+      let holdout = Experiment.cases(.holdout)
+      XCTAssertEqual(holdout.count, 21)
+      XCTAssertTrue(primaryIDs.isDisjoint(with: Set(holdout.map(\.id))))
+      let expected = try SyntheticModelEvaluation.holdoutExpectations()
+      XCTAssertEqual(expected.map(\.id), holdout.map(\.id))
+      XCTAssertEqual(expected.filter { $0.label == .needsReview }.count, 7)
+      XCTAssertEqual(expected.filter { $0.label != .needsReview }.count, 14)
+      XCTAssertEqual(holdout.first { $0.id == "hold-english" }?.language, .english)
+      XCTAssertEqual(holdout.first { $0.id == "hold-pho" }?.language, .vietnamese)
+    }
+
+    func testSMSSetIsDisjointAndMatchesItsExpectations() async throws {
+      let other = Set(
+        [Experiment.FixtureSet.primary, .holdout, .hard].flatMap { Experiment.cases($0).map(\.id) })
+      let sms = Experiment.cases(.sms)
+      XCTAssertEqual(sms.count, 12)
+      XCTAssertTrue(other.isDisjoint(with: Set(sms.map(\.id))))
+      XCTAssertEqual(try SyntheticModelEvaluation.smsExpectations().map(\.id), sms.map(\.id))
+    }
+
+    func testHardSetIsDisjointAndMatchesItsExpectations() async throws {
+      let otherIDs = Set(Experiment.cases(.primary).map(\.id)).union(
+        Experiment.cases(.holdout).map(\.id))
+      let hard = Experiment.cases(.hard)
+      XCTAssertEqual(hard.count, 21)
+      XCTAssertTrue(otherIDs.isDisjoint(with: Set(hard.map(\.id))))
+      let expected = try SyntheticModelEvaluation.hardExpectations()
+      XCTAssertEqual(expected.map(\.id), hard.map(\.id))
+      XCTAssertEqual(expected.filter { $0.label == .needsReview }.count, 7)
+      XCTAssertEqual(expected.filter { $0.label != .needsReview }.count, 14)
+    }
+
+    func testHardRunUsesItsOwnExpectations() async throws {
+      let expected = Dictionary(
+        uniqueKeysWithValues: try SyntheticModelEvaluation.hardExpectations().map {
+          ($0.id, $0.label)
+        })
+      let client = Scripted { expected[$0.id]! }
+      let report = try await Experiment.run(
+        client: client, repetitions: 1, greedy: true, set: .hard)
+      XCTAssertEqual(report.summaries[0].correctLabels, 21)
+    }
+
+    func testHoldoutRunUsesItsOwnExpectations() async throws {
+      let expected = Dictionary(
+        uniqueKeysWithValues: try SyntheticModelEvaluation.holdoutExpectations().map {
+          ($0.id, $0.label)
+        })
+      let client = Scripted { expected[$0.id]! }
+      let report = try await Experiment.run(
+        client: client, repetitions: 1, greedy: true, set: .holdout)
+      XCTAssertEqual(report.results.count, 21)
+      XCTAssertEqual(report.summaries[0].correctLabels, 21)
     }
 
     func testCasesAreExactlyTheInventedFeedWithVietnameseTextPreserved() throws {

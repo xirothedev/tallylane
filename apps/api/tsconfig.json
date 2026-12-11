@@ -3,9 +3,7 @@
     "module": "nodenext",
     "moduleResolution": "nodenext",
     "target": "es2024",
-    "lib": [
-      "es2024"
-    ],
+    "lib": ["es2024"],
     "declaration": true,
     "removeComments": true,
     "emitDecoratorMetadata": true,
@@ -14,17 +12,12 @@
     "esModuleInterop": true,
     "sourceMap": true,
     "outDir": "./dist",
-    "types": [
-      "node"
-    ],
+    "types": ["node"],
     "incremental": true,
     "skipLibCheck": true,
     "strict": true,
     "forceConsistentCasingInFileNames": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": [
-    "src/**/*",
-    "test/**/*"
-  ]
+  "include": ["src/**/*", "test/**/*"]
 }
