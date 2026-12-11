@@ -29,7 +29,7 @@ struct AppShell: View {
   #endif
 
   private var destination: AppDestination { selection ?? .work }
-  private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+  private var isRegularWidth: Bool { horizontalSizeClass == .regular }
 
   @MainActor private static func makeStore() -> PrototypeStore {
     let arguments = ProcessInfo.processInfo.arguments
@@ -59,7 +59,7 @@ struct AppShell: View {
         && !dynamicTypeSize.isAccessibilitySize
       HStack(spacing: 0) {
         Group {
-          if isPad && destination == .chat {
+          if isRegularWidth && destination == .chat {
             NavigationSplitView(columnVisibility: $columns) {
               sidebar
             } detail: {
@@ -81,12 +81,12 @@ struct AppShell: View {
               .safeAreaInset(edge: .bottom, spacing: 0) { compactDock }
           }
         }
-        if isPad, wide, let context = activeChat, context != .general {
+        if isRegularWidth, wide, let context = activeChat, context != .general {
           Divider()
           ChatPlaceholderView(context: context, focusOnOpen: true, onClose: { activeChat = nil })
             .frame(width: min(400, geometry.size.width * 0.36))
             .accessibilityIdentifier("chat.panel")
-        } else if isPad, wide, let automationChat {
+        } else if isRegularWidth, wide, let automationChat {
           Divider()
           ChatPlaceholderView(
             automationID: automationChat.id, focusOnOpen: true,
@@ -120,7 +120,7 @@ struct AppShell: View {
       }
       .sheet(
         item: Binding(
-          get: { isPad && wide ? nil : activeChat },
+          get: { isRegularWidth && wide ? nil : activeChat },
           set: { activeChat = $0 }
         )
       ) { context in
@@ -130,7 +130,7 @@ struct AppShell: View {
       }
       .sheet(
         item: Binding(
-          get: { isPad && wide ? nil : automationChat },
+          get: { isRegularWidth && wide ? nil : automationChat },
           set: { automationChat = $0 }
         )
       ) { route in
@@ -162,6 +162,13 @@ struct AppShell: View {
         chatReturnPaths = nil
         selectInitialDetail()
       }
+      .environment(
+        \.openSecondaryDestination,
+        { id in
+          guard let next = AppDestination(rawValue: id) else { return }
+          selectDestination(next)
+        }
+      )
       .environment(\.openMainTriggerInbox, { id in openTriggerInbox(id, wide: wide) })
     }
     .environment(store)
@@ -202,23 +209,15 @@ struct AppShell: View {
 
   private var sidebar: some View {
     List(selection: Binding(get: { selection }, set: { selectDestination($0) })) {
-      ForEach(AppDestination.allCases) { destination in
-        NavigationLink(value: destination) {
-          if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 4) {
-              Image(systemName: destination.symbol)
-                .foregroundStyle(selection == destination ? .white : PrototypeTheme.sidebarIcon)
-                .accessibilityHidden(true)
-              Text(destination.title)
-                .foregroundStyle(selection == destination ? .white : .primary)
-                .fixedSize(horizontal: false, vertical: true)
-            }
-          } else {
-            Label(destination.title, systemImage: destination.symbol)
-              .listItemTint(PrototypeTheme.sidebarIcon)
-          }
+      Section {
+        ForEach(AppDestination.primary) { destination in
+          sidebarLink(destination)
         }
-        .accessibilityIdentifier(destination.accessibilityID)
+      }
+      Section {
+        ForEach(AppDestination.secondary) { destination in
+          sidebarLink(destination)
+        }
       }
     }
     .navigationTitle("app.name")
@@ -239,30 +238,61 @@ struct AppShell: View {
     let selectInbox: ((String) -> Void)? = { id in
       if wide { detail = .inbox(id) } else { inboxPath.append(.inbox(id)) }
     }
-    switch destination {
-    case .work:
-      NavigationStack(path: $workPath) {
-        WorkView(
-          onSelect: selectWork, selectedID: wide ? selectedWorkID : nil,
-          draftCount: draftCount, onOpenDrafts: openDrafts
-        )
-        .navigationDestination(for: PrototypeRoute.self) { route in
-          routeContent(route, wide: wide)
+    Group {
+      switch destination {
+      case .work:
+        NavigationStack(path: $workPath) {
+          WorkView(
+            onSelect: selectWork, selectedID: wide ? selectedWorkID : nil,
+            draftCount: draftCount, onOpenDrafts: openDrafts
+          )
+          .navigationDestination(for: PrototypeRoute.self) { route in
+            routeContent(route, wide: wide)
+          }
         }
-      }
-    case .chat:
-      ChatPlaceholderView(context: .general, onClose: { selectDestination(previousSelection) })
-    case .inbox:
-      NavigationStack(path: $inboxPath) {
-        InboxView(
-          onSelect: selectInbox, selectedID: wide ? selectedInboxID : nil,
-          draftEntries: draftEntries, onOpenDraft: openDraft
-        )
-        .navigationDestination(for: PrototypeRoute.self) { route in
-          routeContent(route, wide: wide)
+      case .chat:
+        ChatPlaceholderView(context: .general, onClose: { selectDestination(previousSelection) })
+      case .inbox:
+        NavigationStack(path: $inboxPath) {
+          InboxView(
+            onSelect: selectInbox, selectedID: wide ? selectedInboxID : nil,
+            draftEntries: draftEntries, onOpenDraft: openDraft
+          )
+          .navigationDestination(for: PrototypeRoute.self) { route in
+            routeContent(route, wide: wide)
+          }
         }
+      case .search:
+        NavigationStack {
+          SearchView(onSelectWork: selectWork, onSelectInbox: selectInbox)
+        }
+      case .transactions:
+        NavigationStack { TransactionsView() }
+      case .sync:
+        NavigationStack { SyncStatusView() }
+      case .settings:
+        NavigationStack { SettingsView() }
       }
     }
+  }
+
+  private func sidebarLink(_ destination: AppDestination) -> some View {
+    NavigationLink(value: destination) {
+      if dynamicTypeSize.isAccessibilitySize {
+        VStack(alignment: .leading, spacing: 4) {
+          Image(systemName: destination.symbol)
+            .foregroundStyle(selection == destination ? .white : PrototypeTheme.sidebarIcon)
+            .accessibilityHidden(true)
+          Text(destination.title)
+            .foregroundStyle(selection == destination ? .white : .primary)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+      } else {
+        Label(destination.title, systemImage: destination.symbol)
+          .listItemTint(PrototypeTheme.sidebarIcon)
+      }
+    }
+    .accessibilityIdentifier(destination.accessibilityID)
   }
 
   @ViewBuilder private func routeContent(_ route: PrototypeRoute, wide: Bool) -> some View {
@@ -282,43 +312,51 @@ struct AppShell: View {
   private var compactDock: some View {
     HStack(spacing: 10) {
       HStack(spacing: 4) {
-        ForEach([AppDestination.work, .inbox]) { item in
-          Button {
-            selection = item
-          } label: {
-            Image(systemName: item.symbol).font(.title3)
-              .frame(width: 80, height: 48)
-              .background(
-                destination == item ? PrototypeTheme.accent.opacity(0.13) : .clear,
-                in: Capsule()
-              )
-              .contentShape(Capsule())
-          }
-          .accessibilityLabel(Text(item.title))
-          .tint(destination == item ? PrototypeTheme.accent : .primary)
-          .accessibilityAddTraits(destination == item ? .isSelected : [])
-          .accessibilityIdentifier(item.accessibilityID)
+        dockButton(.work)
+        dockButton(.inbox)
+        Button {
+          if isRegularWidth { selectDestination(.chat) } else { activeChat = .general }
+        } label: {
+          Image(systemName: AppDestination.chat.symbol).font(.title3)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .frame(width: 56, height: 48)
+            .contentShape(Capsule())
         }
+        .accessibilityLabel(Text("navigation.chat"))
+        .accessibilityIdentifier("chat.open")
       }
       .padding(6)
       .modifier(DockSurface())
-      Button {
-        if isPad { selectDestination(.chat) } else { activeChat = .general }
-      } label: {
-        Image(systemName: "bubble.left.and.bubble.right").font(.title3)
-          .frame(width: 60, height: 60)
-      }
-      .modifier(DockSurface())
-      .accessibilityLabel(Text("navigation.chat"))
-      .accessibilityIdentifier("chat.open")
+      dockButton(.search)
+        .frame(width: 60, height: 60)
+        .modifier(DockSurface())
     }
     .padding(.horizontal, 20)
     .padding(.vertical, 8)
   }
 
+  private func dockButton(_ item: AppDestination) -> some View {
+    Button {
+      selection = item
+    } label: {
+      Image(systemName: item.symbol).font(.title3)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .frame(width: 56, height: 48)
+        .background(
+          destination == item ? PrototypeTheme.accent.opacity(0.13) : .clear,
+          in: Capsule()
+        )
+        .contentShape(Capsule())
+    }
+    .accessibilityLabel(Text(item.title))
+    .tint(destination == item ? PrototypeTheme.accent : .primary)
+    .accessibilityAddTraits(destination == item ? .isSelected : [])
+    .accessibilityIdentifier(item.accessibilityID)
+  }
+
   private var chatButton: some View {
     ChatToolbarButton {
-      if isPad { selectDestination(.chat) } else { activeChat = .general }
+      if isRegularWidth { selectDestination(.chat) } else { activeChat = .general }
     }
   }
 
@@ -342,6 +380,7 @@ struct AppShell: View {
     switch destination {
     case .work: detail = store.visibleWork.first.map { .work($0.id) }
     case .inbox: detail = store.inbox.first.map { .inbox($0.id) }
+    case .search, .transactions, .sync, .settings: detail = nil
     case .chat: break
     }
   }
@@ -423,29 +462,45 @@ private struct ChatToolbarButton: View {
   let action: () -> Void
 
   var body: some View {
-    Button("navigation.chat", systemImage: "bubble.left.and.bubble.right", action: action)
-      .buttonStyle(.glass)
-      .tint(colorScheme == .dark ? .white : .black)
-      .accessibilityIdentifier("chat.open")
-      .id(colorScheme)
+    Button(action: action) {
+      Image(systemName: "bubble.left.and.bubble.right")
+        .font(.title3)
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(.glass)
+    .tint(colorScheme == .dark ? .white : .black)
+    .accessibilityLabel(Text("navigation.chat"))
+    .accessibilityIdentifier("chat.open")
+    .id(colorScheme)
   }
 }
 
 private enum AppDestination: String, CaseIterable, Identifiable {
-  case work, inbox, chat
+  case work, inbox, chat, search, transactions, sync, settings
+  static let primary: [AppDestination] = [.work, .inbox, .chat, .search]
+  static let secondary: [AppDestination] = [.transactions, .sync, .settings]
   var id: Self { self }
   var title: LocalizedStringKey {
     switch self {
     case .work: "navigation.work"
     case .inbox: "navigation.inbox"
     case .chat: "navigation.chat"
+    case .search: "navigation.search"
+    case .transactions: "navigation.transactions"
+    case .sync: "navigation.sync"
+    case .settings: "navigation.settings"
     }
   }
   var symbol: String {
     switch self {
-    case .work: "checklist"
+    case .work: "list.bullet"
     case .inbox: "tray"
     case .chat: "bubble.left.and.bubble.right"
+    case .search: "magnifyingglass"
+    case .transactions: "list.bullet"
+    case .sync: "arrow.triangle.2.circlepath"
+    case .settings: "gearshape"
     }
   }
   var accessibilityID: String { "navigation.\(rawValue)" }

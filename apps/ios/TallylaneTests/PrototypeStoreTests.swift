@@ -4,6 +4,15 @@ import XCTest
 
 @MainActor
 final class PrototypeStoreTests: XCTestCase {
+  func testInboxReadStateCanBeMarkedUnreadWithoutRemovingTheItem() {
+    let store = PrototypeStore()
+    store.markRead("rent-proposal")
+    XCTAssertEqual(store.inboxItem("rent-proposal")?.isRead, true)
+    store.markUnread("rent-proposal")
+    XCTAssertEqual(store.inboxItem("rent-proposal")?.isRead, false)
+    XCTAssertNotNil(store.inboxItem("rent-proposal"))
+  }
+
   func testApprovalIsRequiredAndMockRunKeepsItsSourcesWithoutDuplicates() async throws {
     let store = PrototypeStore()
     store.mockRun("rent-draft")

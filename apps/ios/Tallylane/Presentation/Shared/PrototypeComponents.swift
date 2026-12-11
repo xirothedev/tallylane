@@ -87,7 +87,8 @@ struct PrototypeMenu: View {
           }
         }
       } label: {
-        Label("demo.menu", systemImage: "ellipsis.circle")
+        Image(systemName: "ellipsis.circle")
+          .accessibilityLabel(Text("demo.menu"))
       }
       .accessibilityIdentifier("prototype.menu")
     }
@@ -152,41 +153,42 @@ struct CompactRow<Content: View>: View {
   var unread = false
   var taskBadge: PrototypeTaskBadge?
   var badgeBackground = PrototypeTheme.surface
-  @ScaledMetric(relativeTo: .body) private var symbolSize: CGFloat = 38
-  @ScaledMetric(relativeTo: .body) private var badgeSize: CGFloat = 18
-  @ScaledMetric(relativeTo: .body) private var unreadSize: CGFloat = 8
-  @ScaledMetric(relativeTo: .body) private var badgeOffset: CGFloat = 4
+  @ScaledMetric(relativeTo: .body) private var symbolSize: CGFloat = 22
   @ViewBuilder var content: Content
 
   var body: some View {
-    HStack(alignment: .center, spacing: 12) {
-      Image(systemName: symbol)
-        .font(.body.weight(.medium))
-        .foregroundStyle(symbolColor)
-        .frame(width: symbolSize, height: symbolSize)
-        .background(PrototypeTheme.raised, in: Circle())
-        .overlay(alignment: .topTrailing) {
-          if unread {
-            Circle().fill(PrototypeTheme.accent).frame(width: unreadSize, height: unreadSize)
-          }
+    HStack(alignment: .firstTextBaseline, spacing: 12) {
+      leadingMark
+        .alignmentGuide(.firstTextBaseline) { dimensions in
+          dimensions.height * 0.78
         }
-        .overlay(alignment: .bottomTrailing) {
-          if let taskBadge {
-            Image(systemName: taskBadge.symbol)
-              .font(.system(size: badgeSize * 2 / 3, weight: .semibold))
-              .foregroundStyle(PrototypeTheme.accent)
-              .frame(width: badgeSize, height: badgeSize)
-              .background(badgeBackground, in: Circle())
-              .offset(x: badgeOffset, y: badgeOffset)
-          }
-        }
-        .accessibilityHidden(true)
       content.frame(maxWidth: .infinity, alignment: .leading)
     }
-    .frame(minHeight: 64)
-    .padding(.vertical, 2)
+    .frame(minHeight: 44)
+    .padding(.vertical, 8)
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
+  }
+
+  private var leadingMark: some View {
+    Image(systemName: symbol)
+      .font(.body.weight(.semibold))
+      .foregroundStyle(symbolColor)
+      .frame(width: symbolSize, height: symbolSize)
+      .overlay(alignment: .topTrailing) {
+        if unread {
+          Circle().fill(PrototypeTheme.accent).frame(width: 6, height: 6).padding(1)
+        }
+      }
+      .overlay(alignment: .bottomTrailing) {
+        if let taskBadge {
+          Image(systemName: taskBadge.symbol)
+            .font(.system(size: 10, weight: .bold))
+            .foregroundStyle(PrototypeTheme.accent)
+            .background(badgeBackground, in: Circle())
+        }
+      }
+      .accessibilityHidden(true)
   }
 }
 
@@ -197,34 +199,27 @@ struct WorkRow: View {
 
   var body: some View {
     CompactRow(
-      symbol: item.section == .tasks ? "checklist" : item.status.symbol,
+      symbol: item.status.symbol,
       symbolColor: item.status == .approvedDemo ? PrototypeTheme.accent : .secondary,
-      taskBadge: PrototypeTaskBadge(section: item.section, status: item.status),
       badgeBackground: badgeBackground
     ) {
       VStack(alignment: .leading, spacing: 3) {
         WorkItemTitle(item: item)
-          .font(.subheadline.weight(.medium))
+          .font(.body.weight(.semibold))
           .foregroundStyle(.primary)
           .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-        Group {
-          if dynamicTypeSize.isAccessibilitySize {
-            Text(LocalizedStringKey(item.summaryKey))
-            Text(LocalizedStringKey(item.status.titleKey))
-          } else {
-            HStack(spacing: 4) {
-              Text(LocalizedStringKey(item.summaryKey)).lineLimit(1)
-              Text("·")
-                .accessibilityHidden(true)
-              Text(LocalizedStringKey(item.status.titleKey))
-                .fixedSize(horizontal: true, vertical: false)
-            }
-          }
-        }
-        .font(.caption)
-        .foregroundStyle(PrototypeTheme.secondaryText)
+        Text(LocalizedStringKey(item.summaryKey))
+          .font(.caption)
+          .foregroundStyle(PrototypeTheme.secondaryText)
+          .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
       }
     }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(
+      Text(
+        "\(item.customTitle.map { Text(verbatim: $0) } ?? Text(LocalizedStringKey(item.titleKey))), \(Text(LocalizedStringKey(item.summaryKey))), \(Text(LocalizedStringKey(item.status.titleKey)))"
+      )
+    )
   }
 }
 
@@ -279,6 +274,7 @@ struct SourceDetailView: View {
           Text(LocalizedStringKey(source.titleKey))
             .font(.title3.weight(.semibold))
             .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("source.detail.title.\(source.id)")
           LabeledContent("source.amount") {
             Text(source.amountVND, format: .currency(code: "VND").precision(.fractionLength(0)))
               .monospacedDigit()
@@ -323,15 +319,57 @@ struct DockSurface: ViewModifier {
   }
 }
 
+private struct OpenSecondaryDestinationKey: EnvironmentKey {
+  static let defaultValue: (String) -> Void = { _ in }
+}
+
+extension EnvironmentValues {
+  var openSecondaryDestination: (String) -> Void {
+    get { self[OpenSecondaryDestinationKey.self] }
+    set { self[OpenSecondaryDestinationKey.self] = newValue }
+  }
+}
+
 struct MainPageStyle: ViewModifier {
   let title: LocalizedStringKey
   @Environment(\.prototypeWide) private var wide
+  @Environment(\.openSecondaryDestination) private var openSecondaryDestination
 
   func body(content: Content) -> some View {
     content
       .background(wide ? PrototypeTheme.page : PrototypeTheme.canvas)
       .navigationTitle(title)
       .toolbarTitleDisplayMode(.inlineLarge)
-      .toolbar { ToolbarItem(placement: .primaryAction) { PrototypeMenu() } }
+      .toolbar {
+        ToolbarItem(placement: .primaryAction) {
+          HStack(spacing: 12) {
+            Menu {
+              Button {
+                openSecondaryDestination("transactions")
+              } label: {
+                Label("navigation.transactions", systemImage: "list.bullet")
+              }
+              .accessibilityIdentifier("menu.transactions")
+              Button {
+                openSecondaryDestination("sync")
+              } label: {
+                Label("navigation.sync", systemImage: "arrow.triangle.2.circlepath")
+              }
+              .accessibilityIdentifier("menu.sync")
+              Button {
+                openSecondaryDestination("settings")
+              } label: {
+                Label("navigation.settings", systemImage: "gearshape")
+              }
+              .accessibilityIdentifier("menu.settings")
+            } label: {
+              Image(systemName: "line.3.horizontal")
+                .accessibilityLabel(Text("navigation.more"))
+            }
+            .accessibilityIdentifier("navigation.more")
+            PrototypeMenu()
+          }
+        }
+      }
   }
 }

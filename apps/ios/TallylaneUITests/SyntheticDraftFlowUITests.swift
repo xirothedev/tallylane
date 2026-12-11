@@ -4,7 +4,9 @@ import XCTest
 final class SyntheticDraftFlowUITests: XCTestCase {
   override func setUpWithError() throws {
     continueAfterFailure = false
-    XCUIDevice.shared.orientation = .portrait
+    MainActor.assumeIsolated {
+      XCUIDevice.shared.orientation = .portrait
+    }
   }
 
   func testSavedDraftIsReachableFromWorkAndInboxAfterLeavingForm() {

@@ -35,6 +35,7 @@ struct DraftSummary: View {
         HStack { draftButtons }
         VStack(alignment: .leading, spacing: 12) { draftButtons }
       }
+      .controlSize(.large)
     }
     .confirmationDialog("draft.confirm.title", isPresented: $confirming, titleVisibility: .visible)
     {

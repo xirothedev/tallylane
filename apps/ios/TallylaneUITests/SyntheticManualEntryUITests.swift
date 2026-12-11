@@ -5,7 +5,9 @@ import XCTest
 final class SyntheticManualEntryUITests: XCTestCase {
   override func setUpWithError() throws {
     continueAfterFailure = false
-    XCUIDevice.shared.orientation = .portrait
+    MainActor.assumeIsolated {
+      XCUIDevice.shared.orientation = .portrait
+    }
   }
 
   func testNormalLaunchDoesNotExposeSyntheticEntry() {
@@ -432,7 +434,7 @@ final class SyntheticManualEntryUITests: XCTestCase {
 
     // Rendered Before values (actual UI). Scroll to each row; Form is lazy.
     func assertValue(
-      _ id: String, equals expected: String, file: StaticString = #file, line: UInt = #line
+      _ id: String, equals expected: String, file: StaticString = #filePath, line: UInt = #line
     ) {
       let el = app.descendants(matching: .any)[id].firstMatch
       scrollTo(el, app: app)
@@ -445,7 +447,7 @@ final class SyntheticManualEntryUITests: XCTestCase {
         file: file, line: line)
     }
     func assertValueContains(
-      _ id: String, _ expected: String, file: StaticString = #file, line: UInt = #line
+      _ id: String, _ expected: String, file: StaticString = #filePath, line: UInt = #line
     ) {
       let el = app.descendants(matching: .any)[id].firstMatch
       scrollTo(el, app: app)

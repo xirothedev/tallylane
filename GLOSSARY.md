@@ -166,6 +166,10 @@ _Avoid_: An Automation alone
 Information about a user's preferences, goals, or other useful context retained to support future interactions with the **Proactive agent**.
 _Avoid_: Confirmed financial record, permission to act
 
+**App account**:
+The user's one Tallylane data context, including transactions, Work, Inbox, Chat, and memory. The app does not switch it.
+_Avoid_: Spending account, workspace, account switcher
+
 ### Connections to other apps
 
 **Shortcut setup test**:
