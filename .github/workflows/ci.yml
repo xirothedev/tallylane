@@ -261,21 +261,14 @@ jobs:
           retention-days: 1
 
   swift-test:
-    name: Swift unit tests (shard ${{ matrix.shard }}/3)
+    name: Swift unit tests
     needs: [changes, swift-build]
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.draft != true) &&
       (github.event_name == 'workflow_dispatch' || needs.changes.outputs.xcode == 'true')
     runs-on: xcode-27
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3]
+    timeout-minutes: 40
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7.0.1
-
       - name: Download build products
         uses: actions/download-artifact@v4
         with:
@@ -294,34 +287,14 @@ jobs:
           fi
           echo "device=$device" >> "$GITHUB_OUTPUT"
 
-      - name: Run unit test shard
+      - name: Run unit tests
         shell: bash
-        env:
-          SHARD_INDEX: ${{ matrix.shard }}
-          SHARD_TOTAL: 3
-        # Two simulator clones per shard: the runner is ephemeral and dedicated to
-        # this job, unlike the developer's Mac that AGENTS.md protects.
+        # Xcode splits the test classes across simulator clones by itself; the
+        # worker count is the only knob. Raise it if the runner has more cores.
+        # This is safe here because the runner is ephemeral and dedicated to this
+        # job, unlike the developer's Mac that AGENTS.md protects.
         run: |
           set -euo pipefail
-          # Assign test classes round-robin so new test files join a shard
-          # automatically and the matrix never needs editing. Kept compatible
-          # with bash 3.2, the default on macOS runners (no mapfile).
-          classes=$(grep -rhoE 'class [A-Za-z0-9_]+[[:space:]]*:[[:space:]]*XCTestCase' apps/ios/TallylaneTests --include='*.swift' |
-            sed -E 's/class ([A-Za-z0-9_]+).*/\1/' | sort -u)
-          total=$(printf '%s\n' "$classes" | grep -c . || true)
-          if [ "$total" -eq 0 ]; then
-            echo "No XCTestCase classes found in apps/ios/TallylaneTests." >&2
-            exit 1
-          fi
-          args=()
-          idx=0
-          for cls in $classes; do
-            if [ $((idx % SHARD_TOTAL)) -eq $((SHARD_INDEX - 1)) ]; then
-              args+=(-only-testing:"TallylaneTests/$cls")
-            fi
-            idx=$((idx + 1))
-          done
-          echo "Shard $SHARD_INDEX/$SHARD_TOTAL: ${#args[@]} of $total classes"
           xctestrun=$(find DerivedData/CI/Build/Products -name '*.xctestrun' | head -1)
           if [ -z "$xctestrun" ]; then
             echo "No .xctestrun file in the build products." >&2
@@ -332,10 +305,10 @@ jobs:
             -destination "platform=iOS Simulator,name=${{ steps.simulator.outputs.device }}" \
             -derivedDataPath DerivedData/CI \
             -parallel-testing-enabled YES \
-            -maximum-parallel-testing-workers 2 \
+            -maximum-parallel-testing-workers 3 \
             CODE_SIGNING_ALLOWED=NO \
             test-without-building \
-            "${args[@]}"
+            -only-testing:TallylaneTests
 
   swift-ui-tests:
     name: Swift UI tests
