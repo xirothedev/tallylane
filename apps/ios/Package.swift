@@ -36,6 +36,7 @@ let package = Package(
         "ChatComposerMarkedTextPolicyTests.swift",
         "ChatComposerSyncTests.swift",
         "LocalizationTests.swift",
+        "RedactionKitTests.swift",
         "SidebarSelectionTests.swift",
         "SyntheticManualEntryTests.swift",
       ]
