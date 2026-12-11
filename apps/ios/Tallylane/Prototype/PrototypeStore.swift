@@ -685,6 +685,20 @@ public final class PrototypeStore {
     inbox[index].isRead = false
   }
 
+  /// Updates a finding in place. Identity, read state and outcome stay with the item.
+  @discardableResult
+  public func refreshInbox(
+    _ id: String, titleKey: String? = nil, bodyKey: String? = nil, sourceIDs: [String]? = nil,
+    at time: Date = Date()
+  ) -> Bool {
+    guard let index = inbox.firstIndex(where: { $0.id == id }) else { return false }
+    if let titleKey { inbox[index].titleKey = titleKey }
+    if let bodyKey { inbox[index].bodyKey = bodyKey }
+    if let sourceIDs { inbox[index].sourceIDs = sourceIDs }
+    inbox[index].publishedAt = time
+    return true
+  }
+
   public func rate(_ id: String, helpful: Bool) {
     guard let index = inbox.firstIndex(where: { $0.id == id }) else { return }
     inbox[index].isHelpful = helpful

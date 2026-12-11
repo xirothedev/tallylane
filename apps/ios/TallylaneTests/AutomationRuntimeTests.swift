@@ -1,0 +1,243 @@
+import XCTest
+
+@testable import TallylanePrototype
+
+final class AutomationRuntimeTests: XCTestCase {
+  private var calendar: Calendar {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "Asia/Ho_Chi_Minh")!
+    return calendar
+  }
+
+  private func instant(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int = 0)
+    -> Date
+  {
+    calendar.date(
+      from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!
+  }
+
+  private func dailyDefinition(
+    id: String = "rent", nextRunAt: Date, missedPolicy: AutomationMissedPolicy = .runOnce
+  ) throws -> AutomationDefinition {
+    AutomationDefinition(
+      id: id, name: id,
+      schedule: try AutomationSchedule(
+        dailyAt: TimeOfDay(hour: 9, minute: 0), timeZone: "Asia/Ho_Chi_Minh"),
+      nextRunAt: nextRunAt, isActive: true, version: 1, missedPolicy: missedPolicy,
+      limitPolicy: .wait)
+  }
+
+  func testDueAutomationCreatesOneRunAndAdvancesTheTrigger() throws {
+    var runtime = AutomationRuntime(calendar: calendar)
+    let definition = try dailyDefinition(nextRunAt: instant(2026, 12, 12, 9))
+    runtime.add(definition)
+    let due = AutomationDue(
+      automationID: definition.id, version: 1, nextRunAt: definition.nextRunAt)
+
+    let created = runtime.processDue([due], now: instant(2026, 12, 12, 9, 1))
+
+    XCTAssertEqual(created.count, 1)
+    XCTAssertEqual(created.first?.status, .pending)
+    XCTAssertEqual(created.first?.scheduledFor, instant(2026, 12, 12, 9))
+    XCTAssertEqual(runtime.definition("rent")?.nextRunAt, instant(2026, 12, 13, 9))
+  }
+
+  func testStaleDueSnapshotDoesNotRun() throws {
+    var runtime = AutomationRuntime(calendar: calendar)
+    let definition = try dailyDefinition(nextRunAt: instant(2026, 12, 12, 9))
+    runtime.add(definition)
+    let stale = AutomationDue(
+      automationID: definition.id, version: 1, nextRunAt: definition.nextRunAt)
+    var edited = definition
+    edited.version = 2
+    edited.nextRunAt = instant(2026, 12, 12, 10)
+    runtime.update(edited)
+
+    XCTAssertTrue(runtime.processDue([stale], now: instant(2026, 12, 12, 10, 1)).isEmpty)
+    XCTAssertEqual(runtime.definition("rent")?.nextRunAt, instant(2026, 12, 12, 10))
+  }
+
+  func testSecondDueOccurrenceIsRecordedWhileARunIsLive() throws {
+    var runtime = AutomationRuntime(calendar: calendar)
+    let definition = try dailyDefinition(nextRunAt: instant(2026, 12, 12, 9))
+    runtime.add(definition)
+    let first = AutomationDue(automationID: "rent", version: 1, nextRunAt: instant(2026, 12, 12, 9))
+    XCTAssertEqual(runtime.processDue([first], now: instant(2026, 12, 12, 9, 1)).count, 1)
+
+    let second = AutomationDue(
+      automationID: "rent", version: 1, nextRunAt: instant(2026, 12, 13, 9))
+    let created = runtime.processDue([second], now: instant(2026, 12, 13, 9, 1))
+
+    XCTAssertEqual(created.count, 1)
+    XCTAssertEqual(created.first?.status, .missed)
+    XCTAssertEqual(created.first?.reason, .runOpen)
+    XCTAssertEqual(runtime.definition("rent")?.nextRunAt, instant(2026, 12, 14, 9))
+  }
+
+  func testManualRequestJoinsTheLiveRun() throws {
+    var runtime = AutomationRuntime(calendar: calendar)
+    let definition = try dailyDefinition(nextRunAt: instant(2026, 12, 12, 9))
+    runtime.add(definition)
+    let scheduled = runtime.processDue(
+      [AutomationDue(automationID: "rent", version: 1, nextRunAt: instant(2026, 12, 12, 9))],
+      now: instant(2026, 12, 12, 9, 1)
+    ).first
+
+    let manual = runtime.startManual("rent", now: instant(2026, 12, 12, 10))
+
+    XCTAssertEqual(manual?.id, scheduled?.id)
+    XCTAssertEqual(runtime.runs(for: "rent").count, 1)
+  }
+
+  func testRunOncePolicyKeepsOnlyTheLatestMissedOccurrence() throws {
+    var runtime = AutomationRuntime(calendar: calendar)
+    runtime.add(try dailyDefinition(nextRunAt: instant(2026, 12, 1, 9)))
+    let due = AutomationDue(automationID: "rent", version: 1, nextRunAt: instant(2026, 12, 1, 9))
+
+    let created = runtime.processDue([due], now: instant(2026, 12, 5, 12))
+
+    XCTAssertEqual(created.count, 2)
+    let missed = created.first { $0.status == .missed }
+    XCTAssertEqual(missed?.missedCount, 4)
+    XCTAssertEqual(missed?.missedUntil, instant(2026, 12, 4, 9))
+    XCTAssertEqual(created.first { $0.status == .pending }?.scheduledFor, instant(2026, 12, 5, 9))
+    XCTAssertEqual(runtime.definition("rent")?.nextRunAt, instant(2026, 12, 6, 9))
+  }
+
+  func testSkipPolicyRecordsEveryMissedOccurrence() throws {
+    var runtime = AutomationRuntime(calendar: calendar)
+    runtime.add(try dailyDefinition(nextRunAt: instant(2026, 12, 1, 9), missedPolicy: .skip))
+    let due = AutomationDue(automationID: "rent", version: 1, nextRunAt: instant(2026, 12, 1, 9))
+
+    let created = runtime.processDue([due], now: instant(2026, 12, 5, 12))
+
+    XCTAssertEqual(created.count, 1)
+    XCTAssertEqual(created.first?.status, .missed)
+    XCTAssertEqual(created.first?.missedCount, 5)
+    XCTAssertEqual(created.first?.missedUntil, instant(2026, 12, 5, 9))
+    XCTAssertEqual(runtime.definition("rent")?.nextRunAt, instant(2026, 12, 6, 9))
+  }
+
+  func testQuietRunStaysInHistoryWithoutPosting() throws {
+    var runtime = AutomationRuntime(calendar: calendar)
+    runtime.add(try dailyDefinition(nextRunAt: instant(2026, 12, 12, 9)))
+    let run = runtime.processDue(
+      [AutomationDue(automationID: "rent", version: 1, nextRunAt: instant(2026, 12, 12, 9))],
+      now: instant(2026, 12, 12, 9, 1)
+    ).first!
+
+    runtime.finish(run.id, outcome: .nothingToReport, now: instant(2026, 12, 12, 9, 2))
+
+    let settled = runtime.runs(for: "rent").first
+    XCTAssertEqual(settled?.status, .succeeded)
+    XCTAssertEqual(settled?.postsMessage, false)
+  }
+
+  func testReportedRunPostsWithItsResult() throws {
+    var runtime = AutomationRuntime(calendar: calendar)
+    runtime.add(try dailyDefinition(nextRunAt: instant(2026, 12, 12, 9)))
+    let run = runtime.processDue(
+      [AutomationDue(automationID: "rent", version: 1, nextRunAt: instant(2026, 12, 12, 9))],
+      now: instant(2026, 12, 12, 9, 1)
+    ).first!
+
+    runtime.finish(
+      run.id, outcome: .reported(resultID: "result-1"), now: instant(2026, 12, 12, 9, 2))
+
+    let settled = runtime.runs(for: "rent").first
+    XCTAssertEqual(settled?.status, .succeeded)
+    XCTAssertEqual(settled?.postsMessage, true)
+    XCTAssertEqual(settled?.resultID, "result-1")
+  }
+
+  func testUnavailableModelDefersTheRunAndTheNextOpportunityResumesIt() throws {
+    var runtime = AutomationRuntime(calendar: calendar)
+    runtime.add(try dailyDefinition(nextRunAt: instant(2026, 12, 12, 9)))
+    let run = runtime.processDue(
+      [AutomationDue(automationID: "rent", version: 1, nextRunAt: instant(2026, 12, 12, 9))],
+      now: instant(2026, 12, 12, 9, 1)
+    ).first!
+    runtime.finish(run.id, outcome: .deferred(.modelUnavailable), now: instant(2026, 12, 12, 9, 2))
+    XCTAssertEqual(runtime.runs(for: "rent").first?.status, .deferred)
+
+    let resumed = runtime.resumeDeferred(now: instant(2026, 12, 12, 10))
+
+    XCTAssertEqual(resumed.map { $0.id }, [run.id])
+    XCTAssertEqual(runtime.runs(for: "rent").first?.status, .pending)
+    XCTAssertEqual(runtime.runs(for: "rent").count, 1)
+  }
+
+  func testPreCheckSkipIsRecordedWithoutALiveRun() throws {
+    var runtime = AutomationRuntime(calendar: calendar)
+    runtime.add(try dailyDefinition(nextRunAt: instant(2026, 12, 12, 9)))
+
+    let created = runtime.processDue(
+      [AutomationDue(automationID: "rent", version: 1, nextRunAt: instant(2026, 12, 12, 9))],
+      now: instant(2026, 12, 12, 9, 1), preCheck: { _ in .skip(.dataUnchanged) })
+
+    XCTAssertEqual(created.first?.status, .skipped)
+    XCTAssertEqual(created.first?.reason, .dataUnchanged)
+    XCTAssertNil(runtime.liveRun(for: "rent"))
+  }
+
+  func testAutomationLimitRejectsAdditionalDefinitions() throws {
+    var runtime = AutomationRuntime(
+      calendar: calendar, limits: AutomationLimits(maxAutomations: 1, maxRunsPerDay: 96))
+
+    runtime.add(try dailyDefinition(id: "a", nextRunAt: instant(2026, 12, 12, 9)))
+    runtime.add(try dailyDefinition(id: "b", nextRunAt: instant(2026, 12, 12, 9)))
+
+    XCTAssertEqual(runtime.definitions.count, 1)
+  }
+
+  func testDailyRunLimitStopsNewRuns() throws {
+    var runtime = AutomationRuntime(
+      calendar: calendar, limits: AutomationLimits(maxAutomations: 5, maxRunsPerDay: 1))
+    runtime.add(try dailyDefinition(id: "a", nextRunAt: instant(2026, 12, 12, 9)))
+    runtime.add(try dailyDefinition(id: "b", nextRunAt: instant(2026, 12, 12, 9)))
+
+    XCTAssertEqual(
+      runtime.processDue(
+        [AutomationDue(automationID: "a", version: 1, nextRunAt: instant(2026, 12, 12, 9))],
+        now: instant(2026, 12, 12, 9, 1)
+      ).count, 1)
+    XCTAssertTrue(
+      runtime.processDue(
+        [AutomationDue(automationID: "b", version: 1, nextRunAt: instant(2026, 12, 12, 9))],
+        now: instant(2026, 12, 12, 9, 2)
+      ).isEmpty)
+    XCTAssertEqual(runtime.definition("b")?.nextRunAt, instant(2026, 12, 12, 9))
+  }
+
+  func testTheSameOccurrenceCannotCreateTwoRuns() throws {
+    var runtime = AutomationRuntime(calendar: calendar)
+    runtime.add(try dailyDefinition(nextRunAt: instant(2026, 12, 12, 9)))
+    let due = AutomationDue(automationID: "rent", version: 1, nextRunAt: instant(2026, 12, 12, 9))
+    let first = runtime.processDue([due], now: instant(2026, 12, 12, 9, 1)).first!
+    runtime.finish(
+      first.id, outcome: .reported(resultID: "result-1"), now: instant(2026, 12, 12, 9, 2))
+
+    var replayed = runtime.definition("rent")!
+    replayed.nextRunAt = due.nextRunAt
+    runtime.update(replayed)
+
+    XCTAssertTrue(runtime.processDue([due], now: instant(2026, 12, 12, 9, 2)).isEmpty)
+    XCTAssertEqual(runtime.runs(for: "rent").count, 1)
+  }
+
+  func testOnceAutomationDeactivatesAfterItsRun() throws {
+    var runtime = AutomationRuntime(calendar: calendar)
+    let definition = AutomationDefinition(
+      id: "once", name: "once",
+      schedule: try AutomationSchedule(
+        onceOn: ScheduleDate(year: 2026, month: 12, day: 12), at: TimeOfDay(hour: 9, minute: 0),
+        timeZone: "Asia/Ho_Chi_Minh"),
+      nextRunAt: instant(2026, 12, 12, 9), isActive: true, version: 1, missedPolicy: .runOnce,
+      limitPolicy: .wait)
+    runtime.add(definition)
+    let due = AutomationDue(automationID: "once", version: 1, nextRunAt: definition.nextRunAt)
+
+    XCTAssertEqual(runtime.processDue([due], now: instant(2026, 12, 12, 9, 5)).count, 1)
+    XCTAssertEqual(runtime.definition("once")?.isActive, false)
+  }
+}
