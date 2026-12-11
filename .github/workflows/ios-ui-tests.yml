@@ -1,0 +1,62 @@
+name: iOS UI tests (manual)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ui-tests:
+    name: UI tests (iOS Simulator)
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Toolchain versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          swift --version
+
+      - name: Cache DerivedData
+        uses: actions/cache@v6.1.0
+        with:
+          path: |
+            DerivedData/CI/SourcePackages
+            DerivedData/CI/Build/Intermediates.noindex
+            ~/Library/Caches/org.swift.swiftpm
+          key: ${{ runner.os }}-xcode-ui-${{ hashFiles('apps/ios/Tallylane.xcodeproj/project.pbxproj', 'apps/ios/Tallylane.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'apps/ios/Package.swift') }}
+          restore-keys: |
+            ${{ runner.os }}-xcode-ui-
+
+      - name: Run UI tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Pick the first available iPhone simulator instead of hard-coding a name.
+          device=$(xcrun simctl list devices available | sed -n 's/^ *\(iPhone [^(]*\) (.*/\1/p' | head -1)
+          if [ -z "$device" ]; then
+            echo "No iPhone simulator is available on this runner." >&2
+            exit 1
+          fi
+          echo "Using simulator: $device"
+          xcodebuild \
+            -project apps/ios/Tallylane.xcodeproj \
+            -scheme Tallylane \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "platform=iOS Simulator,name=$device" \
+            -derivedDataPath DerivedData/CI \
+            -jobs 1 \
+            -parallel-testing-enabled NO \
+            -only-testing:TallylaneUITests \
+            CODE_SIGNING_ALLOWED=NO \
+            test
