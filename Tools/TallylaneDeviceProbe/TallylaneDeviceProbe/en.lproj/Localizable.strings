@@ -36,9 +36,11 @@
 "probe.resultSaved" = "A result exists for this test occurrence (the saving invocation is unknown).";
 "probe.resultMissing" = "No result found for this test occurrence.";
 "probe.captureSection" = "Notification Capture";
-"probe.captureCaveat" = "Forwarded bank notifications are stored only on this device. They are not synced or committed; delete them after redaction.";
+"probe.captureCaveat" = "Notification capture is disabled. Captures stored by older builds stay on this device until you delete them; they are not synced.";
 "probe.captureRefresh" = "Refresh Captures";
 "probe.captureDelete" = "Delete All Captures";
-"probe.captureCount %lld" = "Stored captures: %lld";
+"probe.captureCount" = "Stored captures: %lld";
 "probe.captureEmpty" = "No forwarded notifications stored.";
 "probe.captureUnavailable" = "Could not read or delete the capture log.";
+"probe.intent.title" = "Notification Capture (Unavailable)";
+"probe.intent.description" = "This diagnostic app cannot record notification content; no data is stored.";

@@ -17,15 +17,24 @@ The iPhone/iPad UI approval gate does not by itself validate Foundation Models, 
 - [ ] Record Xcode, Swift, SDK, and device versions; the owner chose iOS/iPadOS 27 as the initial deployment target. Verify actual supported configurations.
 - [ ] Try SystemLanguageModel, the Vietnamese locale, guided generation, and tool calling; measure errors, quality, tokens, speed, and data access while the device is locked.
 - [ ] Run the [DEVICE-FINDINGS](docs/DEVICE-FINDINGS.md) checklist, especially Notification/Message/Wallet fields, App Intent, background execution, iCloud, and permissions.
+- [ ] Run the bank capture pilot (MBBank, Techcombank, Vietcombank, Timo, MoMo): install the capture intent, configure the Shortcuts automations, and record redacted samples in [docs/bank-verification/matrix.md](docs/bank-verification/matrix.md); claim parsed support only after 20 samples per app.
 - [ ] Compare documented APIs with the SDK, including LongRunningIntent and uncertain retrieval APIs. Provide fallbacks and flags for untested capabilities.
 - [ ] Choose a target/module structure sufficient for the core flow; do not generate the 13 HF* packages from the earlier prompt yet.
+
+## 1b. Private Cloud Compute access (after Apple Developer Program registration)
+
+Deferred by the owner until Apple Developer Program registration is complete. Evidence and Apple's documented requirements are in [PCC data handling](docs/research/pcc-third-party-request-data-handling-20261210.md) and [iPhone 12 Pro Max PCC eligibility](docs/research/iphone12-pcc-eligibility.md).
+
+- [ ] Confirm the account is enrolled in the App Store Small Business Program and that first-time downloads from any app are below 2 million; then request the `com.apple.developer.private-cloud-compute` entitlement at https://developer.apple.com/contact/request/private-cloud-compute/ (capability help: https://developer.apple.com/help/account/capabilities/capability-requests).
+- [ ] After the entitlement is assigned: add it to the app's entitlements and regenerate the provisioning profile. This Mac's probe currently reports `availability: available` but the request fails with `ModelManagerError` code 1046; device support for Apple Intelligence and network access are also required.
+- [ ] Before any real financial data is sent: resolve the privacy, disclosure, legal, and App Review gates in [COMPLIANCE.md](COMPLIANCE.md). Apple's documented no-retention of PCC request content is not by itself authorization to transmit financial data.
 
 ## 2. Data flow, reports, and forecasts
 
 - [ ] Implement and verify the owner's Class C production protection direction for local financial data and its database sidecars/temporary copies, with explicit first-unlock, migration, backup/restore, and key-lifecycle checks; keep real data blocked until the gates pass.
 
 - [ ] Settle the spending account, import source, and transaction models, including source-linking rules when account identifiers are missing.
-- [ ] Collect real samples with sensitive data removed before writing bank/wallet parsers; do not invent formats from memory.
+- [ ] Collect real samples with sensitive data removed before writing bank/wallet parsers; do not invent formats from memory. Keep the generic parser and review queue as the default path for any app without a verified parser, and report support per app in the agreed levels (captured, parsed, categorized).
 - [ ] Specify certainty per field, automatic acceptance criteria, and editing permissions; the 0.8 threshold in the original prompt is [H].
 - [ ] Specify duplicate detection across sources and handling of two identical items; use evidence-based fixtures.
 - [ ] Settle internal transfers, associated transfer fees, cash deposits/withdrawals, refunds within/across periods, and credit card repayments.
@@ -35,7 +44,7 @@ The iPhone/iPad UI approval gate does not by itself validate Foundation Models, 
 
 ## 3. Chat, Inbox, Tasks, and Automations
 
-- [ ] Prototype a unified Work list, grouped Inbox review, one account-bound Chat, Search and the adaptive navigation described in `DESIGN.md`; preserve citations, per-transaction confirmation, and Automation approval.
+- [ ] Prototype a unified Work list, grouped Inbox review, one account-bound Chat, Search and the adaptive navigation described in `docs/design/README.md`; preserve citations, per-transaction confirmation, and Automation approval.
 - [ ] Implement and evaluate light/dark design, text sizes, accessibility, and empty/error states on iPhone and iPad.
 - [ ] Build utilities for reading/calculating within scope; the model drafts structured proposals, and the executor validates permissions and data.
 - [ ] Specify the approval lifecycle, configuration changes, edits during execution, pause/cancellation, and logs for each run.

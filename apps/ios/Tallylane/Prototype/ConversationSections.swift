@@ -1,0 +1,55 @@
+import Foundation
+
+/// Session-only extractive context for a conversation's recent user requests.
+public struct ConversationSections {
+  public struct Recap: Equatable {
+    public let excerpts: [String]
+    public let omittedEarlier: Bool
+  }
+
+  private let idleInterval: TimeInterval = 30 * 60
+  private var lastActivity: Date?
+  private var excerpts: [String] = []
+  private var omittedEarlier = false
+
+  public init() {}
+
+  public mutating func recordActivity(at time: Date) {
+    lastActivity = max(lastActivity ?? time, time)
+  }
+
+  public mutating func beginAgentActivity(at time: Date) -> Recap? {
+    let recap = finishIfIdle(at: time)
+    recordActivity(at: time)
+    return recap
+  }
+
+  private mutating func finishIfIdle(at time: Date) -> Recap? {
+    guard let lastActivity, time.timeIntervalSince(lastActivity) >= idleInterval,
+      !excerpts.isEmpty
+    else { return nil }
+    let recap = Recap(excerpts: excerpts, omittedEarlier: omittedEarlier)
+    excerpts = []
+    omittedEarlier = false
+    return recap
+  }
+
+  @discardableResult
+  public mutating func recordExchange(_ text: String, at time: Date) -> Recap? {
+    let request = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !request.isEmpty else { return nil }
+    let recap = finishIfIdle(at: time)
+    if excerpts.count == 3 {
+      excerpts.removeFirst()
+      omittedEarlier = true
+    }
+    if request.count > 160 {
+      excerpts.append(String(request.prefix(160)) + "…")
+      omittedEarlier = true
+    } else {
+      excerpts.append(request)
+    }
+    recordActivity(at: time)
+    return recap
+  }
+}

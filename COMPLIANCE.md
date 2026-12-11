@@ -2,10 +2,14 @@
 
 > **Owner-requested change under review:** The owner now wants account-wide sync
 > by default across Apple/Google sign-in, replacing the earlier opt-in product
-> preference. The opt-in table entry below records the former boundary, not an
-> approved legal conclusion for the new proposal. Provider permissions, lawful
-> basis, disclosures, data scope, and release gates remain unresolved; no new
-> transmission is authorized by this note alone. See [PRODUCT.md](PRODUCT.md).
+> preference, and has reversed the earlier end-to-end-encryption and user-held
+> recovery-key requirement in favor of the selected provider's managed
+> protection and recovery. The opt-in and encryption entries below record former
+> boundaries, not approved legal conclusions for the new proposal. Provider
+> permissions, lawful basis, disclosures, data scope, and release gates remain
+> unresolved; no new transmission or encryption claim is authorized by this note
+> alone. See [PRODUCT.md](PRODUCT.md) and
+> [ADR 0004](docs/adr/0004-provider-managed-cloud-protection.md).
 
 This document contains design requirements and a verification register, not legal conclusions. There has been no legal counsel review or App Review result. Sources are distinguished in [references](docs/research/references.md); the legal tables and original quotations remain unchanged in research prompt §3–§5 and §10.
 
@@ -16,13 +20,20 @@ This document contains design requirements and a verification register, not lega
 | Transaction data | Entered by the user, shared as screenshots, supplied in files, or deliberately passed through Shortcuts |
 | AI analysis | Prefer on-device SystemLanguageModel. Apple PCC is a planned cloud path subject to the review gates below; a third-party cloud LLM is a V1.1 direction, with no provider approved |
 | Banking and money | No bank login/scraping, aggregator integration, payment execution, or custody of money; a documented, permitted, user-initiated payment handoff may be offered |
-| iCloud | Opt-in; explain which data syncs through the user's iCloud |
+| iCloud / Google Drive | Requested: sync by default with one user-selected primary provider. Not an approved transmission scope until provider permissions, privacy review, and security gates are satisfied; verify provider-managed protection and never claim end-to-end encryption without verification |
 | Public lookup | Only for approved requests/configuration, calling the endpoint directly; do not send transactions beyond the permitted scope |
 | Lookup secrets | User-provided if needed; store in Keychain, without embedding shared keys or putting them in logs/CloudKit |
 | Telemetry | No service or SDK yet; keep transmission disabled by default. The original research proposes opt-in counters [I], with no implementation decision yet |
 | Retained feedback | On device, viewable/editable/deletable; this does not imply consent to send data elsewhere |
 
-Shared screenshots can contain highly sensitive financial information. Ask the user whether to retain the original locally or delete it after review; do not include originals or unredacted derived text in logs, fixtures, tickets, or QA captures. Synthetic data is required for shared development evidence. A deleted image cannot be shown as an available source. Verify the behavior of app-owned temporary files and any operating-system copies before making deletion guarantees.
+Shared screenshots can contain highly sensitive financial information. Ask the user whether to retain the original locally or delete it after review; do not include originals or unredacted derived text in logs, fixtures, tickets, or QA captures. Synthetic data is required for shared development evidence. A deleted image cannot be shown as an available source. Verify the behavior of app-owned temporary files and any operating-system copies before making deletion guarantees. An interrupted review may resume from a protected local temporary original; this is a product requirement, not evidence that the file, its protection, or its deletion has been verified.
+
+The fixture Chat stores its latest greeting timestamp in its own UserDefaults
+domain, without storing Chat text or financial data there. The privacy manifest
+declares `NSPrivacyAccessedAPICategoryUserDefaults` with reason `CA92.1` for
+this app-owned use, per [Apple's required-reason API guidance](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitype).
+Backup, restore, and migration of that marker remain
+unverified; this is not approval for real financial-data storage or sync.
 
 The owner's 2026-12-08 choice of Class C as the local financial-data protection direction is not a privacy or security approval for production. Verify the actual database, sidecars, temporary files, key lifecycle, backup behavior, and lock-state failure handling before accepting real financial data. This choice does not decide app-managed cloud encryption, recovery, or provider permissions, and does not justify claims of physical deletion or guaranteed background access. The owner does not want a separate in-app explanation of the protection-class tradeoff; applicable disclosures and system permission requirements remain in force.
 
@@ -36,7 +47,7 @@ A third-party cloud LLM is a V1.1 direction for some devices that cannot use the
 
 UserNotifications and notification extensions handle the app's own notifications [V-original]. The path for receiving notifications from other apps is user-configured Shortcuts, with fields and conditions requiring device testing [S]/[U]. Do not use private APIs or Accessory Notifications to read bank notifications.
 
-Do not describe data as “never leaving the device” when users can enable iCloud or when an approved PCC path is in use. The original research notes that iCloud protection depends on the data type and Advanced Data Protection [V]/[I]; verify the actual configuration before using the phrase “end-to-end encrypted.”
+Do not describe data as “never leaving the device” when users can enable iCloud or when an approved PCC path is in use. Sync passes data through provider infrastructure, and provider-managed protection differs from the owner's earlier end-to-end-encryption requirement. The original research notes that iCloud protection depends on the data type and Advanced Data Protection [V]/[I]; verify the actual configuration and never claim end-to-end encryption or provider access properties without verification.
 
 ## AI-generated content and figures
 
@@ -87,7 +98,7 @@ Estimating a bill type is a utility capability for Automations; it does not repl
 | --- | --- | --- |
 | App Store 2.5.1 / 2.5.2 | [V-original] rules, [I] application | Public APIs; data-only automation; actual capabilities |
 | App Store 3.2.1(viii), 5.1.1(ix) | [V-original]/[I] | Tracking/education positioning, publishing entity and account |
-| Privacy / privacy label | No app or network implementation yet | Actual transmitted data, SDKs, iCloud, lookup, support/export |
+| Privacy / privacy label | Local app implementation exists (synthetic-only ledger); no network transmission implemented | Actual transmitted data, SDKs, iCloud, lookup, support/export |
 | Privacy manifest | [U] in the research | Required-reason APIs and manifest based on the actual SDK |
 | AI classification in Vietnam | [U] no legal counsel opinion yet | Applicable law, classification before use and when functionality changes |
 | Personal and sensitive financial data | [S]/[U] for some original provisions | Grounds for processing, data deletion, impact assessment, cross-border transfers if any |

@@ -1,4 +1,4 @@
-// swift-tools-version: 6.0
+// swift-tools-version: 6.4
 import PackageDescription
 
 // Portable tests compile the same logic used by the diagnostic Xcode target.
@@ -20,14 +20,14 @@ let package = Package(
       exclude: [
         "Assets.xcassets", "ContentView.swift", "Info.plist", "en.lproj", "vi.lproj",
         "ProbeBackgroundContext.swift", "ProbeClaimRegistry.swift",
-        "ProbeProtectedStore.swift", "ProbeRegistry.swift", "ProbeRunLocation.swift",
-        "ProbeSnapshot.swift",
+        "ProbeNotificationIntent.swift", "ProbeProtectedStore.swift", "ProbeRegistry.swift",
+        "ProbeRunLocation.swift", "ProbeSnapshot.swift",
         "ProbeSystemScheduler.swift", "ProbeSystemTaskHandler.swift",
         "TallylaneDeviceProbeApp.swift",
       ],
       sources: [
-        "ProbeCompletionGate.swift", "ProbeCoordinator.swift", "ProbeOneShotCoordinator.swift",
-        "ProbeRunExecutor.swift",
+        "ProbeCompletionGate.swift", "ProbeCoordinator.swift", "ProbeNotificationCapture.swift",
+        "ProbeOneShotCoordinator.swift", "ProbeRunExecutor.swift",
         "ProbeRunInventory.swift", "ProbeSchedulingPolicy.swift", "ProbeStore.swift",
         "ProbeSubmissionLedger.swift", "ProbeTaskSession.swift",
       ]

@@ -18,11 +18,11 @@ jobs:
     # TODO(iOS27): This project targets iOS 27.0. Use a macOS runner/image that includes
     # the required Xcode + iOS 27 Simulator SDK. This workflow produces an UNSIGNED
     # simulator .xcarchive (not installable on a physical device / not for TestFlight).
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - name: Checkout
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        uses: actions/checkout@v7.0.1
 
       - name: Select Xcode
         shell: bash
@@ -33,12 +33,13 @@ jobs:
           xcodebuild -version
 
       - name: Cache DerivedData
-        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        uses: actions/cache@v6.1.0
         with:
           path: |
             DerivedData/Release/SourcePackages
             DerivedData/Release/Build/Intermediates.noindex
-          key: ${{ runner.os }}-xcode-release-${{ hashFiles('Tallylane.xcodeproj/project.pbxproj', 'Package.swift') }}
+            ~/Library/Caches/org.swift.swiftpm
+          key: ${{ runner.os }}-xcode-release-${{ hashFiles('apps/ios/Tallylane.xcodeproj/project.pbxproj', 'apps/ios/Tallylane.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'apps/ios/Package.swift') }}
           restore-keys: |
             ${{ runner.os }}-xcode-release-
 
@@ -48,7 +49,7 @@ jobs:
           set -euo pipefail
           mkdir -p build
           xcodebuild \
-            -project Tallylane.xcodeproj \
+            -project apps/ios/Tallylane.xcodeproj \
             -scheme Tallylane \
             -configuration Release \
             -sdk iphonesimulator \
@@ -67,7 +68,7 @@ jobs:
           (cd build && shasum -a 256 Tallylane-simulator.xcarchive.zip > Tallylane-simulator.xcarchive.zip.sha256)
 
       - name: Upload workflow artifact
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: tallylane-simulator-archive
           path: |

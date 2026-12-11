@@ -23,12 +23,15 @@ concurrency:
 jobs:
   testflight:
     name: Build and upload to TestFlight (TODO)
-    if: ${{ false }} # TODO: remove when Apple Developer Program + signing + ASC API key are configured.
-    runs-on: macos-latest
+    # Disabled until Apple Developer Program membership, signing, and the App Store
+    # Connect API key are configured. Set the repository variable
+    # TESTFLIGHT_ENABLED=true to allow a manual run.
+    if: vars.TESTFLIGHT_ENABLED == 'true'
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - name: Checkout
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        uses: actions/checkout@v7.0.1
 
       - name: Select Xcode
         shell: bash

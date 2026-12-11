@@ -544,3 +544,50 @@ Read-only toolchain inspection found Xcode 27.0 (27A266a), Swift 6.4, and iOS/iO
 - Flag changes or work items to open:
 
 Keep accounts, real amounts, notification content, and secrets in local test data that is not committed. Add only reviewed fixtures with sensitive data removed to the repo. When the SDK/OS/model changes, record a new test run rather than assuming previous results still apply.
+
+### VoiceOver audit retry, 2026-12-09
+
+The current accessibility changes built successfully for the iOS Simulator with
+`-jobs 1 -parallel-testing-enabled NO`. A targeted `AccessibilityAuditTests`
+run on the iOS 27.0 Tallylane Verify iPhone simulator compiled the app and test
+targets and started the first case, but stalled launching the app before an
+audit assertion completed; the run was interrupted. A separate device
+interaction attempt found the app switcher but could not activate Tallylane
+(`cannotFindFrontApplications`, followed by `Channel disconnected`). An earlier
+attempt lost its Core Simulator connection. These are infrastructure failures,
+not passing or failing accessibility audit results.
+
+No VoiceOver speech, focus traversal, or activation was verified in this retry.
+The automated suite, iPad simulator, and physical-device VoiceOver checks remain
+outstanding. The earlier owner-reported iPhone smoke test remains limited to the
+controls described above.
+
+A further retry on the same date used the separate Tallylane Device Probe
+simulator. Its boot-status command remained waiting at data migration, and an
+independent install/launch command did not complete; both were interrupted.
+A shutdown request for that probe was issued but had not completed at the time
+of reporting. No test cases or VoiceOver interactions were verified by this
+attempt.
+
+### Automated accessibility checks, 2026-12-09 (later retry)
+
+`Tools/ios.sh build --force` built the current app and UI tests. An iPhone
+Simulator run of all four `AccessibilityAuditTests` with the default audit types
+failed on contrast in each initial screen (result bundle
+`DerivedData/iPhone/Logs/Test/20261209-184714.xcresult`). The reports identified
+`SwiftUI.AccessibilityNode` without a useful element description; these contrast
+findings remain unresolved.
+
+The suite was then scoped to element detection, sufficient element description,
+and traits for this VoiceOver work. On iOS 27.0, the empty/failure and synthetic
+forecast cases passed (`20261209-185217.xcresult`). The manual-entry case flagged
+potentially inaccessible text, and the Work/Inbox/Chat test could not find its
+cancel identifier. Exposing the visible amount label and correcting the test's
+cancel lookup allowed the manual-entry screen's initial audit to proceed and
+the Work/Inbox/Chat case to pass (`20261209-185726.xcresult`). The manual-entry
+test then stopped before preview because it had not selected a direction; the
+test was updated to do so. A subsequent run stalled while obtaining the amount
+field's accessibility snapshot and was interrupted. The updated full manual
+entry flow has not passed yet. These results are automated iPhone Simulator
+checks, not verification of spoken output, focus order, iPad, or physical-device
+VoiceOver behavior.

@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test identity-emulators.test.mjs"
+    "test": "bun test"
   },
   "devDependencies": {
     "emulate": "0.15.0"

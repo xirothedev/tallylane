@@ -20,14 +20,7 @@ final class LocalizationCatalogTests: XCTestCase {
   }
 
   func testSourceCatalogHasCompleteVietnameseAndEnglishTranslations() throws {
-    // The test source is four directories below the repository root.
-    let root = URL(fileURLWithPath: #filePath)
-      .deletingLastPathComponent()  // PortableChecksTests
-      .deletingLastPathComponent()  // Tests
-      .deletingLastPathComponent()  // PortableChecks
-      .deletingLastPathComponent()  // Tools
-      .deletingLastPathComponent()  // repository root
-    let catalogURL = root.appendingPathComponent("Tallylane/Resources/Localizable.xcstrings")
+    let catalogURL = RepoPaths.iosPath("Tallylane/Resources/Localizable.xcstrings")
     let catalog = try JSONDecoder().decode(Catalog.self, from: Data(contentsOf: catalogURL))
 
     XCTAssertEqual(catalog.sourceLanguage, "vi")

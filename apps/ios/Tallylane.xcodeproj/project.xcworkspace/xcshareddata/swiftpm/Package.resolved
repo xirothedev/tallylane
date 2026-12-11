@@ -1,0 +1,24 @@
+{
+  "originHash" : "c39c385775aafe0861c935f26f36c895c04698eccd97b6d10e6e99ba66c6a63c",
+  "pins" : [
+    {
+      "identity" : "grdb.swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/groue/GRDB.swift.git",
+      "state" : {
+        "revision" : "ba709ef3c4976c5bde0eea7e997d6a7e31ac1c8d",
+        "version" : "7.12.1"
+      }
+    },
+    {
+      "identity" : "pii",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/newmean-ai/pii",
+      "state" : {
+        "revision" : "c03dcb4f8314e6916e94e2764294278df6ef7cac",
+        "version" : "1.7.3"
+      }
+    }
+  ],
+  "version" : 3
+}

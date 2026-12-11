@@ -8,11 +8,6 @@ For the owner's 2026-12-08 authorization to evaluate synthetic daily-use
 feeds and Foundation Models, see [synthetic daily-use evidence](synthetic-daily-use-case-evidence.md).
 It records source/license limits and does not authorize real financial input.
 
-For the 2026-12-09 Apple and community review of financial-answer harnesses,
-see [Foundation Models harness evidence](foundation-models-harness-evidence-2026-12-09.md).
-The note distinguishes documented behavior from untested design proposals; it
-does not establish model accuracy, device behavior, or approval for cloud use.
-
 For the owner's follow-up question about an iPhone 12 Pro Max, see
 [iPhone 12 Pro Max PCC eligibility](iphone12-pcc-eligibility.md). The
 documented hardware eligibility conclusion does not represent a PCC call or
@@ -48,7 +43,7 @@ Research workers reported Firecrawl CLI search failures (HTTP 400 and, for cloud
 ## Order of precedence
 
 1. [PRODUCT.md](../../PRODUCT.md) records behavior decided by the project owner.
-2. [ARCHITECTURE.md](../../ARCHITECTURE.md), [DESIGN.md](../../DESIGN.md), and [COMPLIANCE.md](../../COMPLIANCE.md) explain the design within that scope.
+2. [ARCHITECTURE.md](../../ARCHITECTURE.md), [docs/design/README.md](../../docs/design/README.md), and [COMPLIANCE.md](../../COMPLIANCE.md) explain the design within that scope.
 3. The [original prompt](ios-finance-habit-app-scaffold-prompt.md) preserves the facts, evidence labels, and research sources. Its HabitFinance/HF* proposals, fixed bill features, old forecast formula, and 6–8 week schedule do not automatically override current decisions.
 
 The original prompt was copied byte for byte from the file supplied by the project owner; its links, citations, and [V]/[S]/[I]/[H]/[U] labels are records from the original research. The context setup session did not reopen all 67 sources or independently verify every legal and tariff claim.
