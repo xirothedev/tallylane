@@ -9,6 +9,8 @@
 /* Begin PBXBuildFile section */
 		AD0000000000000000000001 /* TallylanePrototype in Frameworks */ = {isa = PBXBuildFile; productRef = AE0000000000000000000001 /* TallylanePrototype */; };
 		AD0000000000000000000002 /* TallylanePrototype in Frameworks */ = {isa = PBXBuildFile; productRef = AE0000000000000000000002 /* TallylanePrototype */; };
+		AD0000000000000000000004 /* RedactionKit in Frameworks */ = {isa = PBXBuildFile; productRef = AE0000000000000000000004 /* RedactionKit */; };
+		AD0000000000000000000005 /* RedactionKit in Frameworks */ = {isa = PBXBuildFile; productRef = AE0000000000000000000005 /* RedactionKit */; };
 		AD0000000000000000000003 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = AE0000000000000000000003 /* GRDB */; };
 /* End PBXBuildFile section */
 
@@ -89,6 +91,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				AD0000000000000000000001 /* TallylanePrototype in Frameworks */,
+				AD0000000000000000000004 /* RedactionKit in Frameworks */,
 				AD0000000000000000000003 /* GRDB in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -98,6 +101,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				AD0000000000000000000002 /* TallylanePrototype in Frameworks */,
+				AD0000000000000000000005 /* RedactionKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -152,6 +156,7 @@
 			name = Tallylane;
 			packageProductDependencies = (
 				AE0000000000000000000001 /* TallylanePrototype */,
+				AE0000000000000000000004 /* RedactionKit */,
 				AE0000000000000000000003 /* GRDB */,
 			);
 			productName = Tallylane;
@@ -177,6 +182,7 @@
 			name = TallylaneTests;
 			packageProductDependencies = (
 				AE0000000000000000000002 /* TallylanePrototype */,
+				AE0000000000000000000005 /* RedactionKit */,
 			);
 			productName = TallylaneTests;
 			productReference = A20000000000000000000002 /* TallylaneTests.xctest */;
@@ -240,6 +246,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				B00000000000000000000001 /* XCLocalSwiftPackageReference "." */,
+				B00000000000000000000003 /* XCLocalSwiftPackageReference "Packages/RedactionKit" */,
 				B00000000000000000000002 /* XCRemoteSwiftPackageReference "GRDB.swift" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -530,6 +537,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = .;
 		};
+		B00000000000000000000003 /* XCLocalSwiftPackageReference "Packages/RedactionKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/RedactionKit;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
@@ -558,6 +569,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = B00000000000000000000002 /* XCRemoteSwiftPackageReference "GRDB.swift" */;
 			productName = GRDB;
+		};
+		AE0000000000000000000004 /* RedactionKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B00000000000000000000003 /* XCLocalSwiftPackageReference "Packages/RedactionKit" */;
+			productName = RedactionKit;
+		};
+		AE0000000000000000000005 /* RedactionKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B00000000000000000000003 /* XCLocalSwiftPackageReference "Packages/RedactionKit" */;
+			productName = RedactionKit;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
