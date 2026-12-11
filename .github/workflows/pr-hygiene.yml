@@ -1,12 +1,14 @@
 # PR hygiene - PR title, size label, first-timer welcome, and stale sweeps.
-# API-only under pull_request_target: this workflow never checks out PR code.
+# API-only under pull_request: this workflow never checks out PR code.
+# pull_request instead of pull_request_target because GitHub blocks
+# pull_request_target on public repositories by default (Actions event policy).
 # The jobs are inlined from The-Resonance-Team/.github@v1 because the reusable
 # workflow call stopped starting on 2026-12-11 (startup_failure with no jobs and
 # no logs); inlining removes that dependency.
 name: PR hygiene
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, synchronize, reopened]
   schedule:
     - cron: '17 3 * * *'
@@ -24,7 +26,7 @@ concurrency:
 jobs:
   title:
     name: title
-    if: ${{ github.event_name == 'pull_request_target' || github.event_name == 'pull_request' }}
+    if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -43,7 +45,9 @@ jobs:
 
   label:
     name: label
-    if: ${{ github.event_name == 'pull_request_target' || github.event_name == 'pull_request' }}
+    # Fork PRs get a read-only token, so the welcome comment and size label
+    # would fail there; skip them instead of showing a red check.
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
