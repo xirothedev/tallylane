@@ -10,7 +10,8 @@
     }
   },
   "scripts": {
-    "lint": "tsc --noEmit"
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "typescript": "^6.0.0"
