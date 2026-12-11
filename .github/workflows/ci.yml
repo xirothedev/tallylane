@@ -254,7 +254,7 @@ jobs:
             build-for-testing
 
       - name: Upload build products
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: xctestrun
           path: DerivedData/CI/Build/Products
@@ -270,7 +270,7 @@ jobs:
     timeout-minutes: 40
     steps:
       - name: Download build products
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8.0.2
         with:
           name: xctestrun
           path: DerivedData/CI/Build/Products
@@ -318,7 +318,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Download build products
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8.0.2
         with:
           name: xctestrun
           path: DerivedData/CI/Build/Products
