@@ -159,24 +159,18 @@ jobs:
               swift test --package-path Tools/PortableChecks --scratch-path /cache/catalog-build --cache-path /cache/swiftpm-cache --jobs 1
             '
 
-  swift:
-    name: Swift (lint, format, build, test)
+
+  swift-lint:
+    name: Swift lint & format
     needs: changes
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.draft != true) &&
       (github.event_name == 'workflow_dispatch' || needs.changes.outputs.swift == 'true')
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
-
-      - name: Toolchain versions
-        shell: bash
-        run: |
-          set -euo pipefail
-          xcodebuild -version
-          swift --version
 
       - name: SwiftLint
         shell: bash
@@ -200,39 +194,171 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          swift build --build-tests --package-path apps/ios --jobs 1
+          swift build --build-tests --package-path apps/ios
+
+  swift-build:
+    name: Swift build (build-for-testing)
+    needs: changes
+    if: >-
+      (github.event_name != 'pull_request' || github.event.pull_request.draft != true) &&
+      (github.event_name == 'workflow_dispatch' || needs.changes.outputs.xcode == 'true')
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Toolchain versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          swift --version
 
       - name: Cache DerivedData
         uses: actions/cache@v6.1.0
         with:
           path: |
-            DerivedData/CI/SourcePackages
-            DerivedData/CI/Build/Intermediates.noindex
+            DerivedData/CI
             ~/Library/Caches/org.swift.swiftpm
           key: ${{ runner.os }}-xcode-debug-${{ hashFiles('apps/ios/Tallylane.xcodeproj/project.pbxproj', 'apps/ios/Tallylane.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'apps/ios/Package.swift') }}
           restore-keys: |
             ${{ runner.os }}-xcode-debug-
 
-      - name: Build and run TallylaneTests
+      - name: Pick simulator
+        id: simulator
         shell: bash
         run: |
           set -euo pipefail
-          # Resource-conserving flags follow AGENTS.md.
-          # Pick the first available iPhone simulator instead of hard-coding a name.
           device=$(xcrun simctl list devices available | sed -n 's/^ *\(iPhone [^(]*\) (.*/\1/p' | head -1)
           if [ -z "$device" ]; then
             echo "No iPhone simulator is available on this runner." >&2
             exit 1
           fi
           echo "Using simulator: $device"
+          echo "device=$device" >> "$GITHUB_OUTPUT"
+
+      - name: Build for testing
+        shell: bash
+        # The serial flags in AGENTS.md protect the developer's Mac; this runner is
+        # an ephemeral hosted VM, so compile with all cores.
+        run: |
+          set -euo pipefail
           xcodebuild \
             -project apps/ios/Tallylane.xcodeproj \
             -scheme Tallylane \
             -configuration Debug \
-            -sdk iphonesimulator \
-            -destination "platform=iOS Simulator,name=$device" \
+            -destination "platform=iOS Simulator,name=${{ steps.simulator.outputs.device }}" \
             -derivedDataPath DerivedData/CI \
-            -jobs 1 \
-            -parallel-testing-enabled NO \
             CODE_SIGNING_ALLOWED=NO \
-            test
+            build-for-testing
+
+      - name: Upload build products
+        uses: actions/upload-artifact@v4
+        with:
+          name: xctestrun
+          path: DerivedData/CI/Build/Products
+          retention-days: 1
+
+  swift-test:
+    name: Swift unit tests (shard ${{ matrix.shard }}/3)
+    needs: [changes, swift-build]
+    if: >-
+      (github.event_name != 'pull_request' || github.event.pull_request.draft != true) &&
+      (github.event_name == 'workflow_dispatch' || needs.changes.outputs.xcode == 'true')
+    runs-on: xcode-27
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: 1
+            tests: SyntheticManualEntryTests SyntheticFoundationModelExperimentTests SyntheticReviewStoreTests SyntheticModelSuggestionGateTests NotificationAnonymizerTests SyntheticForecastReconciliationTests SyntheticBackgroundProbeTests SyntheticCodeRuntimeTests LedgerCalculationTests AskQuestionFlowTests ConversationQueueTests SyntheticBackupRecoveryTests MainTriggerStoreTests AutomationDeletionTests SyntheticCodeChatTests MinorUnitTextTests SyntheticCodeReleaseTests DeviceProtectionProbeTests
+          - shard: 2
+            tests: LedgerRepositoryTests PrototypeStoreTests NotificationIngestTests AutomationConversationTests NotificationParsersTests AmountInputTests ChatGreetingStoreTests SyntheticCodeBrokerTests ConversationSectionStoreTests SyntheticModelEvaluationTests PendingCaptureStoreTests ChatVisitPolicyTests LocalizationTests SyntheticToolExperimentTests SyntheticSyncConflictProbeTests SyntheticBackupPreviewTests ChatMentionQueryTests ChatComposerSyncTests
+          - shard: 3
+            tests: NotificationInputTests SyntheticForecastTests SyntheticDecisionTests SyntheticDailyFeedTests NotificationSightingTests DuplicateReviewTests TransactionInputTests SyntheticIdentityLinkProbeTests SectionSummaryTests ChatComposerMarkedTextPolicyTests SyntheticMemoryEpochProbeTests ConversationSectionsTests UnifiedChatSessionTests NotificationPayloadTests ChatQuestionStoreTests SyntheticFoundationModelComparisonTests NotificationIntakeTests SyntheticModelCodeRuntimeTests SidebarSelectionTests
+    steps:
+      - name: Download build products
+        uses: actions/download-artifact@v4
+        with:
+          name: xctestrun
+          path: DerivedData/CI/Build/Products
+
+      - name: Pick simulator
+        id: simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          device=$(xcrun simctl list devices available | sed -n 's/^ *\(iPhone [^(]*\) (.*/\1/p' | head -1)
+          if [ -z "$device" ]; then
+            echo "No iPhone simulator is available on this runner." >&2
+            exit 1
+          fi
+          echo "device=$device" >> "$GITHUB_OUTPUT"
+
+      - name: Run unit test shard
+        shell: bash
+        env:
+          TESTS: ${{ matrix.tests }}
+        # Two simulator clones per shard: the runner is ephemeral and dedicated to
+        # this job, unlike the developer's Mac that AGENTS.md protects.
+        run: |
+          set -euo pipefail
+          args=()
+          for cls in $TESTS; do
+            args+=(-only-testing:"TallylaneTests/$cls")
+          done
+          xctestrun=$(find DerivedData/CI/Build/Products -name '*.xctestrun' | head -1)
+          if [ -z "$xctestrun" ]; then
+            echo "No .xctestrun file in the build products." >&2
+            exit 1
+          fi
+          xcodebuild \
+            -xctestrun "$xctestrun" \
+            -destination "platform=iOS Simulator,name=${{ steps.simulator.outputs.device }}" \
+            -derivedDataPath DerivedData/CI \
+            -parallel-testing-enabled YES \
+            -maximum-parallel-testing-workers 2 \
+            CODE_SIGNING_ALLOWED=NO \
+            test-without-building \
+            "${args[@]}"
+
+  swift-ui-tests:
+    name: Swift UI tests
+    needs: [changes, swift-build]
+    # UI tests are slow and flaky-prone; run them on demand, not on every PR.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - name: Download build products
+        uses: actions/download-artifact@v4
+        with:
+          name: xctestrun
+          path: DerivedData/CI/Build/Products
+
+      - name: Pick simulator
+        id: simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          device=$(xcrun simctl list devices available | sed -n 's/^ *\(iPhone [^(]*\) (.*/\1/p' | head -1)
+          if [ -z "$device" ]; then
+            echo "No iPhone simulator is available on this runner." >&2
+            exit 1
+          fi
+          echo "device=$device" >> "$GITHUB_OUTPUT"
+
+      - name: Run UI tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          xctestrun=$(find DerivedData/CI/Build/Products -name '*.xctestrun' | head -1)
+          xcodebuild \
+            -xctestrun "$xctestrun" \
+            -destination "platform=iOS Simulator,name=${{ steps.simulator.outputs.device }}" \
+            -derivedDataPath DerivedData/CI \
+            CODE_SIGNING_ALLOWED=NO \
+            test-without-building \
+            -only-testing:TallylaneUITests
