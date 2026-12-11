@@ -35,6 +35,30 @@ final class InboxLifecycleTests: XCTestCase {
     XCTAssertEqual(store.inboxItem("rent-proposal")?.outcome, .pending)
   }
 
+  func testInvalidatedItemStaysForReviewAndOrdersAfterActionableOnes() {
+    let store = PrototypeStore()
+
+    XCTAssertTrue(store.setInboxOutcome(.invalidated, id: "rent-proposal"))
+
+    XCTAssertNotNil(store.inboxItem("rent-proposal"))
+    XCTAssertEqual(InboxOrdering.ordered(store.inbox).last?.id, "rent-proposal")
+  }
+
+  func testTriggerClassesRouteToChatAndInbox() {
+    XCTAssertEqual(ProactiveTriggerClass.urgent.priority, .urgent)
+    XCTAssertTrue(ProactiveTriggerClass.urgent.createsInboxItem)
+    XCTAssertTrue(ProactiveTriggerClass.urgent.queuesInMainChat)
+
+    XCTAssertTrue(ProactiveTriggerClass.decision.createsInboxItem)
+    XCTAssertFalse(ProactiveTriggerClass.decision.queuesInMainChat)
+
+    XCTAssertTrue(ProactiveTriggerClass.progress.queuesInMainChat)
+    XCTAssertFalse(ProactiveTriggerClass.progress.createsInboxItem)
+
+    XCTAssertFalse(ProactiveTriggerClass.automationResult.queuesInMainChat)
+    XCTAssertFalse(ProactiveTriggerClass.automationResult.createsInboxItem)
+  }
+
   func testUpdatedFindingKeepsItsIdentityAndReadState() {
     let store = PrototypeStore()
     store.markRead("rent-proposal")

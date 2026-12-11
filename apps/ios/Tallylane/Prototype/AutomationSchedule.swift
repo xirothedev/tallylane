@@ -59,6 +59,7 @@ public struct AutomationSchedule: Equatable, Sendable {
 
   public let kind: Kind
   public let timeZoneIdentifier: String
+  public let timeZone: TimeZone
 
   public init(dailyAt time: TimeOfDay, timeZone: String) throws {
     try self.init(kind: .daily(time), timeZone: timeZone)
@@ -71,6 +72,9 @@ public struct AutomationSchedule: Equatable, Sendable {
   }
 
   public init(onceOn date: ScheduleDate, at time: TimeOfDay, timeZone: String) throws {
+    guard (1...12).contains(date.month), (1...31).contains(date.day) else {
+      throw AutomationScheduleError.invalidSchedule
+    }
     try self.init(kind: .once(date, time), timeZone: timeZone)
   }
 
@@ -88,13 +92,10 @@ public struct AutomationSchedule: Equatable, Sendable {
   }
 
   public init(kind: Kind, timeZone: String) throws {
-    guard Self.timeZone(timeZone) != nil else { throw AutomationScheduleError.invalidTimeZone }
+    guard let zone = Self.timeZone(timeZone) else { throw AutomationScheduleError.invalidTimeZone }
     self.kind = kind
     self.timeZoneIdentifier = timeZone
-  }
-
-  public var timeZone: TimeZone {
-    Self.timeZone(timeZoneIdentifier) ?? .gmt
+    self.timeZone = zone
   }
 
   private static func timeZone(_ identifier: String) -> TimeZone? {
@@ -247,15 +248,16 @@ extension AutomationSchedule {
       let start = max(last, window.map { now.addingTimeInterval(-$0) } ?? last)
       var newest: Date? = start == last ? last : nil
       var before: Date? = start == last ? previous : nil
-      var cursor = (try? nextOccurrence(after: start)) ?? start
-      while cursor <= now {
+      var cursor = start
+      while let following = try? nextOccurrence(after: cursor), following <= now {
         before = newest
-        newest = cursor
-        cursor = (try? nextOccurrence(after: cursor)) ?? cursor
+        newest = following
+        cursor = following
       }
       if let newest, let before {
+        let next = (try? nextOccurrence(after: newest)) ?? now
         return MissedOccurrences(
-          count: count, truncated: true, last: newest, previous: before, next: cursor)
+          count: count, truncated: true, last: newest, previous: before, next: next)
       }
     }
     return MissedOccurrences(

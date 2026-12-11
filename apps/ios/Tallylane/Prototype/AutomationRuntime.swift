@@ -10,18 +10,24 @@ public enum AutomationLimitPolicy: Equatable, Sendable {
   case skip
 }
 
+public enum AutomationState: String, Equatable, Sendable {
+  case draft, awaitingApproval, active, paused, archived
+}
+
 public struct AutomationDefinition: Identifiable, Equatable, Sendable {
   public let id: String
   public let name: String
   public let schedule: AutomationSchedule
   public var nextRunAt: Date
-  public var isActive: Bool
+  public var state: AutomationState
   public var version: Int
   public var missedPolicy: AutomationMissedPolicy
   public var limitPolicy: AutomationLimitPolicy
 
+  public var isActive: Bool { state == .active }
+
   public init(
-    id: String, name: String, schedule: AutomationSchedule, nextRunAt: Date, isActive: Bool,
+    id: String, name: String, schedule: AutomationSchedule, nextRunAt: Date, state: AutomationState,
     version: Int,
     missedPolicy: AutomationMissedPolicy, limitPolicy: AutomationLimitPolicy
   ) {
@@ -29,7 +35,7 @@ public struct AutomationDefinition: Identifiable, Equatable, Sendable {
     self.name = name
     self.schedule = schedule
     self.nextRunAt = nextRunAt
-    self.isActive = isActive
+    self.state = state
     self.version = version
     self.missedPolicy = missedPolicy
     self.limitPolicy = limitPolicy
@@ -85,6 +91,7 @@ public struct AutomationRun: Identifiable, Equatable, Sendable {
   public var error: String?
   public var missedCount: Int
   public var missedUntil: Date?
+  public var missedCountTruncated: Bool
   public var reason: AutomationSkipReason?
   public var postsMessage: Bool
   public var resultID: String?
@@ -147,7 +154,16 @@ public struct AutomationRuntime {
   }
 
   public mutating func update(_ definition: AutomationDefinition) {
+    guard definitionsByID[definition.id] != nil else { return }
     definitionsByID[definition.id] = definition
+  }
+
+  /// Runs are retained with their Automation, so they are deleted with it.
+  @discardableResult
+  public mutating func removeAutomation(_ id: String) -> Bool {
+    guard definitionsByID.removeValue(forKey: id) != nil else { return false }
+    runs.removeAll { $0.automationID == id }
+    return true
   }
 
   public func runs(for automationID: String) -> [AutomationRun] {
@@ -156,21 +172,23 @@ public struct AutomationRuntime {
 
   public func liveRun(for automationID: String) -> AutomationRun? {
     runs.first {
-      $0.automationID == automationID && ($0.status == .pending || $0.status == .running)
+      $0.automationID == automationID
+        && ($0.status == .pending || $0.status == .running || $0.status == .deferred)
     }
   }
 
   /// A manual request joins the live run instead of starting a second one.
   @discardableResult
   public mutating func startManual(_ automationID: String, now: Date) -> AutomationRun? {
-    guard let definition = definitionsByID[automationID], definition.isActive else { return nil }
+    guard let definition = definitionsByID[automationID], definition.state == .active else {
+      return nil
+    }
     if let live = liveRun(for: automationID) { return live }
     let run = AutomationRun(
       id: UUID().uuidString, automationID: automationID, definitionVersion: definition.version,
       kind: .manual, scheduledFor: now, createdAt: now, status: .pending, startedAt: nil,
-      finishedAt: nil, error: nil, missedCount: 0, missedUntil: nil, reason: nil,
-      postsMessage: true,
-      resultID: nil)
+      finishedAt: nil, error: nil, missedCount: 0, missedUntil: nil, missedCountTruncated: false,
+      reason: nil, postsMessage: true, resultID: nil)
     runs.append(run)
     return run
   }
@@ -183,20 +201,28 @@ public struct AutomationRuntime {
     var created: [AutomationRun] = []
     for item in due {
       guard var definition = definitionsByID[item.automationID],
-        definition.isActive,
+        definition.state == .active,
         definition.version == item.version,
         definition.nextRunAt == item.nextRunAt,
         runsCreated(today: now) < limits.maxRunsPerDay
       else { continue }
 
       if case .once = definition.schedule.kind {
-        if let run = createScheduledRun(
+        if liveRun(for: definition.id) != nil {
+          if let run = appendMissedRun(
+            for: definition,
+            .init(first: item.nextRunAt, until: item.nextRunAt, count: 1, truncated: false),
+            reason: .runOpen, now: now)
+          {
+            created.append(run)
+          }
+        } else if let run = createScheduledRun(
           for: definition, scheduledFor: item.nextRunAt, preCheck: preCheck, now: now)
         {
           created.append(run)
         }
-        definition.isActive = false
-        definitionsByID[definition.id] = definition
+        definition.state = .archived
+        store(definition)
         continue
       }
 
@@ -205,20 +231,26 @@ public struct AutomationRuntime {
       if live || (usageLimited && definition.limitPolicy == .skip) {
         let reason: AutomationSkipReason = live ? .runOpen : .usageLimit
         if let run = appendMissedRun(
-          for: definition, .init(first: item.nextRunAt, until: missed.last, count: missed.count),
+          for: definition,
+          .init(
+            first: item.nextRunAt, until: missed.last, count: missed.count,
+            truncated: missed.truncated),
           reason: reason, now: now)
         {
           created.append(run)
         }
         definition.nextRunAt = missed.next
-        definitionsByID[definition.id] = definition
+        store(definition)
         continue
       }
       switch definition.missedPolicy {
       case .runOnce:
         if missed.count > 1, let previous = missed.previous,
           let run = appendMissedRun(
-            for: definition, .init(first: item.nextRunAt, until: previous, count: missed.count - 1),
+            for: definition,
+            .init(
+              first: item.nextRunAt, until: previous, count: missed.count - 1,
+              truncated: missed.truncated),
             reason: nil, now: now)
         {
           created.append(run)
@@ -230,14 +262,17 @@ public struct AutomationRuntime {
         }
       case .skip:
         if let run = appendMissedRun(
-          for: definition, .init(first: item.nextRunAt, until: missed.last, count: missed.count),
+          for: definition,
+          .init(
+            first: item.nextRunAt, until: missed.last, count: missed.count,
+            truncated: missed.truncated),
           reason: nil, now: now)
         {
           created.append(run)
         }
       }
       definition.nextRunAt = missed.next
-      definitionsByID[definition.id] = definition
+      store(definition)
     }
     return created
   }
@@ -268,12 +303,18 @@ public struct AutomationRuntime {
   @discardableResult
   public mutating func resumeDeferred(now: Date) -> [AutomationRun] {
     var resumed: [AutomationRun] = []
+    var resumedAutomations: Set<String> = []
     for index in runs.indices where runs[index].status == .deferred {
+      guard resumedAutomations.insert(runs[index].automationID).inserted else { continue }
       runs[index].status = .pending
       runs[index].reason = nil
       resumed.append(runs[index])
     }
     return resumed
+  }
+
+  private mutating func store(_ definition: AutomationDefinition) {
+    definitionsByID[definition.id] = definition
   }
 
   private func runsCreated(today now: Date) -> Int {
@@ -286,7 +327,7 @@ public struct AutomationRuntime {
     for definition: AutomationDefinition, scheduledFor: Date,
     preCheck: (AutomationDefinition) -> AutomationPreCheck, now: Date
   ) -> AutomationRun? {
-    guard let run = appendScheduledRun(for: definition, scheduledFor: scheduledFor) else {
+    guard let run = appendScheduledRun(for: definition, scheduledFor: scheduledFor, now: now) else {
       return nil
     }
     guard case .skip(let reason) = preCheck(definition),
@@ -300,7 +341,7 @@ public struct AutomationRuntime {
   }
 
   private mutating func appendScheduledRun(
-    for definition: AutomationDefinition, scheduledFor: Date
+    for definition: AutomationDefinition, scheduledFor: Date, now: Date
   ) -> AutomationRun? {
     let key =
       "\(definition.id):\(definition.version):\(scheduledFor.timeIntervalSinceReferenceDate)"
@@ -308,9 +349,9 @@ public struct AutomationRuntime {
     runKeys.insert(key)
     let run = AutomationRun(
       id: UUID().uuidString, automationID: definition.id, definitionVersion: definition.version,
-      kind: .scheduled, scheduledFor: scheduledFor, createdAt: Date(), status: .pending,
-      startedAt: nil, finishedAt: nil, error: nil, missedCount: 0, missedUntil: nil, reason: nil,
-      postsMessage: true, resultID: nil)
+      kind: .scheduled, scheduledFor: scheduledFor, createdAt: now, status: .pending,
+      startedAt: nil, finishedAt: nil, error: nil, missedCount: 0, missedUntil: nil,
+      missedCountTruncated: false, reason: nil, postsMessage: true, resultID: nil)
     runs.append(run)
     return run
   }
@@ -319,6 +360,7 @@ public struct AutomationRuntime {
     let first: Date
     let until: Date
     let count: Int
+    let truncated: Bool
   }
 
   /// One record per missed range. Consecutive skips with the same reason extend the latest record.
@@ -334,6 +376,7 @@ public struct AutomationRuntime {
     {
       runs[index].missedCount += range.count
       runs[index].missedUntil = range.until
+      runs[index].missedCountTruncated = runs[index].missedCountTruncated || range.truncated
       return runs[index]
     }
     let key =
@@ -342,9 +385,11 @@ public struct AutomationRuntime {
     runKeys.insert(key)
     let run = AutomationRun(
       id: UUID().uuidString, automationID: definition.id, definitionVersion: definition.version,
-      kind: .scheduled, scheduledFor: range.first, createdAt: now, status: .missed, startedAt: nil,
+      kind: .scheduled, scheduledFor: range.first, createdAt: now,
+      status: reason == nil ? .missed : .skipped, startedAt: nil,
       finishedAt: now, error: nil, missedCount: range.count,
       missedUntil: range.count > 1 ? range.until : nil,
+      missedCountTruncated: range.truncated,
       reason: reason, postsMessage: false, resultID: nil)
     runs.append(run)
     return run

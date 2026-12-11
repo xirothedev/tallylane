@@ -685,6 +685,14 @@ public final class PrototypeStore {
     inbox[index].isRead = false
   }
 
+  /// Records what was decided for an item. Read state stays separate and the item is kept.
+  @discardableResult
+  public func setInboxOutcome(_ outcome: InboxOutcome, id: String) -> Bool {
+    guard let index = inbox.firstIndex(where: { $0.id == id }) else { return false }
+    inbox[index].outcome = outcome
+    return true
+  }
+
   /// Updates a finding in place. Identity, read state and outcome stay with the item.
   @discardableResult
   public func refreshInbox(

@@ -60,4 +60,11 @@ public struct ConversationQueue {
     guard activeGroup == nil else { return nil }
     return items.first
   }
+
+  /// Rechecks each trigger against its finding before delivery. Stale items are dropped,
+  /// because a queued trigger that no longer applies must not be processed.
+  public mutating func nextReady(rechecking isApplicable: (Item) -> Bool) -> Item? {
+    discardResolved { !isApplicable($0) }
+    return nextReady()
+  }
 }

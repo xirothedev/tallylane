@@ -120,6 +120,38 @@ final class AutomationScheduleTests: XCTestCase {
     XCTAssertEqual(newYork.secondsFromGMT(for: second), -5 * 3_600)
   }
 
+  func testUtcScheduleUsesTheSameControl() throws {
+    let schedule = try AutomationSchedule(dailyAt: TimeOfDay(hour: 9, minute: 0), timeZone: "UTC")
+    var utc = Calendar(identifier: .gregorian)
+    utc.timeZone = TimeZone(identifier: "UTC")!
+    let after = utc.date(from: DateComponents(year: 2026, month: 12, day: 12, hour: 10, minute: 0))!
+
+    let next = try schedule.nextOccurrence(after: after)
+
+    let parts = utc.dateComponents([.day, .hour, .minute], from: next)
+    XCTAssertEqual(parts.day, 13)
+    XCTAssertEqual(parts.hour, 9)
+    XCTAssertEqual(parts.minute, 0)
+  }
+
+  func testExactlyDueInstantAdvancesToTheNextOccurrence() throws {
+    let schedule = try AutomationSchedule(
+      dailyAt: TimeOfDay(hour: 9, minute: 0), timeZone: "Asia/Ho_Chi_Minh")
+    let due = instant(2026, 12, 12, 9, 0)
+
+    XCTAssertEqual(try schedule.nextOccurrence(after: due), instant(2026, 12, 13, 9, 0))
+  }
+
+  func testOnceDateOutsideTheCalendarIsRejected() {
+    XCTAssertThrowsError(
+      try AutomationSchedule(
+        onceOn: ScheduleDate(year: 2026, month: 13, day: 1), at: TimeOfDay(hour: 9, minute: 0),
+        timeZone: "Asia/Ho_Chi_Minh")
+    ) { error in
+      XCTAssertEqual(error as? AutomationScheduleError, .invalidSchedule)
+    }
+  }
+
   func testMissedOccurrencesCountsEverySkippedOccurrence() throws {
     let schedule = try AutomationSchedule(
       dailyAt: TimeOfDay(hour: 9, minute: 0), timeZone: "Asia/Ho_Chi_Minh")

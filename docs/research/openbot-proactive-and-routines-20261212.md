@@ -148,8 +148,10 @@ Details worth keeping:
   produces two occurrences closer than that, checked over 200 occurrences.
 - Time-zone conversion uses `Intl.DateTimeFormat` with `timeZone`, and `zonedDateTimeCandidates`
   returns zero, one, or two instants for a local time. A DST gap has no candidate, so the search
-  moves forward by minute until the next valid local time; a DST fold has two, sorted, and the
-  first upcoming one is chosen, so a repeated hour runs once, not twice.
+  moves forward by minute until the next valid local time. A DST fold has two, sorted: searching
+  from before the fold returns the first, while a search that starts inside the fold can return
+  the second, so openbot may run a repeated local time twice. Tallylane deliberately treats a
+  local time as handled once the first occurrence is past ([ADR 0010](../adr/0010-automation-schedule-and-missed-runs.md)).
 - When both day-of-month and day-of-week are restricted, a day matches either one, as in standard
   cron. Sunday is accepted as 7 and normalized to 0.
 - `collapseMissedOccurrences(schedule, timezone, from, now)` walks from the last occurrence to

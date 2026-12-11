@@ -144,3 +144,20 @@ planned here.
 13. Add the proactive notification policy with a fake center.
 14. Update Inbox and Automation detail UI for schedules, outcomes, and run history.
 15. Persist Automation state and runs in the local store after storage review.
+
+## Implementation notes (2026-12-12)
+
+- Slice A lives in the existing portable prototype target
+  (`apps/ios/Tallylane/Prototype`, tested by `apps/ios/TallylaneTests`) instead of a new
+  package. That target already runs on Linux through `Tools/test-linux.sh` and in the Xcode test
+  target, so no build-system edit was needed. The schedule types stay Foundation-only and can be
+  extracted later.
+- Schedule decoding and normalization are deferred to Slice C: the engine takes validated values,
+  and storage will need its own Codable representation.
+- The deterministic pre-check is a protocol in Slice B; the data-version implementation lands with
+  the data layer in Slice C.
+- Slice B is `AutomationRuntime` with an in-memory store, an injected calendar, an Automation
+  lifecycle state, and one live run. Slice E logic so far is `ProactiveTriggerClass`, queue
+  priorities with a recheck hook, and Inbox outcome/ordering with update in place.
+- Done: A, B, and the logic of E1-E4. Remaining: C persistence, D execution opportunities,
+  E5-E6 notification policy and UI, and F memory boundaries.

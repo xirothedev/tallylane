@@ -59,6 +59,17 @@ final class ConversationQueueTests: XCTestCase {
     XCTAssertEqual(queue.queuedItems.count, 1)
   }
 
+  func testRecheckingDropsStaleTriggersBeforeDelivery() {
+    var queue = ConversationQueue()
+    XCTAssertTrue(queue.enqueue(id: "stale", group: "rent"))
+    XCTAssertTrue(queue.enqueue(id: "fresh", group: "utilities"))
+
+    let ready = queue.nextReady(rechecking: { $0.id == "fresh" })
+
+    XCTAssertEqual(ready?.id, "fresh")
+    XCTAssertEqual(queue.queuedItems.count, 1)
+  }
+
   func testDuplicateAndEmptyTriggerIdentitiesAreRejected() {
     var queue = ConversationQueue()
     XCTAssertFalse(queue.enqueue(id: "", group: "rent"))
