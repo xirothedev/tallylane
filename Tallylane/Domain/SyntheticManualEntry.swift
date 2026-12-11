@@ -36,6 +36,15 @@ enum SyntheticManualEntry {
                                  locale: convention == .vietnamese ? .vietnamese : .english)
     }
 
+    /// Completion requires a valid nonzero amount and explicit direction/meaning.
+    /// Saving an incomplete draft does not require these fields.
+    var canCompleteTransaction: Bool {
+      guard let parsed = try? parsed(), case .suggested(let amount) = parsed.amount, amount.minorUnits != 0 else {
+        return false
+      }
+      return direction != .unresolved && meaning != .unresolved
+    }
+
     mutating func refreshAmount() {
       amountConfirmed = false
       directionConfirmed = false
@@ -99,6 +108,16 @@ enum SyntheticManualEntry {
     let reviewed: TransactionInput.Draft
   }
 
+  struct DraftRecord: Identifiable, Equatable {
+    let id: UUID
+    var draft: Draft
+  }
+
+  struct DraftInboxItem: Identifiable, Equatable {
+    var id: UUID { draftID }
+    let draftID: UUID
+  }
+
   struct Preview: Identifiable {
     let id: UUID
     let draft: Draft
@@ -106,12 +125,36 @@ enum SyntheticManualEntry {
 
   /// Exists only for the lifetime of this debug screen.
   final class MemoryStore {
-    enum PreviewError: Error, Equatable { case stale }
+    enum PreviewError: Error, Equatable { case stale, incompleteForTransaction }
     private(set) var records: [Record] = []
+    private(set) var drafts: [DraftRecord] = []
     private var activePreview: Preview?
+
+    /// One actionable Work item exists while any draft exists.
+    var hasDraftWorkItem: Bool { !drafts.isEmpty }
+    var draftWorkItemCount: Int { drafts.count }
+    var draftInboxItems: [DraftInboxItem] { drafts.map { DraftInboxItem(draftID: $0.id) } }
+
+    func draft(id: UUID) -> DraftRecord? { drafts.first { $0.id == id } }
+
+    @discardableResult
+    func saveDraft(_ draft: Draft, id: UUID? = nil) -> DraftRecord {
+      if let id, let index = drafts.firstIndex(where: { $0.id == id }) {
+        drafts[index].draft = draft
+        return drafts[index]
+      }
+      let record = DraftRecord(id: id ?? UUID(), draft: draft)
+      drafts.append(record)
+      return record
+    }
+
+    func removeDraft(id: UUID) {
+      drafts.removeAll { $0.id == id }
+    }
 
     func makePreview(_ draft: Draft) throws -> Preview {
       activePreview = nil
+      guard draft.canCompleteTransaction else { throw PreviewError.incompleteForTransaction }
       _ = try draft.reviewed()
       let preview = Preview(id: UUID(), draft: draft)
       activePreview = preview
@@ -121,16 +164,27 @@ enum SyntheticManualEntry {
     func cancelPreview() { activePreview = nil }
 
     @discardableResult
-    func accept(_ preview: Preview, currentDraft: Draft) throws -> Draft {
+    func accept(_ preview: Preview, currentDraft: Draft, completingDraftID: UUID? = nil) throws -> Draft {
       guard let active = activePreview, active.id == preview.id,
             active.draft == preview.draft, currentDraft == active.draft else {
         activePreview = nil
         throw PreviewError.stale
       }
+      guard active.draft.canCompleteTransaction else {
+        activePreview = nil
+        throw PreviewError.incompleteForTransaction
+      }
       let accepted = try active.draft.accepted()
       let reviewed = try accepted.reviewed()
+      guard let amount = reviewed.amount.confirmedValue, amount.minorUnits != 0,
+            reviewed.direction.confirmedValue != nil,
+            reviewed.meaning.confirmedValue != nil else {
+        activePreview = nil
+        throw PreviewError.incompleteForTransaction
+      }
       activePreview = nil
       records.append(Record(draft: accepted, reviewed: reviewed))
+      if let completingDraftID { removeDraft(id: completingDraftID) }
       return accepted
     }
   }

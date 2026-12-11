@@ -36,6 +36,7 @@ Initial sections: **Automations**, **Suggested tasks**, **Tasks**.
 - An Automation shows its name and status, with relevant schedule or run information.
 - A Suggested task can be accepted as a Task or dismissed.
 - A Task shows its completion state; accepting a Task does not implicitly activate an Automation.
+- A single actionable Work item, **Bổ sung giao dịch** (Complete transaction), opens Transactions filtered to drafts. It appears while any drafts exist, disappears when none exist, and reappears when later drafts exist. It is not one Task per draft and is a derived item distinct from a Suggested task and from an Automation until clarified; do not invent Task status or historical semantics for it.
 
 Automation details show instructions, data sources, the schedule or condition, approved actions, and run results. When the scope is edited, show the changes before confirmation.
 
@@ -54,6 +55,8 @@ Inbox receives proactive information from the agent; each item has:
 | Automation draft | Duyệt (Approve); Sửa (Edit); Bỏ qua (Dismiss); Xem nguồn (View sources) |
 | Automation run result | Xem kết quả (View result); Xem dữ liệu (View data); Tạo Task (Create Task); Đánh giá (Rate) |
 | Data requiring confirmation | View and edit the relevant field |
+| Suspected duplicate (automatic, ambiguous) | Review in Inbox and decide; do not auto-record or auto-declare unique |
+| Suspected duplicate (manual save) | On Save: review and overwrite with history, add separately with warning and link, or cancel/back. If cancelled from a draft, preserve the draft and return to editing with no overwrite and no new transaction. If multiple candidates exist, user explicitly selects one and previews changes before confirming overwrite |
 
 Show only relevant actions. Opening a source must lead to the specific data supporting the observation; a generic URL cannot replace transaction evidence.
 
@@ -79,7 +82,11 @@ On 2026-12-05, the owner approved the shown synthetic manual-entry form and prev
 
 Vietnamese with accurate diacritics is the primary UI language; prepare English localization. Format amounts for the locale and show currency codes where confusion is possible. Do not combine different currencies into an unsupported total.
 
-Favor direct choices and progressive disclosure over redundant confirmation controls. An explicit user selection can confirm that field; a default, parsed suggestion, or unrelated selection cannot silently confirm it. Accepting a manual-entry preview confirms the specific suggested values it presents, but not unknown or unresolved values. Expose review state to assistive technologies and distinguish genuinely unresolved values without adding redundant status labels to concrete values in the manual form or preview. Use concise text where meaning would otherwise be ambiguous, and do not rely on color alone. Reduce steps without hiding financial uncertainty or removing required approvals.
+Favor direct choices and progressive disclosure over redundant confirmation controls. An explicit user selection can confirm that field; a default, parsed suggestion, or unrelated selection cannot silently confirm it. Accepting a manual-entry preview confirms the specific suggested values it presents. Suggestions are not confirmed merely by being displayed.
+
+A completed manual transaction (including an image-assisted one) requires a valid nonzero amount, a direction, and a financial meaning; category and note remain optional. Unknown or unresolved values remain unconfirmed and prevent completion. For an image-assisted draft, a sign may suggest direction only and never meaning; a zero or unrecognized amount leaves the amount field blank. A typed zero is not cleared during editing but cannot complete a transaction.
+
+A manual entry may be explicitly saved as a **Transaction draft** even when incomplete. Drafts are excluded from spending, totals, and forecasts until completed. Expose review state to assistive technologies and distinguish genuinely unresolved values without adding redundant status labels to concrete values in the manual form or preview. Use concise text where meaning would otherwise be ambiguous, and do not rely on color alone. Reduce steps without hiding financial uncertainty or removing required approvals.
 
 In manual entry and review, present date and time as one labeled item with the value inline when space allows; adapt at larger text sizes without clipping. Avoid decorative wrappers that do not clarify grouping or affordance.
 
@@ -88,13 +95,19 @@ Mark required fields with a red asterisk and an accessible required-state label.
 | Case | What to show |
 | --- | --- |
 | Unclear category, clear amount and meaning | Chưa phân loại (Uncategorized); still included in total spending |
-| Uncertain amount or meaning | Cần xem lại (Needs review); open the specific field to correct |
+| Uncertain amount or meaning | Cần xem lại (Needs review); open the specific field to correct. The record may be saved as a **Transaction draft** when the owner chooses that draft path; drafts are excluded from spending, totals, and forecasts until completed |
 | Insufficient forecast data | Missing data and known amounts |
 | AI unavailable or failed | A brief status, with retry or direct editing controls |
 | Delayed analysis | Actual execution time and the time of the data analyzed |
 | Notification permission denied | Content remains readable in Inbox and the due list |
 
 AI-generated content is clearly labeled; labeling rules and content boundaries are in [COMPLIANCE.md](COMPLIANCE.md). Results must state when taxes or tariffs have not been verified.
+
+## Draft reminders
+
+At draft creation, create its actionable Inbox item immediately. Each draft has one Inbox reminder entry that is updated on subsequent reminders, with an action that directly opens the draft. The default reminder interval is weekly; the user can change or disable it. The first external notification is sent after a week if the draft is still incomplete, subject to system permission and runtime/notification limits. External reminders use system notifications only, with no in-app banner. Copy is generic and privacy-safe, with no amount or source; tapping opens the relevant content. Respect system notification permission. If permission is denied, Work and Inbox continue to show draft-completion information; do not claim guaranteed scheduling, notification delivery, or background execution.
+
+When several drafts are due, at most one external notification opens the draft-filtered list, while Inbox retains and updates an actionable entry per draft. Grouping external notices beyond this rule and missed-run policy remain undecided.
 
 ## Prototype criteria
 

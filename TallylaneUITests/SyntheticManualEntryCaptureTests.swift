@@ -26,14 +26,13 @@ final class SyntheticManualEntryCaptureTests: XCTestCase {
     XCTAssertEqual(amount.value as? String, "-120000")
     capture("01-iphone-vi-populated-amount")
 
-    let preview = app.buttons["entry.preview"]
-    scrollTo(preview, in: app)
-    preview.tap()
-    XCTAssertTrue(app.navigationBars["Xem trước"].waitForExistence(timeout: 5))
-    XCTAssertEqual(app.descendants(matching: .any)["entry.review.direction"].value as? String, "Xác nhận khi chấp nhận")
-    XCTAssertEqual(app.descendants(matching: .any)["entry.review.meaning"].value as? String, "Cần xác nhận")
-    capture("01b-iphone-vi-unresolved-preview")
-    app.buttons["entry.back"].tap()
+    let primary = app.buttons["entry.primaryAction"]
+    scrollTo(primary, in: app)
+    // Incomplete (meaning unresolved): save draft.
+    XCTAssertTrue(primary.label.contains("Lưu nháp") || primary.label.contains("Save draft"))
+    primary.tap()
+    XCTAssertTrue(app.staticTexts["entry.draft.saved"].waitForExistence(timeout: 5))
+    capture("01b-iphone-vi-draft-saved")
 
     let direction = app.buttons["entry.direction"]
     for _ in 0..<12 where !direction.isHittable { app.swipeDown() }
@@ -50,8 +49,9 @@ final class SyntheticManualEntryCaptureTests: XCTestCase {
     scrollTo(date, in: app)
     app.swipeUp()
     capture("03-iphone-vi-date-and-note")
-    scrollTo(preview, in: app)
-    preview.tap()
+    scrollTo(primary, in: app)
+    XCTAssertTrue(primary.label.contains("Lưu giao dịch") || primary.label.contains("Save transaction"))
+    primary.tap()
     XCTAssertTrue(app.navigationBars["Xem trước"].waitForExistence(timeout: 5))
     XCTAssertTrue(app.navigationBars["Xem trước"].staticTexts["Xem trước"].isHittable)
     XCTAssertTrue(app.staticTexts["Bản thử chỉ lưu trong bộ nhớ, không lưu giao dịch thật."].exists)
@@ -84,9 +84,9 @@ final class SyntheticManualEntryCaptureTests: XCTestCase {
     XCTAssertEqual(amount.value as? String, "-9223372036854775807")
     let returnKey = app.buttons["Done"].firstMatch
     if returnKey.exists && returnKey.isHittable { returnKey.tap() }
-    let preview = app.buttons["entry.preview"]
-    scrollTo(preview, in: app)
-    preview.tap()
+    let primary = app.buttons["entry.primaryAction"]
+    scrollTo(primary, in: app)
+    primary.tap()
     let heading = app.staticTexts["entry.preview.heading"]
     XCTAssertTrue(heading.waitForExistence(timeout: 5))
     XCTAssertTrue(heading.isHittable)

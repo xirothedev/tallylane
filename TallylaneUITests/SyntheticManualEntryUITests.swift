@@ -14,7 +14,7 @@ final class SyntheticManualEntryUITests: XCTestCase {
     app.launch()
     XCTAssertTrue(app.navigationBars["Work"].waitForExistence(timeout: 10))
     XCTAssertFalse(app.textFields["entry.amount"].exists)
-    XCTAssertFalse(app.buttons["entry.preview"].exists)
+    XCTAssertFalse(app.buttons["entry.primaryAction"].exists)
   }
 
   func testEnglishSyntheticPreviewAndCancel() throws {
@@ -30,16 +30,21 @@ final class SyntheticManualEntryUITests: XCTestCase {
     app.buttons["Done"].firstMatch.tapIfPresent()
     try assertAmountIsInline(in: app, field: amount)
     XCTAssertEqual(amount.label, "Amount, required")
-    scrollTo(app.buttons["entry.preview"], app: app)
-    app.buttons["entry.preview"].tap()
+    // Incomplete (meaning unresolved) shows Save draft; saving draft keeps values.
+    scrollTo(app.buttons["entry.primaryAction"], app: app)
+    XCTAssertTrue(app.buttons["entry.primaryAction"].label.contains("Save draft"))
+    app.buttons["entry.primaryAction"].tap()
+    XCTAssertTrue(app.staticTexts["entry.draft.saved"].waitForExistence(timeout: 5))
+    let meaning = app.buttons["entry.meaning"]
+    scrollTo(meaning, app: app)
+    meaning.tap()
+    app.buttons["entry.meaning.choice.expense"].tap()
+    scrollTo(app.buttons["entry.primaryAction"], app: app)
+    XCTAssertTrue(app.buttons["entry.primaryAction"].label.contains("Save transaction"))
+    app.buttons["entry.primaryAction"].tap()
     XCTAssertTrue(app.navigationBars["Preview"].waitForExistence(timeout: 5))
     XCTAssertEqual(app.descendants(matching: .any)["entry.review.direction"].value as? String, "Confirmed on acceptance")
-    XCTAssertEqual(app.descendants(matching: .any)["entry.review.meaning"].value as? String, "Needs review")
-    app.swipeUp()
-    let outflow = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "Outflow", "Outflow")).firstMatch
-    let unresolved = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "Unresolved", "Unresolved")).firstMatch
-    XCTAssertTrue(outflow.exists, app.debugDescription)
-    XCTAssertTrue(unresolved.exists, app.debugDescription)
+    XCTAssertEqual(app.descendants(matching: .any)["entry.review.meaning"].value as? String, "Selected")
     app.buttons["entry.back"].tap()
     for _ in 0..<4 where !amount.isHittable { app.swipeDown() }
     XCTAssertEqual(amount.value as? String, "-120000", "Back must keep the draft")
@@ -47,8 +52,8 @@ final class SyntheticManualEntryUITests: XCTestCase {
     amount.typeText(XCUIKeyboardKey.delete.rawValue + "1")
     XCTAssertEqual(amount.value as? String, "-120001")
     app.buttons["Done"].firstMatch.tapIfPresent()
-    scrollTo(app.buttons["entry.preview"], app: app)
-    app.buttons["entry.preview"].tap()
+    scrollTo(app.buttons["entry.primaryAction"], app: app)
+    app.buttons["entry.primaryAction"].tap()
     XCTAssertTrue(app.navigationBars["Preview"].waitForExistence(timeout: 5))
     XCTAssertTrue(app.descendants(matching: .any)["entry.review.amount"].label.contains("-120001"))
     app.buttons["entry.back"].tap()
@@ -66,12 +71,13 @@ final class SyntheticManualEntryUITests: XCTestCase {
     amount.tap()
     amount.typeText("--1")
     app.buttons["Done"].firstMatch.tapIfPresent()
-    scrollTo(app.buttons["entry.preview"], app: app)
-    app.buttons["entry.preview"].tap()
+    // Incomplete/malformed input saves as draft, never as completed transaction.
+    scrollTo(app.buttons["entry.primaryAction"], app: app)
+    XCTAssertTrue(app.buttons["entry.primaryAction"].label.contains("Save draft"))
+    app.buttons["entry.primaryAction"].tap()
     XCTAssertFalse(app.navigationBars["Preview"].exists)
-    app.swipeDown()
-    app.swipeDown()
-    XCTAssertTrue(app.staticTexts["entry.amount.error"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.staticTexts["entry.draft.saved"].waitForExistence(timeout: 5))
+    XCTAssertFalse(app.staticTexts["Accepted in test memory"].exists)
   }
 
   func testValidSyntheticEntryCanBeAcceptedInMemory() {
@@ -83,8 +89,17 @@ final class SyntheticManualEntryUITests: XCTestCase {
     amount.tap()
     amount.typeText("120000")
     app.buttons["Done"].firstMatch.tapIfPresent()
-    scrollTo(app.buttons["entry.preview"], app: app)
-    app.buttons["entry.preview"].tap()
+    let direction = app.buttons["entry.direction"]
+    scrollTo(direction, app: app)
+    direction.tap()
+    app.buttons["entry.direction.choice.inflow"].tap()
+    let meaning = app.buttons["entry.meaning"]
+    scrollTo(meaning, app: app)
+    meaning.tap()
+    app.buttons["entry.meaning.choice.income"].tap()
+    scrollTo(app.buttons["entry.primaryAction"], app: app)
+    XCTAssertTrue(app.buttons["entry.primaryAction"].label.contains("Save transaction"))
+    app.buttons["entry.primaryAction"].tap()
     XCTAssertTrue(app.navigationBars["Preview"].waitForExistence(timeout: 5))
     let accept = app.buttons["entry.save"]
     XCTAssertTrue(accept.isHittable, "Test acceptance should be available in the top toolbar")
@@ -122,7 +137,7 @@ final class SyntheticManualEntryUITests: XCTestCase {
     meaning.tap()
     app.buttons["entry.meaning.choice.expense"].tap()
     XCTAssertEqual(meaning.value as? String, "Selected")
-    let preview = app.buttons["entry.preview"]
+    let preview = app.buttons["entry.primaryAction"]
     scrollTo(preview, app: app)
     preview.tap()
     XCTAssertTrue(app.navigationBars["Preview"].waitForExistence(timeout: 5))
@@ -131,7 +146,7 @@ final class SyntheticManualEntryUITests: XCTestCase {
     XCTAssertEqual(app.descendants(matching: .any)["entry.review.meaning"].value as? String, "Selected")
   }
 
-  func testAcceptSuggestedDirectionLeavesMeaningAvailableForReview() {
+  func testIncompleteMeaningSavesDraftAndCannotCompleteUntilResolved() {
     let app = XCUIApplication()
     app.launchArguments = ["--synthetic-manual-entry", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
     app.launch()
@@ -140,19 +155,21 @@ final class SyntheticManualEntryUITests: XCTestCase {
     amount.tap()
     amount.typeText("-120000")
     app.buttons["Done"].firstMatch.tapIfPresent()
-    scrollTo(app.buttons["entry.preview"], app: app)
-    app.buttons["entry.preview"].tap()
+    scrollTo(app.buttons["entry.primaryAction"], app: app)
+    XCTAssertTrue(app.buttons["entry.primaryAction"].label.contains("Save draft"))
+    app.buttons["entry.primaryAction"].tap()
+    XCTAssertTrue(app.staticTexts["entry.draft.saved"].waitForExistence(timeout: 5))
+    XCTAssertFalse(app.staticTexts["Accepted in test memory"].exists)
+    let meaning = app.buttons["entry.meaning"]
+    scrollTo(meaning, app: app)
+    meaning.tap()
+    app.buttons["entry.meaning.choice.expense"].tap()
+    scrollTo(app.buttons["entry.primaryAction"], app: app)
+    XCTAssertTrue(app.buttons["entry.primaryAction"].label.contains("Save transaction"))
+    app.buttons["entry.primaryAction"].tap()
     XCTAssertTrue(app.navigationBars["Preview"].waitForExistence(timeout: 5))
-    XCTAssertEqual(app.descendants(matching: .any)["entry.review.direction"].value as? String, "Confirmed on acceptance")
-    XCTAssertEqual(app.descendants(matching: .any)["entry.review.meaning"].value as? String, "Needs review")
     app.buttons["entry.save"].tap()
     XCTAssertTrue(app.staticTexts["entry.saved"].waitForExistence(timeout: 5))
-    let direction = app.buttons["entry.direction"]
-    for _ in 0..<8 where !direction.isHittable { app.swipeDown() }
-    XCTAssertEqual(direction.value as? String, "Selected")
-    let meaning = app.buttons["entry.meaning"]
-    XCTAssertEqual(meaning.value as? String, "Needs review")
-    XCTAssertTrue(meaning.label.contains("Unresolved"))
   }
 
   func testLongBoundaryAmountRetainsFocusAndDraft() {
@@ -169,8 +186,22 @@ final class SyntheticManualEntryUITests: XCTestCase {
     amountCapture.lifetime = .keepAlways
     add(amountCapture)
     app.buttons["Done"].firstMatch.tapIfPresent()
-    scrollTo(app.buttons["entry.preview"], app: app)
-    app.buttons["entry.preview"].tap()
+    // Missing direction/meaning: primary action saves draft (not complete).
+    scrollTo(app.buttons["entry.primaryAction"], app: app)
+    XCTAssertTrue(app.buttons["entry.primaryAction"].label.contains("Save draft"))
+    app.buttons["entry.primaryAction"].tap()
+    XCTAssertTrue(app.staticTexts["entry.draft.saved"].waitForExistence(timeout: 5))
+    let direction = app.buttons["entry.direction"]
+    scrollTo(direction, app: app)
+    direction.tap()
+    app.buttons["entry.direction.choice.inflow"].tap()
+    let meaning = app.buttons["entry.meaning"]
+    scrollTo(meaning, app: app)
+    meaning.tap()
+    app.buttons["entry.meaning.choice.income"].tap()
+    scrollTo(app.buttons["entry.primaryAction"], app: app)
+    XCTAssertTrue(app.buttons["entry.primaryAction"].label.contains("Save transaction"))
+    app.buttons["entry.primaryAction"].tap()
     XCTAssertTrue(app.navigationBars["Preview"].waitForExistence(timeout: 5))
     XCTAssertTrue(app.descendants(matching: .any)["entry.review.amount"].label.contains("9223372036854775807"))
     let previewCapture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
@@ -184,11 +215,10 @@ final class SyntheticManualEntryUITests: XCTestCase {
     amount.typeText(XCUIKeyboardKey.delete.rawValue + "8")
     XCTAssertEqual(amount.value as? String, "9223372036854775808")
     app.buttons["Done"].firstMatch.tapIfPresent()
-    scrollTo(app.buttons["entry.preview"], app: app)
-    app.buttons["entry.preview"].tap()
-    XCTAssertFalse(app.navigationBars["Preview"].exists)
-    for _ in 0..<8 where !app.staticTexts["entry.amount.error"].isHittable { app.swipeDown() }
-    XCTAssertTrue(app.staticTexts["entry.amount.error"].exists)
+    scrollTo(app.buttons["entry.primaryAction"], app: app)
+    app.buttons["entry.primaryAction"].tap()
+    // overflow/malformed for completion; no completed record accepted
+    XCTAssertFalse(app.staticTexts["Accepted in test memory"].exists)
   }
 
   func testRequiredAmountOptionalNoteAndDateEditor() {

@@ -52,6 +52,8 @@ An Automation is configuration data for supported utilities; it does not downloa
 
 Notifications, Calendar/Reminders, and iCloud permissions are optional. Users who deny permission can still view data and Inbox in the app. Show execution time/data time clearly, because iOS background execution does not guarantee fresh analysis will finish on time [V-doc]/[I].
 
+Draft-completion reminders create an actionable Inbox item immediately at draft creation; the first external notification is sent after a week if the draft is still incomplete, subject to system permission and runtime/notification limits. External notifications use generic, privacy-safe copy containing no amount or source. Tapping opens the relevant content. When several drafts are due, at most one external notification opens the draft-filtered list while Inbox retains and updates an actionable entry per draft. No guarantee of scheduling, notification delivery, or background execution is claimed.
+
 ## Tariffs and licenses
 
 - EVN QĐ 2892/QĐ-BCT in the research: structure [V-original], tier prices [S], VAT and period allocation [U]. Use it for utility development only after checking official sources; the original vectors calculate from the research table and are not official bills.

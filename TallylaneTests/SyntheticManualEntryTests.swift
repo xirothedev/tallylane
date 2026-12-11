@@ -60,19 +60,29 @@ final class SyntheticManualEntryTests: XCTestCase {
     var draft = SyntheticManualEntry.Draft()
     draft.amountText = "-120"
     draft.refreshAmount()
-    _ = try store.makePreview(draft) // preview and cancel do not write
+    // Incomplete (meaning unresolved) cannot complete a transaction.
+    XCTAssertThrowsError(try store.makePreview(draft)) {
+      XCTAssertEqual($0 as? SyntheticManualEntry.MemoryStore.PreviewError, .incompleteForTransaction)
+    }
     XCTAssertEqual(store.records.count, 0)
-    store.cancelPreview()
+    // Save as draft preserves raw inputs and reviewed selections.
+    draft.selectDirection(.outflow) // explicit choice, meaning still unresolved
+    let saved = store.saveDraft(draft)
+    XCTAssertEqual(store.records.count, 0)
+    XCTAssertEqual(store.drafts.count, 1)
+    XCTAssertEqual(store.drafts.first?.id, saved.id)
+    XCTAssertEqual(store.drafts.first?.draft.amountText, "-120")
+    XCTAssertTrue(store.drafts.first?.draft.directionConfirmed == true)
+    XCTAssertFalse(store.drafts.first?.draft.meaningConfirmed == true)
+    // Completing after selecting meaning works and removes draft.
+    draft.selectMeaning(.expense)
     let preview = try store.makePreview(draft)
-    try store.accept(preview, currentDraft: draft)
+    try store.accept(preview, currentDraft: draft, completingDraftID: saved.id)
     XCTAssertEqual(store.records.count, 1)
+    XCTAssertTrue(store.drafts.isEmpty)
     XCTAssertNotNil(store.records[0].reviewed.amount.confirmedValue)
     XCTAssertTrue(store.records[0].draft.directionConfirmed)
-    XCTAssertFalse(store.records[0].draft.meaningConfirmed)
-    XCTAssertNil(store.records[0].reviewed.spendingEntry())
-    draft.amountText = "broken"
-    XCTAssertThrowsError(try store.makePreview(draft))
-    XCTAssertEqual(store.records.count, 1)
+    XCTAssertTrue(store.records[0].draft.meaningConfirmed)
   }
 
   func testDirectionCanBeCorrectedWithoutChangingOriginalSign() async throws {
@@ -143,6 +153,8 @@ final class SyntheticManualEntryTests: XCTestCase {
     draft.amountText = "12"
     draft.date = Date(timeIntervalSince1970: 1_700_000_000)
     draft.timeZoneID = "America/New_York"
+    draft.selectDirection(.inflow)
+    draft.selectMeaning(.income)
     let preview = try draft.reviewed()
     XCTAssertNil(preview.amount.confirmedValue)
     let store = SyntheticManualEntry.MemoryStore()
@@ -160,6 +172,8 @@ final class SyntheticManualEntryTests: XCTestCase {
     var original = SyntheticManualEntry.Draft()
     original.amountText = "-12"
     original.refreshAmount()
+    original.selectDirection(.outflow)
+    original.selectMeaning(.expense)
     let cancelled = try store.makePreview(original)
     store.cancelPreview()
     XCTAssertThrowsError(try store.accept(cancelled, currentDraft: original))
@@ -167,7 +181,7 @@ final class SyntheticManualEntryTests: XCTestCase {
 
     let edits: [(inout SyntheticManualEntry.Draft) -> Void] = [
       { $0.amountText = "-13" }, { $0.currency = "USD" }, { $0.convention = .english },
-      { $0.direction = .inflow }, { $0.meaning = .expense }, { $0.category = "Food" },
+      { $0.direction = .inflow }, { $0.meaning = .transfer }, { $0.category = "Food" },
       { $0.note = "Changed" }, { $0.account = "Changed" }, { $0.source = "Changed" },
       { $0.date = $0.date.addingTimeInterval(60) }, { $0.timeZoneID = "UTC" },
       { $0.directionConfirmed.toggle() }
@@ -189,7 +203,7 @@ final class SyntheticManualEntryTests: XCTestCase {
     XCTAssertThrowsError(try store.accept(accepted, currentDraft: original))
     XCTAssertEqual(store.records.count, 1)
     XCTAssertTrue(store.records[0].draft.directionConfirmed)
-    XCTAssertFalse(store.records[0].draft.meaningConfirmed)
+    XCTAssertTrue(store.records[0].draft.meaningConfirmed)
   }
 
   func testUnknownAndBlankRemainUnconfirmedAcrossCurrencies() throws {
@@ -199,18 +213,104 @@ final class SyntheticManualEntryTests: XCTestCase {
       draft.amountText = "+12"
       draft.category = "  \n"
       draft.refreshAmount()
+      // Meaning is unresolved: cannot complete, but can save draft.
+      XCTAssertFalse(draft.canCompleteTransaction)
       let store = SyntheticManualEntry.MemoryStore()
-      let item = try store.makePreview(draft)
-      XCTAssertFalse(draft.directionConfirmed)
-      try store.accept(item, currentDraft: draft)
-      let record = try XCTUnwrap(store.records.first)
-      XCTAssertTrue(record.draft.amountConfirmed)
-      XCTAssertTrue(record.draft.directionConfirmed)
+      XCTAssertThrowsError(try store.makePreview(draft)) {
+        XCTAssertEqual($0 as? SyntheticManualEntry.MemoryStore.PreviewError, .incompleteForTransaction)
+      }
+      let saved = store.saveDraft(draft)
+      XCTAssertTrue(store.records.isEmpty)
+      XCTAssertEqual(store.drafts.count, 1)
+      let record = try XCTUnwrap(store.drafts.first)
+      XCTAssertEqual(record.id, saved.id)
+      XCTAssertFalse(record.draft.directionConfirmed)
       XCTAssertFalse(record.draft.meaningConfirmed)
       XCTAssertFalse(record.draft.categoryConfirmed)
-      XCTAssertNil(record.reviewed.category.confirmedValue)
-      XCTAssertNil(record.reviewed.spendingEntry())
+      // Completing requires meaning.
+      draft.selectMeaning(.income)
+      XCTAssertTrue(draft.canCompleteTransaction)
+      let item = try store.makePreview(draft)
+      try store.accept(item, currentDraft: draft, completingDraftID: saved.id)
+      let completed = try XCTUnwrap(store.records.first)
+      XCTAssertTrue(completed.draft.amountConfirmed)
+      XCTAssertTrue(completed.draft.directionConfirmed)
+      XCTAssertTrue(completed.draft.meaningConfirmed)
+      XCTAssertFalse(completed.draft.categoryConfirmed)
+      XCTAssertNil(completed.reviewed.category.confirmedValue)
+      XCTAssertTrue(store.drafts.isEmpty)
     }
+  }
+
+  func testIncompleteDraftSaveAndMultiDraftLifecycle() throws {
+    let store = SyntheticManualEntry.MemoryStore()
+    var a = SyntheticManualEntry.Draft()
+    a.amountText = "12000"
+    a.note = "raw note"
+    let first = store.saveDraft(a)
+    XCTAssertEqual(store.draftWorkItemCount, 1)
+    XCTAssertEqual(store.draftInboxItems.map(\.draftID), [first.id])
+
+    var b = SyntheticManualEntry.Draft()
+    b.amountText = ""
+    b.meaning = .expense
+    b.selectMeaning(.expense)
+    let second = store.saveDraft(b)
+    XCTAssertEqual(store.draftWorkItemCount, 2)
+    XCTAssertEqual(Set(store.draftInboxItems.map(\.draftID)), Set([first.id, second.id]))
+
+    // Update first draft in place (same actionable inbox item id).
+    a.note = "updated"
+    let updated = store.saveDraft(a, id: first.id)
+    XCTAssertEqual(updated.id, first.id)
+    XCTAssertEqual(store.drafts.count, 2)
+    XCTAssertEqual(store.draft(id: first.id)?.draft.note, "updated")
+
+    // Drafts are not completed records and do not count as spending.
+    XCTAssertTrue(store.records.isEmpty)
+    XCTAssertEqual(try Spending.total([]), [:])
+
+    // Complete one draft; other remains.
+    a = try XCTUnwrap(store.draft(id: first.id)?.draft)
+    a.amountText = "-12000"
+    a.refreshAmount()
+    a.selectDirection(.outflow)
+    a.selectMeaning(.expense)
+    let preview = try store.makePreview(a)
+    try store.accept(preview, currentDraft: a, completingDraftID: first.id)
+    XCTAssertEqual(store.records.count, 1)
+    XCTAssertEqual(store.drafts.map(\.id), [second.id])
+    XCTAssertEqual(store.draftWorkItemCount, 1)
+    XCTAssertEqual(try Spending.total([XCTUnwrap(store.records.first?.reviewed.spendingEntry())]), ["VND": 12_000])
+  }
+
+  func testZeroAmountCannotCompleteButDraftCanBeSaved() throws {
+    let store = SyntheticManualEntry.MemoryStore()
+    var draft = SyntheticManualEntry.Draft()
+    draft.amountText = "0"
+    draft.refreshAmount()
+    draft.selectDirection(.outflow)
+    draft.selectMeaning(.expense)
+    XCTAssertFalse(draft.canCompleteTransaction)
+    XCTAssertThrowsError(try store.makePreview(draft)) {
+      XCTAssertEqual($0 as? SyntheticManualEntry.MemoryStore.PreviewError, .incompleteForTransaction)
+    }
+    let saved = store.saveDraft(draft)
+    XCTAssertEqual(saved.draft.amountText, "0")
+    XCTAssertTrue(store.records.isEmpty)
+    XCTAssertEqual(store.drafts.count, 1)
+  }
+
+  func testSignOnlyDoesNotCompleteOrCreateRecord() throws {
+    let store = SyntheticManualEntry.MemoryStore()
+    var draft = SyntheticManualEntry.Draft()
+    draft.amountText = "-"
+    // malformed amount cannot be completed; draft can still be saved (raw input preserved).
+    XCTAssertFalse(draft.canCompleteTransaction)
+    let saved = store.saveDraft(draft)
+    XCTAssertEqual(saved.draft.amountText, "-")
+    XCTAssertTrue(store.records.isEmpty)
+    XCTAssertThrowsError(try store.makePreview(draft))
   }
 }
 #endif

@@ -20,12 +20,13 @@ Layout details and reference images are in [DESIGN.md](DESIGN.md).
 
 ## Core user flow
 
-1. The user provides data manually, by sharing screenshots, through CSV, or through Shortcuts they have configured.
-2. The app identifies the amount and inflow/outflow direction, then checks choices the user has already confirmed. Foundation Models suggests the transaction's financial meaning and category when needed.
-3. Review is per field: sufficiently clear amounts and expense meanings count toward figures even when the category is still Chưa phân loại (Uncategorized). Unclear amounts or meanings go into the review list.
-4. Utilities calculate reports, actual spending, and forecasts. The model explains validated results and links observations to their supporting sources.
-5. When it identifies behavior worth tracking, the agent creates an Inbox item with sources and actions. Users can also initiate requests through chat.
-6. The user turns a finding into a Task or approves an Automation draft. The Automation runs within its approved scope, produces results, and links back to source data.
+1. The user provides data manually, by sharing screenshots, through CSV, or through Shortcuts they have configured. Manual entry can start from direct input or a user-shared image. On-device Foundation Models may prefill recognized fields when the capability is available on the device; missing or unrecognized fields remain blank for the user. No verified model or image-support claim is made here, and there is no cloud fallback.
+2. The app identifies the amount and inflow/outflow direction, then checks choices the user has already confirmed. Foundation Models suggests the transaction's financial meaning and category when needed. The owner reviews and explicitly confirms values before they are treated as confirmed.
+3. Review is per field. A manual entry may be explicitly saved as a **Transaction draft** even when incomplete; an automatically received incoming event that is missing required fields is saved as a draft automatically. Drafts are excluded from spending, totals, and forecasts until completed, and are distinct from completed transactions.
+4. A completed manual transaction (including an image-assisted one) requires a valid nonzero amount, a direction, and a financial meaning; category and note remain optional. For an image-assisted draft, a sign may suggest direction only and never meaning; a zero or unrecognized amount leaves the amount field blank. A typed zero is not cleared during editing but cannot complete a transaction. This does not adopt a new policy for automatically completing transactions or for nonzero imported items not decided by the owner.
+5. Utilities calculate reports, actual spending, and forecasts. The model explains validated results and links observations to their supporting sources.
+6. When it identifies behavior worth tracking, the agent creates an Inbox item with sources and actions. Users can also initiate requests through chat.
+7. The user turns a finding into a Task or approves an Automation draft. The Automation runs within its approved scope, produces results, and links back to source data.
 
 ## Financial data rules
 
@@ -33,8 +34,10 @@ Layout details and reference images are in [DESIGN.md](DESIGN.md).
 - Transfers between the same user's spending accounts do not count as income or expense. When evidence is insufficient, suggest the meaning and wait for confirmation.
 - A refund has a distinct financial meaning. Rules for matching a refund to its original expense and handling different periods must be settled before automatic calculation.
 - A transaction with a clear amount and expense meaning but no category still contributes to total spending under Chưa phân loại (Uncategorized).
-- When a user explicitly accepts a manual-entry preview, the specific suggested values presented in that preview are confirmed; an unknown or unresolved value remains unconfirmed. Suggestions are not confirmed merely by being displayed, and accepting a transaction does not approve an Automation.
-- Transactions whose amount or meaning still needs review appear separately; totals and forecasts identify the data awaiting confirmation.
+- When a user explicitly accepts a manual-entry preview, the specific suggested values presented in that preview are confirmed. Suggestions are not confirmed merely by being displayed, and accepting a transaction does not approve an Automation.
+- A completed manual transaction (including an image-assisted one) requires a valid nonzero amount, a direction, and a financial meaning; category and note remain optional. Unknown or unresolved values remain unconfirmed and prevent completion.
+- A manual entry may be explicitly saved as a **Transaction draft** even when incomplete. An automatically received incoming event that is missing required fields is saved as a draft automatically. Drafts are excluded from spending, totals, and forecasts until completed.
+- Transactions whose amount or meaning still needs review appear separately when they are not saved as drafts under an owner-decided flow; totals and forecasts identify the data awaiting confirmation. This does not adopt a new policy for automatically completing transactions or for nonzero imported items not decided by the owner.
 - Import source and spending account are different concepts. The same item can arrive through CSV and Shortcuts; duplicate detection must ensure it is counted once.
 - Reports show the data period, available sources, and missing coverage. V1 does not commit to accurate real-time balances for each spending account.
 - Total each currency separately until exchange rates and conversion rules have been confirmed.
@@ -75,6 +78,14 @@ A Task or Automation created from Inbox retains links to the original item and i
 
 Corrections and feedback are stored on device to support later suggestions. Persistent rules can be viewed, edited, and deleted. Editing one transaction does not automatically change all history. Thresholds for suppressing repeated suggestions and the frequency of Inbox delivery need evaluation before beta.
 
+## Draft completion reminders
+
+There is a single actionable Work item, **Bổ sung giao dịch** (Complete transaction), that opens Transactions filtered to drafts. It appears while any drafts exist, disappears when none exist, and reappears when later drafts exist. It is not one Task per draft. It is a derived work item distinct from a Suggested task and from an Automation until clarified; do not invent Task status or historical semantics for it.
+
+At draft creation, create its actionable Inbox item immediately. Each draft has one Inbox reminder entry that is updated on subsequent reminders, with an action that directly opens the draft. The default reminder interval is weekly; the user can change or disable it. The first external notification is sent after a week if the draft is still incomplete, subject to system permission and runtime/notification limits. Reminders are external system notifications only, with no in-app banner. Notification copy is generic and privacy-safe, with no amount or source; tapping opens the relevant content. The app respects system notification permission. If permission is denied, Work and Inbox continue to show draft-completion information; do not claim guaranteed scheduling, notification delivery, or background execution.
+
+When several drafts are due, at most one external notification opens the draft-filtered list, while Inbox retains and updates an actionable entry per draft. Grouping external notices beyond this rule and missed-run policy remain undecided.
+
 ## General and contextual conversations
 
 The main Chat opens a general conversation. A separate Chat action in an item's detail opens a contextual conversation associated with that item. Keep the general conversation and each item's conversation separate; closing and reopening Chat retains the current underlying page, conversation, and unfinished input within the current session. Persistent storage and synchronization remain separate milestones.
@@ -87,9 +98,9 @@ The user may share a financial screenshot into Tallylane for transaction extract
 
 After completing review, ask the user to choose whether to keep the original image locally or delete it; canceling removes temporary app-owned image data. If the image is deleted, preserve only minimal provenance and confirmed data, and say the original can no longer be opened. Do not claim deletion of system-managed copies without verification.
 
-When an automatically received item may duplicate an existing transaction and the evidence is ambiguous, send it to Inbox for a decision. For an item shared manually, offer overwrite, add separately, or cancel. Overwrite previews changes, updates the existing transaction, and retains revision history and source links. Adding separately warns about possible double counting and links the similar entries for review.
+When an automatically received incoming event may duplicate an existing transaction and the evidence is ambiguous, send it to Inbox for the user to decide, as an existing ambiguous-duplicate review case. For a manual suspected duplicate, when the user presses Save show a dialog with choices to review and overwrite with history, add separately with a warning and link, or cancel/back. If the user cancels that dialog from a draft, preserve the draft and return to editing with no overwrite and no new transaction. If multiple candidates exist, the user explicitly selects one candidate and previews changes before confirming overwrite. Overwrite previews changes, updates the existing transaction, and retains revision history and source links. Adding separately warns about possible double counting and links the similar entries for review. Preserve the ADR 0002 rule that an independent incoming event awaiting duplicate review remains available for separate review when a candidate is deleted; do not automatically record or declare it unique.
 
-Every transaction has an edit history with change time, before/after field values, and change origin. Revisions are not additional spending. When a transaction is deleted, allow deletion of its history; results that cite it indicate that the source is no longer available. If a source changes, mark prior results as based on an older source version rather than implying they have been recalculated.
+Every transaction has an edit history with change time, before/after field values, and change origin. Revisions are not additional spending. When a transaction is deleted, allow deletion of its history; results that cite it indicate that the source is no longer available. Before deleting a transaction and its history, disclose that any independent pending automatic duplicate-review input remains and may contain similar content, and allow the user to open and remove that pending input separately. Do not imply physical erasure or automatic deletion of that independent pending input. If a source changes, mark prior results as based on an older source version rather than implying they have been recalculated.
 
 ## Shortcuts and financial-app handoff
 

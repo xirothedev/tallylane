@@ -13,7 +13,10 @@ struct SyntheticManualEntryView: View {
   @State private var previewStale = false
   @State private var finished = false
   @State private var saved = false
+  @State private var savedDraft = false
   @State private var editingDate = false
+  @State private var currentDraftID: UUID?
+  @State private var suppressDraftChangeReset = false
   @FocusState private var amountFocused: Bool
 
   var body: some View {
@@ -29,23 +32,9 @@ struct SyntheticManualEntryView: View {
           amountSection
           choicesSection
           detailsSection
-          if saved {
-            Label("entry.saved", systemImage: "checkmark.circle")
-              .accessibilityIdentifier("entry.saved")
-          }
-          Section {
-            if previewStale {
-              Label("entry.preview.stale", systemImage: "exclamationmark.circle")
-                .foregroundStyle(.red)
-            }
-            if let error {
-              Label(LocalizedStringKey(errorKey(error)), systemImage: "exclamationmark.circle")
-                .foregroundStyle(.red)
-                .accessibilityIdentifier("entry.preview.error")
-            }
-            Button("entry.preview.action", action: openPreview)
-              .accessibilityIdentifier("entry.preview")
-          }
+          draftStatusSection
+          actionSection
+          draftItemsSection
         }
         .navigationTitle("entry.title")
         .navigationBarTitleDisplayMode(.inline)
@@ -60,6 +49,12 @@ struct SyntheticManualEntryView: View {
         .onChange(of: draft.convention) { _, _ in resetAmount() }
         .onChange(of: draft.category) { _, _ in draft.categoryConfirmed = false }
         .onChange(of: draft) { _, _ in
+          if suppressDraftChangeReset {
+            suppressDraftChangeReset = false
+          } else {
+            saved = false
+            savedDraft = false
+          }
           if preview != nil {
             store.cancelPreview()
             preview = nil
@@ -69,13 +64,19 @@ struct SyntheticManualEntryView: View {
         .sheet(item: $preview, onDismiss: { store.cancelPreview() }) { item in
           SyntheticEntryPreview(draft: item.draft) {
             do {
-              let accepted = try store.accept(item, currentDraft: draft)
-              saved = true
+              let accepted = try store.accept(item, currentDraft: draft, completingDraftID: currentDraftID)
               preview = nil
+              currentDraftID = nil
+              suppressDraftChangeReset = true
               draft = accepted
+              savedDraft = false
+              saved = true
             } catch SyntheticManualEntry.MemoryStore.PreviewError.stale {
               preview = nil
               previewStale = true
+            } catch SyntheticManualEntry.MemoryStore.PreviewError.incompleteForTransaction {
+              preview = nil
+              error = .malformed
             } catch {
               preview = nil
               self.error = (error as? AmountInput.ValidationError) ?? .malformed
@@ -260,6 +261,115 @@ struct SyntheticManualEntryView: View {
     }
   }
 
+  private var draftStatusSection: some View {
+    Section {
+      if saved {
+        Label("entry.saved", systemImage: "checkmark.circle")
+          .accessibilityIdentifier("entry.saved")
+      }
+      if savedDraft {
+        Label("entry.draft.saved", systemImage: "tray.and.arrow.down")
+          .accessibilityIdentifier("entry.draft.saved")
+      }
+      if currentDraftID != nil {
+        Text("entry.draft.editing").font(.footnote).foregroundStyle(.secondary)
+      }
+    }
+  }
+
+  private var actionSection: some View {
+    Section {
+      if previewStale {
+        Label("entry.preview.stale", systemImage: "exclamationmark.circle")
+          .foregroundStyle(.red)
+      }
+      if let error {
+        Label(LocalizedStringKey(errorKey(error)), systemImage: "exclamationmark.circle")
+          .foregroundStyle(.red)
+          .accessibilityIdentifier("entry.preview.error")
+      }
+      Button {
+        primaryAction()
+      } label: {
+        Text(primaryActionKey)
+      }
+      .accessibilityIdentifier("entry.primaryAction")
+    }
+  }
+
+  private var draftItemsSection: some View {
+    Group {
+      if store.hasDraftWorkItem {
+        Section("entry.drafts.work.title") {
+          Label {
+            VStack(alignment: .leading, spacing: 2) {
+              Text("entry.drafts.work.item")
+              Text("entry.drafts.work.summary").font(.footnote).foregroundStyle(.secondary)
+            }
+          } icon: {
+            Image(systemName: "tray.full")
+          }
+          .accessibilityIdentifier("entry.drafts.workItem")
+        }
+        Section("entry.drafts.inbox.title") {
+          ForEach(store.drafts) { record in
+            Button {
+              loadDraft(record)
+            } label: {
+              VStack(alignment: .leading, spacing: 2) {
+                Text("entry.drafts.inbox.item")
+                  .foregroundStyle(.primary)
+                Text(draftSummary(record.draft))
+                  .font(.footnote)
+                  .foregroundStyle(.secondary)
+              }
+              .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .accessibilityIdentifier("entry.draft.open.\(record.id.uuidString)")
+          }
+        }
+      }
+    }
+  }
+
+  private var primaryActionKey: LocalizedStringKey {
+    draft.canCompleteTransaction ? "entry.saveTransaction" : "entry.saveDraft"
+  }
+
+  private func primaryAction() {
+    if draft.canCompleteTransaction {
+      openPreview()
+    } else {
+      saveDraft()
+    }
+  }
+
+  private func saveDraft() {
+    let record = store.saveDraft(draft, id: currentDraftID)
+    currentDraftID = record.id
+    error = nil
+    previewStale = false
+    savedDraft = true
+    saved = false
+  }
+
+  private func loadDraft(_ record: SyntheticManualEntry.DraftRecord) {
+    draft = record.draft
+    currentDraftID = record.id
+    error = nil
+    previewStale = false
+    saved = false
+    savedDraft = false
+    store.cancelPreview()
+    preview = nil
+  }
+
+  private func draftSummary(_ draft: SyntheticManualEntry.Draft) -> String {
+    let amount = draft.amountText.isEmpty ? "—" : "\(draft.amountText) \(draft.currency)"
+    let meaning = NSLocalizedString("entry.meaning.\(draft.meaning.rawValue)", comment: "")
+    return "\(amount) · \(meaning)"
+  }
+
   private var dateValue: some View {
     Text(verbatim: draft.dateText(locale: locale))
       .foregroundStyle(.primary)
@@ -275,6 +385,11 @@ struct SyntheticManualEntryView: View {
       error = nil
       previewStale = false
       preview = item
+    } catch SyntheticManualEntry.MemoryStore.PreviewError.incompleteForTransaction {
+      // Keep draft-save path available; do not claim a completed transaction.
+      error = nil
+      previewStale = false
+      saveDraft()
     } catch let validation as AmountInput.ValidationError {
       error = validation
     } catch {

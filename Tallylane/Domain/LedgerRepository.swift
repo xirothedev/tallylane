@@ -341,7 +341,7 @@ final class LedgerRepository {
 
   func update(id: UUID, expectedVersion: Int64, value: LedgerValue, origin: String, at time: Date) throws {
     let data = try encode(value)
-    guard time.timeIntervalSince1970.isFinite else { throw RepositoryError.invalidDate }
+    guard !origin.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, time.timeIntervalSince1970.isFinite else { throw RepositoryError.invalidReview }
     let key = id.uuidString
     try queue.write { db in
       guard let row = try Row.fetchOne(db, sql: "SELECT version, value FROM records WHERE id = ?", arguments: [key]) else {

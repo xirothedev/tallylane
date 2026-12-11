@@ -18,6 +18,10 @@ _Avoid_: Spending account, source of funds
 A record of a money movement involving the user, with an amount, time, and financial meaning to establish.
 _Avoid_: Expense before the movement is identified as spending
 
+**Transaction draft**:
+An incomplete record or proposal of a money movement saved for later completion. A **Transaction draft** is excluded from **Actual spending** and forecasts until completed.
+_Avoid_: Completed Transaction, Automation draft
+
 **Inflow**:
 An increase in money in a **Spending account**; it can be **Income**, an **Internal transfer**, or a **Refund**.
 _Avoid_: Income when only the direction of movement is known

@@ -27,6 +27,21 @@ final class LedgerRepositoryTests: XCTestCase {
     XCTAssertEqual(revision.time, Date(timeIntervalSince1970: 10))
   }
 
+  func testUpdateRejectsInvalidRevisionOriginWithoutMutatingRecord() async throws {
+    let (url, directory) = try temporaryStore()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let id = UUID()
+    let store = try LedgerRepository(url: url)
+    try store.create(id: id, value: sample(amount: 100))
+    XCTAssertThrowsError(try store.update(id: id, expectedVersion: 1, value: sample(amount: 300), origin: "   ", at: Date(timeIntervalSince1970: 1))) { error in
+      XCTAssertEqual(error as? LedgerRepository.RepositoryError, .invalidReview)
+    }
+    let reopened = try LedgerRepository(url: url)
+    XCTAssertEqual(try reopened.current(id: id)?.value, sample(amount: 100))
+    XCTAssertEqual(try reopened.current(id: id)?.version, 1)
+    XCTAssertTrue(try reopened.history(id: id).isEmpty)
+  }
+
   func testFailedRevisionInsertRollsBackCurrentValue() async throws {
     let (url, directory) = try temporaryStore()
     defer { try? FileManager.default.removeItem(at: directory) }
