@@ -1,6 +1,7 @@
 import Accessibility
 import SwiftUI
 import TallylanePrototype
+
 #if canImport(UIKit)
   import UIKit
 #endif
@@ -342,40 +343,40 @@ struct ChatPlaceholderView: View {
         }
         .background(PrototypeTheme.canvas)
         .safeAreaInset(edge: .top, spacing: 0) {
-        if automationID == nil { UrgentNoticeBanner() }
-      }
-      .safeAreaInset(edge: .bottom, spacing: 0) {
-        VStack(spacing: 0) {
-          if let deferredNotice {
-            Text(deferredNotice)
-              .font(.footnote)
-              .foregroundStyle(.secondary)
-              .padding(.horizontal, 16)
-              .padding(.vertical, 8)
-              .frame(maxWidth: .infinity, alignment: .leading)
-              .background(PrototypeTheme.surface)
-              .accessibilityIdentifier("chat.composition.deferredNotice")
-          }
-          if let flow = store.questions(forAutomation: automationID) {
-            AskQuestionCard(
-              flow: flow, automationID: automationID, hasMarkedText: $composerHasMarkedText)
-          } else {
-            if let mention = ChatMentionQuery(draft: editingText), !composerHasMarkedText {
-              ChatMentionPicker(
-                current: automationID.map { .work($0) } ?? activeContext, search: mention.search
-              ) { selected in
-                guard !composerHasMarkedText, proposeAttachment(selected) != .invalid else {
-                  return
-                }
-                input.wrappedValue = mention.draftWithoutMention
-                composerResetToken = UUID()
-              }
+          if automationID == nil { UrgentNoticeBanner() }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+          VStack(spacing: 0) {
+            if let deferredNotice {
+              Text(deferredNotice)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(PrototypeTheme.surface)
+                .accessibilityIdentifier("chat.composition.deferredNotice")
             }
-            attachmentControls
-            composer
+            if let flow = store.questions(forAutomation: automationID) {
+              AskQuestionCard(
+                flow: flow, automationID: automationID, hasMarkedText: $composerHasMarkedText)
+            } else {
+              if let mention = ChatMentionQuery(draft: editingText), !composerHasMarkedText {
+                ChatMentionPicker(
+                  current: automationID.map { .work($0) } ?? activeContext, search: mention.search
+                ) { selected in
+                  guard !composerHasMarkedText, proposeAttachment(selected) != .invalid else {
+                    return
+                  }
+                  input.wrappedValue = mention.draftWithoutMention
+                  composerResetToken = UUID()
+                }
+              }
+              attachmentControls
+              composer
+            }
           }
         }
-      }
       }
       .navigationTitle(
         LocalizedStringKey(automationID == nil ? "navigation.chat" : "chat.automation.title")

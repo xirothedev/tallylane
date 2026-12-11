@@ -22,7 +22,8 @@ final class AccessibilityContractUITests: XCTestCase {
 
     // Work rows: labelled buttons, content ordered above the dock.
     let workRow = app.buttons.matching(
-      NSPredicate(format: "identifier BEGINSWITH 'work.row.'")).firstMatch
+      NSPredicate(format: "identifier BEGINSWITH 'work.row.'")
+    ).firstMatch
     XCTAssertTrue(workRow.waitForExistence(timeout: 8))
     XCTAssertFalse(workRow.label.isEmpty)
     XCTAssertGreaterThanOrEqual(workRow.frame.height, 44)
@@ -43,7 +44,8 @@ final class AccessibilityContractUITests: XCTestCase {
     app.buttons["navigation.inbox"].tap()
     XCTAssertTrue(app.descendants(matching: .any)["inbox.content"].waitForExistence(timeout: 8))
     let inboxRow = app.buttons.matching(
-      NSPredicate(format: "identifier BEGINSWITH 'inbox.row.'")).firstMatch
+      NSPredicate(format: "identifier BEGINSWITH 'inbox.row.'")
+    ).firstMatch
     XCTAssertTrue(inboxRow.waitForExistence(timeout: 8))
     XCTAssertFalse(inboxRow.label.isEmpty)
     XCTAssertFalse((inboxRow.value as? String ?? "").isEmpty, "Inbox row should expose read state")
@@ -55,7 +57,8 @@ final class AccessibilityContractUITests: XCTestCase {
     field.tap()
     field.typeText("thue")
     let result = app.buttons.matching(
-      NSPredicate(format: "identifier BEGINSWITH 'search.row.'")).firstMatch
+      NSPredicate(format: "identifier BEGINSWITH 'search.row.'")
+    ).firstMatch
     XCTAssertTrue(result.waitForExistence(timeout: 8))
     XCTAssertFalse(result.label.isEmpty)
 

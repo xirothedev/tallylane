@@ -104,7 +104,8 @@ final class QAScreenshotTests: XCTestCase {
     field.tap()
     field.typeText("thue")
 
-    let work = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'search.row.work.'")).firstMatch
+    let work = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'search.row.work.'"))
+      .firstMatch
     XCTAssertTrue(work.waitForExistence(timeout: 8))
     let workID = work.identifier.replacingOccurrences(of: "search.row.work.", with: "")
     work.tap()
@@ -120,7 +121,8 @@ final class QAScreenshotTests: XCTestCase {
       "Search query should survive opening Work, got \(String(describing: field.value))")
 
     let transaction = app.buttons.matching(
-      NSPredicate(format: "identifier BEGINSWITH 'search.row.transaction.'")).firstMatch
+      NSPredicate(format: "identifier BEGINSWITH 'search.row.transaction.'")
+    ).firstMatch
     XCTAssertTrue(transaction.waitForExistence(timeout: 8))
     let sourceID = transaction.identifier.replacingOccurrences(
       of: "search.row.transaction.", with: "")

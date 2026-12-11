@@ -93,19 +93,22 @@ struct SearchView: View {
     let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !needle.isEmpty else { return [] }
     var hits: [SearchHit] = []
-    for item in store.visibleWork where
+    for item in store.visibleWork
+    where
       item.customTitle?.localizedStandardContains(needle) ?? matches(item.titleKey, needle)
     {
-      hits.append(SearchHit(
-        id: "work.\(item.id)", kind: .work(item.id), titleKey: item.titleKey,
-        customTitle: item.customTitle))
+      hits.append(
+        SearchHit(
+          id: "work.\(item.id)", kind: .work(item.id), titleKey: item.titleKey,
+          customTitle: item.customTitle))
     }
     for item in store.inbox where matches(item.titleKey, needle) {
       hits.append(SearchHit(id: "inbox.\(item.id)", kind: .inbox(item.id), titleKey: item.titleKey))
     }
     for source in store.sources where matches(source.titleKey, needle) {
       hits.append(
-        SearchHit(id: "transaction.\(source.id)", kind: .transaction(source.id), titleKey: source.titleKey))
+        SearchHit(
+          id: "transaction.\(source.id)", kind: .transaction(source.id), titleKey: source.titleKey))
     }
     return hits
   }

@@ -24,7 +24,7 @@ final class IPadAdaptivityUITests: XCTestCase {
     ]
     if accessibilityTextSize {
       launchArguments += [
-        "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"
+        "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
       ]
     }
     app.launchArguments = launchArguments

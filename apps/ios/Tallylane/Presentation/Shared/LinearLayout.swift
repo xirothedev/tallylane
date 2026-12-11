@@ -83,7 +83,9 @@ private struct ChipWrap: Layout {
     return CGSize(width: width, height: max(0, height - spacing))
   }
 
-  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+  func placeSubviews(
+    in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+  ) {
     var y = bounds.minY
     for row in rows(in: bounds.width, subviews: subviews) {
       var x = bounds.minX
@@ -98,7 +100,9 @@ private struct ChipWrap: Layout {
     }
   }
 
-  private func rows(in width: CGFloat, subviews: Subviews) -> [[(view: LayoutSubview, width: CGFloat, height: CGFloat)]] {
+  private func rows(in width: CGFloat, subviews: Subviews) -> [[(
+    view: LayoutSubview, width: CGFloat, height: CGFloat
+  )]] {
     var rows: [[(view: LayoutSubview, width: CGFloat, height: CGFloat)]] = [[]]
     var used: CGFloat = 0
     for view in subviews {
