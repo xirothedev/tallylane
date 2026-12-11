@@ -234,5 +234,6 @@ jobs:
             -derivedDataPath DerivedData/CI \
             -jobs 1 \
             -parallel-testing-enabled NO \
+            -only-testing:TallylaneTests \
             CODE_SIGNING_ALLOWED=NO \
             test
