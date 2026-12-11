@@ -165,20 +165,16 @@ jobs:
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.draft != true) &&
       (github.event_name == 'workflow_dispatch' || needs.changes.outputs.swift == 'true')
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
 
-      - name: Select the newest Xcode 27 if present
+      - name: Toolchain versions
         shell: bash
         run: |
           set -euo pipefail
-          newest=$(find /Applications -maxdepth 1 -name 'Xcode_27*.app' -type d | sort -V | tail -1)
-          if [ -n "$newest" ]; then
-            sudo xcode-select -s "$newest"
-          fi
           xcodebuild -version
           swift --version
 
@@ -222,12 +218,19 @@ jobs:
         run: |
           set -euo pipefail
           # Resource-conserving flags follow AGENTS.md.
+          # Pick the first available iPhone simulator instead of hard-coding a name.
+          device=$(xcrun simctl list devices available | sed -n 's/^ *\(iPhone [^(]*\) (.*/\1/p' | head -1)
+          if [ -z "$device" ]; then
+            echo "No iPhone simulator is available on this runner." >&2
+            exit 1
+          fi
+          echo "Using simulator: $device"
           xcodebuild \
             -project apps/ios/Tallylane.xcodeproj \
             -scheme Tallylane \
             -configuration Debug \
             -sdk iphonesimulator \
-            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            -destination "platform=iOS Simulator,name=$device" \
             -derivedDataPath DerivedData/CI \
             -jobs 1 \
             -parallel-testing-enabled NO \

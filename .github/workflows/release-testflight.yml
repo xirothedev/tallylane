@@ -27,7 +27,7 @@ jobs:
     # Connect API key are configured. Set the repository variable
     # TESTFLIGHT_ENABLED=true to allow a manual run.
     if: vars.TESTFLIGHT_ENABLED == 'true'
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - name: Checkout
