@@ -44,7 +44,8 @@
     }
 
     func testHardSetIsDisjointAndMatchesItsExpectations() async throws {
-      let otherIDs = Set(Experiment.cases(.primary).map(\.id)).union(Experiment.cases(.holdout).map(\.id))
+      let otherIDs = Set(Experiment.cases(.primary).map(\.id)).union(
+        Experiment.cases(.holdout).map(\.id))
       let hard = Experiment.cases(.hard)
       XCTAssertEqual(hard.count, 21)
       XCTAssertTrue(otherIDs.isDisjoint(with: Set(hard.map(\.id))))
