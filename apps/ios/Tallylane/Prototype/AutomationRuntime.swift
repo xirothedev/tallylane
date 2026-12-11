@@ -177,6 +177,11 @@ public struct AutomationRuntime {
     }
   }
 
+  /// The earliest active schedule, used to arm the foreground timer or a BGTask request.
+  public func nextDueAt() -> Date? {
+    definitionsByID.values.filter { $0.state == .active }.map(\.nextRunAt).min()
+  }
+
   /// A manual request joins the live run instead of starting a second one.
   @discardableResult
   public mutating func startManual(_ automationID: String, now: Date) -> AutomationRun? {
@@ -191,6 +196,15 @@ public struct AutomationRuntime {
       reason: nil, postsMessage: true, resultID: nil)
     runs.append(run)
     return run
+  }
+
+  /// Processes whatever is due at `now` without an earlier due snapshot.
+  @discardableResult
+  public mutating func processDue(now: Date) -> [AutomationRun] {
+    let due = definitionsByID.values
+      .filter { $0.state == .active && $0.nextRunAt <= now }
+      .map { AutomationDue(automationID: $0.id, version: $0.version, nextRunAt: $0.nextRunAt) }
+    return processDue(due, now: now)
   }
 
   @discardableResult

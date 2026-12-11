@@ -159,5 +159,12 @@ planned here.
 - Slice B is `AutomationRuntime` with an in-memory store, an injected calendar, an Automation
   lifecycle state, and one live run. Slice E logic so far is `ProactiveTriggerClass`, queue
   priorities with a recheck hook, and Inbox outcome/ordering with update in place.
-- Done: A, B, and the logic of E1-E4. Remaining: C persistence, D execution opportunities,
-  E5-E6 notification policy and UI, and F memory boundaries.
+- Done after the follow-up: A (including the normalized Codable storage shape), B (including the
+  data-version pre-check helper, the foreground timer and processing by time), the logic of E1-E5
+  (routing classes, queue priority and recheck, Inbox identity/outcome/ordering, notification
+  policy) and the dream cadence of F.
+- Remaining, with reasons: C persistence (needs the storage and protection review, and the queue
+  also needs conversation persistence from ADR 0005); D real BGTask, Shortcuts and notification
+  adapters (app-target and device work; the simulator cannot exercise background tasks); E6 UI
+  wiring (needs owner review of the screens); F memory semantics (retention, deletion and sync
+  remain open product decisions).

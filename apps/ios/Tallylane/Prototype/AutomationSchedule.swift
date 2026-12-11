@@ -8,7 +8,7 @@ public enum AutomationScheduleError: Error, Equatable {
   case intervalTooShort
 }
 
-public struct ScheduleDate: Equatable, Sendable {
+public struct ScheduleDate: Equatable, Sendable, Codable {
   public let year: Int
   public let month: Int
   public let day: Int
@@ -20,7 +20,7 @@ public struct ScheduleDate: Equatable, Sendable {
   }
 }
 
-public enum IntervalUnit: Sendable {
+public enum IntervalUnit: String, Codable, Equatable, Sendable {
   case minutes, hours, days
 
   var seconds: TimeInterval {

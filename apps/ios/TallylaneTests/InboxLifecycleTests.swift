@@ -35,6 +35,21 @@ final class InboxLifecycleTests: XCTestCase {
     XCTAssertEqual(store.inboxItem("rent-proposal")?.outcome, .pending)
   }
 
+  func testIdentityKeyIsStableAcrossSourceOrderAndKindChanges() {
+    let first = PrototypeInboxItem(
+      id: "one", kind: .finding, titleKey: "t", bodyKey: "b", sourceIDs: ["t2", "t1"],
+      workID: nil, isRead: false, isHelpful: nil, publishedAt: nil)
+    let sameFinding = PrototypeInboxItem(
+      id: "two", kind: .finding, titleKey: "t2", bodyKey: "b2", sourceIDs: ["t1", "t2"],
+      workID: nil, isRead: true, isHelpful: nil, publishedAt: nil)
+    let review = PrototypeInboxItem(
+      id: "three", kind: .review, titleKey: "t", bodyKey: "b", sourceIDs: ["t1", "t2"],
+      workID: nil, isRead: false, isHelpful: nil, publishedAt: nil)
+
+    XCTAssertEqual(first.identityKey, sameFinding.identityKey)
+    XCTAssertNotEqual(first.identityKey, review.identityKey)
+  }
+
   func testInvalidatedItemStaysForReviewAndOrdersAfterActionableOnes() {
     let store = PrototypeStore()
 
@@ -42,6 +57,12 @@ final class InboxLifecycleTests: XCTestCase {
 
     XCTAssertNotNil(store.inboxItem("rent-proposal"))
     XCTAssertEqual(InboxOrdering.ordered(store.inbox).last?.id, "rent-proposal")
+  }
+
+  func testNotificationPolicySendsOneNoticePerBatchAndThreePerDay() {
+    XCTAssertFalse(ProactiveNotificationPolicy.shouldNotify(findings: 0, sentToday: 0))
+    XCTAssertTrue(ProactiveNotificationPolicy.shouldNotify(findings: 2, sentToday: 0))
+    XCTAssertFalse(ProactiveNotificationPolicy.shouldNotify(findings: 2, sentToday: 3))
   }
 
   func testTriggerClassesRouteToChatAndInbox() {
@@ -57,6 +78,14 @@ final class InboxLifecycleTests: XCTestCase {
 
     XCTAssertFalse(ProactiveTriggerClass.automationResult.queuesInMainChat)
     XCTAssertFalse(ProactiveTriggerClass.automationResult.createsInboxItem)
+  }
+
+  func testTurningAnInboxItemIntoADraftAcceptsIt() {
+    let store = PrototypeStore()
+
+    XCTAssertNotNil(store.draftFromInbox("rent-proposal"))
+
+    XCTAssertEqual(store.inboxItem("rent-proposal")?.outcome, .accepted)
   }
 
   func testUpdatedFindingKeepsItsIdentityAndReadState() {

@@ -1,5 +1,13 @@
 import Foundation
 
+extension PrototypeInboxItem {
+  /// Stable identity for in-place updates: the kind plus the sorted sources.
+  /// A finding family that carries a period adds it when that field exists.
+  public var identityKey: String {
+    ([kind.rawValue] + sourceIDs.sorted()).joined(separator: "|")
+  }
+}
+
 public enum InboxOrdering {
   /// Actionable items first, then unread, then read; newest first inside each group.
   /// Read state never resolves an item, so a read item stays until its outcome changes.

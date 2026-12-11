@@ -225,6 +225,72 @@ final class AutomationRuntimeTests: XCTestCase {
     XCTAssertEqual(runtime.runs(for: "rent").count, 1)
   }
 
+  func testNextDueAtUsesOnlyActiveDefinitions() throws {
+    var runtime = AutomationRuntime(calendar: calendar)
+    var draft = try dailyDefinition(id: "draft", nextRunAt: instant(2026, 12, 12, 8))
+    draft.state = .draft
+    runtime.add(draft)
+    runtime.add(try dailyDefinition(id: "active", nextRunAt: instant(2026, 12, 12, 9)))
+
+    XCTAssertEqual(runtime.nextDueAt(), instant(2026, 12, 12, 9))
+  }
+
+  func testProcessingByTimeRunsOnlyDueActiveWork() throws {
+    var runtime = AutomationRuntime(calendar: calendar)
+    runtime.add(try dailyDefinition(nextRunAt: instant(2026, 12, 12, 9)))
+
+    XCTAssertTrue(runtime.processDue(now: instant(2026, 12, 12, 8)).isEmpty)
+    XCTAssertEqual(runtime.processDue(now: instant(2026, 12, 12, 9, 1)).count, 1)
+  }
+
+  func testTimerArmsOnlyWhileActiveAndResumesAfterSuspend() {
+    var timer = AutomationTimer()
+    let next = Date(timeIntervalSinceReferenceDate: 1_000)
+    let now = Date(timeIntervalSinceReferenceDate: 900)
+
+    XCTAssertEqual(timer.arm(nextDueAt: next, now: now), next)
+    timer.suspend()
+    XCTAssertNil(timer.scheduledWake)
+    XCTAssertNil(timer.arm(nextDueAt: next, now: now))
+    XCTAssertEqual(timer.resume(nextDueAt: next, now: now), next)
+    XCTAssertFalse(timer.isDue(at: now))
+    XCTAssertTrue(timer.isDue(at: next))
+  }
+
+  func testPreCheckSkipsOnlyWhenDataHasNotChangedSinceTheLastSuccess() {
+    let success = Date(timeIntervalSinceReferenceDate: 100)
+
+    XCTAssertEqual(
+      AutomationPreChecker.dataChanged(
+        .init(lastSuccessfulRunAt: nil, latestSourceChangeAt: success)),
+      .proceed)
+    XCTAssertEqual(
+      AutomationPreChecker.dataChanged(
+        .init(
+          lastSuccessfulRunAt: success,
+          latestSourceChangeAt: Date(timeIntervalSinceReferenceDate: 90))),
+      .skip(.dataUnchanged))
+    XCTAssertEqual(
+      AutomationPreChecker.dataChanged(
+        .init(
+          lastSuccessfulRunAt: success,
+          latestSourceChangeAt: Date(timeIntervalSinceReferenceDate: 110))),
+      .proceed)
+  }
+
+  func testDreamRunsAtMostOncePerDayAndOnlyWhenIdle() {
+    var cadence = DreamCadence()
+    let now = instant(2026, 12, 12, 10)
+
+    XCTAssertFalse(cadence.isDue(now: now, isIdle: false, calendar: calendar))
+    XCTAssertTrue(cadence.isDue(now: now, isIdle: true, calendar: calendar))
+    cadence.recordDream(at: now)
+    XCTAssertFalse(
+      cadence.isDue(now: now.addingTimeInterval(3_600), isIdle: true, calendar: calendar))
+    XCTAssertTrue(
+      cadence.isDue(now: now.addingTimeInterval(86_400), isIdle: true, calendar: calendar))
+  }
+
   func testDraftAutomationDoesNotRun() throws {
     var runtime = AutomationRuntime(calendar: calendar)
     var definition = try dailyDefinition(nextRunAt: instant(2026, 12, 12, 9))

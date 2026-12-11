@@ -737,6 +737,7 @@ public final class PrototypeStore {
           sourceIDs: inbox[index].sourceIDs, originInboxID: id))
     }
     inbox[index].workID = workID
+    inbox[index].outcome = .accepted
     feedbackKey = "feedback.drafted"
     return workID
   }
