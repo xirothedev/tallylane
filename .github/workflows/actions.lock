@@ -13,6 +13,9 @@ workflows:
     '.github/workflows/identity-emulators.yml':
         - 'actions/checkout@v4.2.2'
         - 'oven-sh/setup-bun@v2.2.0'
+    '.github/workflows/ios-ui-tests.yml':
+        - 'actions/cache@v6.1.0'
+        - 'actions/checkout@v7.0.1'
     '.github/workflows/pr-hygiene.yml': []
     '.github/workflows/release-testflight.yml':
         - 'actions/checkout@v7.0.1'
