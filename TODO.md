@@ -21,6 +21,14 @@ The iPhone/iPad UI approval gate does not by itself validate Foundation Models, 
 - [ ] Compare documented APIs with the SDK, including LongRunningIntent and uncertain retrieval APIs. Provide fallbacks and flags for untested capabilities.
 - [ ] Choose a target/module structure sufficient for the core flow; do not generate the 13 HF* packages from the earlier prompt yet.
 
+## 1b. Private Cloud Compute access (after Apple Developer Program registration)
+
+Deferred by the owner until Apple Developer Program registration is complete. Evidence and Apple's documented requirements are in [PCC data handling](docs/research/pcc-third-party-request-data-handling-20261210.md) and [iPhone 12 Pro Max PCC eligibility](docs/research/iphone12-pcc-eligibility.md).
+
+- [ ] Confirm the account is enrolled in the App Store Small Business Program and that first-time downloads from any app are below 2 million; then request the `com.apple.developer.private-cloud-compute` entitlement at https://developer.apple.com/contact/request/private-cloud-compute/ (capability help: https://developer.apple.com/help/account/capabilities/capability-requests).
+- [ ] After the entitlement is assigned: add it to the app's entitlements and regenerate the provisioning profile. This Mac's probe currently reports `availability: available` but the request fails with `ModelManagerError` code 1046; device support for Apple Intelligence and network access are also required.
+- [ ] Before any real financial data is sent: resolve the privacy, disclosure, legal, and App Review gates in [COMPLIANCE.md](COMPLIANCE.md). Apple's documented no-retention of PCC request content is not by itself authorization to transmit financial data.
+
 ## 2. Data flow, reports, and forecasts
 
 - [ ] Implement and verify the owner's Class C production protection direction for local financial data and its database sidecars/temporary copies, with explicit first-unlock, migration, backup/restore, and key-lifecycle checks; keep real data blocked until the gates pass.
