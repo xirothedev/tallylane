@@ -271,14 +271,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - shard: 1
-            tests: SyntheticManualEntryTests SyntheticFoundationModelExperimentTests SyntheticReviewStoreTests SyntheticModelSuggestionGateTests NotificationAnonymizerTests SyntheticForecastReconciliationTests SyntheticBackgroundProbeTests SyntheticCodeRuntimeTests LedgerCalculationTests AskQuestionFlowTests ConversationQueueTests SyntheticBackupRecoveryTests MainTriggerStoreTests AutomationDeletionTests SyntheticCodeChatTests MinorUnitTextTests SyntheticCodeReleaseTests DeviceProtectionProbeTests
-          - shard: 2
-            tests: LedgerRepositoryTests PrototypeStoreTests NotificationIngestTests AutomationConversationTests NotificationParsersTests AmountInputTests ChatGreetingStoreTests SyntheticCodeBrokerTests ConversationSectionStoreTests SyntheticModelEvaluationTests PendingCaptureStoreTests ChatVisitPolicyTests LocalizationTests SyntheticToolExperimentTests SyntheticSyncConflictProbeTests SyntheticBackupPreviewTests ChatMentionQueryTests ChatComposerSyncTests
-          - shard: 3
-            tests: NotificationInputTests SyntheticForecastTests SyntheticDecisionTests SyntheticDailyFeedTests NotificationSightingTests DuplicateReviewTests TransactionInputTests SyntheticIdentityLinkProbeTests SectionSummaryTests ChatComposerMarkedTextPolicyTests SyntheticMemoryEpochProbeTests ConversationSectionsTests UnifiedChatSessionTests NotificationPayloadTests ChatQuestionStoreTests SyntheticFoundationModelComparisonTests NotificationIntakeTests SyntheticModelCodeRuntimeTests SidebarSelectionTests
+        shard: [1, 2, 3]
     steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
       - name: Download build products
         uses: actions/download-artifact@v4
         with:
@@ -300,15 +297,31 @@ jobs:
       - name: Run unit test shard
         shell: bash
         env:
-          TESTS: ${{ matrix.tests }}
+          SHARD_INDEX: ${{ matrix.shard }}
+          SHARD_TOTAL: 3
         # Two simulator clones per shard: the runner is ephemeral and dedicated to
         # this job, unlike the developer's Mac that AGENTS.md protects.
         run: |
           set -euo pipefail
+          # Assign test classes round-robin so new test files join a shard
+          # automatically and the matrix never needs editing. Kept compatible
+          # with bash 3.2, the default on macOS runners (no mapfile).
+          classes=$(grep -rhoE 'class [A-Za-z0-9_]+[[:space:]]*:[[:space:]]*XCTestCase' apps/ios/TallylaneTests --include='*.swift' |
+            sed -E 's/class ([A-Za-z0-9_]+).*/\1/' | sort -u)
+          total=$(printf '%s\n' "$classes" | grep -c . || true)
+          if [ "$total" -eq 0 ]; then
+            echo "No XCTestCase classes found in apps/ios/TallylaneTests." >&2
+            exit 1
+          fi
           args=()
-          for cls in $TESTS; do
-            args+=(-only-testing:"TallylaneTests/$cls")
+          idx=0
+          for cls in $classes; do
+            if [ $((idx % SHARD_TOTAL)) -eq $((SHARD_INDEX - 1)) ]; then
+              args+=(-only-testing:"TallylaneTests/$cls")
+            fi
+            idx=$((idx + 1))
           done
+          echo "Shard $SHARD_INDEX/$SHARD_TOTAL: ${#args[@]} of $total classes"
           xctestrun=$(find DerivedData/CI/Build/Products -name '*.xctestrun' | head -1)
           if [ -z "$xctestrun" ]; then
             echo "No .xctestrun file in the build products." >&2
