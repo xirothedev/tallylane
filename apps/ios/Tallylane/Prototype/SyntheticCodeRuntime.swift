@@ -62,12 +62,24 @@
     gate.calls += 1
     guard !gate.denied, gate.calls <= gate.maxCalls,
       let name, let argument, let output, nameLength > 0, nameLength <= 32,
-      argumentLength > 0, argumentLength <= 1_024,
+      argumentLength <= 1_024,
       let tool = String(
         bytes: UnsafeBufferPointer(start: name, count: nameLength).map { UInt8(bitPattern: $0) },
-        encoding: .utf8),
-      let payload = try? JSONSerialization.jsonObject(
-        with: Data(bytes: argument, count: argumentLength)) as? [String: Any]
+        encoding: .utf8)
+    else {
+      gate.denied = true
+      return -1
+    }
+    // An empty argument string means "no arguments"; models often emit "" where
+    // the host expects "{}". Normalize instead of denying the call.
+    let rawArguments =
+      String(
+        bytes: UnsafeBufferPointer(start: argument, count: argumentLength).map {
+          UInt8(bitPattern: $0)
+        }, encoding: .utf8) ?? ""
+    let argumentText = rawArguments.isEmpty ? "{}" : rawArguments
+    guard let payload = try? JSONSerialization.jsonObject(with: Data(argumentText.utf8))
+      as? [String: Any]
     else {
       gate.denied = true
       return -1

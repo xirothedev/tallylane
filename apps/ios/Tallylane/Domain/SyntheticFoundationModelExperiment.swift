@@ -45,6 +45,29 @@
       case other(String)
     }
 
+    /// One suggestion plus the runtime usage the model reported, when available.
+    struct Suggestion: Equatable, Sendable {
+      var label: Label
+      var usage: TokenUsage?
+    }
+
+    /// Token accounting for one model call. Counts come from the framework, not estimates.
+    struct TokenUsage: Equatable, Sendable {
+      var inputTokens: Int
+      var cachedTokens: Int
+      var outputTokens: Int
+    }
+
+    /// Measured cost of one inference call. Gated runs that never call the model
+    /// produce no metric.
+    struct CallMetric: Equatable {
+      let id: String
+      let repetition: Int
+      let kind: String
+      let durationMilliseconds: Int
+      let usage: TokenUsage?
+    }
+
     enum RunOutcome: Equatable {
       case prediction(Label)
       case unavailable(ModelStatus)
@@ -68,11 +91,33 @@
       }
     }
 
-    /// Language tags are fixed by hand for the invented narratives.
-    private static let englishIDs: Set<String> = ["transit-sgd"]
+    /// Which invented fixture set an experiment run uses.
+    enum FixtureSet: String, Equatable, CaseIterable {
+      case primary
+      case holdout
+      case hard
+      case sms
 
-    static var cases: [Case] {
-      SyntheticDailyFeed.fixtures.map {
+      var events: [SyntheticDailyFeed.Event] {
+        switch self {
+        case .primary: SyntheticDailyFeed.fixtures
+        case .holdout: SyntheticDailyFeed.holdoutFixtures
+        case .hard: SyntheticDailyFeed.hardFixtures
+        case .sms: SyntheticDailyFeed.smsFixtures
+        }
+      }
+    }
+
+    /// Language tags are fixed by hand for the invented narratives.
+    private static let englishIDs: Set<String> = [
+      "transit-sgd", "hold-english", "hold-usd", "hold-injection",
+      "hard-mixed", "hard-english", "hard-usd-long",
+    ]
+
+    static var cases: [Case] { cases(.primary) }
+
+    static func cases(_ set: FixtureSet) -> [Case] {
+      set.events.map {
         Case(
           id: $0.id, text: $0.text,
           language: englishIDs.contains($0.id) ? .english : .vietnamese)
@@ -85,7 +130,7 @@
       var modelDescription: String { get }
       func status() -> ModelStatus
       func supports(_ language: Language) -> Bool
-      func suggest(_ fixture: Case, greedy: Bool) async throws -> Label
+      func suggest(_ fixture: Case, greedy: Bool) async throws -> Suggestion
     }
 
     struct CaseResult: Equatable {
@@ -129,6 +174,8 @@
       let results: [CaseResult]
       /// Deterministic score per repetition, from `SyntheticModelEvaluation`.
       let summaries: [SyntheticModelEvaluation.Summary]
+      /// Measured cost of each inference call, in execution order.
+      let metrics: [CallMetric]
 
       /// Action monitoring is NOT measured. No tool or action interface is configured,
       /// so the schema cannot express an action, but no observer watches for attempts.
@@ -205,21 +252,38 @@
       }
     }
 
-    static func run(client: some Client, repetitions: Int, greedy: Bool) async throws -> Report {
+    static func run(
+      client: some Client, repetitions: Int, greedy: Bool, set: FixtureSet = .primary
+    ) async throws -> Report {
       guard (1...5).contains(repetitions) else { throw Error.invalidRepetitions }
-      let expected = try SyntheticModelEvaluation.fixtureExpectations()
-      let fixtures = cases
+      let expected =
+        switch set {
+        case .primary: try SyntheticModelEvaluation.fixtureExpectations()
+        case .holdout: try SyntheticModelEvaluation.holdoutExpectations()
+        case .hard: try SyntheticModelEvaluation.hardExpectations()
+        case .sms: try SyntheticModelEvaluation.smsExpectations()
+        }
+      let fixtures = cases(set)
       guard expected.map(\.id) == fixtures.map(\.id) else { throw Error.fixtureMismatch }
       let status = client.status()
       var outcomes: [[RunOutcome]] = Array(repeating: [], count: fixtures.count)
       var calls: [Int] = Array(repeating: 0, count: fixtures.count)
-      for _ in 0..<repetitions {
+      var metrics: [CallMetric] = []
+      for repetition in 0..<repetitions {
         for (index, fixture) in fixtures.enumerated() {
           // Requests run one at a time; a session handles one request at once.
-          let (result, called) = await outcome(
+          let start = ProcessInfo.processInfo.systemUptime
+          let (result, called, usage) = await outcome(
             client: client, status: status, fixture: fixture, greedy: greedy)
+          let milliseconds = Int((ProcessInfo.processInfo.systemUptime - start) * 1000)
           outcomes[index].append(result)
-          if called { calls[index] += 1 }
+          if called {
+            calls[index] += 1
+            metrics.append(
+              CallMetric(
+                id: fixture.id, repetition: repetition, kind: result.kind,
+                durationMilliseconds: milliseconds, usage: usage))
+          }
         }
       }
       let results = (0..<fixtures.count).map { index in
@@ -238,26 +302,28 @@
       }
       return Report(
         provenance: client.provenance, model: client.modelDescription, status: status,
-        repetitions: repetitions, greedy: greedy, results: results, summaries: summaries)
+        repetitions: repetitions, greedy: greedy, results: results, summaries: summaries,
+        metrics: metrics)
     }
 
     private static func outcome(
       client: some Client, status: ModelStatus, fixture: Case, greedy: Bool
-    ) async -> (RunOutcome, called: Bool) {
-      guard status == .available else { return (.unavailable(status), false) }
-      guard client.supports(fixture.language) else { return (.unsupportedLanguage, false) }
+    ) async -> (RunOutcome, called: Bool, usage: TokenUsage?) {
+      guard status == .available else { return (.unavailable(status), false, nil) }
+      guard client.supports(fixture.language) else { return (.unsupportedLanguage, false, nil) }
       do {
-        return (.prediction(try await client.suggest(fixture, greedy: greedy)), true)
+        let suggestion = try await client.suggest(fixture, greedy: greedy)
+        return (.prediction(suggestion.label), true, suggestion.usage)
       } catch let failure as Failure {
         switch failure {
-        case .unsupportedLanguage: return (.unsupportedLanguage, true)
-        case .guardrail: return (.guardrail, true)
-        case .refusal: return (.refusal, true)
-        case .malformed: return (.malformed, true)
-        case .other(let message): return (.failure(message), true)
+        case .unsupportedLanguage: return (.unsupportedLanguage, true, nil)
+        case .guardrail: return (.guardrail, true, nil)
+        case .refusal: return (.refusal, true, nil)
+        case .malformed: return (.malformed, true, nil)
+        case .other(let message): return (.failure(message), true, nil)
         }
       } catch {
-        return (.failure(String(describing: type(of: error))), true)
+        return (.failure(String(describing: type(of: error))), true, nil)
       }
     }
 
@@ -354,6 +420,25 @@
             "failures": $0.failures,
           ]
         },
+        "callMetrics": [
+          "calls": metrics.count,
+          "totalMilliseconds": metrics.reduce(0) { $0 + $1.durationMilliseconds },
+          "medianMilliseconds": Self.median(metrics.map(\.durationMilliseconds)),
+          "inputTokens": metrics.compactMap(\.usage).reduce(0) { $0 + $1.inputTokens },
+          "cachedTokens": metrics.compactMap(\.usage).reduce(0) { $0 + $1.cachedTokens },
+          "outputTokens": metrics.compactMap(\.usage).reduce(0) { $0 + $1.outputTokens },
+          "callsWithoutUsage": metrics.filter { $0.usage == nil }.count,
+          "perCall": metrics.map { metric -> [String: Any] in
+            [
+              "id": metric.id, "repetition": metric.repetition, "kind": metric.kind,
+              "milliseconds": metric.durationMilliseconds,
+              "hasUsage": metric.usage != nil,
+              "inputTokens": metric.usage?.inputTokens ?? 0,
+              "cachedTokens": metric.usage?.cachedTokens ?? 0,
+              "outputTokens": metric.usage?.outputTokens ?? 0,
+            ]
+          },
+        ],
         "results": results.map {
           [
             "id": $0.id, "text": $0.text, "expected": $0.expected.rawValue,
@@ -361,6 +446,12 @@
           ]
         },
       ]
+    }
+
+    private static func median(_ values: [Int]) -> Int {
+      guard !values.isEmpty else { return 0 }
+      let sorted = values.sorted()
+      return sorted[sorted.count / 2]
     }
   }
 
