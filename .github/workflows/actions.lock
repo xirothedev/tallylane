@@ -16,6 +16,7 @@ workflows:
     '.github/workflows/ios-ui-tests.yml':
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
+    '.github/workflows/pr-hygiene-probe.yml': []
     '.github/workflows/pr-hygiene.yml':
         - 'actions/github-script@v9.0.0'
         - 'actions/stale@v11.0.0'
