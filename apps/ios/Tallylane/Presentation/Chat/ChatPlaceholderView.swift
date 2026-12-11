@@ -2,6 +2,10 @@ import Accessibility
 import SwiftUI
 import TallylanePrototype
 
+#if canImport(UIKit)
+  import UIKit
+#endif
+
 // This is a scripted, session-only Chat preview; no model is called.
 struct ChatPlaceholderView: View {
   var context: ChatContext = .general
@@ -12,6 +16,7 @@ struct ChatPlaceholderView: View {
   @Environment(\.openMainTriggerInbox) private var openTriggerInbox
   @Environment(\.dismiss) private var dismiss
   @Environment(\.scenePhase) private var scenePhase
+  @ScaledMetric(relativeTo: .body) private var composerMinimumHeight: CGFloat = 44
   @State private var activeContext: ChatContext
   @State private var editingText = ""
   @State private var composerResetToken = UUID()
@@ -80,7 +85,7 @@ struct ChatPlaceholderView: View {
           VStack(alignment: .leading, spacing: 24) {
             Text("demo.notice.body")
               .font(.caption)
-              .foregroundStyle(.secondary)
+              .foregroundStyle(PrototypeTheme.secondaryText)
               .accessibilityFocused($panelFocused)
               .accessibilityIdentifier("chat.prototype.notice")
             if let automationID, let item = store.item(automationID) {
@@ -139,7 +144,7 @@ struct ChatPlaceholderView: View {
                   LocalizedStringKey(
                     automationID == nil ? "chat.empty.message" : "chat.automation.empty.message")
                 )
-                .foregroundStyle(.secondary)
+                .foregroundStyle(PrototypeTheme.secondaryText)
                 Button(
                   LocalizedStringKey(
                     automationID == nil ? "chat.samplePrompt" : "chat.automation.samplePrompt")
@@ -259,6 +264,7 @@ struct ChatPlaceholderView: View {
                     .foregroundStyle(.secondary)
                   Text("chat.automation.reply")
                     .accessibilityIdentifier("chat.automation.reply")
+                  responseActions("chat.automation.reply")
                   Button("chat.questions.demo", systemImage: "questionmark.bubble") {
                     presentSampleQuestions()
                   }
@@ -275,6 +281,7 @@ struct ChatPlaceholderView: View {
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("chat.prototype.response")
                   Text("chat.sampleReply")
+                  responseActions("chat.sampleReply")
                   Button("chat.questions.demo", systemImage: "questionmark.bubble") {
                     presentSampleQuestions()
                   }
@@ -334,40 +341,40 @@ struct ChatPlaceholderView: View {
             ).post()
           }
         }
-      }
-      .background(PrototypeTheme.canvas)
-      .safeAreaInset(edge: .top, spacing: 0) {
-        if automationID == nil { UrgentNoticeBanner() }
-      }
-      .safeAreaInset(edge: .bottom, spacing: 0) {
-        VStack(spacing: 0) {
-          if let deferredNotice {
-            Text(deferredNotice)
-              .font(.footnote)
-              .foregroundStyle(.secondary)
-              .padding(.horizontal, 16)
-              .padding(.vertical, 8)
-              .frame(maxWidth: .infinity, alignment: .leading)
-              .background(PrototypeTheme.surface)
-              .accessibilityIdentifier("chat.composition.deferredNotice")
-          }
-          if let flow = store.questions(forAutomation: automationID) {
-            AskQuestionCard(
-              flow: flow, automationID: automationID, hasMarkedText: $composerHasMarkedText)
-          } else {
-            if let mention = ChatMentionQuery(draft: editingText), !composerHasMarkedText {
-              ChatMentionPicker(
-                current: automationID.map { .work($0) } ?? activeContext, search: mention.search
-              ) { selected in
-                guard !composerHasMarkedText, proposeAttachment(selected) != .invalid else {
-                  return
-                }
-                input.wrappedValue = mention.draftWithoutMention
-                composerResetToken = UUID()
-              }
+        .background(PrototypeTheme.canvas)
+        .safeAreaInset(edge: .top, spacing: 0) {
+          if automationID == nil { UrgentNoticeBanner() }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+          VStack(spacing: 0) {
+            if let deferredNotice {
+              Text(deferredNotice)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(PrototypeTheme.surface)
+                .accessibilityIdentifier("chat.composition.deferredNotice")
             }
-            attachmentControls
-            composer
+            if let flow = store.questions(forAutomation: automationID) {
+              AskQuestionCard(
+                flow: flow, automationID: automationID, hasMarkedText: $composerHasMarkedText)
+            } else {
+              if let mention = ChatMentionQuery(draft: editingText), !composerHasMarkedText {
+                ChatMentionPicker(
+                  current: automationID.map { .work($0) } ?? activeContext, search: mention.search
+                ) { selected in
+                  guard !composerHasMarkedText, proposeAttachment(selected) != .invalid else {
+                    return
+                  }
+                  input.wrappedValue = mention.draftWithoutMention
+                  composerResetToken = UUID()
+                }
+              }
+              attachmentControls
+              composer
+            }
           }
         }
       }
@@ -501,6 +508,11 @@ struct ChatPlaceholderView: View {
     }
   }
 
+  private var canSend: Bool {
+    !composerHasMarkedText && attachmentIsReady
+      && !input.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+  }
+
   private var composer: some View {
     HStack(alignment: .bottom, spacing: 12) {
       #if canImport(UIKit)
@@ -518,7 +530,7 @@ struct ChatPlaceholderView: View {
             }
           )
         )
-        .frame(minHeight: 36, maxHeight: 96)
+        .frame(minHeight: composerMinimumHeight, maxHeight: max(96, composerMinimumHeight))
       #else
         TextField("chat.prompt", text: input, axis: .vertical)
           .lineLimit(1...4)
@@ -530,18 +542,41 @@ struct ChatPlaceholderView: View {
       #endif
       Button("chat.send", systemImage: "arrow.up") { send() }
         .labelStyle(.iconOnly)
-        .buttonStyle(.borderedProminent)
-        .frame(minWidth: 44, minHeight: 44)
-        .contentShape(Rectangle())
-        .disabled(
-          composerHasMarkedText || !attachmentIsReady
-            || input.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        .font(.body.weight(.semibold))
+        .frame(width: 44, height: 44)
+        .background(
+          canSend ? AnyShapeStyle(PrototypeTheme.accent) : AnyShapeStyle(PrototypeTheme.raised),
+          in: Circle()
         )
+        .foregroundStyle(canSend ? Color.white : PrototypeTheme.secondaryText)
+        .contentShape(Circle())
+        .disabled(!canSend)
         .accessibilityIdentifier("chat.send")
     }
-    .padding(16)
-    .background(PrototypeTheme.surface)
-    .overlay(alignment: .top) { Divider() }
+    .padding(.leading, 14)
+    .padding(.trailing, 8)
+    .padding(.vertical, 8)
+    .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+    .padding(.horizontal, 12)
+    .padding(.bottom, 8)
+  }
+
+  @ViewBuilder private func responseActions(_ key: String.LocalizationValue) -> some View {
+    HStack(spacing: 16) {
+      Button("chat.copy", systemImage: "doc.on.doc") {
+        #if canImport(UIKit)
+          UIPasteboard.general.string = String(localized: key)
+        #endif
+      }
+      .labelStyle(.iconOnly)
+      .frame(minWidth: 44, minHeight: 44)
+      .accessibilityIdentifier("chat.copy")
+    }
+    Text("chat.disclaimer")
+      .font(.caption)
+      .foregroundStyle(PrototypeTheme.secondaryText)
+      .fixedSize(horizontal: false, vertical: true)
+      .accessibilityIdentifier("chat.disclaimer")
   }
 
   @ViewBuilder private var attachmentControls: some View {
@@ -733,6 +768,7 @@ struct ChatPlaceholderView: View {
       placeholder.adjustsFontForContentSizeCategory = true
       placeholder.textColor = .placeholderText
       placeholder.numberOfLines = 1
+      placeholder.lineBreakMode = .byTruncatingTail
       placeholder.translatesAutoresizingMaskIntoConstraints = false
       placeholder.isAccessibilityElement = false
       placeholder.tag = Self.placeholderTag

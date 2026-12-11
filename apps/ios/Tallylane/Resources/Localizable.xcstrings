@@ -3001,7 +3001,32 @@
           }
         }
       }
-    }
+    },
+    "navigation.search": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Tìm kiếm" } }, "en": { "stringUnit": { "state": "translated", "value": "Search" } } } },
+    "navigation.transactions": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Giao dịch" } }, "en": { "stringUnit": { "state": "translated", "value": "Transactions" } } } },
+    "navigation.sync": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Đồng bộ" } }, "en": { "stringUnit": { "state": "translated", "value": "Sync" } } } },
+    "navigation.settings": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Cài đặt" } }, "en": { "stringUnit": { "state": "translated", "value": "Settings" } } } },
+    "navigation.more": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Thêm" } }, "en": { "stringUnit": { "state": "translated", "value": "More" } } } },
+    "search.prompt": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Tìm theo tên" } }, "en": { "stringUnit": { "state": "translated", "value": "Search by name" } } } },
+    "search.empty": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Không có kết quả" } }, "en": { "stringUnit": { "state": "translated", "value": "No matches" } } } },
+    "search.empty.body": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Nhập tên công việc, hộp thư hoặc giao dịch." } }, "en": { "stringUnit": { "state": "translated", "value": "Type a work, inbox, or transaction name." } } } },
+    "search.kind.work": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Công việc" } }, "en": { "stringUnit": { "state": "translated", "value": "Work" } } } },
+    "search.kind.inbox": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Hộp thư" } }, "en": { "stringUnit": { "state": "translated", "value": "Inbox" } } } },
+    "search.kind.transaction": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Giao dịch" } }, "en": { "stringUnit": { "state": "translated", "value": "Transaction" } } } },
+    "settings.account.title": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Tài khoản" } }, "en": { "stringUnit": { "state": "translated", "value": "Account" } } } },
+    "settings.account.body": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Một tài khoản. Ứng dụng không đổi ngữ cảnh tài chính." } }, "en": { "stringUnit": { "state": "translated", "value": "One account. The app does not change the finance context." } } } },
+    "settings.appearance": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Giao diện" } }, "en": { "stringUnit": { "state": "translated", "value": "Appearance" } } } },
+    "settings.deletion.title": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Xóa dữ liệu" } }, "en": { "stringUnit": { "state": "translated", "value": "Delete data" } } } },
+    "settings.deletion.history": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Xóa lịch sử trò chuyện" } }, "en": { "stringUnit": { "state": "translated", "value": "Delete chat history" } } } },
+    "settings.deletion.memory": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Xóa lịch sử và bộ nhớ" } }, "en": { "stringUnit": { "state": "translated", "value": "Delete history and memory" } } } },
+    "settings.deletion.unavailable": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Không thể xóa trong bản mẫu" } }, "en": { "stringUnit": { "state": "translated", "value": "Deletion isn't available in this sample" } } } },
+    "settings.deletion.unavailable.body": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Bản mẫu tổng hợp này chỉ giữ dữ liệu trong phiên hiện tại; không có tài khoản, giao dịch hay bộ nhớ nào bị xóa." } }, "en": { "stringUnit": { "state": "translated", "value": "This synthetic sample keeps data only for the current session; no account, transaction, or memory is deleted." } } } },
+    "sync.status.title": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Trạng thái đồng bộ" } }, "en": { "stringUnit": { "state": "translated", "value": "Sync status" } } } },
+    "sync.status.body": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Bản mẫu không kết nối nhà cung cấp đồng bộ nào và không có lần đồng bộ thành công nào để hiển thị." } }, "en": { "stringUnit": { "state": "translated", "value": "This sample has no sync provider connected and no successful sync to show." } } } },
+    "chat.copy": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Sao chép" } }, "en": { "stringUnit": { "state": "translated", "value": "Copy" } } } },
+    "chat.disclaimer": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Nội dung do trợ lý tạo và có thể sai. Hãy kiểm tra lại trước khi dùng." } }, "en": { "stringUnit": { "state": "translated", "value": "This reply is generated and can be wrong. Check it before relying on it." } } } },
+    "inbox.markRead": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Đánh dấu đã đọc" } }, "en": { "stringUnit": { "state": "translated", "value": "Mark as read" } } } },
+    "inbox.markUnread": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Đánh dấu chưa đọc" } }, "en": { "stringUnit": { "state": "translated", "value": "Mark as unread" } } } }
   },
   "version": "1.0"
 }

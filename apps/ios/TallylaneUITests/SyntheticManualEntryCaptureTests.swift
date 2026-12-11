@@ -5,7 +5,9 @@ import XCTest
 final class SyntheticManualEntryCaptureTests: XCTestCase {
   override func setUpWithError() throws {
     continueAfterFailure = false
-    XCUIDevice.shared.orientation = .portrait
+    MainActor.assumeIsolated {
+      XCUIDevice.shared.orientation = .portrait
+    }
   }
 
   func testVietnameseSyntheticEntryReviewScreenshots() {
@@ -153,7 +155,6 @@ final class SyntheticManualEntryCaptureTests: XCTestCase {
     }
 
     let primary = app.buttons["entry.primaryAction"]
-    scrollTo(primary, in: app)
     primary.tap()
     XCTAssertTrue(app.navigationBars["Xem trước"].waitForExistence(timeout: 5))
     app.buttons["entry.save"].tap()

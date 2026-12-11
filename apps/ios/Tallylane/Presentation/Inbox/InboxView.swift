@@ -61,6 +61,15 @@ struct InboxView: View {
             .listRowSeparator(.hidden)
             .accessibilityAddTraits(item.id == selectedID ? .isSelected : [])
             .accessibilityIdentifier("inbox.row.\(item.id)")
+            .contextMenu {
+              Button(item.isRead ? "inbox.markUnread" : "inbox.markRead") {
+                if item.isRead {
+                  store.markUnread(item.id)
+                } else {
+                  store.markRead(item.id)
+                }
+              }
+            }
           }
         }
         .listStyle(.plain)
@@ -167,31 +176,23 @@ struct InboxDetailView: View {
     Group {
       if let item = store.inboxItem(itemID) {
         ScrollView {
-          VStack(alignment: .leading, spacing: 24) {
-            Label(
-              LocalizedStringKey(
-                item.kind == .task
-                  ? "inbox.task.label"
-                  : item.kind == .review ? "inbox.review.label" : "inbox.suggestion.label"),
-              systemImage: item.kind == .task
-                ? "checklist" : item.kind == .review ? "exclamationmark.circle" : "sparkles"
-            )
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(PrototypeTheme.accent)
-            Text(LocalizedStringKey(item.titleKey))
-              .font(.title2.weight(.semibold))
-              .fixedSize(horizontal: false, vertical: true)
-              .accessibilityAddTraits(.isHeader)
+          VStack(alignment: .leading, spacing: 20) {
+            DetailTitle(title: LocalizedStringKey(item.titleKey))
+            PropertyChipGroup {
+              PropertyChip(symbol: kindSymbol(item), title: kindTitle(item))
+              PropertyChip(
+                symbol: item.isRead ? "envelope.open" : "circle.fill",
+                title: LocalizedStringKey(item.isRead ? "inbox.read" : "inbox.unread"))
+              if let badge = store.taskBadge(for: item) {
+                PropertyChip(
+                  symbol: badge.symbol, title: LocalizedStringKey(badge.titleKey))
+              }
+            }
             Text(LocalizedStringKey(item.bodyKey))
               .font(.body)
               .textSelection(.enabled)
-            Button("chat.context.open", systemImage: "bubble.left.and.bubble.right") {
-              openContextChat(.inbox(item.id))
-            }
-            .buttonStyle(.bordered)
-            .accessibilityIdentifier("chat.context.inbox")
+            DetailSectionTitle(title: "citations.title")
             CitationList(sourceIDs: item.sourceIDs, contextID: item.id)
-            Divider()
             if item.kind == .draft, let id = item.workID, let draft = store.item(id) {
               DraftSummary(item: draft)
             } else {
@@ -217,6 +218,19 @@ struct InboxDetailView: View {
           .frame(maxWidth: .infinity)
         }
         .accessibilityIdentifier("inbox.detail.\(item.id)")
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+          DetailActionBar {
+            Button {
+              openContextChat(.inbox(item.id))
+            } label: {
+              Image(systemName: "bubble.left.and.bubble.right")
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel(Text("chat.context.open"))
+            .accessibilityIdentifier("chat.context.inbox")
+          }
+        }
         .onAppear { store.markRead(item.id) }
       } else {
         ContentUnavailableView(
@@ -227,6 +241,24 @@ struct InboxDetailView: View {
     .background(detailSurface)
     .navigationTitle("inbox.detail.title")
     .navigationBarTitleDisplayMode(.inline)
+  }
+
+  private func kindSymbol(_ item: PrototypeInboxItem) -> String {
+    switch item.kind {
+    case .draft: "doc.text"
+    case .finding: "chart.bar"
+    case .review: "questionmark.circle"
+    case .result: "checkmark.circle"
+    case .task: "checklist"
+    }
+  }
+
+  private func kindTitle(_ item: PrototypeInboxItem) -> LocalizedStringKey {
+    switch item.kind {
+    case .task: "inbox.task.label"
+    case .review: "inbox.review.label"
+    default: "inbox.suggestion.label"
+    }
   }
 
   @ViewBuilder private func contextActions(_ item: PrototypeInboxItem) -> some View {
@@ -257,6 +289,7 @@ struct InboxDetailView: View {
           .accessibilityIdentifier("inbox.createTask.\(item.id)")
       }
     }
+    .controlSize(.large)
   }
 
   @Environment(\.prototypeWide) private var wide

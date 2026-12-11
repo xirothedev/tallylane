@@ -119,16 +119,28 @@ struct WorkDetailView: View {
     Group {
       if let item = store.item(itemID) {
         ScrollView {
-          VStack(alignment: .leading, spacing: 24) {
+          VStack(alignment: .leading, spacing: 20) {
             WorkItemTitle(item: item)
-              .font(.title2.weight(.semibold))
-              .fixedSize(horizontal: false, vertical: true)
+              .font(.title.weight(.bold))
               .accessibilityAddTraits(.isHeader)
-            Text(LocalizedStringKey(item.summaryKey)).foregroundStyle(PrototypeTheme.secondaryText)
+            PropertyChipGroup {
+              PropertyChip(
+                symbol: item.status.symbol,
+                title: LocalizedStringKey(item.status.titleKey))
+              if item.section == .automations {
+                PropertyChip(
+                  symbol: "calendar", title: LocalizedStringKey(item.scheduleKey))
+              }
+              if !item.sourceIDs.isEmpty {
+                PropertyChip(symbol: "doc.text", title: "citations.title")
+              }
+            }
+            Text(LocalizedStringKey(item.summaryKey))
+              .font(.body)
+              .foregroundStyle(.primary)
             if item.section == .automations {
               DraftSummary(item: item)
             } else {
-              StatusBadge(status: item.status)
               if item.section == .suggested {
                 ViewThatFits(in: .horizontal) {
                   HStack { suggestionActions(item) }
@@ -146,19 +158,7 @@ struct WorkDetailView: View {
               }
               Text("task.mockOnly").font(.caption).foregroundStyle(PrototypeTheme.secondaryText)
             }
-            Divider()
-            Button("chat.context.open", systemImage: "bubble.left.and.bubble.right") {
-              openContextChat(.work(item.id))
-            }
-            .buttonStyle(.bordered)
-            .accessibilityIdentifier("chat.context.work")
-            if item.section == .automations {
-              Button("chat.automation.open", systemImage: "bubble.left") {
-                openAutomationChat(item.id)
-              }
-              .buttonStyle(.bordered)
-              .accessibilityIdentifier("chat.automation.open")
-            }
+            DetailSectionTitle(title: "citations.title")
             CitationList(sourceIDs: item.sourceIDs, contextID: item.id)
             if let origin = item.originInboxID, store.inboxItem(origin) != nil {
               NavigationLink("inbox.viewOriginal", value: PrototypeRoute.inbox(origin))
@@ -170,6 +170,30 @@ struct WorkDetailView: View {
           .frame(maxWidth: .infinity)
         }
         .accessibilityIdentifier("work.detail.\(item.id)")
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+          DetailActionBar {
+            Button {
+              openContextChat(.work(item.id))
+            } label: {
+              Image(systemName: "bubble.left.and.bubble.right")
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel(Text("chat.context.open"))
+            .accessibilityIdentifier("chat.context.work")
+            if item.section == .automations {
+              Button {
+                openAutomationChat(item.id)
+              } label: {
+                Image(systemName: "bubble.left")
+                  .frame(minWidth: 44, minHeight: 44)
+                  .contentShape(Rectangle())
+              }
+              .accessibilityLabel(Text("chat.automation.open"))
+              .accessibilityIdentifier("chat.automation.open")
+            }
+          }
+        }
       } else {
         ContentUnavailableView(
           "detail.empty.title", systemImage: "sidebar.right",
@@ -179,6 +203,7 @@ struct WorkDetailView: View {
     .background(wide ? PrototypeTheme.page : PrototypeTheme.canvas)
     .navigationTitle("work.detail.title")
     .navigationBarTitleDisplayMode(.inline)
+    .toolbarTitleDisplayMode(.inline)
   }
 
   @ViewBuilder private func suggestionActions(_ item: PrototypeWorkItem) -> some View {

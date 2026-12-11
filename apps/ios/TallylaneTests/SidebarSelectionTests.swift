@@ -7,10 +7,10 @@ final class SidebarSelectionTests: XCTestCase {
     let color = try XCTUnwrap(UIColor(named: "SidebarSelection", in: .main, compatibleWith: nil))
     for style: UIUserInterfaceStyle in [.light, .dark] {
       for contrast: UIAccessibilityContrast in [.normal, .high] {
-        let traits = UITraitCollection(traitsFrom: [
-          UITraitCollection(userInterfaceStyle: style),
-          UITraitCollection(accessibilityContrast: contrast),
-        ])
+        let traits = UITraitCollection(mutations: { traits in
+          traits.userInterfaceStyle = style
+          traits.accessibilityContrast = contrast
+        })
         var r: CGFloat = 0
         var g: CGFloat = 0
         var b: CGFloat = 0

@@ -16,6 +16,8 @@ let package = Package(
       publicHeadersPath: "include",
       cSettings: [
         .define("_GNU_SOURCE"), .define("CONFIG_VERSION", to: "\"2026-06-04\""),
+        // Vendored upstream C: its warnings are not ours to fix.
+        .unsafeFlags(["-w"]),
       ],
       linkerSettings: [.linkedLibrary("m", .when(platforms: [.linux]))]
     ),

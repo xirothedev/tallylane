@@ -554,8 +554,10 @@ public final class PrototypeStore {
     guard let task else { return nil }
     return PrototypeTaskBadge(section: task.section, status: task.status)
   }
+  public var sources: [PrototypeSource] { PrototypeFixtures.sources }
+
   public func source(_ id: String) -> PrototypeSource? {
-    PrototypeFixtures.sources.first { $0.id == id }
+    sources.first { $0.id == id }
   }
 
   @discardableResult
@@ -676,6 +678,11 @@ public final class PrototypeStore {
   public func markRead(_ id: String) {
     guard let index = inbox.firstIndex(where: { $0.id == id }) else { return }
     inbox[index].isRead = true
+  }
+
+  public func markUnread(_ id: String) {
+    guard let index = inbox.firstIndex(where: { $0.id == id }) else { return }
+    inbox[index].isRead = false
   }
 
   public func rate(_ id: String, helpful: Bool) {
