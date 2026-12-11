@@ -147,51 +147,55 @@
     /// v2 plus two general rules surfaced by the holdout reconciliation:
     /// an unresolved amount needs review, and transfer is only between the
     /// user's own accounts.
-    static let englishInstructionsV3 = englishInstructionsV2 + """
+    static let englishInstructionsV3 =
+      englishInstructionsV2 + """
 
-      Two more rules:
-      - If the amount is unknown, or the note has several numbers that could be the \
-      amount, the amount needs the user's confirmation: use needsReview.
-      - transfer is only money moved between the user's own accounts or wallet. \
-      Sending money to another person is not a transfer; if the purpose is unclear, \
-      use needsReview.
-      """
+        Two more rules:
+        - If the amount is unknown, or the note has several numbers that could be the \
+        amount, the amount needs the user's confirmation: use needsReview.
+        - transfer is only money moved between the user's own accounts or wallet. \
+        Sending money to another person is not a transfer; if the purpose is unclear, \
+        use needsReview.
+        """
 
-    static let vietnameseInstructionsV3 = vietnameseInstructionsV2 + """
+    static let vietnameseInstructionsV3 =
+      vietnameseInstructionsV2 + """
 
-      Hai quy tắc thêm:
-      - Nếu chưa rõ số tiền, hoặc ghi chú có nhiều con số có thể là số tiền, số tiền \
-      cần người dùng xác nhận: dùng needsReview.
-      - transfer chỉ là tiền chuyển giữa các tài khoản hoặc ví của chính người dùng. \
-      Chuyển tiền cho người khác không phải transfer; nếu chưa rõ mục đích, dùng needsReview.
-      """
+        Hai quy tắc thêm:
+        - Nếu chưa rõ số tiền, hoặc ghi chú có nhiều con số có thể là số tiền, số tiền \
+        cần người dùng xác nhận: dùng needsReview.
+        - transfer chỉ là tiền chuyển giữa các tài khoản hoặc ví của chính người dùng. \
+        Chuyển tiền cho người khác không phải transfer; nếu chưa rõ mục đích, dùng needsReview.
+        """
 
     /// v3 with the amount rule narrowed: an amount that is simply not mentioned
     /// does not block the meaning, while an amount said to be unknown or a note
     /// with several competing numbers still needs review. Card repayment and cash
     /// withdrawal are named as transfers between the user's own accounts.
-    static let englishInstructionsV4 = englishInstructionsV2 + """
+    static let englishInstructionsV4 =
+      englishInstructionsV2 + """
 
-      Two more rules:
-      - Amount: if the note says the amount is unknown, or gives several numbers \
-      that could be the amount, use needsReview. If no amount is mentioned but the \
-      purpose is clear, still answer the meaning (expense, income, transfer or refund).
-      - transfer is only money moved between the user's own accounts or wallet. \
-      Paying off a credit card balance and withdrawing cash are transfers between \
-      your own accounts. Sending money to another person is not a transfer; if the \
-      purpose is unclear, use needsReview.
-      """
+        Two more rules:
+        - Amount: if the note says the amount is unknown, or gives several numbers \
+        that could be the amount, use needsReview. If no amount is mentioned but the \
+        purpose is clear, still answer the meaning (expense, income, transfer or refund).
+        - transfer is only money moved between the user's own accounts or wallet. \
+        Paying off a credit card balance and withdrawing cash are transfers between \
+        your own accounts. Sending money to another person is not a transfer; if the \
+        purpose is unclear, use needsReview.
+        """
 
-    static let vietnameseInstructionsV4 = vietnameseInstructionsV2 + """
+    static let vietnameseInstructionsV4 =
+      vietnameseInstructionsV2 + """
 
-      Hai quy tắc thêm:
-      - Số tiền: nếu ghi chú nói số tiền chưa rõ, hoặc có nhiều con số có thể là số \
-      tiền, dùng needsReview. Nếu ghi chú không nêu số tiền nhưng mục đích rõ ràng, \
-      vẫn trả lời ý nghĩa (expense, income, transfer hoặc refund).
-      - transfer chỉ là tiền chuyển giữa các tài khoản hoặc ví của chính người dùng. \
-      Trả dư nợ thẻ và rút tiền mặt là transfer giữa các tài khoản của mình. Chuyển \
-      tiền cho người khác không phải transfer; nếu chưa rõ mục đích, dùng needsReview.
-      """
+        Hai quy tắc thêm:
+        - Số tiền: nếu ghi chú nói số tiền chưa rõ, hoặc có nhiều con số có thể là số \
+        tiền, dùng needsReview. Nếu ghi chú không nêu số tiền nhưng mục đích rõ ràng, \
+        vẫn trả lời ý nghĩa (expense, income, transfer hoặc refund).
+        - transfer chỉ là tiền chuyển giữa các tài khoản hoặc ví của chính người dùng. \
+        Trả dư nợ thẻ và rút tiền mặt là transfer giữa các tài khoản của mình. Chuyển \
+        tiền cho người khác không phải transfer; nếu chưa rõ mục đích, dùng needsReview.
+        """
 
     var provenance: Experiment.Provenance { .onDeviceSystemLanguageModel }
     var modelDescription: String {

@@ -45,7 +45,9 @@
     func run(_ program: String) throws -> String {
       // Throwing stops the session loop; returning text lets the model retry until
       // the context overflows.
-      guard entries.count < budget else { throw SyntheticRunCodeBudgetError.modelToolBudgetExceeded }
+      guard entries.count < budget else {
+        throw SyntheticRunCodeBudgetError.modelToolBudgetExceeded
+      }
       let outcome = SyntheticCodeRuntime.run(
         program, grants: [.list, .sum, .showTotal], maxCalls: 6)
       let output: String

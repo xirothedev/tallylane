@@ -25,7 +25,7 @@
         tl_code_run(pointer, bytes.count, codeTool, opaque, &output, 1_024)
       }
       let resultBytes = output.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }
-      let result = String(bytes: resultBytes, encoding: .utf8).flatMap(Int.init)
+      let result = Int(String(bytes: resultBytes, encoding: .utf8) ?? "")
       guard status == 0, !gate.denied, let expected = gate.total, result == expected else {
         return .rejected(calls: gate.calls)
       }
@@ -49,7 +49,7 @@
     }
   }
 
-  // The C bridge calls back with a fixed C signature, so this keeps those parameters.
+  // The C callback signature fixes the arity; it cannot be split.
   // swiftlint:disable:next function_parameter_count
   private func codeTool(
     _ opaque: UnsafeMutableRawPointer?,
@@ -78,8 +78,9 @@
           UInt8(bitPattern: $0)
         }, encoding: .utf8) ?? ""
     let argumentText = rawArguments.isEmpty ? "{}" : rawArguments
-    guard let payload = try? JSONSerialization.jsonObject(with: Data(argumentText.utf8))
-      as? [String: Any]
+    guard
+      let payload = try? JSONSerialization.jsonObject(with: Data(argumentText.utf8))
+        as? [String: Any]
     else {
       gate.denied = true
       return -1
