@@ -10,10 +10,17 @@
     "build": "turbo run build",
     "dev": "turbo run dev",
     "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "format": "prettier --write \"apps/api/**/*.{ts,json}\" \"packages/contracts/**/*.{ts,json}\"",
+    "format:check": "prettier --check \"apps/api/**/*.{ts,json}\" \"packages/contracts/**/*.{ts,json}\"",
     "test": "turbo run test",
     "ios:build": "turbo run build:ios"
   },
   "devDependencies": {
-    "turbo": "^2.11.14"
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "prettier": "^3.10.2",
+    "turbo": "^2.11.14",
+    "typescript-eslint": "^8.75.0"
   }
 }

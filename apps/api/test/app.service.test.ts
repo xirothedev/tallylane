@@ -1,11 +1,11 @@
-import { describe, expect, it } from 'vitest';
-import { AppService } from '../src/app.service.js';
+import { describe, expect, it } from "vitest";
+import { AppService } from "../src/app.service.js";
 
-describe('AppService', () => {
-  it('reports healthy', () => {
+describe("AppService", () => {
+  it("reports healthy", () => {
     expect(new AppService().health()).toEqual({
-      status: 'ok',
-      service: 'tallylane-api',
+      status: "ok",
+      service: "tallylane-api",
     });
   });
 });
