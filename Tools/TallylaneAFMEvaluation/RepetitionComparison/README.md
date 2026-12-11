@@ -25,7 +25,7 @@ The type is pure Swift with no Foundation or FoundationModels import. It is not 
 1. `selftest/main.swift`: 11 synthetic checks of the table above (invented ids such as `s1`, `s4`, `s9`).
 2. `repro-frozen-differingIDs/main.swift`: built against the **unchanged** frozen `ClassificationV2/V2Cases.swift` and `V2Scoring.swift`. It expects `order: []` (a real disagreement hidden), `longer: []` (extra case ignored), and a non-zero exit with *Index out of range* for `shorter` (`-Onone`; with `-Ounchecked` the bounds check is removed and the behavior is undefined).
 
-CI: the `repetition-comparison` job runs the same script on Linux in the pinned `swift:6.3.2-noble` image, with no network, a read-only root filesystem, and only this directory and `ClassificationV2` mounted read-only. It runs only when the CI workflow runs (pushes to `main`, pull requests based on `main`, manual dispatch), not on stacked pull requests based on another branch. The Linux job has not run yet.
+CI: the `repetition-comparison` job runs the same script on Linux in the pinned Swift Linux image from `Tools/ci-images.env`, with no network, a read-only root filesystem, and only this directory and `ClassificationV2` mounted read-only. It runs only when the CI workflow runs (pushes to `main`, pull requests based on `main`, manual dispatch), not on stacked pull requests based on another branch. The Linux job has not run yet.
 
 ## Recorded runs (2026-12-09, MacBook Pro M5, macOS 27.2, Xcode 27.2, Swift 6.4, approved slot)
 
