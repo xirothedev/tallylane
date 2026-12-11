@@ -289,9 +289,9 @@ jobs:
 
       - name: Run unit tests
         shell: bash
-        # Xcode splits the test classes across simulator clones by itself; the
-        # worker count is the only knob. Raise it if the runner has more cores.
-        # This is safe here because the runner is ephemeral and dedicated to this
+        # Xcode splits the test classes across simulator clones by itself and,
+        # with no worker count given, sizes the pool to the runner's CPUs. This
+        # is safe here because the runner is ephemeral and dedicated to this
         # job, unlike the developer's Mac that AGENTS.md protects.
         run: |
           set -euo pipefail
@@ -305,7 +305,6 @@ jobs:
             -destination "platform=iOS Simulator,name=${{ steps.simulator.outputs.device }}" \
             -derivedDataPath DerivedData/CI \
             -parallel-testing-enabled YES \
-            -maximum-parallel-testing-workers 3 \
             CODE_SIGNING_ALLOWED=NO \
             test-without-building \
             -only-testing:TallylaneTests
