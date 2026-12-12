@@ -78,4 +78,17 @@ final class ConversationQueueTests: XCTestCase {
     XCTAssertFalse(queue.enqueue(id: "one", group: "utilities"))
     XCTAssertEqual(queue.nextReady()?.group, "rent")
   }
+
+  func testQueueRoundTripsThroughStorage() throws {
+    var queue = ConversationQueue()
+    XCTAssertTrue(queue.enqueue(id: "urgent", group: "rent", priority: .urgent))
+    XCTAssertTrue(queue.enqueue(id: "later", group: "utilities", priority: .progress))
+    XCTAssertTrue(queue.beginWork(group: "rent"))
+
+    let data = try JSONEncoder().encode(queue)
+    let restored = try JSONDecoder().decode(ConversationQueue.self, from: data)
+
+    XCTAssertEqual(restored.queuedItems, queue.queuedItems)
+    XCTAssertEqual(restored.nextReady(), queue.nextReady())
+  }
 }

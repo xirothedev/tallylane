@@ -189,11 +189,7 @@ public struct AutomationRuntime {
       return nil
     }
     if let live = liveRun(for: automationID) { return live }
-    let run = AutomationRun(
-      id: UUID().uuidString, automationID: automationID, definitionVersion: definition.version,
-      kind: .manual, scheduledFor: now, createdAt: now, status: .pending, startedAt: nil,
-      finishedAt: nil, error: nil, missedCount: 0, missedUntil: nil, missedCountTruncated: false,
-      reason: nil, postsMessage: true, resultID: nil)
+    let run = makeRun(for: definition, kind: .manual, scheduledFor: now, now: now)
     runs.append(run)
     return run
   }
@@ -222,72 +218,113 @@ public struct AutomationRuntime {
       else { continue }
 
       if case .once = definition.schedule.kind {
-        if liveRun(for: definition.id) != nil {
-          if let run = appendMissedRun(
-            for: definition,
-            .init(first: item.nextRunAt, until: item.nextRunAt, count: 1, truncated: false),
-            reason: .runOpen, now: now)
-          {
-            created.append(run)
-          }
-        } else if let run = createScheduledRun(
-          for: definition, scheduledFor: item.nextRunAt, preCheck: preCheck, now: now)
-        {
-          created.append(run)
-        }
-        definition.state = .archived
-        store(definition)
-        continue
+        created += processOnce(&definition, first: item.nextRunAt, preCheck: preCheck, now: now)
+      } else {
+        created += processRecurring(
+          &definition, first: item.nextRunAt, now: now, usageLimited: usageLimited,
+          preCheck: preCheck)
       }
+    }
+    return created
+  }
 
-      let missed = definition.schedule.missedOccurrences(from: item.nextRunAt, until: now)
-      let live = liveRun(for: definition.id) != nil
-      if live || (usageLimited && definition.limitPolicy == .skip) {
-        let reason: AutomationSkipReason = live ? .runOpen : .usageLimit
-        if let run = appendMissedRun(
-          for: definition,
-          .init(
-            first: item.nextRunAt, until: missed.last, count: missed.count,
-            truncated: missed.truncated),
-          reason: reason, now: now)
-        {
-          created.append(run)
-        }
-        definition.nextRunAt = missed.next
-        store(definition)
-        continue
-      }
-      switch definition.missedPolicy {
-      case .runOnce:
-        if missed.count > 1, let previous = missed.previous,
-          let run = appendMissedRun(
-            for: definition,
-            .init(
-              first: item.nextRunAt, until: previous, count: missed.count - 1,
-              truncated: missed.truncated),
-            reason: nil, now: now)
-        {
-          created.append(run)
-        }
-        if let run = createScheduledRun(
-          for: definition, scheduledFor: missed.last, preCheck: preCheck, now: now)
-        {
-          created.append(run)
-        }
-      case .skip:
-        if let run = appendMissedRun(
-          for: definition,
-          .init(
-            first: item.nextRunAt, until: missed.last, count: missed.count,
-            truncated: missed.truncated),
-          reason: nil, now: now)
-        {
-          created.append(run)
-        }
-      }
+  private mutating func processOnce(
+    _ definition: inout AutomationDefinition, first: Date,
+    preCheck: (AutomationDefinition) -> AutomationPreCheck, now: Date
+  ) -> [AutomationRun] {
+    defer {
+      definition.state = .archived
+      store(definition)
+    }
+    if liveRun(for: definition.id) != nil {
+      guard
+        let run = appendMissedRun(
+          for: definition, .init(first: first, until: first, count: 1, truncated: false),
+          reason: .runOpen, now: now)
+      else { return [] }
+      return [run]
+    }
+    guard
+      let run = createScheduledRun(
+        for: definition, scheduledFor: first, preCheck: preCheck, now: now)
+    else { return [] }
+    return [run]
+  }
+
+  private mutating func processRecurring(
+    _ definition: inout AutomationDefinition, first: Date, now: Date, usageLimited: Bool,
+    preCheck: (AutomationDefinition) -> AutomationPreCheck
+  ) -> [AutomationRun] {
+    let missed = definition.schedule.missedOccurrences(from: first, until: now)
+    defer {
       definition.nextRunAt = missed.next
       store(definition)
     }
+    let live = liveRun(for: definition.id) != nil
+    if live || usageLimited {
+      if live || definition.limitPolicy == .skip {
+        let reason: AutomationSkipReason = live ? .runOpen : .usageLimit
+        guard
+          let run = appendMissedRun(
+            for: definition,
+            .init(
+              first: first, until: missed.last, count: missed.count, truncated: missed.truncated),
+            reason: reason, now: now)
+        else { return [] }
+        return [run]
+      }
+      return deferLatestRun(for: definition, first: first, missed: missed, now: now)
+    }
+    switch definition.missedPolicy {
+    case .runOnce:
+      var created: [AutomationRun] = []
+      if missed.count > 1, let previous = missed.previous,
+        let run = appendMissedRun(
+          for: definition,
+          .init(
+            first: first, until: previous, count: missed.count - 1, truncated: missed.truncated),
+          reason: nil, now: now)
+      {
+        created.append(run)
+      }
+      if let run = createScheduledRun(
+        for: definition, scheduledFor: missed.last, preCheck: preCheck, now: now)
+      {
+        created.append(run)
+      }
+      return created
+    case .skip:
+      guard
+        let run = appendMissedRun(
+          for: definition,
+          .init(
+            first: first, until: missed.last, count: missed.count, truncated: missed.truncated),
+          reason: nil, now: now)
+      else { return [] }
+      return [run]
+    }
+  }
+
+  /// The usage limit is reached and the policy is to wait: earlier occurrences stay missed and
+  /// the latest run is deferred until an execution opportunity resumes it.
+  private mutating func deferLatestRun(
+    for definition: AutomationDefinition, first: Date, missed: MissedOccurrences, now: Date
+  ) -> [AutomationRun] {
+    var created: [AutomationRun] = []
+    if missed.count > 1, let previous = missed.previous,
+      let run = appendMissedRun(
+        for: definition,
+        .init(first: first, until: previous, count: missed.count - 1, truncated: missed.truncated),
+        reason: nil, now: now)
+    {
+      created.append(run)
+    }
+    guard let run = appendScheduledRun(for: definition, scheduledFor: missed.last, now: now),
+      let index = runs.firstIndex(where: { $0.id == run.id })
+    else { return created }
+    runs[index].status = .deferred
+    runs[index].reason = .usageLimit
+    created.append(runs[index])
     return created
   }
 
@@ -361,13 +398,20 @@ public struct AutomationRuntime {
       "\(definition.id):\(definition.version):\(scheduledFor.timeIntervalSinceReferenceDate)"
     guard !runKeys.contains(key) else { return nil }
     runKeys.insert(key)
-    let run = AutomationRun(
-      id: UUID().uuidString, automationID: definition.id, definitionVersion: definition.version,
-      kind: .scheduled, scheduledFor: scheduledFor, createdAt: now, status: .pending,
-      startedAt: nil, finishedAt: nil, error: nil, missedCount: 0, missedUntil: nil,
-      missedCountTruncated: false, reason: nil, postsMessage: true, resultID: nil)
+    let run = makeRun(for: definition, kind: .scheduled, scheduledFor: scheduledFor, now: now)
     runs.append(run)
     return run
+  }
+
+  /// One place builds a run, so every run starts from the same shape.
+  private func makeRun(
+    for definition: AutomationDefinition, kind: AutomationRun.Kind, scheduledFor: Date, now: Date
+  ) -> AutomationRun {
+    AutomationRun(
+      id: UUID().uuidString, automationID: definition.id, definitionVersion: definition.version,
+      kind: kind, scheduledFor: scheduledFor, createdAt: now, status: .pending, startedAt: nil,
+      finishedAt: nil, error: nil, missedCount: 0, missedUntil: nil, missedCountTruncated: false,
+      reason: nil, postsMessage: true, resultID: nil)
   }
 
   private struct MissedRange {

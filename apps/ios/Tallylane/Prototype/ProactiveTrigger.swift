@@ -8,27 +8,36 @@ public enum ProactiveTriggerClass: String, Equatable, Sendable {
   case progress
   case automationResult
 
-  /// Urgent and progress items enter the main Chat queue; they never interrupt active work.
-  public var queuesInMainChat: Bool {
+  /// Where a trigger goes and how soon, decided once per class.
+  public struct Delivery: Equatable, Sendable {
+    public let queuesInMainChat: Bool
+    public let priority: ConversationQueue.Priority
+  }
+
+  public var delivery: Delivery {
     switch self {
-    case .urgent, .progress: true
-    case .decision, .automationResult: false
+    case .urgent: Delivery(queuesInMainChat: true, priority: .urgent)
+    case .decision: Delivery(queuesInMainChat: false, priority: .normal)
+    case .progress: Delivery(queuesInMainChat: true, priority: .progress)
+    case .automationResult: Delivery(queuesInMainChat: false, priority: .normal)
     }
   }
 
-  /// Findings that need a decision, and urgent matters, always have a linked Inbox item.
-  public var createsInboxItem: Bool {
+  /// Urgent and progress items enter the main Chat queue; they never interrupt active work.
+  public var queuesInMainChat: Bool { delivery.queuesInMainChat }
+
+  /// Without content: an Automation result alone does not create an Inbox item.
+  public var createsInboxItem: Bool { createsInboxItem(hasFinding: false) }
+
+  /// Urgent matters and decisions always create an Inbox item; an Automation result
+  /// creates one only when it contains a finding.
+  public func createsInboxItem(hasFinding: Bool) -> Bool {
     switch self {
     case .urgent, .decision: true
-    case .progress, .automationResult: false
+    case .progress: false
+    case .automationResult: hasFinding
     }
   }
 
-  public var priority: ConversationQueue.Priority {
-    switch self {
-    case .urgent: .urgent
-    case .decision, .automationResult: .normal
-    case .progress: .progress
-    }
-  }
+  public var priority: ConversationQueue.Priority { delivery.priority }
 }

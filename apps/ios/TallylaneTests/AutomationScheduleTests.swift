@@ -14,6 +14,28 @@ final class AutomationScheduleTests: XCTestCase {
       from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!
   }
 
+  func testStoredKindIsValidatedAtConstruction() throws {
+    let time = try TimeOfDay(hour: 9, minute: 0)
+    XCTAssertThrowsError(
+      try AutomationSchedule(kind: .weekly(weekday: 9, time), timeZone: "Asia/Ho_Chi_Minh")
+    ) { error in
+      XCTAssertEqual(error as? AutomationScheduleError, .invalidSchedule)
+    }
+    XCTAssertThrowsError(
+      try AutomationSchedule(kind: .monthly(day: 40, time), timeZone: "Asia/Ho_Chi_Minh")
+    ) { error in
+      XCTAssertEqual(error as? AutomationScheduleError, .invalidSchedule)
+    }
+    XCTAssertThrowsError(
+      try AutomationSchedule(
+        kind: .interval(amount: 5, unit: .minutes, anchorAt: Date()), timeZone: "Asia/Ho_Chi_Minh")
+    ) { error in
+      XCTAssertEqual(error as? AutomationScheduleError, .intervalTooShort)
+    }
+    XCTAssertNoThrow(
+      try AutomationSchedule(kind: .daily(time), timeZone: "Asia/Ho_Chi_Minh"))
+  }
+
   func testDailyScheduleKeepsItsOwnTimeZone() throws {
     let schedule = try AutomationSchedule(
       dailyAt: TimeOfDay(hour: 9, minute: 30), timeZone: "Asia/Ho_Chi_Minh")

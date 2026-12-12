@@ -85,11 +85,21 @@ final class MemoryStoreTests: XCTestCase {
     let fromFirst = store.generate("A", sourceIDs: ["chat-1"], at: now)!
     let fromSecond = store.generate("B", sourceIDs: ["chat-2"], at: now)!
 
-    let removed = store.deleteDerived(from: ["chat-1"])
+    let removed = store.deleteDerived(from: ["chat-1"], includingMemory: true)
 
     XCTAssertEqual(removed, 1)
     XCTAssertNil(store.entry(fromFirst))
     XCTAssertNotNil(store.entry(fromSecond))
+  }
+
+  func testDeletingHistoryOnlyKeepsMemoryByDefault() {
+    var store = MemoryStore()
+    let id = store.generate("A", sourceIDs: ["chat-1"], at: now)!
+
+    let removed = store.deleteDerived(from: ["chat-1"])
+
+    XCTAssertEqual(removed, 0)
+    XCTAssertNotNil(store.entry(id))
   }
 
   func testDeletingHistoryWithoutMemoryKeepsMemory() {
@@ -100,6 +110,15 @@ final class MemoryStoreTests: XCTestCase {
 
     XCTAssertEqual(removed, 0)
     XCTAssertNotNil(store.entry(id))
+  }
+
+  func testForgetCountsOnlySourcesThatStillExist() {
+    var store = MemoryStore()
+    let id = store.generate("Một", sourceIDs: ["chat-1"], at: now)!
+
+    let report = store.forget(id, existingSourceIDs: ["chat-2"])
+
+    XCTAssertEqual(report, MemoryStore.ForgetReport(deleted: true, regenerableFromSources: false))
   }
 
   func testEmptyContentIsRejected() {

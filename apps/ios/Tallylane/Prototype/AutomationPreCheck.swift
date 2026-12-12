@@ -16,9 +16,8 @@ public struct AutomationSourceVersion: Equatable, Sendable {
 public enum AutomationPreChecker {
   public static func dataChanged(_ source: AutomationSourceVersion) -> AutomationPreCheck {
     guard let lastSuccess = source.lastSuccessfulRunAt else { return .proceed }
-    guard let latest = source.latestSourceChangeAt, latest > lastSuccess else {
-      return .skip(.dataUnchanged)
-    }
+    guard let latest = source.latestSourceChangeAt else { return .proceed }
+    guard latest > lastSuccess else { return .skip(.dataUnchanged) }
     return .proceed
   }
 }

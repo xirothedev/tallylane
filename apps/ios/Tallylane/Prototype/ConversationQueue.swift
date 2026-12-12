@@ -1,7 +1,8 @@
-/// Session-only scheduling state for the main conversation's synthetic triggers.
-public struct ConversationQueue {
+/// Scheduling state for the main conversation's synthetic triggers. ADR 0011 requires it to
+/// survive a restart, so it is Codable; the prototype store still holds it in memory.
+public struct ConversationQueue: Codable {
   /// Delivery class from ADR 0011. Urgent waits first but never interrupts active work.
-  public enum Priority: Int, Comparable, Sendable {
+  public enum Priority: Int, Comparable, Sendable, Codable {
     case progress = 0
     case normal = 1
     case urgent = 2
@@ -11,7 +12,7 @@ public struct ConversationQueue {
     }
   }
 
-  public struct Item: Equatable {
+  public struct Item: Equatable, Codable {
     public let id: String
     public let group: String
     public let priority: Priority

@@ -1,6 +1,7 @@
 # Plan: apply the Automation and proactive research to the codebase
 
-Status: proposed. The decisions this plan implements are in
+Status: in progress. Slices A, B and the E1-E5 logic are implemented; C, D, E6 and F remain.
+The decisions this plan implements are in
 [ADR 0010](../adr/0010-automation-schedule-and-missed-runs.md),
 [ADR 0011](../adr/0011-proactive-delivery-and-inbox-lifecycle.md), and the
 [openbot research](../research/openbot-proactive-and-routines-20261212.md). This plan does not
@@ -152,8 +153,8 @@ planned here.
   package. That target already runs on Linux through `Tools/test-linux.sh` and in the Xcode test
   target, so no build-system edit was needed. The schedule types stay Foundation-only and can be
   extracted later.
-- Schedule decoding and normalization are deferred to Slice C: the engine takes validated values,
-  and storage will need its own Codable representation.
+- Schedule decoding and normalization use the normalized Codable shape in
+  `AutomationScheduleStorage.swift`; persisting it to a store is still Slice C.
 - The deterministic pre-check is a protocol in Slice B; the data-version implementation lands with
   the data layer in Slice C.
 - Slice B is `AutomationRuntime` with an in-memory store, an injected calendar, an Automation
