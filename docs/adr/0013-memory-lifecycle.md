@@ -16,8 +16,12 @@ Recorded on 2026-12-12 from the principles already in PRODUCT.md and the
   independent sources. **Delete history only** keeps memory, with a disclosure before confirmation.
 - **Dreaming consolidation** merges exact duplicates deterministically. Contradictions are never
   overwritten; they stay for review.
-- **Sync**: memory is not uploaded by a Chat sync choice. Whether memory syncs at all remains
-  undecided, and any memory sync needs its own explicit choice, retention, and deletion design.
+- **Sync**: memory is included in account sync, decided by the owner on 2026-12-12. It stays
+  subject to the existing sync gates: provider authorization, privacy review, and deletion
+  propagation. Nothing is uploaded silently, and a local-only install keeps working.
+- **Model review**: a dreaming model may propose merges and contradictions. The app applies only a
+  merge that does not remove a user-confirmed entry, and it reports contradictions instead of
+  overwriting either memory.
 
 ## Considered options
 
@@ -34,5 +38,6 @@ Recorded on 2026-12-12 from the principles already in PRODUCT.md and the
 
 - Settings need two separate actions: pause remembering, and delete all memory.
 - The forget flow must explain regeneration instead of claiming permanent deletion.
-- Sync of memory stays an open product decision; local, provider-managed backup and future sync
-  have separate scopes.
+- Sync of memory is a product decision, but its implementation, conflict handling and deletion
+  propagation still require design and verification. Local storage, provider-managed backup and
+  sync keep separate scopes.

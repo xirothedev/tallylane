@@ -114,6 +114,45 @@ public struct MemoryStore {
     return before - entries.count
   }
 
+  /// One dreaming pass: deterministic consolidation first, then the model's comparison
+  /// proposals. A confirmed entry is never removed, and contradictions are only reported.
+  @discardableResult
+  public mutating func review(with reviewer: any MemoryReviewing, at time: Date) -> DreamingReport {
+    let consolidation = consolidate(at: time)
+    let request = MemoryReviewRequest(
+      entries: entries.map {
+        MemoryEntrySnapshot(id: $0.id, content: $0.content, confirmedByUser: $0.confirmedByUser)
+      })
+    let decisions = (try? reviewer.review(request)) ?? []
+    var contradictions: [MemoryContradiction] = []
+    var merged = 0
+    for decision in decisions {
+      switch decision {
+      case .distinct:
+        continue
+      case .contradiction(let keep, let other, let summary):
+        guard keep != other, entry(keep) != nil, entry(other) != nil else { continue }
+        contradictions.append(MemoryContradiction(ids: [keep, other], summary: summary))
+      case .merge(let keep, let remove):
+        guard keep != remove, let kept = entry(keep), let removed = entry(remove) else { continue }
+        guard !removed.confirmedByUser else {
+          contradictions.append(
+            MemoryContradiction(
+              ids: [keep, remove], summary: "Merge refused: the removed memory is user-confirmed."))
+          continue
+        }
+        if let index = entries.firstIndex(where: { $0.id == keep }) {
+          entries[index].sourceIDs = Array(Set(kept.sourceIDs + removed.sourceIDs)).sorted()
+          entries[index].updatedAt = time
+        }
+        delete(remove)
+        merged += 1
+      }
+    }
+    return DreamingReport(
+      consolidated: consolidation.merged, merged: merged, contradictions: contradictions)
+  }
+
   /// Deterministic dreaming step: exact duplicates collapse into the oldest entry
   /// with every source kept. Contradictions need model review and are not decided here.
   @discardableResult

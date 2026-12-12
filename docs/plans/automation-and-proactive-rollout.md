@@ -166,6 +166,7 @@ planned here.
 - Remaining, with reasons: C persistence (needs the storage and protection review, and the queue
   also needs conversation persistence from ADR 0005); D real BGTask, Shortcuts and notification
   adapters (app-target and device work; the simulator cannot exercise background tasks); E6 UI
-  wiring (needs owner review of the screens); F model-driven contradiction review and memory sync
-  (see ADR 0013 - the lifecycle, pause, forget, and conversation-deletion semantics are settled and
-  the deterministic consolidation is implemented).
+  wiring (needs owner review of the screens); F memory sync and its UI controls
+  (the lifecycle, pause/forget/conversation-deletion semantics, deterministic consolidation and the
+  model review pass are settled in ADR 0012/0013 and implemented; sync itself has no code because
+  the sync feature is not implemented).

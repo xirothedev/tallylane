@@ -13,4 +13,6 @@ Memory and dreaming run without a user request: the system derives memory from c
 - A generated entry keeps its origin. It is marked confirmed only when the user edits or confirms it, and editing does not erase provenance.
 - A memory never grants approval or establishes a financial fact.
 - Consolidation is deterministic where possible (exact duplicates); contradictions need review and are never silently overwritten.
-- Retention, deletion semantics, and whether memory syncs with Chat remain open decisions.
+- Retention and deletion semantics are in [ADR 0013](0013-memory-lifecycle.md). The owner decided
+  on 2026-12-12 that memory is included in account sync, subject to its provider authorization,
+  privacy review, and deletion-propagation gates.
