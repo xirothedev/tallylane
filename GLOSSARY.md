@@ -110,6 +110,10 @@ _Avoid_: Running Automation
 A specific execution of an **Automation**, with a result or a reason it has not completed.
 _Avoid_: Automation, treating successful dispatch as completion
 
+**Missed run**:
+A scheduled occurrence of an **Automation** that did not execute at its scheduled time. Earlier occurrences are recorded, not replayed; at most the latest one is caught up.
+_Avoid_: Late run, skipped Automation
+
 **Task**:
 A one-time piece of work the user wants to track until completion.
 _Avoid_: Automation, software development issue
@@ -161,6 +165,14 @@ _Avoid_: The source Transaction itself, an Automation approval
 **Proactive agent**:
 The assistant that identifies potentially useful findings or work from information it is authorized to use, without waiting for the user to ask about each one.
 _Avoid_: An Automation alone
+
+**Proactive queue**:
+The ordered agent-initiated items waiting for delivery into the **Main chat conversation** while an active section is still being handled.
+_Avoid_: Inbox, notification list
+
+**Dreaming**:
+Opportunistic maintenance in which the **Proactive agent** revisits authorized context to consolidate **Memory** and identify anomalies for **Inbox**.
+_Avoid_: Training, automatic approval, memory reset
 
 **Memory**:
 Information about a user's preferences, goals, or other useful context retained to support future interactions with the **Proactive agent**.

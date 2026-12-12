@@ -18,7 +18,9 @@ public struct RedactionService: Sendable {
   private let detector: any PIIDetecting
   private let deterministic: DeterministicDetector
 
-  public init(detector: any PIIDetecting, deterministic: DeterministicDetector = DeterministicDetector()) {
+  public init(
+    detector: any PIIDetecting, deterministic: DeterministicDetector = DeterministicDetector()
+  ) {
     self.detector = detector
     self.deterministic = deterministic
   }

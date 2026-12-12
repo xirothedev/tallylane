@@ -37,6 +37,39 @@ final class ConversationQueueTests: XCTestCase {
     XCTAssertNil(queue.nextReady())
   }
 
+  func testUrgentTriggersWaitAheadOfEarlierNormalTriggers() {
+    var queue = ConversationQueue()
+    XCTAssertTrue(queue.enqueue(id: "normal", group: "rent"))
+    XCTAssertTrue(queue.enqueue(id: "urgent", group: "security", priority: .urgent))
+    XCTAssertTrue(queue.enqueue(id: "progress", group: "report", priority: .progress))
+
+    XCTAssertEqual(queue.nextReady()?.id, "urgent")
+    queue.resolve(id: "urgent")
+    XCTAssertEqual(queue.nextReady()?.id, "normal")
+  }
+
+  func testDiscardingNoLongerApplicableTriggersDoesNotDeliverThem() {
+    var queue = ConversationQueue()
+    XCTAssertTrue(queue.enqueue(id: "resolved", group: "rent"))
+    XCTAssertTrue(queue.enqueue(id: "pending", group: "utilities"))
+
+    queue.discardResolved { $0.id == "resolved" }
+
+    XCTAssertEqual(queue.nextReady()?.id, "pending")
+    XCTAssertEqual(queue.queuedItems.count, 1)
+  }
+
+  func testRecheckingDropsStaleTriggersBeforeDelivery() {
+    var queue = ConversationQueue()
+    XCTAssertTrue(queue.enqueue(id: "stale", group: "rent"))
+    XCTAssertTrue(queue.enqueue(id: "fresh", group: "utilities"))
+
+    let ready = queue.nextReady(rechecking: { $0.id == "fresh" })
+
+    XCTAssertEqual(ready?.id, "fresh")
+    XCTAssertEqual(queue.queuedItems.count, 1)
+  }
+
   func testDuplicateAndEmptyTriggerIdentitiesAreRejected() {
     var queue = ConversationQueue()
     XCTAssertFalse(queue.enqueue(id: "", group: "rent"))

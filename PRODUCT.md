@@ -10,11 +10,11 @@ Tallylane helps them record, understand, and track their combined spending. The 
 
 ## Main surfaces
 
-| Surface | Role |
-| --- | --- |
-| Work (Công việc) | One unified list of work to be done or active |
-| Inbox | Proactive findings, anomalies and requests for review, with details, sources and relevant actions |
-| Chat | One continuous main conversation for questions and analysis, plus one conversation per Automation |
+| Surface          | Role                                                                                              |
+| ---------------- | ------------------------------------------------------------------------------------------------- |
+| Work (Công việc) | One unified list of work to be done or active                                                     |
+| Inbox            | Proactive findings, anomalies and requests for review, with details, sources and relevant actions |
+| Chat             | One continuous main conversation for questions and analysis, plus one conversation per Automation |
 
 Layout details and reference images are in [docs/design/README.md](docs/design/README.md).
 
@@ -86,15 +86,15 @@ An Automation contains instructions, input data, a condition or schedule, and su
 
 Electricity bills, rent, fee checks, and recurring-item reminders are examples of automation content. Do not create fixed features for each bill type. Specialized calculations can run only when the corresponding utility has reliable inputs and sources.
 
-| Situation | Behavior |
-| --- | --- |
-| The model finds recurring rent | Create a draft, cite the relevant transactions, and send it to Inbox for approval |
-| The user requests a reminder before a due date | Ask for missing data; present the schedule and actions before activation |
-| A due date or tariff is missing | Keep the draft and ask for details; do not infer financial values |
-| The Automation has been approved | Run within the approved scope without requesting approval for each run |
-| The data or action scope changes | Present the changes and request confirmation again |
-| The request exceeds available utilities | Explain the limit or keep a draft that requires additional capabilities |
-| The user pauses it | Stop creating new runs; preserve the history and sources of existing results |
+| Situation                                      | Behavior                                                                          |
+| ---------------------------------------------- | --------------------------------------------------------------------------------- |
+| The model finds recurring rent                 | Create a draft, cite the relevant transactions, and send it to Inbox for approval |
+| The user requests a reminder before a due date | Ask for missing data; present the schedule and actions before activation          |
+| A due date or tariff is missing                | Keep the draft and ask for details; do not infer financial values                 |
+| The Automation has been approved               | Run within the approved scope without requesting approval for each run            |
+| The data or action scope changes               | Present the changes and request confirmation again                                |
+| The request exceeds available utilities        | Explain the limit or keep a draft that requires additional capabilities           |
+| The user pauses it                             | Stop creating new runs; preserve the history and sources of existing results      |
 
 A Task is one-time work to track until completion. V1 does not give Tasks authority to execute actions automatically like an automation.
 
@@ -128,7 +128,7 @@ An Ask User Question may contain one or more choice or multiple-choice questions
 
 The owner wants Apple and Google sign-in methods linkable to one existing account, with iCloud and Google Drive as potential storage destinations; authentication, provider authorization, identity, backup versus sync, remaining conflict-handling details, and account changes require further decisions and verification. The owner now wants unified account data to sync by default, superseding the earlier separate Chat-sync opt-in direction; this is a requested design, not authorization to bypass provider permissions, privacy review, or safety gates. Closing Chat retains the underlying page and unfinished input, and must not send it automatically. When opening Chat from an item, propose a visible, removable item attachment before sending; do not silently replace an existing attachment or discard an unsent draft. Defer any transition that would disturb marked-text composition. Store conversations locally. Deleting main Chat history does not delete Automation conversations, transactions, Work items, or confirmed decisions. An Automation conversation is deleted only when its Automation is deleted; retain minimal ID, display name, deletion or unavailable state, and time for old references, not the conversation or financial inputs. Persistence, metadata retention, deletion and synchronization require their own safety verification.
 
-For each response, assemble relevant, authorized context rather than assuming the entire conversation fits in the model. The owner wants comprehensive memory of user behavior, habits, and instructions derived from Work, Inbox, relevant interactions within the app, and Chat. Do not record passwords, authentication codes, or activity in other apps as behavioral memory. Users can view, edit, delete, or disable remembering, and model inferences remain distinguishable from confirmed information. Retain useful memories until edited or deleted, but do not retain detailed raw interaction logs indefinitely; raw-data retention and provenance still require review. Memory is not a substitute for transaction records or authorization. The precise collection scope, consent, minimization, retention, provenance, and sync policies remain to be decided and reviewed; do not claim complete recall.
+For each response, assemble relevant, authorized context rather than assuming the entire conversation fits in the model. The owner wants comprehensive memory of user behavior, habits, and instructions derived from Work, Inbox, relevant interactions within the app, and Chat. Do not record passwords, authentication codes, or activity in other apps as behavioral memory. Users can view, edit, delete, or disable remembering, and model inferences remain distinguishable from confirmed information. Retain useful memories until edited or deleted, but do not retain detailed raw interaction logs indefinitely; raw-data retention and provenance still require review. Memory is not a substitute for transaction records or authorization. On 2026-12-12 the owner confirmed that memory is generated automatically from conversations rather than authored by the user, while the user can edit, disable, or delete the generated entries. The precise collection scope, consent, minimization, retention, and provenance policies remain to be decided and reviewed; on 2026-12-12 the owner decided that memory is included in account sync, subject to provider authorization, privacy review, and deletion propagation. Do not claim complete recall.
 
 In Settings, offer a clear choice between deleting conversation history and deleting history together with memory. When deleting only the conversation, retained memory can still be used in future responses; disclose this before confirmation. When deleting both, remove associated derived context and prevent stale caches or sync from restoring it, subject to the separately decided treatment of backups and independently sourced data. Neither choice deletes transactions, Work, or confirmed decisions. Account management and deletion are accessed from Settings; behavior during concurrent inference requires verification.
 
@@ -136,7 +136,7 @@ Users may begin with a local profile without signing in and later choose to link
 
 On 2026-12-08, the owner selected iOS Data Protection Class C (`completeUntilFirstUserAuthentication`) as the production design direction for locally stored financial data. The selection reflects the intended opportunity for access after the first device unlock, including while subsequently locked; it does not guarantee background execution or immediate updates. This is a design choice, not authorization to process real financial data, install a new device build, test a locked device, change existing files, or treat backups or encryption as verified. Verify the database, SQLite sidecars, temporary copies, key lifecycle, access failures, backup/restore, and migration safety before production use. Do not add a separate in-app explanation of this protection-class tradeoff; required permissions, privacy disclosures, and accurate failure states still apply.
 
-The proactive agent may revisit authorized context, consolidate memory, reconcile possible contradictions, and identify anomalies for Inbox. The desired 'dreaming' cadence is daily when the device is idle, but execution remains opportunistic when the app is active or the operating system grants it; daily or continuous execution is not guaranteed. Do not silently overwrite a user-confirmed rule with a model inference; retain uncertainty and ask in Inbox only when a decision is needed. Findings need sources, should avoid repetition, and do not themselves confirm transactions or approve Automations. Exact triggers, interruption handling, controls, and device behavior require design and evaluation. Model-generated summaries or memories are not authority to approve actions or establish financial facts. Research is recorded in `docs/research/single-conversation-context-evidence.md` and `docs/research/proactive-agent-memory-evidence.md`; it does not establish the behavior of this app.
+The proactive agent may revisit authorized context, consolidate memory, reconcile possible contradictions, and identify anomalies for Inbox. The owner confirmed on 2026-12-12 that this dreaming is automatic rather than user-triggered, and that its consolidation results remain user-editable. The desired 'dreaming' cadence is daily when the device is idle, but execution remains opportunistic when the app is active or the operating system grants it; daily or continuous execution is not guaranteed. Do not silently overwrite a user-confirmed rule with a model inference; retain uncertainty and ask in Inbox only when a decision is needed. Findings need sources, should avoid repetition, and do not themselves confirm transactions or approve Automations. Exact triggers, interruption handling, controls, and device behavior require design and evaluation. Model-generated summaries or memories are not authority to approve actions or establish financial facts. Research is recorded in `docs/research/single-conversation-context-evidence.md` and `docs/research/proactive-agent-memory-evidence.md`; it does not establish the behavior of this app.
 
 Only relevant, authorized item data may be passed to a model. The existing Chat prototype does not run a model; an approved synthetic Code Mode experiment is distinct from production Chat. The final Chat entry point and adaptive iPhone/iPad presentation require prototype review.
 

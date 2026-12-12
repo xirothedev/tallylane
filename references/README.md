@@ -8,6 +8,7 @@ Upstream projects vendored as git submodules. Each keeps its own license and his
 | `6pm` | https://github.com/at6pm/6pm | Apache-2.0 | Reading Vietnamese bank and wallet alerts, skip taxonomy (code, failed, promo, balance, security, unread), payee shapes, bank sender catalogue |
 | `vnlogos` | https://github.com/RinNguyens/vnlogos | MIT | Bank names, statement spellings, MCCs, and logos for identifying a bank |
 | `ethio-bank-sms-parser` | https://github.com/eyobbegashaw/ethio-bank-sms-parser | see upstream | Generic SMS-to-transaction parsing patterns; not Vietnamese |
+| `openbot` | https://github.com/nightly-labs/openbot | PolyForm Noncommercial 1.0.0 | Agent-workspace patterns, routine scheduling and missed-run policy, attention-queue delivery, mobile background limits |
 
 ## Rules
 

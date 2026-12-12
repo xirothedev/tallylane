@@ -43,16 +43,22 @@ public struct PrototypeWorkItem: Identifiable {
   public internal(set) var customSchedule: String?
 }
 
+/// The decision recorded for an Inbox item. Read state is separate from it.
+public enum InboxOutcome: String, Equatable, Sendable {
+  case pending, accepted, dismissed, superseded, invalidated
+}
+
 public struct PrototypeInboxItem: Identifiable {
   public enum Kind: String { case draft, finding, review, result, task }
   public let id: String
   public let kind: Kind
-  public let titleKey: String
-  public let bodyKey: String
-  public let sourceIDs: [String]
+  public internal(set) var titleKey: String
+  public internal(set) var bodyKey: String
+  public internal(set) var sourceIDs: [String]
   public internal(set) var workID: String?
   public internal(set) var isRead = false
   public internal(set) var isHelpful: Bool?
+  public internal(set) var outcome: InboxOutcome = .pending
   // Publication is distinct from source dates, task dates, and read time.
   public internal(set) var publishedAt: Date?
 }

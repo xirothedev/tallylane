@@ -106,13 +106,13 @@ so Release binary size and on-device behavior still require measurement.
 
 Apple documentation confirms `LanguageModelSession`, structured generation with `@Generable`, instructions, and `Tool` [V-doc]. A data type matching the schema does not prove the content is correct; sources, fields, and action permissions must be validated.
 
-| Area | Responsibility |
-| --- | --- |
-| Confirmed rules and choices | Reuse clear classifications before asking the model |
-| Model | Suggest categories/meanings, identify behavior, draft proposals, select suitable utilities, and explain |
-| Swift utilities | Read data within scope, filter, group, calculate amounts, forecast, identify recurrence patterns, and execute approved actions |
-| Validator | Validate data, permissions, citations, inputs, and action scope |
-| UI | Show figures from validated results, sources, and edit/approval controls |
+| Area                        | Responsibility                                                                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Confirmed rules and choices | Reuse clear classifications before asking the model                                                                            |
+| Model                       | Suggest categories/meanings, identify behavior, draft proposals, select suitable utilities, and explain                        |
+| Swift utilities             | Read data within scope, filter, group, calculate amounts, forecast, identify recurrence patterns, and execute approved actions |
+| Validator                   | Validate data, permissions, citations, inputs, and action scope                                                                |
+| UI                          | Show figures from validated results, sources, and edit/approval controls                                                       |
 
 Initial utility set [I]: read transactions within the allowed scope; total by period/category; calculate forecasts; find recurring-item candidates; draft proposals; create approved reminders; retrieve sources for a result. Bill calculation or lookup utilities are added once inputs, permissions, and sources meet the requirements.
 
@@ -128,13 +128,13 @@ For suggestion coverage, the owner wants broad useful coverage, improved against
 
 A proposed definition [I] stores a name, instructions, inputs, a condition or schedule with a time zone, permitted actions, origin, version, and approval trail. The definition is validated configuration data, not a script supplied by the model or the network.
 
-| Definition state [I] | Meaning |
-| --- | --- |
-| draft | Being drafted or missing information; not running |
-| awaitingApproval | Sent to Inbox for user review |
-| active | Has valid configuration and user approval |
-| paused | Stops creating new runs until resumed |
-| archived | Kept for reference; no longer creates new runs |
+| Definition state [I] | Meaning                                           |
+| -------------------- | ------------------------------------------------- |
+| draft                | Being drafted or missing information; not running |
+| awaitingApproval     | Sent to Inbox for user review                     |
+| active               | Has valid configuration and user approval         |
+| paused               | Stops creating new runs until resumed             |
+| archived             | Kept for reference; no longer creates new runs    |
 
 Each run separately stores its scheduled time, actual time, definition version, data used, result, errors, and any reason for delay or skipping. States such as pending/running/succeeded/failed/deferred/skipped are design details [I] to check when writing the schema. Successful dispatch does not mean the model or action has completed.
 
@@ -148,19 +148,21 @@ Runs and actions have duplicate-prevention keys based on the automation, version
 
 Apple describes non-streaming `respond` as more suitable for background use [V-doc]. This does not grant runtime. `BGTaskRequest.earliestBeginDate` does not guarantee a start time, and background tasks and App Intents can expire or terminate [V-doc].
 
-| Execution opportunity | Proposed use [I] |
-| --- | --- |
-| Foreground | Chat, requested analysis, and processing outstanding data |
-| New data from an intent | Validate input, record it safely, and analyze within permitted runtime |
-| iOS grants a BGTask | Bounded work with checkpoints and expiration handling |
-| User-configured Shortcuts | Invoke an approved automation; no SLA for latency or completion |
-| UserNotifications | Deliver reminders with prepared content; do not start a new AI run |
+| Execution opportunity     | Proposed use [I]                                                       |
+| ------------------------- | ---------------------------------------------------------------------- |
+| Foreground                | Chat, requested analysis, and processing outstanding data              |
+| New data from an intent   | Validate input, record it safely, and analyze within permitted runtime |
+| iOS grants a BGTask       | Bounded work with checkpoints and expiration handling                  |
+| User-configured Shortcuts | Invoke an approved automation; no SLA for latency or completion        |
+| UserNotifications         | Deliver reminders with prepared content; do not start a new AI run     |
 
 Store the intended schedule, time zone, and last execution time to detect missed runs. At the next valid opportunity, process outstanding data and state its freshness. For missed daily runs, perform at most one catch-up for the latest relevant period when the OS grants an opportunity, mark earlier missed periods, and do not send a backlog of notifications. If a manual request arrives while the same automation or run is in progress, join the active run instead of starting an identical simultaneous run; allow an explicit later rerun. Policies for expiring work that is no longer useful, time-zone changes, and rate limits must still be settled before enabling automatic execution; do not blindly replay all old reminders.
 
 Draft-completion reminders are a separate owner-decided case: at draft creation, create its actionable Inbox item immediately. Each draft has one Inbox reminder entry updated on subsequent reminders, with an action that directly opens the draft. For the candidate drafts in a **Transaction edit conflict**, the single Inbox conflict item is the reminder entry: the weekly reminder updates it and no separate per-draft reminder items are created, while each candidate remains separately reviewable and the single derived Work item remains. The default reminder interval is weekly; the user can change or disable it. The first external notification is sent after a week if the draft is still incomplete, subject to system permission and runtime/notification limits. External reminders use system notifications only (no in-app banner), with generic privacy-safe copy containing no amount or source; tapping opens the relevant content. Respect system notification permission. If permission is denied, Work and Inbox continue to show draft-completion information; do not claim guaranteed scheduling, notification delivery, or background execution. When several drafts are due, at most one external notification opens the draft-filtered list, while Inbox retains and updates an actionable entry per draft. Grouping external notices beyond this rule and draft-reminder missed-run policy remain undecided.
 
 The iOS 27 documentation describes `LongRunningIntent` for lengthy work, but integration, actual runtime, and locked-device behavior remain [U-SDK/device]. `BGContinuedProcessingTaskRequest` continues work the user initiated in the foreground [V-doc]; it does not replace an autonomous scheduler.
+
+The openbot study ([research](docs/research/openbot-proactive-and-routines-20261212.md), [ADR 0010](docs/adr/0010-automation-schedule-and-missed-runs.md), [ADR 0011](docs/adr/0011-proactive-delivery-and-inbox-lifecycle.md)) settles these details: a schedule is normalized with its own IANA time zone; a recurring Automation defaults to one catch-up run for the latest missed occurrence, with earlier occurrences recorded as **Missed run** entries the user can inspect, and the user may choose to skip instead; a due occurrence is revalidated against the stored definition before it runs; each Automation has at most one live run; a scheduled run with nothing to report posts no chat message but stays in run history; and a deterministic pre-check may skip a run when its source data has not changed. The first slice supports once, interval, daily, weekly, and monthly schedules with a 15-minute minimum interval [I]; weekdays, custom cron, and webhook conditions are deferred. A hold-window file across restarts is not adopted: the persisted last-run and next-due values are enough on iOS.
 
 Lessons from OpenCode v2: separate definitions, triggers, state, and results; save instructions with enough context to run independently. The proposal → Inbox → approval flow and Citations are Tallylane-specific requirements. Do not carry shell/code executors or desktop assumptions of an always-running service into iOS.
 
@@ -186,14 +188,14 @@ For forecasts, the calculator returns actual/remaining components and the relati
 
 ## Boundaries to isolate and verify
 
-| Capability | Proposed boundary | Before real use |
-| --- | --- | --- |
-| On-device model | Model client by task | Availability, locale, schema, tokens, errors, and background use |
-| Clock and time zones | Time provider for scheduling | Month end, time-zone changes, missed schedules |
-| Notifications/Calendar/Alarm | Planning and platform adapters | Permissions, pending limits, cancellation, and rescheduling |
-| Storage/sync | Repository for the required data | GRDB local repository, sync provider, locked device, retries, deletion |
-| Lookup/secrets | Fetcher, data mapping, and secret store | Endpoint, rate limit, Keychain, transmitted data |
-| Knowledge retrieval | Retriever and answer policy | Sources, licenses, Citations, refusals, SDK |
+| Capability                   | Proposed boundary                       | Before real use                                                        |
+| ---------------------------- | --------------------------------------- | ---------------------------------------------------------------------- |
+| On-device model              | Model client by task                    | Availability, locale, schema, tokens, errors, and background use       |
+| Clock and time zones         | Time provider for scheduling            | Month end, time-zone changes, missed schedules                         |
+| Notifications/Calendar/Alarm | Planning and platform adapters          | Permissions, pending limits, cancellation, and rescheduling            |
+| Storage/sync                 | Repository for the required data        | GRDB local repository, sync provider, locked device, retries, deletion |
+| Lookup/secrets               | Fetcher, data mapping, and secret store | Endpoint, rate limit, Keychain, transmitted data                       |
+| Knowledge retrieval          | Retriever and answer policy             | Sources, licenses, Citations, refusals, SDK                            |
 
 Create abstractions only when needed to isolate uncertain APIs or verify important behavior. Do not generate every wrapper, target, and dependency merely because it appears in the earlier prompt.
 

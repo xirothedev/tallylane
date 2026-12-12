@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import RedactionKit
 
 final class RedactionVaultTests: XCTestCase {

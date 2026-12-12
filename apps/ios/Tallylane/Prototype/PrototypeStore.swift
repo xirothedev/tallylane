@@ -685,6 +685,28 @@ public final class PrototypeStore {
     inbox[index].isRead = false
   }
 
+  /// Records what was decided for an item. Read state stays separate and the item is kept.
+  @discardableResult
+  public func setInboxOutcome(_ outcome: InboxOutcome, id: String) -> Bool {
+    guard let index = inbox.firstIndex(where: { $0.id == id }) else { return false }
+    inbox[index].outcome = outcome
+    return true
+  }
+
+  /// Updates a finding in place. Identity, read state and outcome stay with the item.
+  @discardableResult
+  public func refreshInbox(
+    _ id: String, titleKey: String? = nil, bodyKey: String? = nil, sourceIDs: [String]? = nil,
+    at time: Date = Date()
+  ) -> Bool {
+    guard let index = inbox.firstIndex(where: { $0.id == id }) else { return false }
+    if let titleKey { inbox[index].titleKey = titleKey }
+    if let bodyKey { inbox[index].bodyKey = bodyKey }
+    if let sourceIDs { inbox[index].sourceIDs = sourceIDs }
+    inbox[index].publishedAt = time
+    return true
+  }
+
   public func rate(_ id: String, helpful: Bool) {
     guard let index = inbox.firstIndex(where: { $0.id == id }) else { return }
     inbox[index].isHelpful = helpful
@@ -715,6 +737,7 @@ public final class PrototypeStore {
           sourceIDs: inbox[index].sourceIDs, originInboxID: id))
     }
     inbox[index].workID = workID
+    inbox[index].outcome = .accepted
     feedbackKey = "feedback.drafted"
     return workID
   }

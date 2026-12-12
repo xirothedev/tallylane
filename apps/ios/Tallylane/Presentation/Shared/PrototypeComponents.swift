@@ -215,11 +215,21 @@ struct WorkRow: View {
       }
     }
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(
-      Text(
-        "\(item.customTitle.map { Text(verbatim: $0) } ?? Text(LocalizedStringKey(item.titleKey))), \(Text(LocalizedStringKey(item.summaryKey))), \(Text(LocalizedStringKey(item.status.titleKey)))"
-      )
-    )
+    .accessibilityLabel(accessibilityLabel)
+  }
+
+  private var accessibilityLabel: Text {
+    let title =
+      item.customTitle.map { Text(verbatim: $0) } ?? Text(LocalizedStringKey(item.titleKey))
+    let summary = Text(LocalizedStringKey(item.summaryKey))
+    let status = Text(LocalizedStringKey(item.status.titleKey))
+    // Some summaries already state the status; don't announce it twice.
+    let summaryText = String(localized: String.LocalizationValue(item.summaryKey))
+    let statusText = String(localized: String.LocalizationValue(item.status.titleKey))
+    if summaryText.localizedCaseInsensitiveContains(statusText) {
+      return Text("\(title), \(summary)")
+    }
+    return Text("\(title), \(summary), \(status)")
   }
 }
 
