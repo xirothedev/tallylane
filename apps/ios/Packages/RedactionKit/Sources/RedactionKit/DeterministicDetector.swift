@@ -17,10 +17,12 @@ public struct DeterministicDetector: Sendable {
       label: .amount, in: text, options: [.caseInsensitive])
     spans += capture(pattern: #"(?<![\d])\d+(?:[.,]\d+)?\s*k(?![\p{L}])"#, label: .amount, in: text)
     spans += captureGroup(
-      pattern: #"(?i)(?:TK|STK|tài khoản|so tai khoan|số tài khoản|account)\s*[:#-]?\s*(\d[\d .-]{4,24}\d)"#,
+      pattern:
+        #"(?i)(?:TK|STK|tài khoản|so tai khoan|số tài khoản|account)\s*[:#-]?\s*(\d[\d .-]{4,24}\d)"#,
       label: .bankAccount, in: text)
     spans += captureGroup(
-      pattern: #"(?i)(?:Vietcombank|VCB|Techcombank|TCB|BIDV|ACB|VPBank|Sacombank|TPBank|Agribank|SHB|HDBank|MSB|OCB|SeABank|LPBank|Eximbank)\s*(?:-|:)?\s*(\d[\d .-]{4,24}\d)"#,
+      pattern:
+        #"(?i)(?:Vietcombank|VCB|Techcombank|TCB|BIDV|ACB|VPBank|Sacombank|TPBank|Agribank|SHB|HDBank|MSB|OCB|SeABank|LPBank|Eximbank)\s*(?:-|:)?\s*(\d[\d .-]{4,24}\d)"#,
       label: .bankAccount, in: text)
     spans += luhnCardSpans(in: text)
     spans += captureGroup(
@@ -35,7 +37,9 @@ public struct DeterministicDetector: Sendable {
     pattern: String, label: RedactionLabel, in text: String,
     options: NSRegularExpression.Options = []
   ) -> [DetectedSpan] {
-    guard let regex = try? NSRegularExpression(pattern: pattern, options: options) else { return [] }
+    guard let regex = try? NSRegularExpression(pattern: pattern, options: options) else {
+      return []
+    }
     let full = NSRange(text.startIndex..., in: text)
     return regex.matches(in: text, range: full).compactMap { match -> DetectedSpan? in
       guard let range = Range(match.range, in: text) else { return nil }
@@ -47,7 +51,9 @@ public struct DeterministicDetector: Sendable {
     pattern: String, group: Int = 1, label: RedactionLabel, in text: String,
     options: NSRegularExpression.Options = []
   ) -> [DetectedSpan] {
-    guard let regex = try? NSRegularExpression(pattern: pattern, options: options) else { return [] }
+    guard let regex = try? NSRegularExpression(pattern: pattern, options: options) else {
+      return []
+    }
     let full = NSRange(text.startIndex..., in: text)
     return regex.matches(in: text, range: full).compactMap { match -> DetectedSpan? in
       guard let range = Range(match.range(at: group), in: text) else { return nil }
@@ -56,7 +62,8 @@ public struct DeterministicDetector: Sendable {
   }
 
   private func luhnCardSpans(in text: String) -> [DetectedSpan] {
-    guard let regex = try? NSRegularExpression(pattern: #"(?<![\d])(?:\d[ -]?){12,18}\d(?![ -]?\d)"#)
+    guard
+      let regex = try? NSRegularExpression(pattern: #"(?<![\d])(?:\d[ -]?){12,18}\d(?![ -]?\d)"#)
     else { return [] }
     let full = NSRange(text.startIndex..., in: text)
     return regex.matches(in: text, range: full).compactMap { match -> DetectedSpan? in
@@ -99,7 +106,9 @@ public struct DeterministicDetector: Sendable {
 
   static func resolveOverlaps(_ spans: [DetectedSpan]) -> [DetectedSpan] {
     let sorted = spans.sorted {
-      if $0.range.lowerBound != $1.range.lowerBound { return $0.range.lowerBound < $1.range.lowerBound }
+      if $0.range.lowerBound != $1.range.lowerBound {
+        return $0.range.lowerBound < $1.range.lowerBound
+      }
       return priority($0.label) > priority($1.label)
     }
     var accepted: [DetectedSpan] = []

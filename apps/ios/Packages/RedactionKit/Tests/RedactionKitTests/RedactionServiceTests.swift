@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import RedactionKit
 
 private struct FixedDetector: PIIDetecting {

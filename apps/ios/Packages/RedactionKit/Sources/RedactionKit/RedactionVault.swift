@@ -41,7 +41,9 @@ public final class RedactionVault: @unchecked Sendable {
     var result = ""
     var cursor = text.startIndex
     for span in spans.sorted(by: { $0.range.lowerBound < $1.range.lowerBound }) {
-      guard span.range.lowerBound >= cursor, span.range.upperBound <= text.endIndex else { continue }
+      guard span.range.lowerBound >= cursor, span.range.upperBound <= text.endIndex else {
+        continue
+      }
       result += text[cursor..<span.range.lowerBound]
       result += token(for: String(text[span.range]), label: span.label)
       cursor = span.range.upperBound
