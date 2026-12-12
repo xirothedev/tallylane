@@ -8,6 +8,8 @@ public struct MemoryEntry: Identifiable, Equatable, Sendable {
     case user
   }
 
+  public static let contentLimit = 500
+
   public let id: String
   public var content: String
   public let origin: Origin
@@ -60,9 +62,9 @@ public struct MemoryStore {
     let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
     guard isRememberingEnabled, !trimmed.isEmpty else { return nil }
     let entry = MemoryEntry(
-      id: UUID().uuidString, content: String(trimmed.prefix(500)), origin: .model,
-      confirmedByUser: false, sourceIDs: sourceIDs, createdAt: time, updatedAt: time,
-      isEnabled: true)
+      id: UUID().uuidString, content: String(trimmed.prefix(MemoryEntry.contentLimit)),
+      origin: .model, confirmedByUser: false, sourceIDs: sourceIDs, createdAt: time,
+      updatedAt: time, isEnabled: true)
     entries.append(entry)
     return entry.id
   }
@@ -73,7 +75,7 @@ public struct MemoryStore {
     guard !trimmed.isEmpty, let index = entries.firstIndex(where: { $0.id == id }) else {
       return false
     }
-    entries[index].content = String(trimmed.prefix(500))
+    entries[index].content = String(trimmed.prefix(MemoryEntry.contentLimit))
     entries[index].confirmedByUser = true
     entries[index].updatedAt = time
     return true
@@ -95,17 +97,24 @@ public struct MemoryStore {
 
   /// Deletes an entry. No suppression rule is stored, so the report says when
   /// remaining sources could regenerate it and the user can delete those too.
+  /// Pass the sources that still exist to tell regeneration from stale provenance;
+  /// without it the recorded sources are assumed to remain.
   @discardableResult
-  public mutating func forget(_ id: String) -> ForgetReport? {
+  public mutating func forget(
+    _ id: String, existingSourceIDs: Set<String>? = nil
+  ) -> ForgetReport? {
     guard let entry = entry(id) else { return nil }
     delete(id)
-    return ForgetReport(deleted: true, regenerableFromSources: !entry.sourceIDs.isEmpty)
+    let remaining =
+      existingSourceIDs.map { existing in entry.sourceIDs.filter(existing.contains) }
+      ?? entry.sourceIDs
+    return ForgetReport(deleted: true, regenerableFromSources: !remaining.isEmpty)
   }
 
   /// Deletes entries derived from deleted conversations. Independently sourced
-  /// entries stay. Without `includingMemory`, deleting history keeps memory.
+  /// entries stay. Deleting history only keeps memory unless `includingMemory` is set.
   @discardableResult
-  public mutating func deleteDerived(from sourceIDs: Set<String>, includingMemory: Bool = true)
+  public mutating func deleteDerived(from sourceIDs: Set<String>, includingMemory: Bool = false)
     -> Int
   {
     guard includingMemory else { return 0 }
@@ -138,11 +147,12 @@ public struct MemoryStore {
         guard !removed.confirmedByUser else {
           contradictions.append(
             MemoryContradiction(
-              ids: [keep, remove], summary: "Merge refused: the removed memory is user-confirmed."))
+              ids: [keep, remove],
+              summary: String(localized: "memory.mergeRefused.confirmed")))
           continue
         }
         if let index = entries.firstIndex(where: { $0.id == keep }) {
-          entries[index].sourceIDs = Array(Set(kept.sourceIDs + removed.sourceIDs)).sorted()
+          entries[index].sourceIDs = Self.mergedSourceIDs(kept.sourceIDs, removed.sourceIDs)
           entries[index].updatedAt = time
         }
         delete(remove)
@@ -151,6 +161,11 @@ public struct MemoryStore {
     }
     return DreamingReport(
       consolidated: consolidation.merged, merged: merged, contradictions: contradictions)
+  }
+
+  /// Every source survives a merge; the order is stable so stored values do not churn.
+  private static func mergedSourceIDs(_ left: [String], _ right: [String]) -> [String] {
+    Array(Set(left + right)).sorted()
   }
 
   /// Deterministic dreaming step: exact duplicates collapse into the oldest entry
@@ -163,7 +178,7 @@ public struct MemoryStore {
     for entry in entries.sorted(by: { $0.createdAt < $1.createdAt }) {
       let key = entry.content.lowercased()
       if let index = indexByContent[key] {
-        kept[index].sourceIDs = Array(Set(kept[index].sourceIDs + entry.sourceIDs)).sorted()
+        kept[index].sourceIDs = Self.mergedSourceIDs(kept[index].sourceIDs, entry.sourceIDs)
         kept[index].updatedAt = time
         merged += 1
       } else {

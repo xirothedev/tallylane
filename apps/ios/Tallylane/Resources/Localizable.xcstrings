@@ -6369,7 +6369,8 @@
     "chat.copy": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Sao chép" } }, "en": { "stringUnit": { "state": "translated", "value": "Copy" } } } },
     "chat.disclaimer": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Nội dung do trợ lý tạo và có thể sai. Hãy kiểm tra lại trước khi dùng." } }, "en": { "stringUnit": { "state": "translated", "value": "This reply is generated and can be wrong. Check it before relying on it." } } } },
     "inbox.markRead": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Đánh dấu đã đọc" } }, "en": { "stringUnit": { "state": "translated", "value": "Mark as read" } } } },
-    "inbox.markUnread": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Đánh dấu chưa đọc" } }, "en": { "stringUnit": { "state": "translated", "value": "Mark as unread" } } } }
+    "inbox.markUnread": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Đánh dấu chưa đọc" } }, "en": { "stringUnit": { "state": "translated", "value": "Mark as unread" } } } },
+    "memory.mergeRefused.confirmed": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Không gộp: mục bị xoá đã được người dùng xác nhận." } }, "en": { "stringUnit": { "state": "translated", "value": "Merge refused: the removed memory is user-confirmed." } } } }
   },
   "version" : "1.0"
 }

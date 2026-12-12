@@ -72,6 +72,9 @@ public struct DreamingReport: Equatable, Sendable {
 
 /// Validates model output before anything acts on it. Unknown or self-referential ids are dropped.
 public enum MemoryReviewParser {
+  /// Contradiction summaries come from the model; they are bounded before display.
+  public static let summaryLimit = 200
+
   public static func decisions(from data: Data, knownIDs: Set<String>) -> [MemoryReviewDecision] {
     guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
       let raw = object["decisions"] as? [[String: Any]]
@@ -91,7 +94,7 @@ public enum MemoryReviewParser {
           let summary = item["summary"] as? String
         else { continue }
         result.append(
-          .contradiction(keep: keep, other: other, summary: String(summary.prefix(200))))
+          .contradiction(keep: keep, other: other, summary: String(summary.prefix(summaryLimit))))
       case "distinct":
         guard let ids = item["ids"] as? [String], ids.count >= 2, ids.allSatisfy(knownIDs.contains)
         else { continue }
