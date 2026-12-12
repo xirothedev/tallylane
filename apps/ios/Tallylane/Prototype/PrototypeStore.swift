@@ -685,6 +685,11 @@ public final class PrototypeStore {
     inbox[index].isRead = false
   }
 
+  public func markUnread(_ id: String) {
+    guard let index = inbox.firstIndex(where: { $0.id == id }) else { return }
+    inbox[index].isRead = false
+  }
+
   public func rate(_ id: String, helpful: Bool) {
     guard let index = inbox.firstIndex(where: { $0.id == id }) else { return }
     inbox[index].isHelpful = helpful
