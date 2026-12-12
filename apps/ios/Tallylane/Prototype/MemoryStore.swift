@@ -26,12 +26,29 @@ public struct MemoryStore {
     public let remaining: Int
   }
 
+  public struct ForgetReport: Equatable, Sendable {
+    public let deleted: Bool
+    /// The sources stay unless the user also deletes them, so the entry could come back.
+    public let regenerableFromSources: Bool
+  }
+
   public private(set) var entries: [MemoryEntry] = []
+  public private(set) var isRememberingEnabled = true
 
   public init() {}
 
   public var active: [MemoryEntry] {
     entries.filter(\.isEnabled)
+  }
+
+  /// What retrieval may use now: disabled entries and a paused remembering are excluded.
+  public var retrievable: [MemoryEntry] {
+    isRememberingEnabled ? active : []
+  }
+
+  /// Pauses generation and retrieval. Entries stay until the user deletes them.
+  public mutating func setRememberingEnabled(_ enabled: Bool) {
+    isRememberingEnabled = enabled
   }
 
   public func entry(_ id: String) -> MemoryEntry? {
@@ -41,7 +58,7 @@ public struct MemoryStore {
   @discardableResult
   public mutating func generate(_ content: String, sourceIDs: [String], at time: Date) -> String? {
     let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !trimmed.isEmpty else { return nil }
+    guard isRememberingEnabled, !trimmed.isEmpty else { return nil }
     let entry = MemoryEntry(
       id: UUID().uuidString, content: String(trimmed.prefix(500)), origin: .model,
       confirmedByUser: false, sourceIDs: sourceIDs, createdAt: time, updatedAt: time,
@@ -74,6 +91,27 @@ public struct MemoryStore {
     let before = entries.count
     entries.removeAll { $0.id == id }
     return entries.count < before
+  }
+
+  /// Deletes an entry. No suppression rule is stored, so the report says when
+  /// remaining sources could regenerate it and the user can delete those too.
+  @discardableResult
+  public mutating func forget(_ id: String) -> ForgetReport? {
+    guard let entry = entry(id) else { return nil }
+    delete(id)
+    return ForgetReport(deleted: true, regenerableFromSources: !entry.sourceIDs.isEmpty)
+  }
+
+  /// Deletes entries derived from deleted conversations. Independently sourced
+  /// entries stay. Without `includingMemory`, deleting history keeps memory.
+  @discardableResult
+  public mutating func deleteDerived(from sourceIDs: Set<String>, includingMemory: Bool = true)
+    -> Int
+  {
+    guard includingMemory else { return 0 }
+    let before = entries.count
+    entries.removeAll { !Set($0.sourceIDs).isDisjoint(with: sourceIDs) }
+    return before - entries.count
   }
 
   /// Deterministic dreaming step: exact duplicates collapse into the oldest entry

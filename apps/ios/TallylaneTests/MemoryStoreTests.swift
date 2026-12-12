@@ -59,6 +59,49 @@ final class MemoryStoreTests: XCTestCase {
     XCTAssertEqual(store.entry(first)?.sourceIDs.sorted(), ["a", "b"])
   }
 
+  func testDisablingRememberingStopsNewMemoriesAndRetrievalButKeepsEntries() {
+    var store = MemoryStore()
+    _ = store.generate("Một", sourceIDs: [], at: now)
+
+    store.setRememberingEnabled(false)
+
+    XCTAssertNil(store.generate("Hai", sourceIDs: [], at: now))
+    XCTAssertTrue(store.retrievable.isEmpty)
+    XCTAssertEqual(store.entries.count, 1)
+  }
+
+  func testForgetDeletesTheEntryAndReportsWhetherSourcesCouldRegenerateIt() {
+    var store = MemoryStore()
+    let id = store.generate("Một", sourceIDs: ["chat-1"], at: now)!
+
+    let report = store.forget(id)
+
+    XCTAssertEqual(report, MemoryStore.ForgetReport(deleted: true, regenerableFromSources: true))
+    XCTAssertNil(store.entry(id))
+  }
+
+  func testDeletingConversationsWithMemoryRemovesOnlyTheirDerivedEntries() {
+    var store = MemoryStore()
+    let fromFirst = store.generate("A", sourceIDs: ["chat-1"], at: now)!
+    let fromSecond = store.generate("B", sourceIDs: ["chat-2"], at: now)!
+
+    let removed = store.deleteDerived(from: ["chat-1"])
+
+    XCTAssertEqual(removed, 1)
+    XCTAssertNil(store.entry(fromFirst))
+    XCTAssertNotNil(store.entry(fromSecond))
+  }
+
+  func testDeletingHistoryWithoutMemoryKeepsMemory() {
+    var store = MemoryStore()
+    let id = store.generate("A", sourceIDs: ["chat-1"], at: now)!
+
+    let removed = store.deleteDerived(from: ["chat-1"], includingMemory: false)
+
+    XCTAssertEqual(removed, 0)
+    XCTAssertNotNil(store.entry(id))
+  }
+
   func testEmptyContentIsRejected() {
     var store = MemoryStore()
     XCTAssertNil(store.generate("   ", sourceIDs: [], at: now))
