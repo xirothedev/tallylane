@@ -2,7 +2,6 @@ import Foundation
 
 extension PrototypeInboxItem {
   /// Stable identity for in-place updates: the kind plus the sorted sources.
-  /// A finding family that carries a period adds it when that field exists.
   public var identityKey: String {
     ([kind.rawValue] + sourceIDs.sorted()).joined(separator: "|")
   }

@@ -60,9 +60,9 @@ final class InboxLifecycleTests: XCTestCase {
   }
 
   func testNotificationPolicySendsOneNoticePerBatchAndThreePerDay() {
-    XCTAssertFalse(ProactiveNotificationPolicy.shouldNotify(findings: 0, sentToday: 0))
-    XCTAssertTrue(ProactiveNotificationPolicy.shouldNotify(findings: 2, sentToday: 0))
-    XCTAssertFalse(ProactiveNotificationPolicy.shouldNotify(findings: 2, sentToday: 3))
+    XCTAssertFalse(ProactiveNotificationPolicy.shouldNotify(batchFindings: 0, sentToday: 0))
+    XCTAssertTrue(ProactiveNotificationPolicy.shouldNotify(batchFindings: 2, sentToday: 0))
+    XCTAssertFalse(ProactiveNotificationPolicy.shouldNotify(batchFindings: 2, sentToday: 3))
   }
 
   func testTriggerClassesRouteToChatAndInbox() {
@@ -78,6 +78,7 @@ final class InboxLifecycleTests: XCTestCase {
 
     XCTAssertFalse(ProactiveTriggerClass.automationResult.queuesInMainChat)
     XCTAssertFalse(ProactiveTriggerClass.automationResult.createsInboxItem)
+    XCTAssertTrue(ProactiveTriggerClass.automationResult.createsInboxItem(hasFinding: true))
   }
 
   func testTurningAnInboxItemIntoADraftAcceptsIt() {
