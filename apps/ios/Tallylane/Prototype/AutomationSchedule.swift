@@ -67,35 +67,48 @@ public struct AutomationSchedule: Equatable, Sendable {
 
   /// `weekday` uses the Gregorian calendar numbering: 1 is Sunday and 7 is Saturday.
   public init(weeklyOn weekday: Int, at time: TimeOfDay, timeZone: String) throws {
-    guard (1...7).contains(weekday) else { throw AutomationScheduleError.invalidSchedule }
     try self.init(kind: .weekly(weekday: weekday, time), timeZone: timeZone)
   }
 
   public init(onceOn date: ScheduleDate, at time: TimeOfDay, timeZone: String) throws {
-    guard (1...12).contains(date.month), (1...31).contains(date.day) else {
-      throw AutomationScheduleError.invalidSchedule
-    }
     try self.init(kind: .once(date, time), timeZone: timeZone)
   }
 
   public init(every amount: Int, _ unit: IntervalUnit, anchorAt: Date, timeZone: String) throws {
-    guard amount > 0, Double(amount) * unit.seconds >= Self.minimumInterval else {
-      throw AutomationScheduleError.intervalTooShort
-    }
     try self.init(
       kind: .interval(amount: amount, unit: unit, anchorAt: anchorAt), timeZone: timeZone)
   }
 
   public init(monthlyOn day: Int, at time: TimeOfDay, timeZone: String) throws {
-    guard (1...31).contains(day) else { throw AutomationScheduleError.invalidSchedule }
     try self.init(kind: .monthly(day: day, time), timeZone: timeZone)
   }
 
+  /// The only way to build a schedule: a stored kind is validated before it exists.
   public init(kind: Kind, timeZone: String) throws {
     guard let zone = Self.timeZone(timeZone) else { throw AutomationScheduleError.invalidTimeZone }
+    try Self.validate(kind)
     self.kind = kind
     self.timeZoneIdentifier = timeZone
     self.timeZone = zone
+  }
+
+  private static func validate(_ kind: Kind) throws {
+    switch kind {
+    case .daily:
+      return
+    case .once(let date, _):
+      guard (1...12).contains(date.month), (1...31).contains(date.day) else {
+        throw AutomationScheduleError.invalidSchedule
+      }
+    case .interval(let amount, let unit, _):
+      guard amount > 0, Double(amount) * unit.seconds >= minimumInterval else {
+        throw AutomationScheduleError.intervalTooShort
+      }
+    case .weekly(let weekday, _):
+      guard (1...7).contains(weekday) else { throw AutomationScheduleError.invalidSchedule }
+    case .monthly(let day, _):
+      guard (1...31).contains(day) else { throw AutomationScheduleError.invalidSchedule }
+    }
   }
 
   private static func timeZone(_ identifier: String) -> TimeZone? {
