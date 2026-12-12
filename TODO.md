@@ -7,7 +7,7 @@ This is a work map for the next step, not a list of GitHub Issues already create
 1. Capture the architecture and evidence, review Swift agent resources, and verify Kiro can load the Foundation Models plugin before assigning Foundation Models code.
 2. Scaffold iOS/iPadOS 27 and build an adaptive iPhone/iPad fixture prototype. Configure project-scoped tooling after reviewing sources. Capture synthetic-data screenshots and obtain owner UI/UX approval.
 3. Implement the on-device core: manual entry, screenshot sharing/review, Shortcuts setup and connection test, Work/Inbox/Chat, transaction revisions and duplicate review, and the sourced recurring-spending draft → approval → manual run flow.
-4. After core features, implement opt-in iCloud synchronization, separately optional Chat sync, conflict/deletion handling, and cross-device execution safeguards. Deliver changes as soon as the OS permits, without promising immediate delivery.
+4. After core features, evaluate Apple/Google account linking and the owner's requested default account-wide synchronization, with separate opt-in backup, conflict/deletion handling, and cross-device execution safeguards. Provider authorization, encryption/key recovery, privacy, and security gates remain unresolved. Deliver changes as soon as the OS permits, without promising immediate delivery.
 5. Complete later V1 import, background scheduling, verified payment handoff, and device testing. Design a macOS milestone separately. No provider-specific support is promised before verification.
 
 The iPhone/iPad UI approval gate does not by itself validate Foundation Models, Shortcuts triggers, iCloud, or background runtime on real hardware.
@@ -17,13 +17,24 @@ The iPhone/iPad UI approval gate does not by itself validate Foundation Models, 
 - [ ] Record Xcode, Swift, SDK, and device versions; the owner chose iOS/iPadOS 27 as the initial deployment target. Verify actual supported configurations.
 - [ ] Try SystemLanguageModel, the Vietnamese locale, guided generation, and tool calling; measure errors, quality, tokens, speed, and data access while the device is locked.
 - [ ] Run the [DEVICE-FINDINGS](docs/DEVICE-FINDINGS.md) checklist, especially Notification/Message/Wallet fields, App Intent, background execution, iCloud, and permissions.
+- [ ] Run the bank capture pilot (MBBank, Techcombank, Vietcombank, Timo, MoMo): install the capture intent, configure the Shortcuts automations, and record redacted samples in [docs/bank-verification/matrix.md](docs/bank-verification/matrix.md); claim parsed support only after 20 samples per app.
 - [ ] Compare documented APIs with the SDK, including LongRunningIntent and uncertain retrieval APIs. Provide fallbacks and flags for untested capabilities.
 - [ ] Choose a target/module structure sufficient for the core flow; do not generate the 13 HF* packages from the earlier prompt yet.
 
+## 1b. Private Cloud Compute access (after Apple Developer Program registration)
+
+Deferred by the owner until Apple Developer Program registration is complete. Evidence and Apple's documented requirements are in [PCC data handling](docs/research/pcc-third-party-request-data-handling-20261210.md) and [iPhone 12 Pro Max PCC eligibility](docs/research/iphone12-pcc-eligibility.md).
+
+- [ ] Confirm the account is enrolled in the App Store Small Business Program and that first-time downloads from any app are below 2 million; then request the `com.apple.developer.private-cloud-compute` entitlement at https://developer.apple.com/contact/request/private-cloud-compute/ (capability help: https://developer.apple.com/help/account/capabilities/capability-requests).
+- [ ] After the entitlement is assigned: add it to the app's entitlements and regenerate the provisioning profile. This Mac's probe currently reports `availability: available` but the request fails with `ModelManagerError` code 1046; device support for Apple Intelligence and network access are also required.
+- [ ] Before any real financial data is sent: resolve the privacy, disclosure, legal, and App Review gates in [COMPLIANCE.md](COMPLIANCE.md). Apple's documented no-retention of PCC request content is not by itself authorization to transmit financial data.
+
 ## 2. Data flow, reports, and forecasts
 
+- [ ] Implement and verify the owner's Class C production protection direction for local financial data and its database sidecars/temporary copies, with explicit first-unlock, migration, backup/restore, and key-lifecycle checks; keep real data blocked until the gates pass.
+
 - [ ] Settle the spending account, import source, and transaction models, including source-linking rules when account identifiers are missing.
-- [ ] Collect real samples with sensitive data removed before writing bank/wallet parsers; do not invent formats from memory.
+- [ ] Collect real samples with sensitive data removed before writing bank/wallet parsers; do not invent formats from memory. Keep the generic parser and review queue as the default path for any app without a verified parser, and report support per app in the agreed levels (captured, parsed, categorized).
 - [ ] Specify certainty per field, automatic acceptance criteria, and editing permissions; the 0.8 threshold in the original prompt is [H].
 - [ ] Specify duplicate detection across sources and handling of two identical items; use evidence-based fixtures.
 - [ ] Settle internal transfers, associated transfer fees, cash deposits/withdrawals, refunds within/across periods, and credit card repayments.
@@ -33,7 +44,7 @@ The iPhone/iPad UI approval gate does not by itself validate Foundation Models, 
 
 ## 3. Chat, Inbox, Tasks, and Automations
 
-- [ ] Prototype sections with up to 3 items + Xem thêm (See more), Inbox with collapsed sources, and Chat at the rightmost iPhone dock button; use an adaptive iPad sidebar and Chat panel.
+- [ ] Prototype a unified Work list, grouped Inbox review, one account-bound Chat, Search and the adaptive navigation described in `docs/design/README.md`; preserve citations, per-transaction confirmation, and Automation approval.
 - [ ] Implement and evaluate light/dark design, text sizes, accessibility, and empty/error states on iPhone and iPad.
 - [ ] Build utilities for reading/calculating within scope; the model drafts structured proposals, and the executor validates permissions and data.
 - [ ] Specify the approval lifecycle, configuration changes, edits during execution, pause/cancellation, and logs for each run.
@@ -45,10 +56,10 @@ The iPhone/iPad UI approval gate does not by itself validate Foundation Models, 
 
 ## 4. Sync, privacy, and beta
 
-- [ ] Check the SwiftData + CloudKit private schema, local-only raw text, migration, and conflicts.
-- [ ] Specify automation definition sync while preventing multiple devices from executing the same schedule; approval and executor-device selection remain open.
-- [ ] Add separate opt-in for Chat history sync; do not claim pending changes were delivered before confirmation.
-- [ ] Test local/iCloud and derived-data deletion; check encryption wording against the actual configuration.
+- [ ] Evaluate Apple/Google identity linking, an owner-selected primary storage provider, a default-sync design, and a separate opt-in backup; do not select a backend or transmit data before required approvals.
+- [ ] Design and test synced Automation definitions with one designated execution device, no automatic failover, and review of uncertain outcomes.
+- [ ] Define Chat and memory sync, local-only original images, account switching, consent, deletion and conflict handling; do not claim pending changes were delivered before confirmation.
+- [ ] Test local/provider/backup and derived-data deletion; check encryption and key-recovery wording against the actual configuration.
 - [ ] Complete the manifest, privacy label worksheet, and usage descriptions from actual code.
 - [ ] Review Vietnamese legal requirements, AI labels, advice boundaries, the publishing entity, and App Review before beta.
 - [ ] Evaluate the model on labeled Vietnamese samples, with/without confirmed personal choices; measure the false-confident rate.

@@ -1,0 +1,12 @@
+[submodule "references/my-money-went-bot"]
+	path = references/my-money-went-bot
+	url = https://github.com/maingocanh1702/my-money-went-bot.git
+[submodule "references/6pm"]
+	path = references/6pm
+	url = https://github.com/at6pm/6pm.git
+[submodule "references/vnlogos"]
+	path = references/vnlogos
+	url = https://github.com/RinNguyens/vnlogos.git
+[submodule "references/ethio-bank-sms-parser"]
+	path = references/ethio-bank-sms-parser
+	url = https://github.com/eyobbegashaw/ethio-bank-sms-parser.git

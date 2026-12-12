@@ -1,0 +1,86 @@
+# PR hygiene - PR title, size label, first-timer welcome, and stale sweeps.
+# API-only under pull_request: this workflow never checks out PR code.
+# pull_request instead of pull_request_target because GitHub blocks
+# pull_request_target on public repositories by default (Actions event policy).
+# The jobs are inlined from The-Resonance-Team/.github@v1 because the reusable
+# workflow call stopped starting on 2026-12-11 (startup_failure with no jobs and
+# no logs); inlining removes that dependency.
+name: PR hygiene
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: pr-hygiene-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
+
+jobs:
+  title:
+    name: title
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check conventional commit title
+        uses: actions/github-script@v9.0.0
+        with:
+          script: |
+            const title = context.payload.pull_request.title;
+            const re = /^(feat|fix|chore|docs|refactor|test|perf|ci|build|revert)(\([a-z0-9 ._-]+\))?!?: .+/i;
+            if (!re.test(title)) {
+              core.setFailed(
+                'PR title must be a conventional commit, e.g. "feat(web): add login" or "fix: race in queue". ' +
+                'Got: "' + title + '"'
+              );
+            }
+
+  label:
+    name: label
+    # Fork PRs get a read-only token, so the welcome comment and size label
+    # would fail there; skip them instead of showing a red check.
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Welcome first-time contributors
+        if: ${{ github.event.pull_request.author_association == 'FIRST_TIME_CONTRIBUTOR' || github.event.pull_request.author_association == 'FIRST_TIMER' }}
+        uses: actions/github-script@v9.0.0
+        with:
+          script: |
+            await github.rest.issues.createComment({
+              ...context.repo,
+              issue_number: context.payload.pull_request.number,
+              body: 'Welcome and thanks for your first pull request! A maintainer will review it soon. ' +
+                'Please make sure CI is green and the PR description explains the why, not only the what.',
+            });
+      - name: Apply size label
+        uses: actions/github-script@v9.0.0
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const total = pr.additions + pr.deletions;
+            const size = total < 50 ? 'xs' : total < 250 ? 's' : total < 1000 ? 'm' : total < 5000 ? 'l' : 'xl';
+            const label = 'size:' + size;
+            await github.rest.issues.addLabels({ ...context.repo, issue_number: pr.number, labels: [label] });
+
+  stale:
+    name: stale
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/stale@v11.0.0
+        with:
+          days-before-stale: 30
+          days-before-close: 10
+          stale-issue-label: stale
+          stale-pr-label: stale

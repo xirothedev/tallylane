@@ -1,0 +1,32 @@
+excluded:
+  - .build
+  - DerivedData
+  - .git
+  - Tools/PortableChecks/.build
+  - LocalExports
+  - docs
+  # Frozen benchmark evidence: exact files whose SHA-256 is recorded in a benchmark manifest.
+  # They are not edited to satisfy lint; Tools/FrozenEvidence/verify-frozen.sh checks their
+  # hashes in CI and fails if a path listed here is not checksummed. List only exact files.
+  # FROZEN-EVIDENCE-EXCLUSIONS-BEGIN
+  - Tools/TallylaneAFMEvaluation/ClassificationV2/V2Scoring.swift
+  - Benchmarks/FoundationModels/v0002-2026-12-08/source-snapshot/ClassificationV2/V2Scoring.swift
+  # FROZEN-EVIDENCE-EXCLUSIONS-END
+
+disabled_rules:
+  - line_length
+  - file_length
+  - type_body_length
+  - function_body_length
+  - identifier_name
+  - nesting
+  - todo
+  - trailing_comma
+  - opening_brace
+  - statement_position
+  - implicit_optional_initialization
+  - multiple_closures_with_trailing_closure
+  - cyclomatic_complexity
+  - large_tuple
+
+reporter: "xcode"

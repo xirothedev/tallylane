@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 2,
+  "trigger": "notification",
+  "receivedAt": "2026-12-08T09:30:00+07:00",
+  "payload": {
+    "title": "Thông báo biến động số dư",
+    "subtitle": "",
+    "body": "TK <ACCOUNT>|GD: +<AMOUNT>VND 08/12/26 09:30 |SD: <BALANCE>VND|ND: MOMO-CASHOUT-<REF>-<REF2>",
+    "app": "MB Bank",
+    "sender": "",
+    "recipients": ""
+  },
+  "expected": {
+    "currency": "VND",
+    "amount": 10000,
+    "direction": "inflow",
+    "occurredAt": "2026-12-08T09:30:00+07:00",
+    "balance": 10517
+  },
+  "redaction": {
+    "account": "real masked account -> <ACCOUNT>",
+    "amounts": "amount and balance -> <AMOUNT>, <BALANCE> (format kept)",
+    "reference": "transaction reference segments -> <REF>, <REF2>",
+    "timestamp": "shifted to a fixed example time, format DD/MM/YY HH:mm kept"
+  },
+  "origin": "real-redacted",
+  "notes": "MB Bank OTT balance-change notification for an inflow from a MoMo cashout into the owner's account. The App Name parameter carried the notification title, not an app name. Likely an internal transfer; the financial meaning still needs confirmation.",
+  "sourceApp": "MB Bank"
+}

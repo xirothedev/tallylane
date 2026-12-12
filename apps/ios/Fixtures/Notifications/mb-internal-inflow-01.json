@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 2,
+  "trigger": "notification",
+  "receivedAt": "2026-12-08T09:49:13+07:00",
+  "payload": {
+    "title": "Thông báo biến động số dư",
+    "subtitle": "",
+    "body": "TK <ACCOUNT>|GD: +<AMOUNT>VND 08/12/26 09:49 |SD: <BALANCE>VND|ND: <DESC>",
+    "app": "MB Bank",
+    "sender": "",
+    "recipients": ""
+  },
+  "expected": {
+    "currency": "VND",
+    "amount": 5000,
+    "direction": "inflow",
+    "occurredAt": "2026-12-08T09:49:13+07:00",
+    "balance": 5000
+  },
+  "redaction": {
+    "account": "real masked account -> <ACCOUNT>",
+    "amounts": "amount and balance -> <AMOUNT>, <BALANCE> (format kept)",
+    "description": "user memo -> <DESC>",
+    "timestamp": "shifted to a fixed example time, format DD/MM/YY HH:mm kept"
+  },
+  "origin": "real-redacted",
+  "notes": "Inflow side of an internal MB-to-MB transfer. The paired outflow had no DEN block, and each notification was delivered twice, so dedupe by source, normalized body, and minute is required. Internal transfers omit DEN; direction comes from the sign.",
+  "sourceApp": "MB Bank"
+}

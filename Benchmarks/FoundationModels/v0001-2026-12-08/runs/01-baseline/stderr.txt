@@ -1,0 +1,1 @@
+nice -n 20 timeout 240 Tools/TallylaneAFMEvaluation/run.sh 1 default  1.14s user 1.08s system 16% cpu 13.770 total

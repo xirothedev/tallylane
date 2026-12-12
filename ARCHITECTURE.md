@@ -1,18 +1,38 @@
 # Proposed Tallylane architecture
 
-This design document [I] follows the approved behavior in [PRODUCT.md](PRODUCT.md). A SwiftUI navigation scaffold has simulator build and smoke-test evidence, but the data, AI, automation, and sync architecture described here has not been implemented or device-tested. API documentation [V] is recorded in [references](docs/research/references.md); actual checks and limitations are in [DEVICE-FINDINGS](docs/DEVICE-FINDINGS.md).
+> **Decision under review:** The owner now requests account-wide sync by default,
+> replacing the earlier opt-in and separate Chat-sync product direction described
+> below. The owner has also reversed the earlier end-to-end-encryption and
+> user-held recovery-key requirement in favor of the selected provider's managed
+> protection and recovery; no end-to-end-encryption claim is authorized without
+> verification. The implementation, authorization, privacy, and security
+> consequences are unresolved; the older sync and encryption statements are
+> historical and must not be treated as the current product preference. See
+> [PRODUCT.md](PRODUCT.md) and [ADR 0004](docs/adr/0004-provider-managed-cloud-protection.md).
+
+This design document [I] follows the approved behavior in [PRODUCT.md](PRODUCT.md). A SwiftUI navigation scaffold has simulator build and smoke-test evidence; a synthetic-only local ledger repository and fixture prototype are implemented and unit-tested. The AI, automation, and sync architecture described here has not been implemented or device-tested. API documentation [V] is recorded in [references](docs/research/references.md); actual checks and limitations are in [DEVICE-FINDINGS](docs/DEVICE-FINDINGS.md).
 
 ## Execution boundaries
 
-Financial data and model analysis remain on device. Use `SystemLanguageModel` for AI, checking model status and language before each relevant flow. iCloud sync is opt-in. Other connections are used only for functions the user has requested or configured, under [COMPLIANCE.md](COMPLIANCE.md).
+The owner selected `completeUntilFirstUserAuthentication` (Class C) as the production design direction for app-owned local financial data on 2026-12-08. This does not authorize real-data storage or imply that a storage implementation has passed the device, SQLite sidecar, first-unlock, backup/restore, migration, or key-management gates. Keep the existing `LedgerStorage` experiment synthetic-only until those gates are independently met; do not alter existing files or protection classes implicitly. Cloud encryption and recovery remain separate, unverified designs. See [ADR 0003](docs/adr/0003-local-ledger-storage.md) and [DEVICE-FINDINGS](docs/DEVICE-FINDINGS.md).
+
+Prefer on-device `SystemLanguageModel` for AI, checking model status and language before each relevant flow. Apple PCC is a planned cloud execution path when additional capability is needed or the on-device model is unavailable; it must not receive financial data until the security, privacy, disclosure, and platform gates in [COMPLIANCE.md](COMPLIANCE.md) are resolved. A third-party cloud LLM is a V1.1 direction, not an implemented or approved provider. Account-wide sync is requested by default after the core milestone, with one user-selected primary provider (iCloud or Google Drive); the earlier opt-in direction is historical. See [PRODUCT.md](PRODUCT.md).
 
 V1 orchestration uses explicit steps, short instructions, and a finite set of utilities. The number of Swift packages is not settled. The 13-package `HF*` diagram in the research prompt is an earlier proposal, not a current scaffold requirement.
 
 ## Platforms and modular shape
 
-Target iOS/iPadOS 27 first, with native size-adaptive presentation on iPhone and iPad and a later macOS milestone. Use one application with explicit presentation, domain/calculation, persistence, model, and system-integration boundaries [I]. Extract packages or targets only where testing, platform reuse, or system extensions justify them. The model and data layers must not depend on a particular screen size; platform presentation and capabilities can differ. There is no default backend or account service. The database technology, schema, migration policy, and synchronization implementation are not yet selected.
+Target iOS/iPadOS 27 first, with native size-adaptive presentation on iPhone and iPad and a later macOS milestone. Use one application with explicit presentation, domain/calculation, persistence, model, and system-integration boundaries [I]. Extract packages or targets only where testing, platform reuse, or system extensions justify them. The model and data layers must not depend on a particular screen size; platform presentation and capabilities can differ. There is no default backend or account service. GRDB.swift 7.12.1 is selected for the synthetic-only local SQLite ledger repository ([ADR 0003](docs/adr/0003-local-ledger-storage.md)); its schema and migration policy cover that synthetic slice only. The synchronization implementation is not yet selected.
 
 Build the first UI prototype with fixtures, not persisted user data or a simulated claim of AI execution. The first real slice detects a recurring-spending candidate from fixtures, creates a sourced proposal, obtains approval, runs manually within the approved read-and-Inbox scope, and produces a cited result. User-facing confirmation and deterministic validation remain mandatory. The owner reviews iPhone and iPad UI before visual design is considered final.
+
+The fixture Chat stores only its latest daily-greeting timestamp in the app's
+own UserDefaults domain. Conversation contents, unfinished questions, queue
+state, and Automation conversations remain in memory for the session. The
+marker supports a daily greeting across ordinary app restarts; backup, restore,
+device migration, clock changes, and multi-process races remain unverified.
+It is not a persistence design for financial data or a guarantee that the
+marker cannot move to another device through system restore.
 
 ## Data and decision flow
 
@@ -45,7 +65,7 @@ A single actionable Work item, **Bổ sung giao dịch** (Complete transaction),
 
 Keep the original import event, interpretation, and validated transaction separate. Record the import source, spending account if known, time, certainty of each field, and evidence links. Use the bundle identifier to identify the source app when Shortcuts provides it; each field's behavior requires device testing [S]/[U] under original prompt §3.1.
 
-Manual entry can start from direct input or a user-shared image. On-device Foundation Models may prefill recognized fields when available; missing or unrecognized fields remain blank for the user. No verified model or image-support claim is made here, and there is no cloud fallback. A manual entry may be explicitly saved as a **Transaction draft** even when incomplete; an automatically received incoming event missing required fields is saved as a draft automatically. Drafts are excluded from spending, totals, and forecasts until completed and are distinct from completed transactions.
+Manual entry can start from direct input or a user-shared image. On-device Foundation Models may prefill recognized fields when available; missing or unrecognized fields remain blank for the user. PCC is a separately gated planned fallback; no model or image-support claim has been verified on a device. A manual entry may be explicitly saved as a **Transaction draft** even when incomplete; an automatically received incoming event missing required fields is saved as a draft automatically. Drafts are excluded from spending, totals, and forecasts until completed and are distinct from completed transactions. Completing a draft is intended to be atomic across interruption: after reopening, either the draft remains or the completed transaction exists, never a lost entry or a duplicate from retrying the same confirmation; two intentionally distinct transactions can be identical. In-process SQLite rollback is tested; process-termination and reopen behavior remain unverified.
 
 A completed manual transaction (including an image-assisted one) requires a valid nonzero amount, a direction, and a financial meaning; category and note remain optional. For an image-assisted draft, a sign may suggest direction only and never meaning; a zero or unrecognized amount leaves the amount field blank. A typed zero is not cleared during editing but cannot complete a transaction. This does not adopt a new policy for automatically completing transactions or for nonzero imported items not decided by the owner.
 
@@ -65,13 +85,24 @@ Deletion and source changes must not leave citations pretending to reference unc
 
 Treat a user-shared screenshot as sensitive, untrusted input. A Share extension or other public entry point passes it to a review flow using a narrowly scoped, protected temporary handoff [I]; exact extension lifecycle and cleanup need SDK/device tests. Model vision input is documented and image attachment symbols exist in the local iOS 27 SDK [V-doc]/[V-SDK]; actual availability, Vietnamese quality, extracted text accuracy, resource limits, and locked-device behavior are [U-device]. OCR or alternative extraction is a design option, not a guarantee. Validate all proposed fields and require explicit user confirmation for each selected transaction. Show the information for a payment handoff and obtain confirmation before leaving Tallylane.
 
-Users choose whether each processed original image is kept locally or deleted. Canceling removes app-owned temporary data, subject to verified system behavior. Deleted originals cannot be presented as still viewable; keep minimal provenance only. Do not store real screenshots in fixtures, logs, tickets, or QA artifacts.
+Users choose whether each processed original image is kept locally or deleted. Canceling removes app-owned temporary data, subject to verified system behavior. Deleted originals cannot be presented as still viewable; keep minimal provenance only. Do not store real screenshots in fixtures, logs, tickets, or QA artifacts. A review interrupted by the OS can be resumed; retain the protected local temporary original until review is completed or the owner explicitly cancels or deletes it, subject to technical verification and resource limits. If the original is deleted while drafts remain, retain the drafts and saved fields with minimal provenance and indicate accurately that the original is unavailable. Do not claim physical deletion of system copies or automatically sync originals.
 
 App Shortcuts are available after installation and `ShortcutsLink` opens the app's Shortcuts page [V-doc]. A shared shortcut template and a user-configured Personal Automation are separate artifacts; test delivery, user consent, triggers, permissions, and data fields. A user-initiated synthetic setup test can record a received invocation [I]; no reviewed public API established general enumeration of installed user shortcuts or proof of ongoing trigger execution [U]. A test result must not be presented as proof of future execution.
 
 Payment handoff is an allowlisted, explicitly user-initiated platform adapter, not an executor for payments. Require publicly documented provider support, any necessary permission, and verified recipient/amount mapping. Treat provider URLs and received content as untrusted; never assume a provider is supported merely because its app exists. Official provider APIs are a later scope decision.
 
 ## Foundation Models and utilities
+
+The owner requested a synthetic Code Mode experiment: model-generated JavaScript composes calls through a single broker, and interactive components are chosen from app-provided shapes with validated data. Investigate a bundled interpreter with resource controls and no direct filesystem or network capability; the broker authorizes each tool independently. Candidate evidence, iOS SDK limits and App Review uncertainty are recorded in [Code Mode research](docs/research/code-mode-ios-runtime-policy-20261209.md). A language VM is not an operating-system security boundary. Do not use real financial data, enable public web access, claim a secure production sandbox, or enable model-generated executable Automation behavior without completing the applicable security, privacy, platform and review gates. The owner approved real AFM testing on a Mac with synthetic data; Mac evidence does not verify iOS behavior. The existing prototype and any proposed experiment must be reported separately.
+
+The Debug Simulator prototype can run a fixed synthetic example from its
+explicitly enabled demo menu. Its total component is created only from a
+broker-validated result. The example does not invoke a model. The separate
+Mac experiment checks one real Foundation Models output against both the
+research runner and the prototype runtime. The interpreter is disabled for
+Release and physical iOS builds; these checks are not production isolation or
+App Review evidence. QuickJSCore remains an unconditional SwiftPM dependency,
+so Release binary size and on-device behavior still require measurement.
 
 Apple documentation confirms `LanguageModelSession`, structured generation with `@Generable`, instructions, and `Tool` [V-doc]. A data type matching the schema does not prove the content is correct; sources, fields, and action permissions must be validated.
 
@@ -89,7 +120,9 @@ The model has no unrestricted write access. Drafting uses permission to create p
 
 Notifications, CSV, lookup responses, and quoted content are input data. Keep them separate from app instructions and tool scope. Include only the data needed for the task in context. Use user-confirmed information and utility results for personalization; do not rely on claims that the model remembers or fine-tunes itself.
 
-When the model is unavailable, fails, does not support the locale, or exhausts the context budget, fall back to direct controls and existing deterministic results. Do not switch to a cloud LLM. Context truncation, utilities per run, timeouts, and Vietnamese quality require measurement [U].
+When the on-device model is unavailable or insufficient, PCC is a planned alternative only after its security, privacy, disclosure, entitlement, availability, and platform gates are resolved. Otherwise fall back to direct controls and existing deterministic results. Do not silently switch to an unapproved cloud provider. A V1.1 third-party cloud path needs its own provider and data-handling decisions. Context truncation, utilities per run, timeouts, and Vietnamese quality require measurement [U].
+
+For suggestion coverage, the owner wants broad useful coverage, improved against synthetic evaluation and Apple/Kiro Foundation Models guidance; when several interpretations are plausible, show them with reasons for owner selection. Generated confidence is not a calibrated probability, and the model has no action authority. Chat and citation behavior for stale sources remains undecided pending a separate synthetic Kiro experiment that reports counts and failure modes; do not invent data or choose the policy.
 
 ## Automation definitions and Automation runs
 
@@ -123,7 +156,9 @@ Apple describes non-streaming `respond` as more suitable for background use [V-d
 | User-configured Shortcuts | Invoke an approved automation; no SLA for latency or completion |
 | UserNotifications | Deliver reminders with prepared content; do not start a new AI run |
 
-Store the intended schedule, time zone, and last execution time to detect missed runs. At the next valid opportunity, process outstanding data and state its freshness. Policies for coalescing missed occurrences, expiring work that is no longer useful, time-zone changes, and rate limits must be settled before enabling automatic execution; do not blindly replay all old reminders.
+Store the intended schedule, time zone, and last execution time to detect missed runs. At the next valid opportunity, process outstanding data and state its freshness. For missed daily runs, perform at most one catch-up for the latest relevant period when the OS grants an opportunity, mark earlier missed periods, and do not send a backlog of notifications. If a manual request arrives while the same automation or run is in progress, join the active run instead of starting an identical simultaneous run; allow an explicit later rerun. Policies for expiring work that is no longer useful, time-zone changes, and rate limits must still be settled before enabling automatic execution; do not blindly replay all old reminders.
+
+Draft-completion reminders are a separate owner-decided case: at draft creation, create its actionable Inbox item immediately. Each draft has one Inbox reminder entry updated on subsequent reminders, with an action that directly opens the draft. For the candidate drafts in a **Transaction edit conflict**, the single Inbox conflict item is the reminder entry: the weekly reminder updates it and no separate per-draft reminder items are created, while each candidate remains separately reviewable and the single derived Work item remains. The default reminder interval is weekly; the user can change or disable it. The first external notification is sent after a week if the draft is still incomplete, subject to system permission and runtime/notification limits. External reminders use system notifications only (no in-app banner), with generic privacy-safe copy containing no amount or source; tapping opens the relevant content. Respect system notification permission. If permission is denied, Work and Inbox continue to show draft-completion information; do not claim guaranteed scheduling, notification delivery, or background execution. When several drafts are due, at most one external notification opens the draft-filtered list, while Inbox retains and updates an actionable entry per draft. Grouping external notices beyond this rule and draft-reminder missed-run policy remain undecided.
 
 Draft-completion reminders are a separate owner-decided case: at draft creation, create its actionable Inbox item immediately. Each draft has one Inbox reminder entry updated on subsequent reminders, with an action that directly opens the draft. The default reminder interval is weekly; the user can change or disable it. The first external notification is sent after a week if the draft is still incomplete, subject to system permission and runtime/notification limits. External reminders use system notifications only (no in-app banner), with generic privacy-safe copy containing no amount or source; tapping opens the relevant content. Respect system notification permission. If permission is denied, Work and Inbox continue to show draft-completion information; do not claim guaranteed scheduling, notification delivery, or background execution. When several drafts are due, at most one external notification opens the draft-filtered list, while Inbox retains and updates an actionable entry per draft. Grouping external notices beyond this rule and missed-run policy remain undecided.
 
@@ -137,13 +172,13 @@ A Citation can point to a transaction, data scope, calculation, Automation run, 
 
 The UI renders amounts from validated utility results. The model can explain them but must not create new financial figures. Observations without valid sources are held for handling or replaced with a message that evidence is insufficient.
 
-Helpful/not-helpful feedback, category corrections, and personal rules stay on device. Persistent rules can be viewed, edited, and deleted; retroactive application requires a separate user action.
+Helpful/not-helpful feedback, category corrections, and personal rules are stored on device. Whether any task-relevant part may be transmitted to PCC is an open data-scope and privacy decision, not implied by local storage. Persistent rules can be viewed, edited, and deleted; retroactive application requires a separate user action.
 
 ## Storage and calculations
 
-SwiftData with a CloudKit private database is a design direction [I] from the research; model constraints have not been checked [U]. Before choosing a schema, verify defaults, optionality, migration, separation of local-only data, and synchronization of approvals.
+The research proposed SwiftData with a CloudKit private database as a design direction [I]. On 2026-12-09, [ADR 0003](docs/adr/0003-local-ledger-storage.md) instead selected GRDB.swift 7.12.1 for the synthetic-only local ledger repository, because it supplies explicit transactions and migrations without introducing a remote service. Sync remains unimplemented and unselected; before enabling it, verify conflict handling, deletion propagation, separation of local-only data, and synchronization of approvals.
 
-Sync follows the core milestone and is opt-in. Queue local changes for delivery when the system allows; do not promise immediate delivery or infer success without observable evidence. Work remains usable offline and surfaces pending/errors when known. Chat history has a separate opt-in sync choice. Resolve conflicts, deletions, retained image scope, approval propagation, and cross-device execution before enabling sync; do not assume Low Power Mode always prevents it.
+Sync follows the core milestone and is requested by default as described in [PRODUCT.md](PRODUCT.md); the earlier opt-in and separate Chat-history sync choices are historical. Queue local changes for delivery when the system allows; do not promise immediate delivery or infer success without observable evidence. Work remains usable offline and surfaces pending/errors when known. One user-selected primary provider (iCloud or Google Drive) is used; provider-managed protection and recovery replace the earlier end-to-end-encryption requirement, and no end-to-end-encryption or provider-access claim may be made without verification. For competing edits to the same transaction, use one Inbox candidate review item per conflict as described in [PRODUCT.md](PRODUCT.md); rejected, duplicate, or failed items are retained in history on a Transactions page until the user deletes them, with status changes made from history, while deletion wins over an edit. The sync status destination shows general state only, not the provider name or last-success time, and provider selection and authorization remain separate. Resolve remaining conflicts, deletions, retained image scope, approval propagation, and cross-device execution before enabling sync; do not assume Low Power Mode always prevents it.
 
 Money uses integer minor units and an ISO currency code; VND uses đồng units [I]. Multiplication by measured quantities or exchange rates needs explicit Decimal, rounding, and overflow rules. Transaction and schedule dates retain their time zones; the default for the Vietnamese market is `Asia/Ho_Chi_Minh` [I].
 
@@ -158,7 +193,7 @@ For forecasts, the calculator returns actual/remaining components and the relati
 | On-device model | Model client by task | Availability, locale, schema, tokens, errors, and background use |
 | Clock and time zones | Time provider for scheduling | Month end, time-zone changes, missed schedules |
 | Notifications/Calendar/Alarm | Planning and platform adapters | Permissions, pending limits, cancellation, and rescheduling |
-| Storage/sync | Repository for the required data | SwiftData/CloudKit, locked device, retries, deletion |
+| Storage/sync | Repository for the required data | GRDB local repository, sync provider, locked device, retries, deletion |
 | Lookup/secrets | Fetcher, data mapping, and secret store | Endpoint, rate limit, Keychain, transmitted data |
 | Knowledge retrieval | Retriever and answer policy | Sources, licenses, Citations, refusals, SDK |
 

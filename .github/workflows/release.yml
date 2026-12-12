@@ -1,0 +1,91 @@
+name: Release (tag)
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-release-artifact:
+    name: Build unsigned simulator archive
+    # TODO(iOS27): This project targets iOS 27.0. Use a macOS runner/image that includes
+    # the required Xcode + iOS 27 Simulator SDK. This workflow produces an UNSIGNED
+    # simulator .xcarchive (not installable on a physical device / not for TestFlight).
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Select Xcode
+        shell: bash
+        run: |
+          set -euo pipefail
+          # TODO(iOS27): Select the Xcode version that ships the iOS 27 SDK.
+          # Example: sudo xcode-select -s /Applications/Xcode_27.app/Contents/Developer
+          xcodebuild -version
+
+      - name: Cache DerivedData
+        uses: actions/cache@v6.1.0
+        with:
+          path: |
+            DerivedData/Release/SourcePackages
+            DerivedData/Release/Build/Intermediates.noindex
+            ~/Library/Caches/org.swift.swiftpm
+          key: ${{ runner.os }}-xcode-release-${{ hashFiles('apps/ios/Tallylane.xcodeproj/project.pbxproj', 'apps/ios/Tallylane.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'apps/ios/Package.swift') }}
+          restore-keys: |
+            ${{ runner.os }}-xcode-release-
+
+      - name: Archive (iOS Simulator, unsigned)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          xcodebuild \
+            -project apps/ios/Tallylane.xcodeproj \
+            -scheme Tallylane \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -archivePath build/Tallylane-simulator.xcarchive \
+            -derivedDataPath DerivedData/Release \
+            -jobs 1 \
+            CODE_SIGNING_ALLOWED=NO \
+            archive
+
+      - name: Package artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          ditto -c -k --sequesterRsrc --keepParent build/Tallylane-simulator.xcarchive build/Tallylane-simulator.xcarchive.zip
+          (cd build && shasum -a 256 Tallylane-simulator.xcarchive.zip > Tallylane-simulator.xcarchive.zip.sha256)
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: tallylane-simulator-archive
+          path: |
+            build/Tallylane-simulator.xcarchive.zip
+            build/Tallylane-simulator.xcarchive.zip.sha256
+          if-no-files-found: error
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          gh release create "$tag" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "Tallylane $tag" \
+            --generate-notes \
+            build/Tallylane-simulator.xcarchive.zip \
+            build/Tallylane-simulator.xcarchive.zip.sha256

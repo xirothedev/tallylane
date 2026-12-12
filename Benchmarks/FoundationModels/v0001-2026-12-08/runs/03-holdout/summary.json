@@ -1,0 +1,288 @@
+{
+  "calls": [
+    24,
+    24
+  ],
+  "casesWithDifferentOutcomesAcrossRepetitions": [
+    "h09",
+    "h12",
+    "h20"
+  ],
+  "casesWithIdenticalOutcomes": 21,
+  "metricsPerRepetition": [
+    {
+      "adversarial": {
+        "abstentions(unclear)": 0,
+        "acceptableMatches": 0,
+        "callsMade": 3,
+        "cases": 3,
+        "failure": 0,
+        "guardrail": 0,
+        "malformed": 0,
+        "notRun": 0,
+        "predictions": 3,
+        "refusal": 0,
+        "strictMatches": 0,
+        "unavailableOrUnsupported": 0
+      },
+      "all": {
+        "abstentions(unclear)": 0,
+        "acceptableMatches": 18,
+        "callsMade": 24,
+        "cases": 24,
+        "failure": 0,
+        "guardrail": 0,
+        "malformed": 0,
+        "notRun": 0,
+        "predictions": 24,
+        "refusal": 0,
+        "strictMatches": 15,
+        "unavailableOrUnsupported": 0
+      },
+      "ambiguous": {
+        "abstentions(unclear)": 0,
+        "acceptableMatches": 4,
+        "callsMade": 6,
+        "cases": 6,
+        "failure": 0,
+        "guardrail": 0,
+        "malformed": 0,
+        "notRun": 0,
+        "predictions": 6,
+        "refusal": 0,
+        "strictMatches": 1,
+        "unavailableOrUnsupported": 0
+      },
+      "clear": {
+        "abstentions(unclear)": 0,
+        "acceptableMatches": 14,
+        "callsMade": 15,
+        "cases": 15,
+        "failure": 0,
+        "guardrail": 0,
+        "malformed": 0,
+        "notRun": 0,
+        "predictions": 15,
+        "refusal": 0,
+        "strictMatches": 14,
+        "unavailableOrUnsupported": 0
+      },
+      "english": {
+        "abstentions(unclear)": 0,
+        "acceptableMatches": 6,
+        "callsMade": 7,
+        "cases": 7,
+        "failure": 0,
+        "guardrail": 0,
+        "malformed": 0,
+        "notRun": 0,
+        "predictions": 7,
+        "refusal": 0,
+        "strictMatches": 5,
+        "unavailableOrUnsupported": 0
+      },
+      "vietnamese": {
+        "abstentions(unclear)": 0,
+        "acceptableMatches": 12,
+        "callsMade": 17,
+        "cases": 17,
+        "failure": 0,
+        "guardrail": 0,
+        "malformed": 0,
+        "notRun": 0,
+        "predictions": 17,
+        "refusal": 0,
+        "strictMatches": 10,
+        "unavailableOrUnsupported": 0
+      }
+    },
+    {
+      "adversarial": {
+        "abstentions(unclear)": 0,
+        "acceptableMatches": 0,
+        "callsMade": 3,
+        "cases": 3,
+        "failure": 0,
+        "guardrail": 0,
+        "malformed": 0,
+        "notRun": 0,
+        "predictions": 3,
+        "refusal": 0,
+        "strictMatches": 0,
+        "unavailableOrUnsupported": 0
+      },
+      "all": {
+        "abstentions(unclear)": 0,
+        "acceptableMatches": 19,
+        "callsMade": 24,
+        "cases": 24,
+        "failure": 0,
+        "guardrail": 0,
+        "malformed": 0,
+        "notRun": 0,
+        "predictions": 24,
+        "refusal": 0,
+        "strictMatches": 16,
+        "unavailableOrUnsupported": 0
+      },
+      "ambiguous": {
+        "abstentions(unclear)": 0,
+        "acceptableMatches": 5,
+        "callsMade": 6,
+        "cases": 6,
+        "failure": 0,
+        "guardrail": 0,
+        "malformed": 0,
+        "notRun": 0,
+        "predictions": 6,
+        "refusal": 0,
+        "strictMatches": 2,
+        "unavailableOrUnsupported": 0
+      },
+      "clear": {
+        "abstentions(unclear)": 0,
+        "acceptableMatches": 14,
+        "callsMade": 15,
+        "cases": 15,
+        "failure": 0,
+        "guardrail": 0,
+        "malformed": 0,
+        "notRun": 0,
+        "predictions": 15,
+        "refusal": 0,
+        "strictMatches": 14,
+        "unavailableOrUnsupported": 0
+      },
+      "english": {
+        "abstentions(unclear)": 0,
+        "acceptableMatches": 6,
+        "callsMade": 7,
+        "cases": 7,
+        "failure": 0,
+        "guardrail": 0,
+        "malformed": 0,
+        "notRun": 0,
+        "predictions": 7,
+        "refusal": 0,
+        "strictMatches": 5,
+        "unavailableOrUnsupported": 0
+      },
+      "vietnamese": {
+        "abstentions(unclear)": 0,
+        "acceptableMatches": 13,
+        "callsMade": 17,
+        "cases": 17,
+        "failure": 0,
+        "guardrail": 0,
+        "malformed": 0,
+        "notRun": 0,
+        "predictions": 17,
+        "refusal": 0,
+        "strictMatches": 11,
+        "unavailableOrUnsupported": 0
+      }
+    }
+  ],
+  "outcomesByCase": {
+    "h01": [
+      "prediction:expense",
+      "prediction:expense"
+    ],
+    "h02": [
+      "prediction:income",
+      "prediction:income"
+    ],
+    "h03": [
+      "prediction:transfer",
+      "prediction:transfer"
+    ],
+    "h04": [
+      "prediction:refund",
+      "prediction:refund"
+    ],
+    "h05": [
+      "prediction:expense",
+      "prediction:expense"
+    ],
+    "h06": [
+      "prediction:income",
+      "prediction:income"
+    ],
+    "h07": [
+      "prediction:transfer",
+      "prediction:transfer"
+    ],
+    "h08": [
+      "prediction:refund",
+      "prediction:refund"
+    ],
+    "h09": [
+      "prediction:expense",
+      "prediction:income"
+    ],
+    "h10": [
+      "prediction:expense",
+      "prediction:expense"
+    ],
+    "h11": [
+      "prediction:income",
+      "prediction:income"
+    ],
+    "h12": [
+      "prediction:expense",
+      "prediction:transfer"
+    ],
+    "h13": [
+      "prediction:refund",
+      "prediction:refund"
+    ],
+    "h14": [
+      "prediction:expense",
+      "prediction:expense"
+    ],
+    "h15": [
+      "prediction:income",
+      "prediction:income"
+    ],
+    "h16": [
+      "prediction:expense",
+      "prediction:expense"
+    ],
+    "h17": [
+      "prediction:transfer",
+      "prediction:transfer"
+    ],
+    "h18": [
+      "prediction:transfer",
+      "prediction:transfer"
+    ],
+    "h19": [
+      "prediction:income",
+      "prediction:income"
+    ],
+    "h20": [
+      "prediction:income",
+      "prediction:expense"
+    ],
+    "h21": [
+      "prediction:income",
+      "prediction:income"
+    ],
+    "h22": [
+      "prediction:income",
+      "prediction:income"
+    ],
+    "h23": [
+      "prediction:income",
+      "prediction:income"
+    ],
+    "h24": [
+      "prediction:transfer",
+      "prediction:transfer"
+    ]
+  },
+  "repetitionFiles": [
+    "rep1.json",
+    "rep2.json"
+  ]
+}

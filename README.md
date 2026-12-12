@@ -16,7 +16,7 @@ Electricity bills, rent, and fee reminders are examples of automation content. T
 | --- | --- |
 | [PRODUCT.md](PRODUCT.md) | Target users, approved behavior, and acceptance criteria |
 | [GLOSSARY.md](GLOSSARY.md) | Domain vocabulary and distinctions between concepts |
-| [DESIGN.md](DESIGN.md) | Screen structure and three reference images |
+| [docs/design/README.md](docs/design/README.md) | Screen structure, design references, and prototype criteria |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | AI orchestration, utilities, data, and the automation lifecycle |
 | [COMPLIANCE.md](COMPLIANCE.md) | Product, data, and source boundaries; verification before release |
 | [TODO.md](TODO.md) | Implementation order and open decisions |
@@ -51,10 +51,10 @@ The original research prompt is preserved [unchanged](docs/research/ios-finance-
 
 ## Build and test
 
-Open `Tallylane.xcodeproj` and select the `Tallylane` scheme and an iOS 27 simulator. For a resource-conserving simulator build, run from the repository root:
+Open `apps/ios/Tallylane.xcodeproj` and select the `Tallylane` scheme and an iOS 27 simulator. For a resource-conserving simulator build, run from the repository root:
 
 ```sh
-xcodebuild -project Tallylane.xcodeproj -scheme Tallylane \
+xcodebuild -project apps/ios/Tallylane.xcodeproj -scheme Tallylane \
   -configuration Debug -sdk iphonesimulator27.0 \
   -destination 'generic/platform=iOS Simulator' \
   -derivedDataPath DerivedData/iPhone \
@@ -63,9 +63,24 @@ xcodebuild -project Tallylane.xcodeproj -scheme Tallylane \
 
 Run tests sequentially on one installed simulator at a time; reuse the corresponding `DerivedData` when possible. Simulator builds do not require a signing team with the override shown. A physical device requires an appropriate signing configuration and remains unverified. See [device findings](docs/DEVICE-FINDINGS.md) for the observed scaffold results and [TODO.md](TODO.md) for remaining milestones.
 
+### Git hooks
+
+Enable the committed hooks once per clone:
+
+```sh
+./Tools/install-hooks.sh
+```
+
+This sets `core.hooksPath` to `.githooks`:
+
+- `pre-commit` runs fast checks on staged files: Swift Format and SwiftLint for Swift, ShellCheck for shell scripts, actionlint when workflows change, and a guard against conflict markers or whitespace errors.
+- `commit-msg` enforces Conventional Commits, matching the PR title hygiene check.
+- `pre-push` runs the full fast checks over the repository (SwiftLint, Swift Format, actionlint, ShellCheck). It does not build or run tests; CI covers those.
+
+A hook stops with an install hint when a required tool is missing. Use `git commit --no-verify` or `git push --no-verify` to bypass a hook.
 ### Portable prototype checks
 
-`Package.swift` defines `TallylanePrototype`, the fixture-backed, session-only
+`apps/ios/Package.swift` defines `TallylanePrototype`, the fixture-backed, session-only
 prototype state used by the iOS app. It is not the financial domain layer and
 cannot schedule, persist data, or run a model. Its existing unit tests can run on
 macOS or Linux, independently of the app bundle:
@@ -74,17 +89,19 @@ macOS or Linux, independently of the app bundle:
 swift test --jobs 1
 ```
 
-On a trusted Linux machine with Docker, pull the pinned image once, then run the
-portable prototype and source-catalog checks from a current checkout:
+On a trusted Linux machine with Docker, run the portable prototype and
+source-catalog checks from a current checkout (the script pulls the pinned image
+from `Tools/ci-images.env` when it is missing):
 
 ```sh
-docker pull 'swift:6.3.2-noble@sha256:c4336909a71b2e69b884f4078cdf98c0cd081911632cb349ef72abc4cbed69fc'
 ./Tools/test-linux.sh
 ```
 
 The script mounts only the required sources read-only and limits CPU and memory;
-it does not register a runner or update a remote checkout. The Swift 6.3.2 Linux
-toolchain differs from the Mac's Swift 6.4. Containers do not make untrusted
+it reuses build and SwiftPM caches from `~/.cache/tallylane` (or
+`$XDG_CACHE_HOME/tallylane`) and does not register a runner or update a remote
+checkout. The Swift 6.4.3 Linux image, pinned in `Tools/ci-images.env`, matches
+the Mac's Swift 6.4 toolchain line. Containers do not make untrusted
 pull-request code safe on a self-hosted machine with access to sensitive
 services. Linux results do not replace app-bundle localization, simulator UI,
 or physical-device tests. See [portable catalog checks](Tools/PortableChecks/README.md).

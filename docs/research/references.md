@@ -4,6 +4,27 @@ Compiled on **2026-12-04**. Sources were opened during context setup; no applica
 
 In working documentation, [V-original] scopes [V] to a claim inherited from the original research. It does not mean that this session independently reverified the claim. The original prompt and its evidence labels remain unchanged.
 
+For the owner's 2026-12-08 authorization to evaluate synthetic daily-use
+feeds and Foundation Models, see [synthetic daily-use evidence](synthetic-daily-use-case-evidence.md).
+It records source/license limits and does not authorize real financial input.
+
+For the owner's follow-up question about an iPhone 12 Pro Max, see
+[iPhone 12 Pro Max PCC eligibility](iphone12-pcc-eligibility.md). The
+documented hardware eligibility conclusion does not represent a PCC call or
+an on-device availability check.
+
+## PCC policy update — 2026-12-05
+
+The owner prefers on-device Foundation Models first and intends to use Apple Private Cloud Compute (PCC) as a cloud path when needed, subject to outstanding security, privacy, disclosure, entitlement, and platform review. A third-party cloud LLM is a V1.1 direction, not an approved provider. See [PRODUCT.md](../../PRODUCT.md) and [COMPLIANCE.md](../../COMPLIANCE.md) for the current boundaries; older on-device-only decisions below are historical. [I/owner decision]
+
+| Primary source | Evidence and limits |
+| --- | --- |
+| [Apple Security: Private Cloud Compute](https://security.apple.com/blog/private-cloud-compute/) | [V-doc] Apple describes its PCC security design, including processing requests without retaining personal data; this is an Apple claim, not an independent audit or a conclusion about every third-party app integration. |
+| [Apple Intelligence and privacy](https://www.apple.com/legal/privacy/data/en/intelligence-engine/) | [V-doc] Apple describes PCC processing and limited request metadata. The applicability of specific statements to third-party Foundation Models requests requires further review [U]. |
+| [Adding server-side intelligence with PCC](https://developer.apple.com/documentation/foundationmodels/adding-server-side-intelligence-with-private-cloud-compute) | [V-doc] Apple documents a separate PCC model path; entitlement and availability, integration, language, and actual device behavior remain to be verified [U-device]. |
+
+These sources do not establish that terms-only disclosure is sufficient or approve financial-data transmission to PCC. The owner proposed that approach conditionally; the release and legal/privacy gates remain open.
+
 ## Additional platform and design review — 2026-12-04
 
 | Source | Scope and limitation |
@@ -22,7 +43,7 @@ Research workers reported Firecrawl CLI search failures (HTTP 400 and, for cloud
 ## Order of precedence
 
 1. [PRODUCT.md](../../PRODUCT.md) records behavior decided by the project owner.
-2. [ARCHITECTURE.md](../../ARCHITECTURE.md), [DESIGN.md](../../DESIGN.md), and [COMPLIANCE.md](../../COMPLIANCE.md) explain the design within that scope.
+2. [ARCHITECTURE.md](../../ARCHITECTURE.md), [docs/design/README.md](../../docs/design/README.md), and [COMPLIANCE.md](../../COMPLIANCE.md) explain the design within that scope.
 3. The [original prompt](ios-finance-habit-app-scaffold-prompt.md) preserves the facts, evidence labels, and research sources. Its HabitFinance/HF* proposals, fixed bill features, old forecast formula, and 6–8 week schedule do not automatically override current decisions.
 
 The original prompt was copied byte for byte from the file supplied by the project owner; its links, citations, and [V]/[S]/[I]/[H]/[U] labels are records from the original research. The context setup session did not reopen all 67 sources or independently verify every legal and tariff claim.

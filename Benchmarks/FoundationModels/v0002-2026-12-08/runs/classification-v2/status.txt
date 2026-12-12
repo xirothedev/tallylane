@@ -1,0 +1,7 @@
+2026-12-08T10:42:08Z frozen sources hashed; env recorded
+2026-12-08T10:42:10Z manifest exit=0
+2026-12-08T10:42:18Z baseline-rep1 exit=0 wall_seconds=8
+2026-12-08T10:42:28Z v2-rep1 exit=0 wall_seconds=10
+2026-12-08T10:42:34Z baseline-rep2 exit=0 wall_seconds=6
+2026-12-08T10:42:44Z v2-rep2 exit=0 wall_seconds=10
+2026-12-08T10:42:44Z complete: four batches exited 0

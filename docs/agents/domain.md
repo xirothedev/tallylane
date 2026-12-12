@@ -13,7 +13,7 @@ Single-context: one root `GLOSSARY.md` and `docs/adr/` for architectural decisio
 
 ## When updating
 
-- The glossary defines domain concepts only. UI design belongs in `DESIGN.md`, behavior in `PRODUCT.md`, and mechanisms in `ARCHITECTURE.md` or an ADR.
+- The glossary defines domain concepts only. UI design belongs in `docs/design/README.md`, behavior in `PRODUCT.md`, and mechanisms in `ARCHITECTURE.md` or an ADR.
 - Report terminology conflicts before using a different name.
 - Record an ADR only for a decision that is hard to reverse, has real tradeoffs, and needs its rationale preserved for future readers.
 - When a proposal conflicts with an existing ADR, identify the ADR and explain why it needs review.

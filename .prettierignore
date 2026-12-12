@@ -1,0 +1,9 @@
+node_modules
+dist
+.turbo
+apps/ios
+references
+Tools
+docs
+.github
+DerivedData

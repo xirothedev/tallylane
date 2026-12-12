@@ -87,13 +87,13 @@ real financial data to make a test pass.
 
 ## Current package boundary
 
-`Package.swift` currently defines `TallylanePrototype`; its source is the
-fixture-backed prototype, not all of `Tallylane/Domain`. The app-bundle
+`apps/ios/Package.swift` currently defines `TallylanePrototype`; its source is the
+fixture-backed prototype, not all of `apps/ios/Tallylane/Domain`. The app-bundle
 localization test and UI tests are separate from portable catalog validation.
 Recheck membership before every run rather than assuming old test counts or
 using a previously green snapshot.
 
-On 2026-12-05, the current `TallylaneTests` directory contained additional
+On 2026-12-05, the current `apps/ios/TallylaneTests` directory contained additional
 app-only tests while the package test target excluded only
 `LocalizationTests.swift`. An unchanged snapshot of `Tools/test-linux.sh`
 failed compiling `SidebarSelectionTests.swift` because Linux has no `UIKit`;
@@ -102,6 +102,16 @@ configuration blocker, not as a passing prototype test or proof of a product
 regression. Correct the target boundary only when that work is in scope, retain
 the Apple tests, and rerun the actual suite. Other newly included files can have
 additional blockers after the first is fixed.
+
+On 2026-12-06, the package excludes `SidebarSelectionTests.swift`,
+`SyntheticManualEntryTests.swift`, `LocalizationTests.swift`, and the app-only
+`ChatComposerMarkedTextPolicyTests.swift` and `ChatComposerSyncTests.swift`.
+After the last exclusion was added, the local Linux ARM64 container ran the
+shared package (19 tests) and catalog
+check (one test), all passing. This does not cover the excluded iOS tests or
+the other app-only tests guarded by `canImport(Tallylane)`; see
+`docs/research/synthetic-background-verification-plan.md` for snapshot and run
+limits. Recheck target membership when files change.
 
 ## Report
 

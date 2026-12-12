@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 2,
+  "trigger": "notification",
+  "receivedAt": "2026-12-08T09:39:12+07:00",
+  "payload": {
+    "title": "Thông báo biến động số dư",
+    "subtitle": "",
+    "body": "TK <ACCOUNT>|GD: -<AMOUNT>VND 08/12/26 09:39|SD:<BALANCE>VND|ND: HT PHI-THEHBTN-<CARD>-<REF>-gd thu phi thuong nien <AMOUNT2>",
+    "app": "MB Bank",
+    "sender": "",
+    "recipients": ""
+  },
+  "expected": {
+    "currency": "VND",
+    "amount": 35200,
+    "direction": "outflow",
+    "occurredAt": "2026-12-08T09:39:12+07:00",
+    "balance": null
+  },
+  "redaction": {
+    "account": "real masked account -> <ACCOUNT>",
+    "amounts": "<AMOUNT>; repeated amount in the description -> <AMOUNT2>; balance not retained",
+    "card": "card identifier -> <CARD>",
+    "reference": "reference -> <REF>",
+    "timestamp": "shifted to a fixed example time, format DD/MM/YY HH:mm kept"
+  },
+  "origin": "real-redacted",
+  "notes": "Annual card fee. There is no space before the SD field (|SD:...), so the parser must not require one. The description repeats the fee amount; it must not create a second Expense.",
+  "sourceApp": "MB Bank"
+}

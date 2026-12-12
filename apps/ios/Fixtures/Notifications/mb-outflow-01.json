@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 2,
+  "trigger": "notification",
+  "receivedAt": "2026-12-08T09:35:19+07:00",
+  "payload": {
+    "title": "Thông báo biến động số dư",
+    "subtitle": "",
+    "body": "TK <ACCOUNT>|GD: -<AMOUNT>VND 08/12/26 09:35 |SD: <BALANCE>VND|DEN: <COUNTERPARTY> - <ACCOUNT2>|ND: <DESC>",
+    "app": "MB Bank",
+    "sender": "",
+    "recipients": ""
+  },
+  "expected": {
+    "currency": "VND",
+    "amount": 5000,
+    "direction": "outflow",
+    "occurredAt": "2026-12-08T09:35:19+07:00",
+    "balance": 5517
+  },
+  "redaction": {
+    "account": "real masked accounts -> <ACCOUNT>, <ACCOUNT2>",
+    "amounts": "amount and balance -> <AMOUNT>, <BALANCE> (format kept)",
+    "counterparty": "name -> <COUNTERPARTY>",
+    "description": "user memo -> <DESC>",
+    "timestamp": "shifted to a fixed example time, format DD/MM/YY HH:mm kept"
+  },
+  "origin": "real-redacted",
+  "notes": "MB Bank OTT balance-change notification for an outgoing transfer. The same notification was delivered twice with identical body and timestamp, so importers must deduplicate by source, normalized body, and minute-rounded time. The recipient block (DEN) appears only for outflows.",
+  "sourceApp": "MB Bank"
+}

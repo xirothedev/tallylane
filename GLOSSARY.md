@@ -62,11 +62,23 @@ _Avoid_: A new Transaction, current value alone
 An incoming item that may describe the same **Transaction** as an existing record but needs a decision when the evidence is ambiguous.
 _Avoid_: Proven duplicate, automatic deletion
 
+**Transaction edit conflict**:
+Competing edits made on different devices to the same **Transaction** that need user review.
+_Avoid_: Two independent Transactions, automatic last-write-wins
+
+**Conflicting transaction draft**:
+A **Transaction draft** representing one candidate version in a **Transaction edit conflict**. The user may choose one or more candidates to become separate **Transactions**.
+_Avoid_: Automatically confirmed Transaction
+
 ### Spending and forecasts
 
 **Actual spending**:
 The total of sufficiently established **Expense** amounts recorded for a period, including those without a specific **Category**.
 _Avoid_: Total outflow
+
+**Net spending**:
+**Actual spending** adjusted for reconciled **Refund** amounts.
+_Avoid_: Gross spending, Income
 
 **Remaining spending estimate**:
 Expected **Expense** amounts from the time of viewing to the end of the period that are not yet included in **Actual spending**.
@@ -75,6 +87,10 @@ _Avoid_: Full-month forecast
 **Monthly spending forecast**:
 The month's **Actual spending** plus the **Remaining spending estimate** through the end of the month, with each amount counted once.
 _Avoid_: Projected balance, remaining amount
+
+**Partial payment**:
+A payment that covers only part of an expected **Expense**. The paid part may contribute to **Actual spending**, while the unpaid part may contribute to the **Remaining spending estimate**.
+_Avoid_: Fully paid expense
 
 **Recurring item**:
 An **Income** or **Expense** item that tends to recur on a time pattern the user wants to track.
@@ -114,13 +130,45 @@ _Avoid_: Chat message, self-activating automation
 A reference to data or documents that support an observation, proposal, or result.
 _Avoid_: Unverifiable source link
 
-**General conversation**:
-A Chat conversation that is not tied to one specific **Task**, **Automation**, or **Inbox item**.
-_Avoid_: Contextual conversation
+**Chat conversation**:
+A continuous conversation between a user and an agent, either the **Main chat conversation** or an **Automation conversation**.
+_Avoid_: A separate thread for each topic or Inbox item
 
-**Contextual conversation**:
-A Chat conversation associated with a specific **Task**, **Automation**, or **Inbox item** and kept separate from other conversations.
-_Avoid_: General conversation
+**Main chat conversation**:
+The user's continuous conversation with the **Proactive agent** about general matters and specific **Task**, **Automation**, or **Inbox item** entries.
+_Avoid_: Automation conversation, a new conversation for each topic
+
+**Automation conversation**:
+The continuous conversation associated with one **Automation**, including its draft and subsequent runs.
+_Avoid_: A separate conversation for each Automation run, Main chat conversation
+
+**Conversation section**:
+A related sequence of messages within a **Chat conversation** about a particular matter or piece of work.
+_Avoid_: A separate conversation, Task, Automation run
+
+**Ask User Question**:
+A request within a **Chat conversation** for the user to answer one or more questions by selecting proposed answers or providing their own.
+_Avoid_: Approval of an Automation, confirmation of a Transaction
+
+**Conversation component**:
+A supported interactive item presented as a message in a **Chat conversation**.
+_Avoid_: An independently created application feature, an Artifact
+
+**Artifact**:
+A document, image, chart, or other content presented within a **Chat conversation** for the user to inspect.
+_Avoid_: The source Transaction itself, an Automation approval
+
+**Proactive agent**:
+The assistant that identifies potentially useful findings or work from information it is authorized to use, without waiting for the user to ask about each one.
+_Avoid_: An Automation alone
+
+**Memory**:
+Information about a user's preferences, goals, or other useful context retained to support future interactions with the **Proactive agent**.
+_Avoid_: Confirmed financial record, permission to act
+
+**App account**:
+The user's one Tallylane data context, including transactions, Work, Inbox, Chat, and memory. The app does not switch it.
+_Avoid_: Spending account, workspace, account switcher
 
 ### Connections to other apps
 
@@ -131,3 +179,11 @@ _Avoid_: Proof that an automation will always run
 **Payment handoff**:
 A user-initiated transfer of payment information to a supported financial app where the user reviews and authorizes any payment.
 _Avoid_: Tallylane payment, automatic money transfer
+
+**Bank connection**:
+A direct data link to a **Spending account** provided through an official bank API or a licensed aggregator.
+_Avoid_: Notification capture, Shortcuts import
+
+**Notification capture**:
+An **Import source** that receives another app's notification text through a user-configured Shortcuts automation.
+_Avoid_: Bank connection, reading notifications directly
