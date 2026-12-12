@@ -10,11 +10,11 @@ Tallylane helps them record, understand, and track their combined spending. The 
 
 ## Main surfaces
 
-| Surface | Role |
-| --- | --- |
-| Work (Công việc) | One unified list of work to be done or active |
-| Inbox | Proactive findings, anomalies and requests for review, with details, sources and relevant actions |
-| Chat | One continuous main conversation for questions and analysis, plus one conversation per Automation |
+| Surface          | Role                                                                                              |
+| ---------------- | ------------------------------------------------------------------------------------------------- |
+| Work (Công việc) | One unified list of work to be done or active                                                     |
+| Inbox            | Proactive findings, anomalies and requests for review, with details, sources and relevant actions |
+| Chat             | One continuous main conversation for questions and analysis, plus one conversation per Automation |
 
 Layout details and reference images are in [docs/design/README.md](docs/design/README.md).
 
@@ -86,15 +86,15 @@ An Automation contains instructions, input data, a condition or schedule, and su
 
 Electricity bills, rent, fee checks, and recurring-item reminders are examples of automation content. Do not create fixed features for each bill type. Specialized calculations can run only when the corresponding utility has reliable inputs and sources.
 
-| Situation | Behavior |
-| --- | --- |
-| The model finds recurring rent | Create a draft, cite the relevant transactions, and send it to Inbox for approval |
-| The user requests a reminder before a due date | Ask for missing data; present the schedule and actions before activation |
-| A due date or tariff is missing | Keep the draft and ask for details; do not infer financial values |
-| The Automation has been approved | Run within the approved scope without requesting approval for each run |
-| The data or action scope changes | Present the changes and request confirmation again |
-| The request exceeds available utilities | Explain the limit or keep a draft that requires additional capabilities |
-| The user pauses it | Stop creating new runs; preserve the history and sources of existing results |
+| Situation                                      | Behavior                                                                          |
+| ---------------------------------------------- | --------------------------------------------------------------------------------- |
+| The model finds recurring rent                 | Create a draft, cite the relevant transactions, and send it to Inbox for approval |
+| The user requests a reminder before a due date | Ask for missing data; present the schedule and actions before activation          |
+| A due date or tariff is missing                | Keep the draft and ask for details; do not infer financial values                 |
+| The Automation has been approved               | Run within the approved scope without requesting approval for each run            |
+| The data or action scope changes               | Present the changes and request confirmation again                                |
+| The request exceeds available utilities        | Explain the limit or keep a draft that requires additional capabilities           |
+| The user pauses it                             | Stop creating new runs; preserve the history and sources of existing results      |
 
 A Task is one-time work to track until completion. V1 does not give Tasks authority to execute actions automatically like an automation.
 
