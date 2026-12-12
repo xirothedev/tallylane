@@ -146,6 +146,12 @@ At draft creation, create its actionable Inbox item immediately. Each draft has 
 
 When several drafts are due, at most one external notification opens the draft-filtered list, while Inbox retains and updates an actionable entry per draft. Grouping external notices beyond this rule and draft-reminder missed-run policy remain undecided.
 
+## Draft reminders
+
+At draft creation, create its actionable Inbox item immediately. Each draft has one Inbox reminder entry that is updated on subsequent reminders, with an action that directly opens the draft. The default reminder interval is weekly; the user can change or disable it. The first external notification is sent after a week if the draft is still incomplete, subject to system permission and runtime/notification limits. External reminders use system notifications only, with no in-app banner. Copy is generic and privacy-safe, with no amount or source; tapping opens the relevant content. Respect system notification permission. If permission is denied, Work and Inbox continue to show draft-completion information; do not claim guaranteed scheduling, notification delivery, or background execution.
+
+When several drafts are due, at most one external notification opens the draft-filtered list, while Inbox retains and updates an actionable entry per draft. Grouping external notices beyond this rule and missed-run policy remain undecided.
+
 ## Prototype criteria
 
 Use readable contrast and text, support large text sizes, and provide accessibility labels for icons. Color, icons, and motion support state; information remains understandable without relying on color or with reduced motion. The dark owner screenshots are the iPhone structure reference. Both appearances use the existing semantic tokens, retuned toward Linear's visible palette roles, not an inversion of one theme and not unverified official token values. Use Liquid Glass selectively where suitable, with legibility and reduced transparency respected.
