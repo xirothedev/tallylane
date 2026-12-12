@@ -1,8 +1,10 @@
 import { Module } from "@nestjs/common";
 import { AppController } from "./app.controller.js";
 import { AppService } from "./app.service.js";
+import { RedactionModule } from "./redaction/redaction.module.js";
 
 @Module({
+  imports: [RedactionModule],
   controllers: [AppController],
   providers: [AppService],
 })
