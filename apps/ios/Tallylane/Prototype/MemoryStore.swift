@@ -148,7 +148,7 @@ public struct MemoryStore {
           contradictions.append(
             MemoryContradiction(
               ids: [keep, remove],
-              summary: String(localized: "memory.mergeRefused.confirmed")))
+              summary: Self.mergeRefusedSummary))
           continue
         }
         if let index = entries.firstIndex(where: { $0.id == keep }) {
@@ -161,6 +161,15 @@ public struct MemoryStore {
     }
     return DreamingReport(
       consolidated: consolidation.merged, merged: merged, contradictions: contradictions)
+  }
+
+  /// Localized in the app; the portable Linux build keeps the English fallback.
+  private static var mergeRefusedSummary: String {
+    #if canImport(Darwin)
+      String(localized: "memory.mergeRefused.confirmed")
+    #else
+      "Merge refused: the removed memory is user-confirmed."
+    #endif
   }
 
   /// Every source survives a merge; the order is stable so stored values do not churn.
