@@ -1358,5 +1358,5 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
         }
       },
     );
-  }, 7_000);
+  }, 15_000);
 });

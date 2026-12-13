@@ -92,16 +92,16 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
     throw new Error("Invalid API configuration");
   }
   const { VERCEL_ENV: vercelEnvironment, ...values } = parsed.data;
-  const config = {
-    ...values,
-    API_ENV:
-      values.API_ENV ??
-      (vercelEnvironment === "production"
-        ? "production"
-        : vercelEnvironment === "preview"
-          ? "staging"
-          : "development"),
-  };
+  const deployedEnvironment =
+    vercelEnvironment === "production"
+      ? "production"
+      : vercelEnvironment === "preview"
+        ? "staging"
+        : undefined;
+  if (deployedEnvironment && values.API_ENV && values.API_ENV !== deployedEnvironment) {
+    throw new Error("API environment does not match the Vercel deployment target");
+  }
+  const config = { ...values, API_ENV: deployedEnvironment ?? values.API_ENV ?? "development" };
   if (config.DATABASE_CA_PEM) {
     const url = new URL(config.DATABASE_URL);
     if (

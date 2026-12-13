@@ -68,6 +68,7 @@ jobs:
               - 'apps/api/**'
               - 'Tools/IdentityEmulation/**'
               - 'Tools/DiagnosticsWorker/**'
+              - 'Tools/ci-images.env'
               - 'packages/contracts/**'
               - 'package.json'
               - 'bun.lock'

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApi } from "../src/bootstrap.js";
+import { readConfiguration } from "../src/configuration.js";
 import { apiErrorSchema } from "@tallylane/contracts";
 
 const DATABASE_URL = "postgresql://synthetic:synthetic@127.0.0.1:1/tallylane_test";
@@ -156,6 +157,24 @@ it("requires separate local proof secrets for staff and App accounts", async () 
     }),
   ).rejects.toThrow("Synthetic staff authentication requires a separate proof secret");
 });
+
+it.each([
+  { vercelEnvironment: "production", apiEnvironment: "staging" },
+  { vercelEnvironment: "preview", apiEnvironment: "development" },
+])(
+  "rejects an API environment override on Vercel $vercelEnvironment",
+  ({ vercelEnvironment, apiEnvironment }) => {
+    expect(() =>
+      readConfiguration({
+        API_ENV: apiEnvironment,
+        VERCEL_ENV: vercelEnvironment,
+        NODE_ENV: "production",
+        DATABASE_URL,
+        SWAGGER_ACCESS_SECRET: "swagger-fixture-only-for-environment-coverage",
+      }),
+    ).toThrow("API environment does not match the Vercel deployment target");
+  },
+);
 
 it("rejects malformed database CA overrides and conflicting connection TLS arguments", async () => {
   await expect(

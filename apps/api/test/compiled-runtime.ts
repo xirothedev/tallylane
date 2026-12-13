@@ -35,10 +35,10 @@ export async function verifyCompiledRuntime(
   child.stderr.on("data", (chunk) => {
     logs += String(chunk);
   });
-  const timeout = AbortSignal.timeout(5_000);
+  const startupTimeout = AbortSignal.timeout(5_000);
   try {
     const listening = await Promise.race([
-      once(lines, "line", { signal: timeout }).then(
+      once(lines, "line", { signal: startupTimeout }).then(
         ([line]) =>
           JSON.parse(String(line)) as {
             event: string;
@@ -51,9 +51,9 @@ export async function verifyCompiledRuntime(
     ]);
     expect(listening.event).toBe("api_listening");
     const base = `http://127.0.0.1:${listening.port}`;
-    const health = await fetch(new URL("/health", base), { signal: timeout });
+    const health = await fetch(new URL("/health", base), { signal: startupTimeout });
     expect(await health.json()).toEqual({ status: "ok", service: "tallylane-api" });
-    expect((await fetch(new URL("/ready", base), { signal: timeout })).status).toBe(200);
+    expect((await fetch(new URL("/ready", base), { signal: startupTimeout })).status).toBe(200);
     const excluded = [SYNTHETIC_PROOF_SECRET, SYNTHETIC_STAFF_PROOF_SECRET, DATABASE_URL];
     await lifecycle(base, (...values) => {
       excluded.push(...values);
@@ -63,25 +63,28 @@ export async function verifyCompiledRuntime(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ unexpected: secretLikeValue }),
-      signal: timeout,
+      signal: AbortSignal.timeout(5_000),
     });
     expect(invalid.status).toBe(400);
     expect(await invalid.text()).not.toContain(secretLikeValue);
 
+    const drainTimeout = AbortSignal.timeout(5_000);
     const inFlight = request(new URL("/v1/auth/challenges", base), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      signal: timeout,
+      signal: drainTimeout,
     });
     const responseArrived = once(inFlight, "response");
     void responseArrived.catch(() => undefined);
-    const socketAssigned = once(inFlight, "socket", { signal: timeout });
+    const socketAssigned = once(inFlight, "socket", { signal: drainTimeout });
     inFlight.write('{"provider":"google",');
     await socketAssigned;
-    const ready = await fetch(new URL("/ready", base), { signal: timeout });
+    const ready = await fetch(new URL("/ready", base), { signal: drainTimeout });
     expect(await ready.json()).toEqual({ status: "ready" });
 
-    const draining = once(lines, "line", { signal: timeout });
+    const draining = once(lines, "line", { signal: drainTimeout });
+    const drainedExit = once(child, "exit", { signal: drainTimeout });
+    void drainedExit.catch(() => undefined);
     child.kill("SIGTERM");
     const [event] = await draining;
     expect(JSON.parse(String(event))).toEqual({ event: "api_draining" });
@@ -91,7 +94,7 @@ export async function verifyCompiledRuntime(
     let drainingBody = "";
     for await (const chunk of drainingResponse) drainingBody += String(chunk);
     expect(JSON.parse(drainingBody)).toMatchObject({ code: "UNAVAILABLE" });
-    const [code, signal] = await once(child, "exit", { signal: timeout });
+    const [code, signal] = await drainedExit;
     expect(signal === "SIGTERM" || code === 0 || code === 143).toBe(true);
     await expect(
       fetch(new URL("/health", base), { signal: AbortSignal.timeout(1_000) }),
