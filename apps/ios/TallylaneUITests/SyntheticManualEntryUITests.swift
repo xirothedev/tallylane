@@ -32,7 +32,8 @@ final class SyntheticManualEntryUITests: XCTestCase {
     amount.tap()
     amount.typeText("-120000")
     XCTAssertEqual(amount.value as? String, "-120000")
-    app.buttons["Done"].firstMatch.tapIfPresent()
+    // Submit through the field even if the iPad software keyboard is offscreen.
+    amount.typeText("\n")
     try assertAmountIsInline(in: app, field: amount)
     XCTAssertEqual(amount.label, "Amount, required")
     // Incomplete (meaning unresolved) shows Save draft; saving draft keeps values.
@@ -128,6 +129,19 @@ final class SyntheticManualEntryUITests: XCTestCase {
       app.staticTexts["This test stays in memory and does not save a real transaction."].exists)
     accept.tap()
     XCTAssertTrue(app.staticTexts["entry.saved"].waitForExistence(timeout: 5))
+    app.buttons["entry.cancel"].tap()
+    app.buttons["navigation.transactions"].tap()
+    let recorded = app.buttons.matching(
+      NSPredicate(format: "identifier BEGINSWITH 'transactions.recorded.'")
+    ).firstMatch
+    XCTAssertTrue(recorded.waitForExistence(timeout: 5))
+    XCTAssertTrue(recorded.label.contains("Inflow"), recorded.label)
+    recorded.tap()
+    XCTAssertTrue(app.navigationBars["Transaction details"].waitForExistence(timeout: 5))
+    let movement = app.descendants(matching: .any)["transactions.recorded.direction"]
+    XCTAssertTrue((movement.label + (movement.value as? String ?? "")).contains("Inflow"))
+    let meaningRow = app.descendants(matching: .any)["transactions.recorded.meaning"]
+    XCTAssertTrue((meaningRow.label + (meaningRow.value as? String ?? "")).contains("Income"))
   }
 
   func testIndependentReviewControls() {
@@ -512,37 +526,7 @@ final class SyntheticManualEntryUITests: XCTestCase {
     XCTAssertTrue(recordB.label.contains("tz=Asia/Ho_Chi_Minh"))
   }
 
-  func testContextDisclosureStateProbeEnglish() {
-    let app = XCUIApplication()
-    app.launchArguments = [
-      "--synthetic-manual-entry", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
-    ]
-    app.launch()
-    let disclosure = app.descendants(matching: .any)["entry.context.disclosure"].firstMatch
-    XCTAssertTrue(disclosure.waitForExistence(timeout: 10))
-    scrollTo(disclosure, app: app)
-    // Known initial state is collapsed (fresh form). Expand.
-    disclosure.tap()
-    let account = app.textFields["entry.account"]
-    let source = app.textFields["entry.source"]
-    XCTAssertTrue(
-      account.waitForExistence(timeout: 5), "entry.account should appear after expansion")
-    scrollTo(source, app: app)
-    XCTAssertTrue(source.exists, "entry.source identifier should be present after expansion")
-    // Collapse then expand again to confirm toggle works and IDs remain intact.
-    scrollTo(disclosure, app: app)
-    disclosure.tap()  // collapse
-    // Do not infer collapsed from lazy child absence.
-    scrollTo(disclosure, app: app)
-    disclosure.tap()  // expand
-    scrollTo(account, app: app)
-    XCTAssertTrue(
-      account.waitForExistence(timeout: 5), "entry.account should appear after re-expansion")
-    scrollTo(source, app: app)
-    XCTAssertTrue(source.exists, "entry.source identifier should be present after re-expansion")
-  }
-
-  func testContextDisclosureStateProbeVietnamese() {
+  func testReopeningContextKeepsAccountAndSourceAvailable() {
     let app = XCUIApplication()
     app.launchArguments = [
       "--synthetic-manual-entry", "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN",
@@ -1124,9 +1108,9 @@ final class SyntheticManualEntryUITests: XCTestCase {
     let date = app.buttons["entry.date.edit"]
     scrollTo(date, app: app)
     date.tap()
-    XCTAssertTrue(app.buttons["entry.date.done"].waitForExistence(timeout: 5))
-    XCTAssertTrue(app.descendants(matching: .any)["entry.date.picker"].exists)
-    app.buttons["entry.date.done"].tap()
+    XCTAssertTrue(app.descendants(matching: .any)["entry.date.picker"].waitForExistence(timeout: 5))
+    XCTAssertFalse(app.buttons["entry.date.done"].exists)
+    app.dismissTopSheet()
     XCTAssertTrue(date.waitForExistence(timeout: 5))
   }
 
@@ -1200,13 +1184,12 @@ final class SyntheticManualEntryUITests: XCTestCase {
       element.isHittable, "Element not hittable after scroll: \(element)", file: file, line: line)
   }
 
-  /// The visible label is intentionally hidden from accessibility to avoid duplicate speech.
-  /// Inspect the rendered synthetic text, but constrain it to the actual form cell.
+  /// Inspect the rendered row at its own scale, independent of the window size.
   private func assertAmountIsInline(in app: XCUIApplication, field: XCUIElement) throws {
     let cell = app.cells.containing(.textField, identifier: "entry.amount").firstMatch
     XCTAssertTrue(cell.exists, "Amount field must belong to a form cell: \(app.debugDescription)")
     guard cell.exists else { return }
-    let screenshot = XCUIScreen.main.screenshot()
+    let screenshot = cell.screenshot()
     let attachment = XCTAttachment(screenshot: screenshot)
     attachment.name = "inline-amount-geometry"
     attachment.lifetime = .keepAlways
@@ -1217,8 +1200,8 @@ final class SyntheticManualEntryUITests: XCTestCase {
     request.recognitionLanguages = ["en-US"]
     request.usesLanguageCorrection = false
     try VNImageRequestHandler(cgImage: image).perform([request])
-    let screen = app.frame
-    let cellFrame = cell.frame.insetBy(dx: -3, dy: -3)
+    let row = cell.frame
+    let cellFrame = row.insetBy(dx: -3, dy: -3)
     func visibleBox(for needle: String) throws -> CGRect {
       for observation in request.results ?? [] {
         guard let text = observation.topCandidates(1).first,
@@ -1226,9 +1209,9 @@ final class SyntheticManualEntryUITests: XCTestCase {
           let box = try text.boundingBox(for: range)?.boundingBox
         else { continue }
         let rect = CGRect(
-          x: screen.minX + box.minX * screen.width,
-          y: screen.minY + (1 - box.maxY) * screen.height,
-          width: box.width * screen.width, height: box.height * screen.height)
+          x: row.minX + box.minX * row.width,
+          y: row.minY + (1 - box.maxY) * row.height,
+          width: box.width * row.width, height: box.height * row.height)
         if cellFrame.contains(rect) { return rect }
       }
       throw NSError(

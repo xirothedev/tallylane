@@ -19,8 +19,7 @@ final class SyntheticDraftFlowUITests: XCTestCase {
     let amount = app.textFields["entry.amount"]
     XCTAssertTrue(amount.waitForExistence(timeout: 10))
     amount.tap()
-    amount.typeText("120000")
-    if app.buttons["Done"].firstMatch.exists { app.buttons["Done"].firstMatch.tap() }
+    amount.typeText("120000\n")
     let primary = app.buttons["entry.primaryAction"]
     scrollTo(primary, app: app)
     XCTAssertTrue(primary.label.contains("Save draft"), primary.label)
@@ -68,8 +67,7 @@ final class SyntheticDraftFlowUITests: XCTestCase {
     let amount = app.textFields["entry.amount"]
     XCTAssertTrue(amount.waitForExistence(timeout: 10))
     amount.tap()
-    amount.typeText("50000")
-    if app.buttons["Done"].firstMatch.exists { app.buttons["Done"].firstMatch.tap() }
+    amount.typeText("50000\n")
     let primary = app.buttons["entry.primaryAction"]
     scrollTo(primary, app: app)
     primary.tap()
