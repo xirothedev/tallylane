@@ -1,0 +1,5 @@
+ALTER TABLE "HostedVersion" ADD COLUMN "objectPurgedAt" TIMESTAMPTZ(3);
+ALTER TABLE "RolloutRevision" ALTER COLUMN "staffId" DROP NOT NULL,
+  ALTER COLUMN "requestKey" DROP NOT NULL,
+  ALTER COLUMN "requestDigest" DROP NOT NULL,
+  ALTER COLUMN "reason" DROP NOT NULL;

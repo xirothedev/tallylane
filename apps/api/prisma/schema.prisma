@@ -286,12 +286,12 @@ model RolloutRevision {
   id String @unique @default(uuid()) @db.Uuid
   capability String   @db.VarChar(32)
   revision   Int
-  staffId    String   @db.Uuid
-  requestKey String   @db.Uuid
-  requestDigest String @db.Char(64)
+  staffId    String?   @db.Uuid
+  requestKey String?   @db.Uuid
+  requestDigest String? @db.Char(64)
   enabled    Boolean
   expiresAt  DateTime? @db.Timestamptz(3)
-  reason     String    @db.VarChar(32)
+  reason     String?    @db.VarChar(32)
   changedAt  DateTime  @db.Timestamptz(3)
 
   @@id([capability, revision])
@@ -326,6 +326,7 @@ model HostedVersion {
   state String @db.VarChar(12)
   writingUntil DateTime? @db.Timestamptz(3)
   resolvesId String? @db.Uuid
+  objectPurgedAt DateTime? @db.Timestamptz(3)
 
   @@unique([accountId, requestId])
   @@unique([accountId, resolvesId])

@@ -6,7 +6,7 @@ Milestones 1–3 are implemented and verified locally. Milestones 4–8 below ar
 
 Local code now covers Google-signed App proofs, staff Google Passport OAuth with a loopback provider test, Apple protocol emulation, protected Swagger, assigned deletion support and audited customer confirmation, Admin operations and rollout, anonymous diagnostics with D1-compatible SQL and Basin export fixtures, and hosted ciphertext with client recovery and purge in the S3 emulator. The Google staff sandbox client exists for the localhost callback. Its real callback and live cleanup are separate acceptance checks.
 
-Hosted sync remains loopback-only. Destination transfer, real provider cleanup, production retention and recovery, approved incident sources, live staging infrastructure and verified mobile consent transport remain pending. The working contracts and repeatable local checks are recorded in the [API README](../../apps/api/README.md). The public release metadata starts unverified until a shipping build supplies evidence.
+The Cloudflare Worker and D1 staging deployment passed a synthetic smoke check through the compiled NestJS API on loopback. Hosted sync remains loopback-only. Destination transfer, real provider cleanup, production retention and recovery, approved incident sources, hosted Vercel with PostgreSQL and verified mobile consent transport remain pending. The working contracts and repeatable local checks are recorded in the [API README](../../apps/api/README.md). The public release metadata starts unverified until a shipping build supplies evidence.
 
 ## Scope and baseline
 

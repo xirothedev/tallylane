@@ -11,6 +11,7 @@ import {
   type ApiConfiguration,
 } from "../configuration.js";
 import { Database } from "../database.js";
+import { HostedSyncService } from "../sync/hosted-sync.js";
 import { ServingState } from "../http/serving-state.js";
 import { closedCaseRetention } from "./deletion-support-requests.js";
 
@@ -25,6 +26,7 @@ export class SupportRetention implements OnApplicationBootstrap, BeforeApplicati
   constructor(
     private readonly database: Database,
     private readonly serving: ServingState,
+    private readonly hostedSync: HostedSyncService,
     @Inject(API_CONFIGURATION) private readonly config: ApiConfiguration,
     @Inject(API_CLOCK) private readonly clock: ApiClock,
   ) {}
@@ -74,6 +76,12 @@ export class SupportRetention implements OnApplicationBootstrap, BeforeApplicati
         where: { occurredAt: { lte: auditCutoff } },
         limit: batchSize,
       }),
+      this.database.rolloutRevision.updateMany({
+        where: { changedAt: { lte: auditCutoff }, staffId: { not: null } },
+        data: { staffId: null, requestKey: null, requestDigest: null, reason: null },
+        limit: batchSize,
+      }),
+      this.hostedSync.purgeInactiveVersions(),
       this.database.staffChallenge.deleteMany({
         where: { expiresAt: { lte: now } },
         limit: batchSize,
@@ -84,7 +92,7 @@ export class SupportRetention implements OnApplicationBootstrap, BeforeApplicati
       }),
     ]);
     if (results.some(({ status }) => status === "rejected")) {
-      console.error(JSON.stringify({ event: "support_retention_unavailable" }));
+      throw new Error("Retention batch was incomplete");
     }
   }
 }

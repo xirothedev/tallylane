@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import type { RolloutRevision } from "@prisma/client";
 import {
+  auditEventsSchema,
   capabilitySchema,
   incidentSchema,
   type AuditQuery,
@@ -93,7 +94,7 @@ export class Operations {
             }))
           : (
               await tx.rolloutRevision.findMany({
-                where: { ...range, changedAt: { gt: cutoff } },
+                where: { ...range, changedAt: { gt: cutoff }, staffId: { not: null } },
                 orderBy,
                 take: 26,
               })
@@ -107,7 +108,10 @@ export class Operations {
               occurredAt: entry.changedAt.toISOString(),
             }));
       const page = items.slice(0, 25);
-      return { items: page, next: items.length > 25 ? (page.at(-1)?.id ?? null) : null };
+      return auditEventsSchema.parse({
+        items: page,
+        next: items.length > 25 ? (page.at(-1)?.id ?? null) : null,
+      });
     });
   }
 
@@ -122,16 +126,22 @@ export class Operations {
 
   async rollout() {
     const now = this.clock();
-    const latest = await this.database.rolloutRevision.findMany({
-      distinct: ["capability"],
-      orderBy: [{ capability: "asc" }, { revision: "desc" }],
-    });
-    return capabilitySchema.options.map((capability) => {
-      const revision = latest.find((item) => item.capability === capability);
-      return revision
-        ? this.state(revision, now)
-        : { capability, revision: 0, enabled: false, expiresAt: null };
-    });
+    return Promise.all(
+      capabilitySchema.options.map(async (capability) => {
+        const revision = await this.database.rolloutRevision.findFirst({
+          where: { capability },
+          orderBy: { revision: "desc" },
+        });
+        return revision
+          ? this.state(revision, now)
+          : {
+              capability,
+              revision: 0,
+              enabled: capability === "hosted_sync" && !!this.config.SYNC_S3_ENDPOINT,
+              expiresAt: null,
+            };
+      }),
+    );
   }
 
   async change(staff: StaffPrincipal, input: RolloutChange) {
@@ -157,7 +167,11 @@ export class Operations {
       });
       if (existing) {
         if (existing.requestDigest !== digest) throw new ApiError("CONFLICT");
-        return this.state(existing, now);
+        const latest = await tx.rolloutRevision.findFirstOrThrow({
+          where: { capability: existing.capability },
+          orderBy: { revision: "desc" },
+        });
+        return this.state(latest, now);
       }
       const current = await tx.rolloutRevision.findFirst({
         where: { capability: input.capability },

@@ -26,10 +26,18 @@ export class EncryptedObjectStore {
     return this.client;
   }
 
-  async put(key: string, data: Uint8Array<ArrayBuffer>) {
+  get enabled() {
+    return this.client !== undefined;
+  }
+
+  async put(key: string, data: Uint8Array<ArrayBuffer>, deadline: Date) {
     const client = this.requireEnabled();
     try {
-      const result = await fetch(client.presign(key, { method: "PUT", expiresIn: 10 }), {
+      const expiresIn = Math.min(10, Math.floor((deadline.getTime() - Date.now()) / 1_000) - 6);
+      if (expiresIn < 1) throw new ApiError("CONFLICT");
+      const url = client.presign(key, { method: "PUT", expiresIn });
+      if (Date.now() + 6_000 >= deadline.getTime()) throw new ApiError("CONFLICT");
+      const result = await fetch(url, {
         method: "PUT",
         body: data,
         redirect: "error",
@@ -37,7 +45,8 @@ export class EncryptedObjectStore {
       });
       await result.body?.cancel();
       if (!result.ok) throw new ApiError("UNAVAILABLE");
-    } catch {
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
       throw new ApiError("UNAVAILABLE");
     }
   }

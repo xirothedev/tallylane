@@ -53,14 +53,17 @@ export class HostedSyncService {
   }
 
   async feed(session: SessionPrincipal, after: number) {
-    await this.requireSync(this.db, session);
-    const versions = await this.db.hostedVersion.findMany({
-      where: { accountId: session.accountId, revision: { gt: after } },
-      orderBy: { revision: "asc" },
-      take: 100,
+    return retrySerializableTransaction(this.db, async (tx) => {
+      await this.lockAccount(tx, session);
+      await this.requireSync(tx, session);
+      const versions = await tx.hostedVersion.findMany({
+        where: { accountId: session.accountId, revision: { gt: after } },
+        orderBy: { revision: "asc" },
+        take: 100,
+      });
+      const items = versions.map(formatChange);
+      return { items, next: items.at(-1)?.revision ?? after };
     });
-    const items = versions.map(formatChange);
-    return { items, next: items.at(-1)?.revision ?? after };
   }
 
   async store(
@@ -103,7 +106,7 @@ export class HostedSyncService {
       }
       if (
         (await tx.hostedVersion.count({
-          where: { accountId: session.accountId, digest: { not: null } },
+          where: { accountId: session.accountId, digest: { not: null }, objectPurgedAt: null },
         })) >= 128
       ) {
         throw new ApiError("RATE_LIMITED");
@@ -123,7 +126,8 @@ export class HostedSyncService {
       });
     });
     if (version.revision !== null) return formatChange(version);
-    await this.objects.put(objectKey(version), data);
+    if (!version.writingUntil) throw new ApiError("CONFLICT");
+    await this.objects.put(objectKey(version), data, version.writingUntil);
     const result = await retrySerializableTransaction(this.db, async (tx) => {
       await this.lockAccount(tx, session);
       const pending = await tx.hostedVersion.findFirstOrThrow({ where: { id: version.id } });
@@ -160,7 +164,7 @@ export class HostedSyncService {
       });
     });
     if (!result) {
-      await this.objects.delete(objectKey(version));
+      await this.purgeObject(version);
       throw new ApiError("CONFLICT");
     }
     return formatChange(result);
@@ -192,6 +196,7 @@ export class HostedSyncService {
         recordId: record.id,
         kind: record.kind,
         digest: { not: null },
+        objectPurgedAt: null,
       },
       select: { id: true, accountId: true, writingUntil: true },
     });
@@ -199,7 +204,7 @@ export class HostedSyncService {
       throw new ApiError("UNAVAILABLE");
     }
     try {
-      for (const version of versions) await this.objects.delete(objectKey(version));
+      for (const version of versions) await this.purgeObject(version);
     } catch {
       throw new ApiError("UNAVAILABLE");
     }
@@ -208,7 +213,12 @@ export class HostedSyncService {
   async read(session: SessionPrincipal, id: string) {
     await this.requireSync(this.db, session);
     const version = await this.db.hostedVersion.findFirst({
-      where: { id, accountId: session.accountId, state: { in: ["current", "conflict"] } },
+      where: {
+        id,
+        accountId: session.accountId,
+        objectPurgedAt: null,
+        state: { in: ["current", "conflict"] },
+      },
     });
     if (!version) throw new ApiError("NOT_FOUND");
     const record = { id: version.recordId, kind: version.kind };
@@ -237,6 +247,38 @@ export class HostedSyncService {
     if (files.some((file) => file.writingUntil && file.writingUntil > this.clock()))
       throw new Error("Transfers have not settled");
     await this.objects.purgeAccount(accountId, signal);
+  }
+
+  async purgeInactiveVersions() {
+    if (!this.objects.enabled) return;
+    const now = this.clock();
+    // An abandoned lease can no longer be resumed after its storage reservation expires.
+    await this.db.hostedVersion.updateMany({
+      where: { state: "pending", writingUntil: { lte: new Date(now.getTime() - 60 * 60_000) } },
+      data: { state: "discarded", writingUntil: null },
+      limit: 32,
+    });
+    // A committed tombstone or discarded reservation is durable cleanup evidence.
+    const rows = await this.db.$queryRaw<{ id: string; accountId: string }[]>`
+      SELECT v.id, v."accountId" FROM ${this.db.table("HostedVersion")} v
+      WHERE v.digest IS NOT NULL AND v."objectPurgedAt" IS NULL
+        AND (v."writingUntil" IS NULL OR v."writingUntil" <= ${now})
+        AND (v.state = 'discarded' OR EXISTS (
+          SELECT 1 FROM ${this.db.table("HostedVersion")} t
+          WHERE t."accountId" = v."accountId" AND t.kind = v.kind AND t."recordId" = v."recordId"
+            AND t.state = 'deleted'
+        ))
+      ORDER BY v.id LIMIT 32
+    `;
+    for (const row of rows) await this.purgeObject(row);
+  }
+
+  private async purgeObject(version: Pick<HostedVersion, "id" | "accountId">) {
+    await this.objects.delete(objectKey(version));
+    await this.db.hostedVersion.updateMany({
+      where: { id: version.id, objectPurgedAt: null },
+      data: { objectPurgedAt: this.clock() },
+    });
   }
 
   private async requireConflict(

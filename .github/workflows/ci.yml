@@ -148,9 +148,14 @@ jobs:
           bun install --frozen-lockfile --ignore-scripts
           bun test
 
-      - name: Test diagnostics Worker and aggregate storage
+      - name: Test and build diagnostics Worker
         working-directory: Tools/DiagnosticsWorker
-        run: bun test
+        env:
+          TALLYLANE_DIAGNOSTICS_D1_ID: 00000000-0000-4000-8000-000000000001
+        run: |
+          bun test
+          bun install --frozen-lockfile
+          bun run build
 
       - name: Decode the contract fixtures with Swift
         run: |

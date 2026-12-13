@@ -144,12 +144,13 @@ test.skipIf(!process.env.TEST_DATABASE_URL)('two clients use encrypted versions,
   })
   const proofSecret = 'synthetic-encrypted-storage-fixture-key'
   let api
+  let clockDelta = 0
   try {
     api = await createApi({
       API_ENV: 'test', DATABASE_URL: process.env.TEST_DATABASE_URL, SYNTHETIC_PROOF_SECRET: proofSecret,
       SYNC_S3_ENDPOINT: endpoint, SYNC_S3_BUCKET: bucket,
       SYNC_S3_ACCESS_KEY: 'fixture-access', SYNC_S3_SECRET_KEY: 'fixture-secret',
-    })
+    }, () => new Date(Date.now() + clockDelta))
     await api.listen(0, '127.0.0.1')
     const base = await api.getUrl()
     const request = (path, token, method = 'GET', body, headers = {}) => fetch(new URL(path, base), {
@@ -214,6 +215,17 @@ test.skipIf(!process.env.TEST_DATABASE_URL)('two clients use encrypted versions,
     const feed = await request('/v1/me/sync/changes?after=0', second)
     expect((await feed.json()).items.map(({ state }) => state)).toEqual(['current', 'conflict', 'current', 'deleted'])
     expect((await objectStore.list()).contents ?? []).toHaveLength(0)
+
+    clockDelta = -60_000
+    const stale = await request(`/v1/me/sync/records/spending_accounts/${crypto.randomUUID()}`, first, 'PUT',
+      ciphertext, {
+        'content-type': 'application/octet-stream',
+        'idempotency-key': crypto.randomUUID(),
+        'x-base-revision': '0',
+      })
+    expect(stale.status).toBe(409)
+    expect((await objectStore.list()).contents ?? []).toHaveLength(0)
+    clockDelta = 0
 
     const retained = await request(`/v1/me/sync/records/spending_accounts/${crypto.randomUUID()}`, first, 'PUT',
       ciphertext, {

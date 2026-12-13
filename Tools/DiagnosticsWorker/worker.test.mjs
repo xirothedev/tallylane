@@ -40,12 +40,13 @@ test('analytics use closed daily windows and count a retried batch once', async 
     for (let index = 1; index < 20; index++) expect((await send('/batches', batch())).status).toBe(202)
     const result = await send('/aggregates', { day: today })
     expect(result.status).toBe(400)
-    setSystemTime(new Date('2026-12-14T01:00:00Z'))
+    setSystemTime(new Date('2026-12-14T00:01:00Z'))
     expect((await send('/batches', first)).status).toBe(202)
     const underThreshold = {
       schemaVersion: 1, batchId: crypto.randomUUID(), day: today, release: 'stable', counters: [cell],
     }
-    expect((await send('/batches', underThreshold)).status).toBe(400)
+    expect((await send('/batches', underThreshold)).status).toBe(202)
+    expect((await send('/batches', underThreshold)).status).toBe(202)
     const closed = await send('/aggregates', { day: today })
     expect(await closed.json()).toEqual({
       day: today, state: 'available',
@@ -59,7 +60,9 @@ test('analytics use closed daily windows and count a retried batch once', async 
       id: 'v1:2026-12-13:preview:startup:success', day: today, release: 'preview',
       ...cell, count: 60, batches: 20,
     }])
-    setSystemTime(new Date('2026-12-14T13:00:00Z'))
+    setSystemTime(new Date('2026-12-15T02:00:00Z'))
+    const sparse = await send('/aggregates', { day: '2026-12-14' })
+    expect(await sparse.json()).toEqual({ day: '2026-12-14', state: 'withheld', cells: [] })
     await worker.scheduled({}, env)
     expect((await send('/batches', first)).status).toBe(400)
   } finally {

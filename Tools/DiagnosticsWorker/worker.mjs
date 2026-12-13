@@ -48,6 +48,7 @@ async function ingest(db, input, now) {
   if (!parsed.success) return fail(400)
   const { batchId, counters, day, release } = parsed.data
   const today = isoDay(now)
+  const fresh = day === today || day === isoDay(now - 5 * 60_000)
   if (day < isoDay(now - dayMillis) || day > today) return fail(400)
   const key = await digest(batchId)
   const fingerprint = await digest(JSON.stringify([
@@ -60,10 +61,10 @@ async function ingest(db, input, now) {
   const results = await db.batch([
     db.prepare(`
       INSERT INTO receipts (id, digest, attempt, expires)
-      SELECT ?, ?, ?, ? WHERE ? = ?
+      SELECT ?, ?, ?, ? WHERE ? = 1
         AND COALESCE((SELECT batches FROM daily_budget WHERE day = ?), 0) < ?
       ON CONFLICT (id) DO NOTHING
-    `).bind(key, fingerprint, attempt, now + dayMillis, day, today, today, maxDailyBatches),
+    `).bind(key, fingerprint, attempt, now + dayMillis, Number(fresh), today, maxDailyBatches),
     db.prepare(`
       INSERT INTO daily_budget (day, batches) SELECT ?, 1 WHERE ${accepted}
       ON CONFLICT (day) DO UPDATE SET batches = batches + 1
@@ -77,7 +78,7 @@ async function ingest(db, input, now) {
     db.prepare('SELECT digest FROM receipts WHERE id = ? AND expires > ?').bind(key, now),
   ])
   const existing = results.at(-1).results[0]
-  if (!existing) return fail(day === today ? 429 : 400)
+  if (!existing) return fail(fresh ? 429 : 400)
   return existing.digest === fingerprint ? ok({ accepted: true }, 202) : fail(409)
 }
 
@@ -116,26 +117,37 @@ export default {
     }
   },
   async scheduled(_event, env) {
-    const now = Date.now()
-    const cutoff = isoDay(now - 30 * dayMillis)
-    await env.DB.batch([
-      env.DB.prepare('DELETE FROM receipts WHERE id IN (SELECT id FROM receipts WHERE expires <= ? ORDER BY expires LIMIT 2000)').bind(now),
-      env.DB.prepare('DELETE FROM daily_budget WHERE day < ?').bind(cutoff),
-      env.DB.prepare('DELETE FROM daily_cells WHERE day < ?').bind(cutoff),
-      env.DB.prepare('DELETE FROM basin_exports WHERE day < ?').bind(cutoff),
+    const results = await Promise.allSettled([
+      runDiagnosticsMaintenance(env),
+      runApiMaintenance(env),
     ])
-    if (env.BASIN_STREAM) await exportClosedDiagnostics(env.DB, env.BASIN_STREAM, isoDay(now), cutoff)
-    if (env.MAINTENANCE_API_ORIGIN && env.MAINTENANCE_SERVICE_SECRET) {
-      const origin = new URL(env.MAINTENANCE_API_ORIGIN)
-      if (origin.protocol !== 'https:' || origin.username || origin.password) throw new Error('Invalid maintenance origin')
-      const response = await fetch(new URL('/internal/maintenance', origin), {
-        method: 'POST',
-        headers: { authorization: `Bearer ${env.MAINTENANCE_SERVICE_SECRET}`, 'content-type': 'application/json' },
-        body: '{}',
-        redirect: 'error',
-        signal: AbortSignal.timeout(5_000),
-      })
-      if (response.status !== 204) throw new Error('Maintenance invocation failed')
-    }
+    if (results[0].status === 'rejected') throw new Error('Diagnostic maintenance failed')
+    if (results[1].status === 'rejected') throw new Error('API maintenance invocation failed')
   },
+}
+
+async function runDiagnosticsMaintenance(env) {
+  const now = Date.now()
+  const cutoff = isoDay(now - 30 * dayMillis)
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM receipts WHERE id IN (SELECT id FROM receipts WHERE expires <= ? ORDER BY expires LIMIT 2000)').bind(now),
+    env.DB.prepare('DELETE FROM daily_budget WHERE day < ?').bind(cutoff),
+    env.DB.prepare('DELETE FROM daily_cells WHERE day < ?').bind(cutoff),
+    env.DB.prepare('DELETE FROM basin_exports WHERE day < ?').bind(cutoff),
+  ])
+  if (env.BASIN_STREAM) await exportClosedDiagnostics(env.DB, env.BASIN_STREAM, isoDay(now), cutoff)
+}
+
+async function runApiMaintenance(env) {
+  if (!env.MAINTENANCE_API_ORIGIN || !env.MAINTENANCE_SERVICE_SECRET) return
+  const origin = new URL(env.MAINTENANCE_API_ORIGIN)
+  if (origin.protocol !== 'https:' || origin.username || origin.password) throw new Error('Invalid maintenance origin')
+  const response = await fetch(new URL('/internal/maintenance', origin), {
+    method: 'POST',
+    headers: { authorization: `Bearer ${env.MAINTENANCE_SERVICE_SECRET}`, 'content-type': 'application/json' },
+    body: '{}',
+    redirect: 'error',
+    signal: AbortSignal.timeout(5_000),
+  })
+  if (response.status !== 204) throw new Error('Maintenance invocation failed')
 }
