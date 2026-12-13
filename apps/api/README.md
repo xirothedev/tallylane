@@ -104,6 +104,10 @@ The `tallylane-api` project uses Vercel's NestJS preset with `apps/api` as its R
 
 Use the Vercel Production environment for `main` and restrict Git Preview to open pull requests. Keep Vercel Authentication enabled on Preview and use a Neon database whose source branch contains synthetic data only. Vercel Production maps to API Production and Vercel Preview maps to API staging, where protected Swagger can be enabled. The hosted pool permits up to two PostgreSQL connections per API process.
 
+On 2026-12-13, Vercel installed directly from the workspace lockfile, built NestJS with the Bun runtime and deployed the function in Singapore. Neon Free in Singapore applied all 13 Prisma migrations through the native integration. The Production domain returned HTTP 200 on `/health`, `/ready` and `/v1/capabilities`. All three capabilities were disabled. Unauthenticated Admin service status returned 401 and the Production Swagger document returned 404. The standalone Vercel bundle also served authenticated Swagger UI, CSS, JavaScript, JSON and YAML on loopback.
+
+GitHub is connected with `main` as the Production Branch. The build rule skips Git previews that have no pull request ID and revisions that predate the API's Vercel configuration. The Production deploy used a clean local commit. A real Git PR Preview, independent Neon Preview data and a hosted rollback still need verification.
+
 [Vercel monorepos](https://vercel.com/docs/monorepos) · [Pull-request-only previews](https://vercel.com/changelog/pull-request-only-preset-now-available-for-preview-builds) · [Vercel-managed Neon integration](https://neon.com/docs/guides/vercel-managed-integration)
 
 ## Retired free staging verification
