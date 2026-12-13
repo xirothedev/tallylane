@@ -7,21 +7,32 @@ import {
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import type { NodeRequest } from "@nestjs/platform-node";
-import { API_ROUTES, opaqueTokenSchema } from "@tallylane/contracts";
+import { API_ROUTES, opaqueTokenSchema, staffTokenSchema } from "@tallylane/contracts";
 import { ApiError } from "../http/api-error.filter.js";
 import { ServingState } from "../http/serving-state.js";
 import { IdentityService, type SessionPrincipal } from "./identity.service.js";
+import { StaffSessions, type StaffPrincipal } from "../staff/staff-sessions.js";
 
 const anonymous = Symbol("anonymous");
 export const Anonymous = () => SetMetadata(anonymous, true);
+const staffOnly = Symbol("staffOnly");
+export const StaffOnly = () => SetMetadata(staffOnly, true);
 
-type AuthenticatedRequest = NodeRequest & { session?: SessionPrincipal };
+type AuthenticatedRequest = NodeRequest & { session?: SessionPrincipal; staff?: StaffPrincipal };
 
 export const CurrentSession = createParamDecorator(
   (_: unknown, context: ExecutionContext): SessionPrincipal => {
     const session = context.switchToHttp().getRequest<AuthenticatedRequest>().session;
     if (!session) throw new ApiError("UNAUTHORIZED");
     return session;
+  },
+);
+
+export const CurrentStaff = createParamDecorator(
+  (_: unknown, context: ExecutionContext): StaffPrincipal => {
+    const staff = context.switchToHttp().getRequest<AuthenticatedRequest>().staff;
+    if (!staff) throw new ApiError("UNAUTHORIZED");
+    return staff;
   },
 );
 
@@ -36,6 +47,7 @@ export class AccessGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly identity: IdentityService,
+    private readonly staff: StaffSessions,
     private readonly serving: ServingState,
   ) {}
 
@@ -50,6 +62,19 @@ export class AccessGuard implements CanActivate {
     }
     if (new URLSearchParams(query).size > 0) {
       throw new ApiError("INVALID_REQUEST");
+    }
+    if (
+      this.reflector.getAllAndOverride<boolean>(staffOnly, [
+        context.getHandler(),
+        context.getClass(),
+      ])
+    ) {
+      const token = staffTokenSchema.safeParse(
+        request.headers.authorization?.match(/^Bearer ([^ ]+)$/i)?.[1],
+      );
+      if (!token.success) throw new ApiError("UNAUTHORIZED");
+      request.staff = await this.staff.authenticate(token.data);
+      return true;
     }
     if (
       this.reflector.getAllAndOverride<boolean>(anonymous, [

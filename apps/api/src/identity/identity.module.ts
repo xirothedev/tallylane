@@ -16,15 +16,31 @@ import {
   type SyntheticCleanup,
 } from "../deletion/deletion-worker.js";
 import { ProtectedProofs } from "./protected-proofs.js";
+import { DeletionSupportRequests } from "../support/deletion-support-requests.js";
+import { DeletionSupportRequestsController } from "../support/deletion-support-requests.controller.js";
+import { StaffController } from "../staff/staff.controller.js";
+import { StaffSessions } from "../staff/staff-sessions.js";
+import { StaffSupport } from "../staff/staff-support.js";
+import { SupportRetention } from "../support/support-retention.js";
 
 @Module({
   imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 30 }])],
-  controllers: [IdentityController, SignInLinksController, AccountDeletionsController],
+  controllers: [
+    IdentityController,
+    SignInLinksController,
+    AccountDeletionsController,
+    DeletionSupportRequestsController,
+    StaffController,
+  ],
   providers: [
     IdentityService,
     AccountDeletions,
     DeletionWorker,
     ProtectedProofs,
+    DeletionSupportRequests,
+    StaffSessions,
+    StaffSupport,
+    SupportRetention,
     SignInLinks,
     SyntheticProofVerifier,
     { provide: APP_GUARD, useClass: ThrottlerGuard },

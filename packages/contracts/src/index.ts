@@ -16,6 +16,13 @@ export const API_ROUTES = {
   prepareDeletion: "/v1/me/deletion-requests",
   confirmDeletion: "/v1/me/deletion-requests/:id/confirm",
   deletionStatus: "/v1/deletion-requests/:id",
+  supportRequests: "/v1/me/support-requests",
+  currentSupportRequest: "/v1/me/support-requests/current",
+  supportRequest: "/v1/me/support-requests/:reference",
+  staffChallenge: "/v1/admin/auth/challenges",
+  staffExchange: "/v1/admin/auth/exchange",
+  staffLogout: "/v1/admin/sessions/current",
+  staffSupportLookup: "/v1/admin/support-requests/lookup",
 } as const;
 
 export const healthSchema = z.strictObject({
@@ -60,6 +67,7 @@ export const protectedIntentSchema = z.enum([
   "link_confirm",
   "unlink",
   "deletion_confirm",
+  "support_deletion_open",
 ]);
 const targetedIntentSchema = protectedIntentSchema.exclude(["link_candidate"]);
 export const protectedChallengeSchema = z.union([
@@ -98,9 +106,32 @@ export const deletionStatusSchema = z.strictObject({
 export type DeletionStatus = z.infer<typeof deletionStatusSchema>;
 export type PrepareDeletionRequest = z.infer<typeof prepareDeletionSchema>;
 
+export const supportReferenceSchema = z.strictObject({ reference: z.uuid() });
+const supportCaseDates = z.strictObject({
+  status: z.enum(["open", "canceled", "expired"]),
+  openedAt: z.iso.datetime(),
+  expiresAt: z.iso.datetime(),
+  closedAt: z.iso.datetime().nullable(),
+});
+export const supportRequestSchema = supportCaseDates.extend(supportReferenceSchema.shape);
+export type SupportRequest = z.infer<typeof supportRequestSchema>;
+export const staffChallengeRequestSchema = z.strictObject({});
+export const staffTokenSchema = z.string().regex(/^staff_[A-Za-z0-9_-]{43}$/);
+export const staffSessionSchema = z.strictObject({
+  accessToken: staffTokenSchema,
+  expiresAt: z.iso.datetime(),
+});
+export const staffSupportLookupSchema = supportReferenceSchema.extend({
+  purpose: z.literal("handle_deletion_support"),
+});
+export const staffSupportCaseSchema = supportCaseDates.extend({ provider: providerSchema });
+export type StaffSupportLookup = z.infer<typeof staffSupportLookupSchema>;
+export type StaffSupportCase = z.infer<typeof staffSupportCaseSchema>;
+
 export const errorCodeSchema = z.enum([
   "INVALID_REQUEST",
   "UNAUTHORIZED",
+  "FORBIDDEN",
   "NOT_FOUND",
   "REGISTRATION_REQUIRED",
   "CONFLICT",

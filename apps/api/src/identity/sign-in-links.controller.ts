@@ -12,7 +12,7 @@ import {
   type ExchangeRequest,
   type ProtectedChallengeRequest,
 } from "@tallylane/contracts";
-import { ApiFailures, ApiResult } from "../http/openapi-response.js";
+import { ApiFailures, ApiRequestBody, ApiResult } from "../http/openapi-response.js";
 import { CurrentSession } from "./access.guard.js";
 import type { SessionPrincipal } from "./identity.service.js";
 import { ProtectedProofs } from "./protected-proofs.js";
@@ -29,6 +29,7 @@ export class SignInLinksController {
 
   @Post(API_ROUTES.protectedChallenge)
   @Header("Cache-Control", "no-store")
+  @ApiRequestBody(protectedChallengeSchema)
   @ApiResult(201, "Protected challenge issued", challengeResponseSchema, true)
   @ApiFailures(400, 401, 404, 413, 415, 429, 500, 503)
   protectedChallenge(

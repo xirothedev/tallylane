@@ -41,12 +41,17 @@ export class ProtectedProofs {
     return this.database.$transaction(async (tx) => {
       await requireCurrentSession(tx, session, now);
       if (targetId) {
-        await this.requireTarget(tx, session.accountId, input.intent, targetId);
-        const original = await tx.signInIdentity.findFirst({
-          where: { accountId: session.accountId, original: true, provider: input.provider },
+        const forSupport = input.intent === "support_deletion_open";
+        if (!forSupport) await this.requireTarget(tx, session.accountId, input.intent, targetId);
+        const approver = await tx.signInIdentity.findFirst({
+          where: {
+            accountId: session.accountId,
+            provider: input.provider,
+            ...(forSupport ? { id: targetId, original: false } : { original: true }),
+          },
           select: { id: true },
         });
-        if (!original) throw new ApiError("UNAUTHORIZED");
+        if (!approver) throw new ApiError(forSupport ? "NOT_FOUND" : "UNAUTHORIZED");
       }
       const result = await tx.protectedChallenge.create({
         data: {
@@ -97,7 +102,7 @@ export class ProtectedProofs {
     session: SessionPrincipal,
     input: ExchangeRequest,
     intent: ProtectedIntent,
-    targetId: string | null,
+    targetId?: string | null,
   ) {
     const now = this.clock();
     const challenge = await this.database.protectedChallenge.findFirst({
@@ -123,11 +128,19 @@ export class ProtectedProofs {
   ) {
     await requireCurrentSession(tx, session, now);
     if (proof.challenge.intent !== "link_candidate") {
-      const original = await tx.signInIdentity.findFirst({
-        where: { accountId: session.accountId, original: true, ...proof.identity },
+      const forSupport = proof.challenge.intent === "support_deletion_open";
+      if (forSupport && !proof.challenge.targetId) throw new ApiError("UNAUTHORIZED");
+      const approver = await tx.signInIdentity.findFirst({
+        where: {
+          accountId: session.accountId,
+          ...proof.identity,
+          ...(forSupport
+            ? { id: proof.challenge.targetId ?? undefined, original: false }
+            : { original: true }),
+        },
         select: { id: true },
       });
-      if (!original) throw new ApiError("UNAUTHORIZED");
+      if (!approver) throw new ApiError("UNAUTHORIZED");
     }
     const changed = await tx.protectedChallenge.updateMany({
       where: { id: proof.challenge.id, consumedAt: null, expiresAt: { gt: now } },

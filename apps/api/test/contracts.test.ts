@@ -11,6 +11,10 @@ import {
   profileSchema,
   refreshSchema,
   sessionSchema,
+  staffSessionSchema,
+  staffSupportCaseSchema,
+  staffSupportLookupSchema,
+  supportRequestSchema,
 } from "@tallylane/contracts";
 import { expect, it } from "vitest";
 
@@ -51,6 +55,14 @@ it("publishes valid synthetic profile and session examples", () => {
   );
   expect(apiErrorSchema.parse(lifecycle.conflict).code).toBe("CONFLICT");
   expect(session.accessExpiresAt).toBe("2026-12-13T00:10:00.000Z");
+  const support = example.support as Record<string, unknown>;
+  const opened = supportRequestSchema.parse(support.open);
+  expect(staffSupportLookupSchema.parse(support.staffLookupRequest).reference).toBe(
+    opened.reference,
+  );
+  expect(staffSupportCaseSchema.parse(support.staffLookupResponse).provider).toBe("google");
+  expect(supportRequestSchema.parse(support.expired).closedAt).toBe(opened.expiresAt);
+  expect(staffSessionSchema.parse(support.staffSession).accessToken).toMatch(/^staff_/);
 });
 
 it("publishes all operations with their identity schemas, security and cache headers", () => {
@@ -70,12 +82,12 @@ it("publishes all operations with their identity schemas, security and cache hea
         }
       >
     >;
-    components: { schemas: Record<string, object> };
+    components: { schemas: Record<string, object>; securitySchemes: Record<string, object> };
   };
   expect(document.openapi).toBe("3.1.0");
   expect(Object.keys(document.paths).sort()).toEqual(
     Object.values(API_ROUTES)
-      .map((route) => route.replace(":id", "{id}"))
+      .map((route) => route.replace(/:(\w+)/g, "{$1}"))
       .sort(),
   );
   expect(document.components.schemas.ApiError).toMatchObject({ additionalProperties: false });
@@ -100,4 +112,20 @@ it("publishes all operations with their identity schemas, security and cache hea
     }
     expect(operation.responses[status].content === undefined).toBe(status === "204");
   }
+  expect(Object.keys(document.components.securitySchemes).sort()).toEqual([
+    "bearer",
+    "deletionReceipt",
+    "staffSession",
+  ]);
+  const adminLookup = document.paths[API_ROUTES.staffSupportLookup].post;
+  expect(adminLookup.security).toEqual([{ staffSession: [] }]);
+  expect(adminLookup.requestBody?.content["application/json"].schema.additionalProperties).toBe(
+    false,
+  );
+  expect(Object.keys(adminLookup.responses)).toContain("403");
+  expect(document.paths[API_ROUTES.staffExchange].post.security).toBeUndefined();
+  expect(document.paths[API_ROUTES.supportRequests].post.security).toEqual([{ bearer: [] }]);
+  expect(Object.keys(document.paths[API_ROUTES.supportRequests].post.responses)).toEqual(
+    expect.arrayContaining(["200", "201"]),
+  );
 });

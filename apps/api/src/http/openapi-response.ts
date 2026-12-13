@@ -1,6 +1,6 @@
 import type { ApiErrorCode } from "@tallylane/contracts";
 import { applyDecorators } from "@nestjs/common";
-import { ApiResponse } from "@nestjs/swagger";
+import { ApiBody, ApiResponse, type ApiBodyOptions } from "@nestjs/swagger";
 import { z } from "zod";
 import { safeErrorCode } from "./api-error.filter.js";
 
@@ -11,6 +11,11 @@ export function openApiSchema(schema: z.ZodType) {
 }
 
 const noStore = { schema: { type: "string", enum: ["no-store"] } };
+
+export function ApiRequestBody(schema: z.ZodType) {
+  type BodySchema = Extract<ApiBodyOptions, { schema: unknown }>["schema"];
+  return ApiBody({ schema: openApiSchema(schema) as BodySchema });
+}
 
 export function ApiResult(
   status: number,
@@ -29,6 +34,7 @@ export function ApiResult(
 const errorDescriptions = {
   400: "Invalid request",
   401: "Invalid credentials",
+  403: "Insufficient permission",
   404: "Target not found",
   409: "Conflict with current account state",
   413: "Request too large",

@@ -36,6 +36,37 @@
     "accessExpiresAt": "2026-12-13T00:10:00.000Z",
     "refreshExpiresAt": "2027-01-12T00:00:00.000Z"
   },
+  "support": {
+    "open": {
+      "reference": "bf05aba4-fa90-4737-b904-6ff2c4d3d57f",
+      "status": "open",
+      "openedAt": "2026-12-13T00:00:00.000Z",
+      "expiresAt": "2026-12-20T00:00:00.000Z",
+      "closedAt": null
+    },
+    "expired": {
+      "reference": "bf05aba4-fa90-4737-b904-6ff2c4d3d57f",
+      "status": "expired",
+      "openedAt": "2026-12-13T00:00:00.000Z",
+      "expiresAt": "2026-12-20T00:00:00.000Z",
+      "closedAt": "2026-12-20T00:00:00.000Z"
+    },
+    "staffLookupRequest": {
+      "reference": "bf05aba4-fa90-4737-b904-6ff2c4d3d57f",
+      "purpose": "handle_deletion_support"
+    },
+    "staffLookupResponse": {
+      "provider": "google",
+      "status": "open",
+      "openedAt": "2026-12-13T00:00:00.000Z",
+      "expiresAt": "2026-12-20T00:00:00.000Z",
+      "closedAt": null
+    },
+    "staffSession": {
+      "accessToken": "staff_sssssssssssssssssssssssssssssssssssssssssss",
+      "expiresAt": "2026-12-13T00:15:00.000Z"
+    }
+  },
   "lifecycle": {
     "pendingLink": {
       "id": "91818ae2-ae7e-4685-b449-b36fe7622161",

@@ -88,4 +88,23 @@ it.each(["staging", "production"])("rejects synthetic credentials in %s", async 
       SYNTHETIC_PROOF_SECRET: "synthetic-integration-secret-not-used-outside-tests",
     }),
   ).rejects.toThrow("Synthetic authentication requires a local environment");
+  await expect(
+    createApi({
+      API_ENV: environment,
+      DATABASE_URL,
+      SYNTHETIC_STAFF_PROOF_SECRET: "synthetic-staff-proof-secret-only-for-tests",
+    }),
+  ).rejects.toThrow("Synthetic authentication requires a local environment");
+});
+
+it("requires separate local proof secrets for staff and App accounts", async () => {
+  const secret = "duplicate-synthetic-proof-secret-only-for-tests";
+  await expect(
+    createApi({
+      API_ENV: "test",
+      DATABASE_URL,
+      SYNTHETIC_PROOF_SECRET: secret,
+      SYNTHETIC_STAFF_PROOF_SECRET: secret,
+    }),
+  ).rejects.toThrow("Synthetic staff authentication requires a separate proof secret");
 });

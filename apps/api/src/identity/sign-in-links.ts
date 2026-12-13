@@ -148,6 +148,15 @@ export class SignInLinks {
         where: { identityId: id, revokedAt: null },
         data: { revokedAt: now },
       });
+      await tx.deletionSupportRequest.updateMany({
+        where: {
+          accountId: session.accountId,
+          bindingId: id,
+          status: "open",
+          expiresAt: { gt: now },
+        },
+        data: { status: "canceled", closedAt: now },
+      });
       await tx.signInIdentity.delete({ where: { id } });
     });
   }

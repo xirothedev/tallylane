@@ -21,6 +21,10 @@ try {
         { type: "http", scheme: "bearer", description: "Read-only receipt scoped to one deletion" },
         "deletionReceipt",
       )
+      .addBearerAuth(
+        { type: "http", scheme: "bearer", description: "Separate staff session credential" },
+        "staffSession",
+      )
       .build(),
     { operationIdFactory: (_controller, method) => method },
   );

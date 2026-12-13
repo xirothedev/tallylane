@@ -8,13 +8,21 @@ import { expect } from "vitest";
 export async function verifyCompiledRuntime(
   DATABASE_URL: string,
   SYNTHETIC_PROOF_SECRET: string,
-  lifecycle: (base: string) => Promise<void>,
+  SYNTHETIC_STAFF_PROOF_SECRET: string,
+  lifecycle: (base: string, excludeFromLogs: (...values: string[]) => void) => Promise<void>,
 ) {
   const child = spawn(
     process.execPath,
     [fileURLToPath(new URL("../dist/main.js", import.meta.url))],
     {
-      env: { NODE_ENV: "test", API_ENV: "test", PORT: "0", DATABASE_URL, SYNTHETIC_PROOF_SECRET },
+      env: {
+        NODE_ENV: "test",
+        API_ENV: "test",
+        PORT: "0",
+        DATABASE_URL,
+        SYNTHETIC_PROOF_SECRET,
+        SYNTHETIC_STAFF_PROOF_SECRET,
+      },
       stdio: ["ignore", "pipe", "pipe"],
     },
   );
@@ -46,7 +54,10 @@ export async function verifyCompiledRuntime(
     const health = await fetch(new URL("/health", base), { signal: timeout });
     expect(await health.json()).toEqual({ status: "ok", service: "tallylane-api" });
     expect((await fetch(new URL("/ready", base), { signal: timeout })).status).toBe(200);
-    await lifecycle(base);
+    const excluded = [SYNTHETIC_PROOF_SECRET, SYNTHETIC_STAFF_PROOF_SECRET, DATABASE_URL];
+    await lifecycle(base, (...values) => {
+      excluded.push(...values);
+    });
     const secretLikeValue = "synthetic-request-value-must-stay-out-of-logs";
     const invalid = await fetch(new URL("/v1/auth/challenges", base), {
       method: "POST",
@@ -85,9 +96,7 @@ export async function verifyCompiledRuntime(
     await expect(
       fetch(new URL("/health", base), { signal: AbortSignal.timeout(1_000) }),
     ).rejects.toThrow();
-    expect(logs).not.toContain(SYNTHETIC_PROOF_SECRET);
-    expect(logs).not.toContain(secretLikeValue);
-    expect(logs).not.toContain(DATABASE_URL);
+    for (const value of [...excluded, secretLikeValue]) expect(logs).not.toContain(value);
   } finally {
     if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
     lines.close();

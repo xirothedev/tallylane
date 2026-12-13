@@ -7,6 +7,7 @@ import { Prisma } from "@prisma/client";
 const safeErrors = {
   INVALID_REQUEST: [400, "The request is invalid."],
   UNAUTHORIZED: [401, "Valid credentials are required."],
+  FORBIDDEN: [403, "Permission is required for this operation."],
   NOT_FOUND: [404, "The endpoint was not found."],
   CONFLICT: [409, "The operation conflicts with the current account state."],
   REGISTRATION_REQUIRED: [409, "Registration is required."],

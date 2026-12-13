@@ -1,4 +1,4 @@
-# Local synthetic identity API
+# Local synthetic identity and support API
 
 Run the API on the repository's pinned Bun release with a separate local PostgreSQL 17 database for synthetic data. Install the workspace dependencies from the repository root with `bun install --frozen-lockfile`.
 
@@ -18,6 +18,12 @@ bun run test
 The suite uses synthetic Apple and Google proof fixtures. To run the compiled service separately, set `API_ENV=development` and provide a local `SYNTHETIC_PROOF_SECRET` of at least 32 characters. Use `bun run start`. The development service binds to loopback. The synthetic secret only enables signed synthetic proofs and is rejected in staging, production, or with a non-loopback database. With no secret configured, service probes remain available.
 
 The API keeps durable opaque session credentials in PostgreSQL as digests of random tokens. It checks session state at each protected request and rotates both tokens on refresh. The client should serialize refresh calls and sign in again if it loses a successful refresh response. The synthetic proof fixture demonstrates challenge binding and token verification. Live OAuth provider configuration is a later integration.
+
+## Local staff and support workflow
+
+The HTTP integration suite seeds individual synthetic staff identities and grants `read_support_case` to selected staff. A standalone local instance uses `SYNTHETIC_STAFF_PROOF_SECRET` with at least 32 characters and a value distinct from `SYNTHETIC_PROOF_SECRET`. Seed only synthetic handles and their explicit grants in the disposable database. The local fixture signs an HS256 proof with the staff issuer `urn:tallylane:synthetic:staff`, audience `tallylane-admin:local`, seeded handle as `sub`, and challenge nonce. Staff sessions last 15 minutes and require fresh sign-in after expiration.
+
+The customer opens a case using a fresh protected proof of the exact secondary binding. The authenticated current-request route recovers the reference after an uncertain submission. The reference is used for the synthetic email handoff and staff lookup. Staff provide `handle_deletion_support` as the lookup purpose. Case details are returned only after the read audit commits. Confirmed self-service deletion blocks both customer and staff case access before the account cleanup step removes the case. Local cleanup purges cases after their visibility window and audit events after 30 days. Live staff identity, mailbox, support verification and execution, and production retention follow separate acceptance checks.
 
 Run `bun run openapi` after building to regenerate the [OpenAPI contract](../../packages/contracts/openapi.v1.json) on standard output. The Swift fixture check exercises Foundation decoding without building the iOS app.
 

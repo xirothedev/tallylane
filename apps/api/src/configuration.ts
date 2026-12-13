@@ -11,6 +11,7 @@ const environmentSchema = z.object({
     .optional(),
   PORT: z.coerce.number().int().min(0).max(65535).default(3000),
   SYNTHETIC_PROOF_SECRET: z.string().min(32).max(256).optional(),
+  SYNTHETIC_STAFF_PROOF_SECRET: z.string().min(32).max(256).optional(),
   CHALLENGE_TTL_SECONDS: z.coerce.number().int().min(1).max(600).default(120),
   ACCESS_TTL_SECONDS: z.coerce.number().int().min(1).max(3600).default(600),
   REFRESH_TTL_SECONDS: z.coerce.number().int().min(1).max(7_776_000).default(2_592_000),
@@ -36,14 +37,21 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
   ) {
     throw new Error("Deletion recovery requires a local synthetic environment");
   }
-  if (!local && config.SYNTHETIC_PROOF_SECRET !== undefined) {
+  const syntheticAuth = !!(config.SYNTHETIC_PROOF_SECRET || config.SYNTHETIC_STAFF_PROOF_SECRET);
+  if (!local && syntheticAuth) {
     throw new Error("Synthetic authentication requires a local environment");
   }
   if (
-    config.SYNTHETIC_PROOF_SECRET !== undefined &&
+    syntheticAuth &&
     !["127.0.0.1", "localhost", "[::1]"].includes(new URL(config.DATABASE_URL).hostname)
   ) {
     throw new Error("Synthetic authentication requires loopback PostgreSQL");
+  }
+  if (
+    config.SYNTHETIC_STAFF_PROOF_SECRET &&
+    config.SYNTHETIC_STAFF_PROOF_SECRET === config.SYNTHETIC_PROOF_SECRET
+  ) {
+    throw new Error("Synthetic staff authentication requires a separate proof secret");
   }
   if (config.PORT === 0 && !local) {
     throw new Error("An explicit port is required outside local environments");
