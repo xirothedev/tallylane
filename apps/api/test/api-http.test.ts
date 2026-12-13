@@ -78,6 +78,44 @@ describe("API HTTP contract", () => {
     expect(Number(response?.headers.get("retry-after"))).toBeGreaterThan(0);
     expect(apiErrorSchema.parse(await response?.json()).code).toBe("RATE_LIMITED");
   });
+
+  const syntheticReference = "bf05aba4-fa90-4737-b904-6ff2c4d3d57f";
+  it.each([
+    ["POST", "/v1/me/support-requests"],
+    ["GET", "/v1/me/support-requests/current"],
+    ["GET", `/v1/me/support-requests/${syntheticReference}`],
+    ["DELETE", `/v1/me/support-requests/${syntheticReference}`],
+    ["POST", "/v1/admin/auth/challenges"],
+    ["POST", "/v1/admin/auth/exchange"],
+    ["POST", "/v1/admin/support-requests/lookup"],
+    ["DELETE", "/v1/admin/sessions/current"],
+  ])("enforces request limits on %s %s", async (method, path) => {
+    if (method === "POST") {
+      const oversized = await fetch(new URL(path, base), {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ value: "x".repeat(16_384) }),
+      });
+      expect(oversized.status).toBe(413);
+      const wrongType = await fetch(new URL(path, base), {
+        method,
+        headers: { "Content-Type": "text/plain" },
+        body: "{}",
+      });
+      expect(wrongType.status).toBe(415);
+    }
+    let response: Response | undefined;
+    for (let index = 0; index <= 30; index += 1) {
+      response = await fetch(new URL(path, base), {
+        method,
+        ...(method === "POST" && { headers: { "Content-Type": "application/json" }, body: "{}" }),
+      });
+      if (response.status === 429) break;
+      await response.body?.cancel();
+    }
+    expect(response?.status).toBe(429);
+    expect(apiErrorSchema.parse(await response?.json()).code).toBe("RATE_LIMITED");
+  });
 });
 
 it.each(["staging", "production"])("rejects synthetic credentials in %s", async (environment) => {

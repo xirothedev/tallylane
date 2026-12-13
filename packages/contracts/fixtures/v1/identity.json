@@ -37,6 +37,15 @@
     "refreshExpiresAt": "2027-01-12T00:00:00.000Z"
   },
   "support": {
+    "openingRequest": {
+      "challengeId": "6622e491-2162-49f5-801a-b114d589c615",
+      "proof": "synthetic-support-opening-proof",
+      "approved": true,
+      "originalUnavailable": true
+    },
+    "emailDraft": {
+      "body": "bf05aba4-fa90-4737-b904-6ff2c4d3d57f"
+    },
     "open": {
       "reference": "bf05aba4-fa90-4737-b904-6ff2c4d3d57f",
       "status": "open",

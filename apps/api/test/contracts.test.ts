@@ -15,6 +15,7 @@ import {
   staffSupportCaseSchema,
   staffSupportLookupSchema,
   supportRequestSchema,
+  openSupportRequestSchema,
 } from "@tallylane/contracts";
 import { expect, it } from "vitest";
 
@@ -57,6 +58,8 @@ it("publishes valid synthetic profile and session examples", () => {
   expect(session.accessExpiresAt).toBe("2026-12-13T00:10:00.000Z");
   const support = example.support as Record<string, unknown>;
   const opened = supportRequestSchema.parse(support.open);
+  expect(openSupportRequestSchema.parse(support.openingRequest).originalUnavailable).toBe(true);
+  expect(support.emailDraft).toEqual({ body: opened.reference });
   expect(staffSupportLookupSchema.parse(support.staffLookupRequest).reference).toBe(
     opened.reference,
   );

@@ -19,7 +19,9 @@ export async function retrySerializableTransaction<T>(
     } catch (error) {
       const knownConflict =
         error instanceof Prisma.PrismaClientKnownRequestError &&
-        (error.code === "P2002" || error.code === "P2034");
+        (error.code === "P2002" ||
+          error.code === "P2034" ||
+          (error.code === "P2010" && ["40001", "40P01"].includes(String(error.meta?.code))));
       // The PostgreSQL adapter can expose a commit conflict directly.
       const cause =
         error instanceof Error && error.name === "DriverAdapterError" ? error.cause : undefined;

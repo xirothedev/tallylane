@@ -97,6 +97,12 @@ export async function verifyCompiledRuntime(
       fetch(new URL("/health", base), { signal: AbortSignal.timeout(1_000) }),
     ).rejects.toThrow();
     for (const value of [...excluded, secretLikeValue]) expect(logs).not.toContain(value);
+    expect(
+      logs
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line) as unknown),
+    ).toEqual([{ event: "api_listening", port: listening.port }, { event: "api_draining" }]);
   } finally {
     if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
     lines.close();

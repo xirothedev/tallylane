@@ -57,7 +57,7 @@ export class StaffController {
     return this.sessions.logout(staff);
   }
 
-  @StaffOnly()
+  @StaffOnly("read_support_case")
   @Post(API_ROUTES.staffSupportLookup)
   @HttpCode(200)
   @Header("Cache-Control", "no-store")

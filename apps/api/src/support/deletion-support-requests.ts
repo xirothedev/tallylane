@@ -1,6 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import type { DeletionSupportRequest, Prisma } from "@prisma/client";
-import type { ApprovalRequest, SupportRequest } from "@tallylane/contracts";
+import type { OpenSupportRequest, SupportRequest } from "@tallylane/contracts";
 import { API_CLOCK, type ApiClock } from "../configuration.js";
 import { Database } from "../database.js";
 import { ApiError } from "../http/api-error.filter.js";
@@ -8,10 +8,11 @@ import { retrySerializableTransaction } from "../identity/identity-transaction.j
 import type { SessionPrincipal } from "../identity/identity.service.js";
 import { ProtectedProofs, requireCurrentSession } from "../identity/protected-proofs.js";
 
-export const caseRetention = 7 * 24 * 60 * 60 * 1_000;
+const caseOpenDuration = 7 * 24 * 60 * 60 * 1_000;
+export const closedCaseRetention = 7 * 24 * 60 * 60 * 1_000;
 
 export function visibleSupportCases(now: Date): Prisma.DeletionSupportRequestWhereInput {
-  const cutoff = new Date(now.getTime() - caseRetention);
+  const cutoff = new Date(now.getTime() - closedCaseRetention);
   return {
     account: { deletionConfirmedAt: null },
     OR: [
@@ -56,12 +57,13 @@ export class DeletionSupportRequests {
     @Inject(API_CLOCK) private readonly clock: ApiClock,
   ) {}
 
-  async open(session: SessionPrincipal, input: ApprovalRequest) {
+  async open(session: SessionPrincipal, input: OpenSupportRequest) {
     const proof = await this.proofs.verify(session, input, "support_deletion_open");
     const bindingId = proof.challenge.targetId;
     if (!bindingId) throw new ApiError("UNAUTHORIZED");
     return retrySerializableTransaction(this.database, async (tx) => {
       const now = this.clock();
+      await this.lockActiveAccount(tx, session.accountId);
       await this.proofs.consume(tx, session, proof, now);
       const existing = await tx.deletionSupportRequest.findFirst({
         where: { accountId: session.accountId, status: "open" },
@@ -72,7 +74,7 @@ export class DeletionSupportRequests {
       }
       if (existing) {
         await tx.deletionSupportRequest.update({
-          where: { id: existing.id },
+          where: { id: existing.id, status: "open", expiresAt: { lte: now } },
           data: { status: "expired", closedAt: existing.expiresAt },
         });
       }
@@ -82,7 +84,8 @@ export class DeletionSupportRequests {
           bindingId,
           provider: proof.challenge.provider,
           openedAt: now,
-          expiresAt: new Date(now.getTime() + caseRetention),
+          expiresAt: new Date(now.getTime() + caseOpenDuration),
+          originalUnavailableDeclaredAt: now,
         },
         select: customerCaseSelect,
       });
@@ -94,6 +97,7 @@ export class DeletionSupportRequests {
     return retrySerializableTransaction(this.database, async (tx) => {
       const now = this.clock();
       await requireCurrentSession(tx, session, now);
+      await this.lockActiveAccount(tx, session.accountId);
       const request = await tx.deletionSupportRequest.findFirst({
         where: {
           accountId: session.accountId,
@@ -112,6 +116,7 @@ export class DeletionSupportRequests {
     await retrySerializableTransaction(this.database, async (tx) => {
       const now = this.clock();
       await requireCurrentSession(tx, session, now);
+      await this.lockActiveAccount(tx, session.accountId);
       const request = await tx.deletionSupportRequest.findFirst({
         where: { accountId: session.accountId, reference, ...visibleSupportCases(now) },
         select: { id: true, status: true, expiresAt: true },
@@ -119,10 +124,19 @@ export class DeletionSupportRequests {
       if (!request) throw new ApiError("NOT_FOUND");
       if (request.status === "open" && request.expiresAt > now) {
         await tx.deletionSupportRequest.update({
-          where: { id: request.id },
+          where: { id: request.id, status: "open", expiresAt: { gt: now } },
           data: { status: "canceled", closedAt: now },
         });
       }
     });
+  }
+
+  private async lockActiveAccount(tx: Prisma.TransactionClient, accountId: string) {
+    const rows = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM ${this.database.table("AppAccount")}
+      WHERE id = ${accountId}::uuid AND "deletionConfirmedAt" IS NULL
+      FOR SHARE
+    `;
+    if (!rows.length) throw new ApiError("UNAUTHORIZED");
   }
 }

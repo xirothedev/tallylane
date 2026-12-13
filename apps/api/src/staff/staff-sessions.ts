@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { Prisma } from "@prisma/client";
+import type { Prisma, StaffPermission } from "@prisma/client";
 import { opaqueTokenSchema, type ExchangeRequest } from "@tallylane/contracts";
 import { errors, jwtVerify } from "jose";
 import { z } from "zod";
@@ -33,6 +33,18 @@ export async function requireStaffSession(
     select: { id: true },
   });
   if (!current) throw new ApiError("UNAUTHORIZED");
+}
+
+export async function requireStaffPermission(
+  tx: Prisma.TransactionClient,
+  staffId: string,
+  permission: StaffPermission,
+) {
+  const grant = await tx.staffPermissionGrant.findUnique({
+    where: { staffId_permission: { staffId, permission } },
+    select: { staffId: true },
+  });
+  if (!grant) throw new ApiError("FORBIDDEN");
 }
 
 @Injectable()
@@ -84,13 +96,14 @@ export class StaffSessions {
     });
   }
 
-  async authenticate(credentials: string): Promise<StaffPrincipal> {
+  async authenticate(credentials: string, permission?: StaffPermission): Promise<StaffPrincipal> {
     this.requireProofKey();
     const session = await this.database.staffSession.findUnique({
       where: { accessHash: await credentialHash(credentials), ...activeStaffSession(this.clock()) },
       select: { id: true, staffId: true },
     });
     if (!session) throw new ApiError("UNAUTHORIZED");
+    if (permission) await requireStaffPermission(this.database, session.staffId, permission);
     return session;
   }
 

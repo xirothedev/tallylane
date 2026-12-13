@@ -327,9 +327,7 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
         protectedProof(accessToken, "support_deletion_open", "google", google, secondary.id),
       ),
     );
-    const submitted = await Promise.all(
-      proofs.map((proof) => protectedRequest(accessToken, cases, { ...proof, approved: true })),
-    );
+    const submitted = await Promise.all(proofs.map((proof) => submitSupport(accessToken, proof)));
     expect(submitted.map(({ status }) => status).sort()).toEqual([200, 201]);
     const opened = await Promise.all(
       submitted.map(
@@ -340,23 +338,77 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     expect(opened[0]).toMatchObject({ reference: expect.any(String), status: "open" });
     const current = await protectedRequest(accessToken, `${cases}/current`);
     expect(await current.json()).toEqual(opened[0]);
-    expect(
-      (await protectedRequest(accessToken, cases, { ...proofs[0], approved: true })).status,
-    ).toBe(401);
+    expect((await submitSupport(accessToken, proofs[0])).status).toBe(401);
+    const racingProof = await protectedProof(
+      accessToken,
+      "support_deletion_open",
+      "google",
+      google,
+      secondary.id,
+    );
     const unlink = await protectedProof(accessToken, "unlink", "apple", apple, secondary.id);
-    expect(
-      (
-        await protectedRequest(accessToken, `/v1/me/sign-in-methods/${secondary.id}/unlink`, {
-          ...unlink,
-          approved: true,
-        })
-      ).status,
-    ).toBe(204);
+    const [unlinked, racingOpen] = await Promise.all([
+      protectedRequest(accessToken, `/v1/me/sign-in-methods/${secondary.id}/unlink`, {
+        ...unlink,
+        approved: true,
+      }),
+      submitSupport(accessToken, racingProof),
+    ]);
+    expect(unlinked.status).toBe(204);
+    expect([200, 401]).toContain(racingOpen.status);
+    expect((await submitSupport(accessToken, racingProof)).status).toBe(401);
     expect(
       await (await protectedRequest(accessToken, `${cases}/${opened[0].reference}`)).json(),
     ).toMatchObject({ status: "canceled" });
     expect((await protectedRequest(accessToken, `${cases}/current`)).status).toBe(404);
     expect((await profile(accessToken)).status).toBe(200);
+  });
+
+  it("binds a first support request to the exact secondary method through unlink and relink", async () => {
+    const { apple, google, accessToken, secondary } = await accountWithSecondary();
+    const first = await protectedProof(
+      accessToken,
+      "support_deletion_open",
+      "google",
+      google,
+      secondary.id,
+    );
+    const unused = await protectedProof(
+      accessToken,
+      "support_deletion_open",
+      "google",
+      google,
+      secondary.id,
+    );
+    const unlink = await protectedProof(accessToken, "unlink", "apple", apple, secondary.id);
+    const [opened, unlinked] = await Promise.all([
+      submitSupport(accessToken, first),
+      protectedRequest(accessToken, `/v1/me/sign-in-methods/${secondary.id}/unlink`, {
+        ...unlink,
+        approved: true,
+      }),
+    ]);
+    expect(unlinked.status).toBe(204);
+    expect([201, 401]).toContain(opened.status);
+    expect((await protectedRequest(accessToken, "/v1/me/support-requests/current")).status).toBe(
+      404,
+    );
+    if (opened.ok) {
+      const { reference } = (await opened.json()) as { reference: string };
+      const status = await protectedRequest(accessToken, `/v1/me/support-requests/${reference}`);
+      expect(await status.json()).toMatchObject({ status: "canceled" });
+    }
+    const relinked = await linkSecondary(accessToken, apple, google);
+    expect(relinked.id).not.toBe(secondary.id);
+    expect((await submitSupport(accessToken, unused)).status).toBe(401);
+    const fresh = await protectedProof(
+      accessToken,
+      "support_deletion_open",
+      "google",
+      google,
+      relinked.id,
+    );
+    expect((await submitSupport(accessToken, fresh)).status).toBe(201);
   });
 
   it("requires a separate staff session and commits a minimal audit before disclosing a case", async () => {
@@ -368,15 +420,13 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
       google,
       secondary.id,
     );
-    const opened = await protectedRequest(accessToken, "/v1/me/support-requests", {
-      ...proof,
-      approved: true,
-    });
+    const opened = await submitSupport(accessToken, proof);
     expect(opened.status).toBe(201);
     const { reference } = (await opened.json()) as { reference: string };
     const handle = crypto.randomUUID();
     const attempt = await prepareStaff(handle);
     const db = app.get(Database);
+    expect((await post("/v1/admin/auth/exchange", attempt)).status).toBe(401);
     const staff = await db.staffIdentity.create({ data: { handle } });
     const lookup = (token: string) =>
       protectedRequest(token, "/v1/admin/support-requests/lookup", {
@@ -446,14 +496,12 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
       google,
       secondary.id,
     );
-    const opened = await protectedRequest(accessToken, "/v1/me/support-requests", {
-      ...proof,
-      approved: true,
-    });
+    const opened = await submitSupport(accessToken, proof);
     expect(opened.status).toBe(201);
     const { reference } = (await opened.json()) as { reference: string };
     const db = app.get(Database);
     const record = await db.deletionSupportRequest.findUniqueOrThrow({ where: { reference } });
+    expect(record.originalUnavailableDeclaredAt).toEqual(record.openedAt);
     const staff = await db.staffIdentity.create({
       data: {
         handle: crypto.randomUUID(),
@@ -490,23 +538,52 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     const { id, receipt } = (await preparation.json()) as { id: string; receipt: string };
     expect((await lookup(receipt)).status).toBe(401);
     const approve = await protectedProof(accessToken, "deletion_confirm", "apple", apple, id);
-    const [confirmed, concurrentRead] = await Promise.all([
-      protectedRequest(accessToken, `/v1/me/deletion-requests/${id}/confirm`, {
+    const release = Promise.withResolvers<void>();
+    const held = Promise.withResolvers<void>();
+    const holdAudit = db.$transaction(async (tx) => {
+      await tx.$executeRaw`LOCK TABLE ${db.table("StaffReadAudit")} IN SHARE MODE`;
+      held.resolve();
+      await release.promise;
+    });
+    const waitingForLock = async (pattern: string) => {
+      const [wait] = await db.$queryRaw<{ waiting: boolean }[]>`
+        SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE pid <> pg_backend_pid()
+        AND datname = current_database() AND wait_event_type = 'Lock' AND query LIKE ${pattern}) AS waiting
+      `;
+      return wait.waiting;
+    };
+    await Promise.race([held.promise, holdAudit]);
+    const read = lookup();
+    let confirm: Promise<Response> | undefined;
+    try {
+      await expect
+        .poll(() => waitingForLock(`%INSERT INTO%${schema}%StaffReadAudit%`), {
+          interval: 10,
+          timeout: 800,
+        })
+        .toBe(true);
+      confirm = protectedRequest(accessToken, `/v1/me/deletion-requests/${id}/confirm`, {
         ...approve,
         approved: true,
-      }),
-      lookup(),
-    ]);
+      });
+      await expect
+        .poll(() => waitingForLock(`%UPDATE%${schema}%AppAccount%`), { interval: 10, timeout: 800 })
+        .toBe(true);
+    } finally {
+      release.resolve();
+      await holdAudit;
+      await Promise.allSettled([read, confirm]);
+    }
+    const [concurrentRead, confirmed] = await Promise.all([read, confirm]);
+    ok(confirmed);
     expect(confirmed.status).toBe(202);
-    expect([200, 404]).toContain(concurrentRead.status);
+    expect(concurrentRead.status).toBe(200);
     expect((await lookup()).status).toBe(404);
     expect(
       (await protectedRequest(accessToken, `/v1/me/support-requests/${reference}`)).status,
     ).toBe(401);
     await expect.poll(() => db.deletionSupportRequest.count({ where: { reference } })).toBe(0);
-    expect(await db.staffReadAudit.count({ where: { caseId: record.id } })).toBe(
-      concurrentRead.ok ? 1 : 0,
-    );
+    expect(await db.staffReadAudit.count({ where: { caseId: record.id } })).toBe(1);
   });
 
   it("enforces case ownership, expiration and cancellation independently of retention cleanup", async () => {
@@ -519,9 +596,7 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
       crypto.randomUUID(),
       secondary.id,
     );
-    expect((await protectedRequest(accessToken, cases, { ...bogus, approved: true })).status).toBe(
-      401,
-    );
+    expect((await submitSupport(accessToken, bogus)).status).toBe(401);
     const proof = await protectedProof(
       accessToken,
       "support_deletion_open",
@@ -529,7 +604,10 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
       google,
       secondary.id,
     );
-    const opened = await protectedRequest(accessToken, cases, { ...proof, approved: true });
+    expect((await protectedRequest(accessToken, cases, { ...proof, approved: true })).status).toBe(
+      400,
+    );
+    const opened = await submitSupport(accessToken, proof);
     expect(opened.status).toBe(201);
     const { reference, expiresAt } = (await opened.json()) as {
       reference: string;
@@ -550,8 +628,12 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
       google,
       secondary.id,
     );
-    const second = await protectedRequest(renewed.accessToken, cases, { ...next, approved: true });
+    const [second, staleCancel] = await Promise.all([
+      submitSupport(renewed.accessToken, next),
+      protectedRequest(renewed.accessToken, `${cases}/${reference}`, undefined, "DELETE"),
+    ]);
     expect(second.status).toBe(201);
+    expect(staleCancel.status).toBe(204);
     const replacement = (await second.json()) as { reference: string };
     expect(replacement.reference).not.toBe(reference);
     expect(
@@ -576,9 +658,7 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
       `${cases}/${replacement.reference}`,
     );
     expect(await canceled.json()).toMatchObject({ status: "canceled" });
-    expect(
-      (await protectedRequest(renewed.accessToken, cases, { ...next, approved: true })).status,
-    ).toBe(401);
+    expect((await submitSupport(renewed.accessToken, next)).status).toBe(401);
     seconds += 7 * day;
     const fresh = await exchange(await prepare("apple", "sign_in", apple));
     expect((await protectedRequest(fresh.accessToken, `${cases}/${reference}`)).status).toBe(404);
@@ -766,10 +846,7 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
         google,
         secondary.id,
       );
-      const opened = await protectedRequest(accessToken, "/v1/me/support-requests", {
-        ...supportProof,
-        approved: true,
-      });
+      const opened = await submitSupport(accessToken, supportProof);
       expect(opened.status).toBe(201);
       const { reference } = (await opened.json()) as { reference: string };
       const staff = await instance.get(Database).staffIdentity.create({
@@ -958,6 +1035,15 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     const apple = crypto.randomUUID();
     const google = crypto.randomUUID();
     const { accessToken } = await exchange(await prepare("apple", "register", apple));
+    return {
+      apple,
+      google,
+      accessToken,
+      secondary: await linkSecondary(accessToken, apple, google),
+    };
+  }
+
+  async function linkSecondary(accessToken: string, apple: string, google: string) {
     const links = "/v1/me/sign-in-links";
     const candidate = await protectedProof(accessToken, "link_candidate", "google", google);
     const staged = await protectedRequest(accessToken, links, candidate);
@@ -975,7 +1061,15 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     const summary = profileSchema.parse(await (await profile(accessToken)).json());
     const secondary = summary.signInMethods.find((method) => !method.original);
     ok(secondary);
-    return { apple, google, accessToken, secondary };
+    return secondary;
+  }
+
+  function submitSupport(token: string, proof: { challengeId: string; proof: string }) {
+    return protectedRequest(token, "/v1/me/support-requests", {
+      ...proof,
+      approved: true,
+      originalUnavailable: true,
+    });
   }
 
   async function prepareStaff(handle: string) {
@@ -1054,10 +1148,7 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
             google,
             secondary.id,
           );
-          const opened = await protectedRequest(owner.accessToken, "/v1/me/support-requests", {
-            ...supportProof,
-            approved: true,
-          });
+          const opened = await submitSupport(owner.accessToken, supportProof);
           expect(opened.status).toBe(201);
           const { reference } = (await opened.json()) as { reference: string };
           const staff = await app.get(Database).staffIdentity.create({
@@ -1073,6 +1164,12 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
               purpose: "handle_deletion_support",
             });
           expect((await lookup()).status).toBe(200);
+          const staffDb = app.get(Database);
+          await staffDb.staffPermissionGrant.deleteMany({ where: { staffId: staff.id } });
+          expect((await lookup()).status).toBe(403);
+          await staffDb.staffPermissionGrant.create({
+            data: { staffId: staff.id, permission: "read_support_case" },
+          });
           excludeFromLogs(reference, staffToken, supportProof.proof, staff.handle);
           const deletion = await protectedRequest(
             owner.accessToken,

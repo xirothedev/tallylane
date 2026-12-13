@@ -3,10 +3,10 @@ import type { NodeResponse } from "@nestjs/platform-node";
 import { ApiBearerAuth, ApiParam, ApiTags } from "@nestjs/swagger";
 import {
   API_ROUTES,
-  approvalSchema,
+  openSupportRequestSchema,
   supportReferenceSchema,
   supportRequestSchema,
-  type ApprovalRequest,
+  type OpenSupportRequest,
 } from "@tallylane/contracts";
 import { ApiFailures, ApiRequestBody, ApiResult } from "../http/openapi-response.js";
 import { CurrentSession } from "../identity/access.guard.js";
@@ -21,13 +21,13 @@ export class DeletionSupportRequestsController {
 
   @Post(API_ROUTES.supportRequests)
   @Header("Cache-Control", "no-store")
-  @ApiRequestBody(approvalSchema)
+  @ApiRequestBody(openSupportRequestSchema)
   @ApiResult(201, "Deletion support request opened", supportRequestSchema, true)
   @ApiResult(200, "Existing open deletion support request", supportRequestSchema, true)
   @ApiFailures(400, 401, 413, 415, 429, 500, 503)
   async openSupportRequest(
     @CurrentSession() session: SessionPrincipal,
-    @Body({ schema: approvalSchema }) input: ApprovalRequest,
+    @Body({ schema: openSupportRequestSchema }) input: OpenSupportRequest,
     @Res({ passthrough: true }) response: NodeResponse,
   ) {
     const result = await this.cases.open(session, input);

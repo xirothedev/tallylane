@@ -7,6 +7,7 @@ import {
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import type { NodeRequest } from "@nestjs/platform-node";
+import type { StaffPermission } from "@prisma/client";
 import { API_ROUTES, opaqueTokenSchema, staffTokenSchema } from "@tallylane/contracts";
 import { ApiError } from "../http/api-error.filter.js";
 import { ServingState } from "../http/serving-state.js";
@@ -16,7 +17,7 @@ import { StaffSessions, type StaffPrincipal } from "../staff/staff-sessions.js";
 const anonymous = Symbol("anonymous");
 export const Anonymous = () => SetMetadata(anonymous, true);
 const staffOnly = Symbol("staffOnly");
-export const StaffOnly = () => SetMetadata(staffOnly, true);
+export const StaffOnly = (permission?: StaffPermission) => SetMetadata(staffOnly, { permission });
 
 type AuthenticatedRequest = NodeRequest & { session?: SessionPrincipal; staff?: StaffPrincipal };
 
@@ -63,17 +64,16 @@ export class AccessGuard implements CanActivate {
     if (new URLSearchParams(query).size > 0) {
       throw new ApiError("INVALID_REQUEST");
     }
-    if (
-      this.reflector.getAllAndOverride<boolean>(staffOnly, [
-        context.getHandler(),
-        context.getClass(),
-      ])
-    ) {
+    const staff = this.reflector.getAllAndOverride<{ permission?: StaffPermission }>(staffOnly, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (staff) {
       const token = staffTokenSchema.safeParse(
         request.headers.authorization?.match(/^Bearer ([^ ]+)$/i)?.[1],
       );
       if (!token.success) throw new ApiError("UNAUTHORIZED");
-      request.staff = await this.staff.authenticate(token.data);
+      request.staff = await this.staff.authenticate(token.data, staff.permission);
       return true;
     }
     if (

@@ -8,6 +8,12 @@ import { newCredential } from "./credentials.js";
 import type { SessionPrincipal } from "./identity.service.js";
 import { SyntheticProofVerifier } from "./synthetic-proof.js";
 
+function approvalBinding(intent: ProtectedIntent, targetId: string | null) {
+  if (intent !== "support_deletion_open") return { original: true };
+  if (!targetId) throw new ApiError("UNAUTHORIZED");
+  return { id: targetId, original: false };
+}
+
 export async function requireCurrentSession(
   tx: Prisma.TransactionClient,
   session: SessionPrincipal,
@@ -47,7 +53,7 @@ export class ProtectedProofs {
           where: {
             accountId: session.accountId,
             provider: input.provider,
-            ...(forSupport ? { id: targetId, original: false } : { original: true }),
+            ...approvalBinding(input.intent, targetId),
           },
           select: { id: true },
         });
@@ -128,15 +134,11 @@ export class ProtectedProofs {
   ) {
     await requireCurrentSession(tx, session, now);
     if (proof.challenge.intent !== "link_candidate") {
-      const forSupport = proof.challenge.intent === "support_deletion_open";
-      if (forSupport && !proof.challenge.targetId) throw new ApiError("UNAUTHORIZED");
       const approver = await tx.signInIdentity.findFirst({
         where: {
           accountId: session.accountId,
           ...proof.identity,
-          ...(forSupport
-            ? { id: proof.challenge.targetId ?? undefined, original: false }
-            : { original: true }),
+          ...approvalBinding(proof.challenge.intent, proof.challenge.targetId),
         },
         select: { id: true },
       });

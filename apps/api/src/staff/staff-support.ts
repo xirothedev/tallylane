@@ -5,7 +5,11 @@ import { Database } from "../database.js";
 import { ApiError } from "../http/api-error.filter.js";
 import { retrySerializableTransaction } from "../identity/identity-transaction.js";
 import { supportCaseDates, visibleSupportCases } from "../support/deletion-support-requests.js";
-import { requireStaffSession, type StaffPrincipal } from "./staff-sessions.js";
+import {
+  requireStaffPermission,
+  requireStaffSession,
+  type StaffPrincipal,
+} from "./staff-sessions.js";
 
 @Injectable()
 export class StaffSupport {
@@ -19,13 +23,7 @@ export class StaffSupport {
       return await retrySerializableTransaction(this.database, async (tx) => {
         const now = this.clock();
         await requireStaffSession(tx, staff, now);
-        const permission = await tx.staffPermissionGrant.findUnique({
-          where: {
-            staffId_permission: { staffId: staff.staffId, permission: "read_support_case" },
-          },
-          select: { staffId: true },
-        });
-        if (!permission) throw new ApiError("FORBIDDEN");
+        await requireStaffPermission(tx, staff.staffId, "read_support_case");
         const request = await tx.deletionSupportRequest.findFirst({
           where: { reference: input.reference, ...visibleSupportCases(now) },
           select: {
@@ -38,6 +36,18 @@ export class StaffSupport {
           },
         });
         if (!request) throw new ApiError("NOT_FOUND");
+        // Keep the fence and every authorization row stable through the audit commit.
+        const locked = await tx.$queryRaw<{ id: string }[]>`
+          SELECT c.id FROM ${this.database.table("DeletionSupportRequest")} c
+          JOIN ${this.database.table("AppAccount")} a ON a.id = c."accountId"
+          CROSS JOIN ${this.database.table("StaffSession")} s
+          JOIN ${this.database.table("StaffIdentity")} i ON i.id = s."staffId"
+          JOIN ${this.database.table("StaffPermissionGrant")} g ON g."staffId" = i.id
+          WHERE c.id = ${request.id}::uuid AND s.id = ${staff.id}::uuid
+            AND g.permission = 'read_support_case'
+          FOR SHARE OF a, c, i, s, g
+        `;
+        if (!locked.length) throw new ApiError("UNAVAILABLE");
         await tx.staffReadAudit.create({
           data: {
             staffId: staff.staffId,

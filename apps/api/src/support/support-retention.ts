@@ -12,7 +12,7 @@ import {
 } from "../configuration.js";
 import { Database } from "../database.js";
 import { ServingState } from "../http/serving-state.js";
-import { caseRetention } from "./deletion-support-requests.js";
+import { closedCaseRetention } from "./deletion-support-requests.js";
 
 const auditRetention = 30 * 24 * 60 * 60 * 1_000;
 const batchSize = 100;
@@ -50,7 +50,7 @@ export class SupportRetention implements OnApplicationBootstrap, BeforeApplicati
   private async purge() {
     if (!(await this.serving.readyForRequests())) return;
     const now = this.clock();
-    const caseCutoff = new Date(now.getTime() - caseRetention);
+    const caseCutoff = new Date(now.getTime() - closedCaseRetention);
     const auditCutoff = new Date(now.getTime() - auditRetention);
     const results = await Promise.allSettled([
       this.database.deletionSupportRequest.deleteMany({

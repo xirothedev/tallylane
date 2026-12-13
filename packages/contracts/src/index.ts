@@ -107,6 +107,10 @@ export type DeletionStatus = z.infer<typeof deletionStatusSchema>;
 export type PrepareDeletionRequest = z.infer<typeof prepareDeletionSchema>;
 
 export const supportReferenceSchema = z.strictObject({ reference: z.uuid() });
+export const openSupportRequestSchema = approvalSchema.extend({
+  originalUnavailable: z.literal(true),
+});
+export type OpenSupportRequest = z.infer<typeof openSupportRequestSchema>;
 const supportCaseDates = z.strictObject({
   status: z.enum(["open", "canceled", "expired"]),
   openedAt: z.iso.datetime(),

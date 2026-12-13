@@ -4538,12 +4538,19 @@
                     "enum": [
                       true
                     ]
+                  },
+                  "originalUnavailable": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
                   }
                 },
                 "required": [
                   "challengeId",
                   "proof",
-                  "approved"
+                  "approved",
+                  "originalUnavailable"
                 ],
                 "additionalProperties": false
               }

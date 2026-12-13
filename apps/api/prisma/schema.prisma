@@ -20,9 +20,9 @@ enum AuthIntent {
 }
 
 model AppAccount {
-  id                  String               @id @default(uuid()) @db.Uuid
-  createdAt           DateTime             @default(now()) @db.Timestamptz(3)
-  deletionConfirmedAt DateTime?            @db.Timestamptz(3)
+  id                  String                   @id @default(uuid()) @db.Uuid
+  createdAt           DateTime                 @default(now()) @db.Timestamptz(3)
+  deletionConfirmedAt DateTime?                @db.Timestamptz(3)
   identities          SignInIdentity[]
   changes             ProtectedChallenge[]
   links               PendingSignInLink[]
@@ -181,16 +181,17 @@ enum SupportRequestStatus {
 }
 
 model DeletionSupportRequest {
-  id        String               @id @default(uuid()) @db.Uuid
-  reference String               @unique @default(uuid()) @db.Uuid
-  accountId String               @db.Uuid
-  account   AppAccount           @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  bindingId String               @db.Uuid
-  provider  Provider
-  status    SupportRequestStatus @default(open)
-  openedAt  DateTime             @db.Timestamptz(3)
-  expiresAt DateTime             @db.Timestamptz(3)
-  closedAt  DateTime?            @db.Timestamptz(3)
+  id                            String               @id @default(uuid()) @db.Uuid
+  reference                     String               @unique @default(uuid()) @db.Uuid
+  accountId                     String               @db.Uuid
+  account                       AppAccount           @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  bindingId                     String               @db.Uuid
+  provider                      Provider
+  status                        SupportRequestStatus @default(open)
+  openedAt                      DateTime             @db.Timestamptz(3)
+  expiresAt                     DateTime             @db.Timestamptz(3)
+  closedAt                      DateTime?            @db.Timestamptz(3)
+  originalUnavailableDeclaredAt DateTime?            @db.Timestamptz(3)
 
   @@index([accountId, status])
   @@index([status, expiresAt])
@@ -247,13 +248,13 @@ model StaffSession {
 }
 
 model StaffReadAudit {
-  id         String           @id @default(uuid()) @db.Uuid
-  staffId    String           @db.Uuid
-  caseId     String           @db.Uuid
+  id         String            @id @default(uuid()) @db.Uuid
+  staffId    String            @db.Uuid
+  caseId     String            @db.Uuid
   action     StaffPermission
   purpose    StaffAuditPurpose
   outcome    StaffReadOutcome
-  occurredAt DateTime         @db.Timestamptz(3)
+  occurredAt DateTime          @db.Timestamptz(3)
 
   @@index([occurredAt])
 }
