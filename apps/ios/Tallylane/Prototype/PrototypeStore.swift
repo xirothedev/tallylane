@@ -616,7 +616,7 @@ public final class PrototypeStore {
       return
     }
     work[index].status = .approvedDemo
-    feedbackKey = "feedback.approved"
+    feedbackKey = nil
   }
 
   private func canReviewAutomation(_ item: PrototypeWorkItem) -> Bool {
@@ -737,12 +737,12 @@ public final class PrototypeStore {
     else { return }
     work[index].section = .tasks
     work[index].status = .todo
-    feedbackKey = "feedback.accepted"
+    feedbackKey = nil
   }
 
   public func dismissSuggestion(_ id: String) {
     work.removeAll { $0.id == id && $0.section == .suggested }
-    feedbackKey = "feedback.dismissed"
+    feedbackKey = nil
   }
 
   @discardableResult
@@ -798,7 +798,7 @@ public final class PrototypeStore {
       work[index].section == .tasks
     else { return }
     work[index].status = work[index].status == .completed ? .todo : .completed
-    feedbackKey = "feedback.task"
+    feedbackKey = nil
   }
 
   public func togglePause(_ id: String) {
@@ -810,17 +810,18 @@ public final class PrototypeStore {
       return
     }
     work[index].status = work[index].status == .paused ? .approvedDemo : .paused
-    feedbackKey = "feedback.paused"
+    feedbackKey = nil
   }
 
-  public func mockRun(_ id: String) {
+  @discardableResult
+  public func mockRun(_ id: String) -> Bool {
     guard let item = item(id), item.status == .approvedDemo else {
       if feedbackKey != "draft.missing" { feedbackKey = "feedback.approvalRequired" }
-      return
+      return false
     }
     guard !item.sourceIDs.isEmpty, item.sourceIDs.allSatisfy({ source($0) != nil }) else {
       feedbackKey = "draft.missing"
-      return
+      return false
     }
     let resultID = "mock-run-\(id)"
     if item.automation?.actions.contains(.showInAgent) == true {
@@ -837,8 +838,8 @@ public final class PrototypeStore {
           bodyKey: "inbox.mockRun.body", sourceIDs: item.sourceIDs,
           workID: id, publishedAt: Date()), at: 0)
     }
-    feedbackKey =
-      item.automation?.actions == [.showInAgent] ? "automation.agent.result" : "feedback.ran"
+    feedbackKey = nil
+    return true
   }
 
   public func markRead(_ id: String) {
@@ -876,7 +877,7 @@ public final class PrototypeStore {
   public func rate(_ id: String, helpful: Bool) {
     guard let index = inbox.firstIndex(where: { $0.id == id }) else { return }
     inbox[index].isHelpful = helpful
-    feedbackKey = "feedback.rated"
+    feedbackKey = nil
   }
 
   public func dismissInbox(_ id: String) {
@@ -888,7 +889,7 @@ public final class PrototypeStore {
       resolveMainTrigger(id: triggerID)
     }
     inbox.removeAll { $0.id == id }
-    feedbackKey = "feedback.dismissed"
+    feedbackKey = nil
   }
 
   @discardableResult
@@ -907,7 +908,7 @@ public final class PrototypeStore {
     }
     inbox[index].workID = workID
     inbox[index].outcome = .accepted
-    feedbackKey = "feedback.drafted"
+    feedbackKey = nil
     return workID
   }
 
@@ -924,7 +925,7 @@ public final class PrototypeStore {
           sourceIDs: inbox[index].sourceIDs, originInboxID: id))
     }
     inbox[index].workID = workID
-    feedbackKey = "feedback.accepted"
+    feedbackKey = nil
     return workID
   }
 

@@ -52,6 +52,8 @@ Search matches visible Work, Inbox, and sample transaction titles. The Debug edi
 
 Inbox offers read and unread state from a row swipe, context menu, or the detail menu. Opening a row marks it read. Dismissed items remain available in a collapsed section with Restore. The item body and citations are read-only.
 
+Show routine action feedback at the control or content it affects. Completing a Task updates its status and offers Reopen. Approving, pausing, or resuming an Automation updates its status. Sample run feedback below the controls names the result destination. Inbox ratings highlight the selected button and expose the selected state to VoiceOver. Announce meaningful changes to assistive technologies and respect Reduce Motion.
+
 Use shared row spacing and alignment across Work, Inbox, Transactions, Search, and Settings. Unread items show a dot beside the title, and Task progress uses a separate symbol. Amounts and publication ages align on the trailing edge at standard text sizes. Existing sections use quiet headers. Standard-size titles use one line and tail truncation, and details show the full title. At accessibility text sizes, rows expand to wrap text and stack trailing information. [Inbox reference](linear/inbox-02.webp) · [Sectioned issues reference](linear/issues-03.webp)
 
 On 2026-12-05, the owner approved the shared compact Work and Inbox row direction shown in the prototype. The later unified Work list replaces the three-section layout; retain meaningful status and schedule information. This approval does not close outstanding accessibility, device, or Chat-input verification.

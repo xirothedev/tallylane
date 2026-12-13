@@ -104,6 +104,7 @@ struct WorkDetailView: View {
   var onDelete: (() -> Void)?
   @Environment(PrototypeStore.self) private var store
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     Group {
@@ -130,7 +131,10 @@ struct WorkDetailView: View {
             } else {
               Label(LocalizedStringKey(item.status.titleKey), systemImage: item.status.symbol)
                 .font(.subheadline.weight(.medium))
-                .foregroundStyle(PrototypeTheme.secondaryText)
+                .foregroundStyle(
+                  item.status == .completed ? PrototypeTheme.accent : PrototypeTheme.secondaryText
+                )
+                .contentTransition(.opacity)
               if let dueDate = item.dueDate {
                 LabeledContent("task.dueDate") {
                   Text(dueDate, format: .dateTime.day().month().year())
@@ -157,8 +161,14 @@ struct WorkDetailView: View {
                   LocalizedStringKey(item.status == .completed ? "task.reopen" : "task.complete"),
                   systemImage: item.status == .completed ? "arrow.uturn.backward" : "checkmark"
                 ) {
-                  store.toggleTask(item.id)
+                  withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
+                    store.toggleTask(item.id)
+                  }
+                  if let status = store.item(item.id)?.status {
+                    announceActionFeedback(status.titleKey)
+                  }
                 }
+                .contentTransition(.opacity)
                 .buttonStyle(.borderedProminent)
                 .accessibilityIdentifier("task.toggle.\(item.id)")
               }
