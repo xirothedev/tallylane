@@ -25,6 +25,12 @@ export const CurrentSession = createParamDecorator(
   },
 );
 
+export function bearerCredential(authorization: string | undefined) {
+  const token = opaqueTokenSchema.safeParse(authorization?.match(/^Bearer ([^ ]+)$/i)?.[1]);
+  if (!token.success) throw new ApiError("UNAUTHORIZED");
+  return token.data;
+}
+
 @Injectable()
 export class AccessGuard implements CanActivate {
   constructor(
@@ -37,7 +43,7 @@ export class AccessGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const [path, query] = request.url?.split(/\?(.*)/s, 2) ?? [];
     if (path === API_ROUTES.health || path === API_ROUTES.ready) return true;
-    if (!this.serving.acceptingRequests) throw new ApiError("UNAVAILABLE");
+    if (!(await this.serving.readyForRequests())) throw new ApiError("UNAVAILABLE");
     if (request.method === "POST") {
       const mime = request.headers["content-type"]?.split(";", 1)[0]?.trim().toLowerCase();
       if (mime !== "application/json") throw new ApiError("UNSUPPORTED_MEDIA_TYPE");
@@ -53,10 +59,9 @@ export class AccessGuard implements CanActivate {
     ) {
       return true;
     }
-    const authorization = request.headers.authorization;
-    const token = opaqueTokenSchema.safeParse(authorization?.match(/^Bearer ([^ ]+)$/i)?.[1]);
-    if (!token.success) throw new ApiError("UNAUTHORIZED");
-    request.session = await this.identity.authenticate(token.data);
+    request.session = await this.identity.authenticate(
+      bearerCredential(request.headers.authorization),
+    );
     return true;
   }
 }

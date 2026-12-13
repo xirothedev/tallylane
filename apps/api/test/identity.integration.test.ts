@@ -1,7 +1,21 @@
+import { execFileSync } from "node:child_process";
 import { ok } from "node:assert/strict";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SignJWT } from "jose";
-import { challengeResponseSchema, profileSchema, sessionSchema } from "@tallylane/contracts";
+import {
+  challengeResponseSchema,
+  deletionStatusSchema,
+  profileSchema,
+  sessionSchema,
+} from "@tallylane/contracts";
+import { Database } from "../src/database.js";
+import { readConfiguration } from "../src/configuration.js";
+import { credentialHash } from "../src/identity/credentials.js";
+import {
+  exportDeletionEvidence,
+  reconcileDeletionEvidence,
+} from "../src/deletion/deletion-recovery.js";
+import type { SyntheticCleanup } from "../src/deletion/deletion-worker.js";
 import { createApi } from "../src/bootstrap.js";
 import { verifyCompiledRuntime } from "./compiled-runtime.js";
 
@@ -12,8 +26,10 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
   let app: Awaited<ReturnType<typeof createApi>>;
   let baseUrl: string;
   let seconds = 0;
+  let cleanup: SyntheticCleanup = async () => {};
 
-  beforeAll(async () => {
+  beforeEach(async () => {
+    seconds = 0;
     const start = Date.now();
     app = await createApi(
       {
@@ -25,12 +41,13 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
         REFRESH_TTL_SECONDS: "60",
       },
       () => new Date(start + seconds * 1_000),
+      (kind, id) => cleanup(kind, id),
     );
     await app.listen(0, "127.0.0.1");
     baseUrl = await app.getUrl();
   });
 
-  afterAll(async () => app?.close());
+  afterEach(async () => app?.close());
 
   function post(path: string, body: object) {
     return fetch(new URL(path, baseUrl), {
@@ -98,7 +115,7 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     expect(self.headers.get("cache-control")).toBe("no-store");
     expect(await self.json()).toEqual({
       accountId: expect.any(String),
-      signInMethods: [{ provider: "google", original: true }],
+      signInMethods: [{ id: expect.any(String), provider: "google", original: true }],
     });
     const logout = await profile(credentials.accessToken, "DELETE");
     expect(logout.status).toBe(204);
@@ -175,6 +192,408 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
       (await post("/v1/sessions/refresh", { refreshToken: rotated.refreshToken })).status,
     ).toBe(401);
   });
+
+  it("stages a verified candidate and requires fresh Original sign-in method proof to link", async () => {
+    const apple = crypto.randomUUID();
+    const google = crypto.randomUUID();
+    const original = await exchange(await prepare("apple", "register", apple));
+    const base = "/v1/me/sign-in-links";
+    const candidate = await protectedProof(
+      original.accessToken,
+      "link_candidate",
+      "google",
+      google,
+    );
+    expect((await post("/v1/auth/exchange", candidate)).status).toBe(401);
+    const staged = await protectedRequest(original.accessToken, base, candidate);
+    expect(staged.status).toBe(201);
+    const { id } = (await staged.json()) as { id: string };
+    expect(
+      await (await protectedRequest(original.accessToken, base + "/" + id)).json(),
+    ).toMatchObject({ status: "pending" });
+    expect(
+      (await post("/v1/auth/exchange", await prepare("google", "sign_in", google))).status,
+    ).toBe(409);
+    const proof = await protectedProof(original.accessToken, "link_confirm", "apple", apple, id);
+    const confirmed = await protectedRequest(original.accessToken, base + "/" + id + "/confirm", {
+      ...proof,
+      approved: true,
+    });
+    expect(confirmed.status).toBe(200);
+    expect(await confirmed.json()).toMatchObject({ id, status: "confirmed" });
+    const secondary = await exchange(await prepare("google", "sign_in", google));
+    expect(await accountId(secondary.accessToken)).toBe(await accountId(original.accessToken));
+  });
+
+  it("recovers a confirmed deletion with a receipt after the confirmation response is lost", async () => {
+    const subject = crypto.randomUUID();
+    const original = await exchange(await prepare("apple", "register", subject));
+    const account = await accountId(original.accessToken);
+    const response = await protectedRequest(original.accessToken, "/v1/me/deletion-requests", {});
+    expect(response.status).toBe(201);
+    const { id, receipt } = (await response.json()) as { id: string; receipt: string };
+    const route = "/v1/deletion-requests/" + id;
+    const before = await protectedRequest(receipt, route);
+    expect(before.status).toBe(200);
+    expect(await before.json()).toMatchObject({ id, status: "awaiting_confirmation" });
+    const approval = await protectedProof(
+      original.accessToken,
+      "deletion_confirm",
+      "apple",
+      subject,
+      id,
+    );
+    const confirmed = await protectedRequest(
+      original.accessToken,
+      "/v1/me/deletion-requests/" + id + "/confirm",
+      { ...approval, approved: true },
+    );
+    expect(confirmed.status).toBe(202);
+    await confirmed.body?.cancel();
+    expect((await profile(original.accessToken)).status).toBe(401);
+    expect((await protectedRequest(original.accessToken, route)).status).toBe(401);
+    await expect
+      .poll(
+        async () =>
+          deletionStatusSchema.parse(await (await protectedRequest(receipt, route)).json()).status,
+      )
+      .toBe("completed");
+    seconds += 1;
+    const replacement = await exchange(await prepare("apple", "register", subject));
+    expect(await accountId(replacement.accessToken)).not.toBe(account);
+  });
+
+  it("revokes secondary sessions even when unlink and refresh race", async () => {
+    const apple = crypto.randomUUID();
+    const google = crypto.randomUUID();
+    const original = await exchange(await prepare("apple", "register", apple));
+    const base = "/v1/me/sign-in-links";
+    const candidate = await protectedProof(
+      original.accessToken,
+      "link_candidate",
+      "google",
+      google,
+    );
+    const staged = await protectedRequest(original.accessToken, base, candidate);
+    expect(staged.status).toBe(201);
+    const { id } = (await staged.json()) as { id: string };
+    const proof = await protectedProof(original.accessToken, "link_confirm", "apple", apple, id);
+    expect(
+      (
+        await protectedRequest(original.accessToken, base + "/" + id + "/confirm", {
+          ...proof,
+          approved: true,
+        })
+      ).status,
+    ).toBe(200);
+    const secondary = await exchange(await prepare("google", "sign_in", google));
+    const summary = profileSchema.parse(await (await profile(original.accessToken)).json());
+    const binding = summary.signInMethods.find((method) => !method.original);
+    ok(binding);
+    const unlink = await protectedProof(original.accessToken, "unlink", "apple", apple, binding.id);
+    const [removed, refreshed] = await Promise.all([
+      protectedRequest(original.accessToken, "/v1/me/sign-in-methods/" + binding.id + "/unlink", {
+        ...unlink,
+        approved: true,
+      }),
+      post("/v1/sessions/refresh", { refreshToken: secondary.refreshToken }),
+    ]);
+    expect(removed.status).toBe(204);
+    expect((await profile(secondary.accessToken)).status).toBe(401);
+    if (refreshed.ok) {
+      const rotated = sessionSchema.parse(await refreshed.json());
+      expect((await profile(rotated.accessToken)).status).toBe(401);
+      expect(
+        (await post("/v1/sessions/refresh", { refreshToken: rotated.refreshToken })).status,
+      ).toBe(401);
+    } else {
+      expect(refreshed.status).toBe(401);
+    }
+    expect(
+      profileSchema.parse(await (await profile(original.accessToken)).json()).signInMethods,
+    ).toEqual(summary.signInMethods.filter((method) => method.original));
+  });
+
+  it("resolves a registration racing link confirmation to a single binding", async () => {
+    const apple = crypto.randomUUID();
+    const google = crypto.randomUUID();
+    const original = await exchange(await prepare("apple", "register", apple));
+    const base = "/v1/me/sign-in-links";
+    const candidate = await protectedProof(
+      original.accessToken,
+      "link_candidate",
+      "google",
+      google,
+    );
+    const staged = await protectedRequest(original.accessToken, base, candidate);
+    expect(staged.status).toBe(201);
+    const { id } = (await staged.json()) as { id: string };
+    const proof = await protectedProof(original.accessToken, "link_confirm", "apple", apple, id);
+    const registration = await prepare("google", "register", google);
+    const [linked, registered] = await Promise.all([
+      protectedRequest(original.accessToken, base + "/" + id + "/confirm", {
+        ...proof,
+        approved: true,
+      }),
+      exchange(registration),
+    ]);
+    const originalId = await accountId(original.accessToken);
+    const googleId = await accountId(registered.accessToken);
+    expect([200, 409]).toContain(linked.status);
+    expect(googleId === originalId).toBe(linked.status === 200);
+    expect(
+      await (await protectedRequest(original.accessToken, base + "/" + id)).json(),
+    ).toMatchObject({ status: linked.status === 200 ? "confirmed" : "conflict" });
+  });
+
+  it("reclaims interrupted cleanup from another worker and fences a racing sign-in", async () => {
+    const subject = crypto.randomUUID();
+    const original = await exchange(await prepare("apple", "register", subject));
+    const response = await protectedRequest(original.accessToken, "/v1/me/deletion-requests", {});
+    const { id, receipt } = (await response.json()) as { id: string; receipt: string };
+    const proof = await protectedProof(
+      original.accessToken,
+      "deletion_confirm",
+      "apple",
+      subject,
+      id,
+    );
+    const signIn = await prepare("apple", "sign_in", subject);
+    const waiting = Promise.withResolvers<string>();
+    const interrupted = Promise.withResolvers<void>();
+    cleanup = async (_kind, stepId) => {
+      waiting.resolve(stepId);
+      await interrupted.promise;
+    };
+    let replacement: Awaited<ReturnType<typeof createApi>> | undefined;
+    try {
+      const [confirmation, exchanged] = await Promise.all([
+        protectedRequest(original.accessToken, "/v1/me/deletion-requests/" + id + "/confirm", {
+          ...proof,
+          approved: true,
+        }),
+        post("/v1/auth/exchange", signIn),
+      ]);
+      expect(confirmation.status).toBe(202);
+      if (exchanged.ok)
+        expect(
+          (await profile(sessionSchema.parse(await exchanged.json()).accessToken)).status,
+        ).toBe(401);
+      else expect(exchanged.status).toBe(401);
+      const stepId = await waiting.promise;
+      const retried = Promise.withResolvers<void>();
+      replacement = await createApi(
+        { API_ENV: "test", DATABASE_URL: databaseUrl, SYNTHETIC_PROOF_SECRET: proofSecret },
+        () => new Date(Date.now() + (seconds + 32) * 1_000),
+        async (_kind, attemptId) => {
+          if (attemptId === stepId) retried.resolve();
+        },
+      );
+      await replacement.listen(0, "127.0.0.1");
+      await retried.promise;
+      const route = "/v1/deletion-requests/" + id;
+      await expect
+        .poll(
+          async () =>
+            deletionStatusSchema.parse(await (await protectedRequest(receipt, route)).json())
+              .status,
+        )
+        .toBe("completed");
+    } finally {
+      interrupted.resolve();
+      cleanup = async () => {};
+      await replacement?.close();
+    }
+  });
+
+  it("shows terminal cleanup failure and prevents reuse of the affected identity", async () => {
+    const subject = crypto.randomUUID();
+    const owner = await exchange(await prepare("apple", "register", subject));
+    const preparation = await protectedRequest(owner.accessToken, "/v1/me/deletion-requests", {});
+    const { id, receipt } = (await preparation.json()) as { id: string; receipt: string };
+    const approval = await protectedProof(
+      owner.accessToken,
+      "deletion_confirm",
+      "apple",
+      subject,
+      id,
+    );
+    let failures = 0;
+    cleanup = async (kind) => {
+      if (kind !== "provider_access") return;
+      failures += 1;
+      throw new Error("Synthetic provider outage");
+    };
+    try {
+      const result = await protectedRequest(
+        owner.accessToken,
+        "/v1/me/deletion-requests/" + id + "/confirm",
+        { ...approval, approved: true },
+      );
+      expect(result.status).toBe(202);
+      for (const [index, delay] of [1, 2, 4, 8, 0].entries()) {
+        await expect.poll(() => failures).toBe(index + 1);
+        seconds += delay;
+      }
+      const route = "/v1/deletion-requests/" + id;
+      await expect
+        .poll(async () =>
+          deletionStatusSchema.parse(await (await protectedRequest(receipt, route)).json()),
+        )
+        .toMatchObject({
+          status: "failed",
+          steps: expect.arrayContaining([
+            { kind: "provider_access", status: "failed" },
+            { kind: "account_data", status: "pending" },
+          ]),
+        });
+      expect(
+        (await post("/v1/auth/exchange", await prepare("apple", "register", subject))).status,
+      ).toBe(401);
+    } finally {
+      cleanup = async () => {};
+    }
+  });
+
+  it("keeps a restored database fenced until external deletion evidence is reconciled", async () => {
+    ok(databaseUrl);
+    const admin = new Database(readConfiguration({ DATABASE_URL: databaseUrl }));
+    const name = "api_snapshot_" + crypto.randomUUID().replaceAll("-", "");
+    const restoredName = name + "_restore";
+    const source = new URL(databaseUrl);
+    source.pathname = "/" + name;
+    const restored = new URL(source);
+    restored.pathname = "/" + restoredName;
+    const previousUrl = baseUrl;
+    const environment = { API_ENV: "test", SYNTHETIC_PROOF_SECRET: proofSecret };
+    let instance: Awaited<ReturnType<typeof createApi>> | undefined;
+    let restoreDatabase: Database | undefined;
+    try {
+      await admin.$executeRawUnsafe('CREATE DATABASE "' + name + '"');
+      execFileSync(process.execPath, ["x", "--bun", "prisma", "migrate", "deploy"], {
+        cwd: new URL("..", import.meta.url),
+        env: { ...process.env, DATABASE_URL: source.href },
+        stdio: "pipe",
+      });
+      const sourceConfig = { ...environment, DATABASE_URL: source.href };
+      instance = await createApi(sourceConfig);
+      await instance.listen(0, "127.0.0.1");
+      baseUrl = await instance.getUrl();
+      const subject = crypto.randomUUID();
+      const original = await exchange(await prepare("apple", "register", subject));
+      const originalId = await accountId(original.accessToken);
+      const prepared = await protectedRequest(original.accessToken, "/v1/me/deletion-requests", {});
+      const { id, receipt } = (await prepared.json()) as { id: string; receipt: string };
+      const approval = await protectedProof(
+        original.accessToken,
+        "deletion_confirm",
+        "apple",
+        subject,
+        id,
+      );
+      const oldRegistration = await prepare("apple", "register", subject);
+      await instance.close();
+      instance = undefined;
+      await admin.$executeRawUnsafe(
+        'CREATE DATABASE "' + restoredName + '" TEMPLATE "' + name + '"',
+      );
+
+      instance = await createApi(sourceConfig);
+      await instance.listen(0, "127.0.0.1");
+      baseUrl = await instance.getUrl();
+      expect(
+        (
+          await protectedRequest(
+            original.accessToken,
+            "/v1/me/deletion-requests/" + id + "/confirm",
+            { ...approval, approved: true },
+          )
+        ).status,
+      ).toBe(202);
+      const evidence = await exportDeletionEvidence(instance.get(Database));
+      const digest = await credentialHash(evidence);
+      await instance.close();
+      instance = undefined;
+
+      const recoveryConfig = {
+        ...environment,
+        DATABASE_URL: restored.href,
+        DELETION_RECOVERY_DIGEST: digest,
+      };
+      instance = await createApi(recoveryConfig);
+      await instance.listen(0, "127.0.0.1");
+      baseUrl = await instance.getUrl();
+      expect((await fetch(new URL("/ready", baseUrl))).status).toBe(503);
+      expect((await profile(original.accessToken)).status).toBe(503);
+      restoreDatabase = new Database(readConfiguration(recoveryConfig));
+      await expect(reconcileDeletionEvidence(restoreDatabase, "{}", digest)).rejects.toThrow(
+        "digest mismatch",
+      );
+      expect((await fetch(new URL("/ready", baseUrl))).status).toBe(503);
+      await reconcileDeletionEvidence(restoreDatabase, evidence, digest);
+      expect((await fetch(new URL("/ready", baseUrl))).status).toBe(200);
+      expect((await profile(original.accessToken)).status).toBe(401);
+      expect((await post("/v1/auth/exchange", oldRegistration)).status).toBe(401);
+      await expect
+        .poll(
+          async () =>
+            deletionStatusSchema.parse(
+              await (await protectedRequest(receipt, "/v1/deletion-requests/" + id)).json(),
+            ).status,
+        )
+        .toBe("completed");
+      const fresh = await exchange(await prepare("apple", "register", subject));
+      expect(await accountId(fresh.accessToken)).not.toBe(originalId);
+    } finally {
+      baseUrl = previousUrl;
+      await instance?.close();
+      await restoreDatabase?.$disconnect();
+      await admin.$executeRawUnsafe('DROP DATABASE IF EXISTS "' + restoredName + '"');
+      await admin.$executeRawUnsafe('DROP DATABASE IF EXISTS "' + name + '"');
+      await admin.$disconnect();
+    }
+  }, 20_000);
+
+  function protectedRequest(
+    token: string,
+    path: string,
+    body?: object,
+    method = body ? "POST" : "GET",
+  ) {
+    return fetch(new URL(path, baseUrl), {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(body && { "Content-Type": "application/json" }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  }
+
+  async function protectedProof(
+    token: string,
+    intent: string,
+    provider: "apple" | "google",
+    subject: string,
+    targetId?: string,
+  ) {
+    const response = await protectedRequest(token, "/v1/me/auth/challenges", {
+      intent,
+      provider,
+      targetId,
+    });
+    expect(response.status).toBe(201);
+    const { challengeId, nonce } = challengeResponseSchema.parse(await response.json());
+    const proof = await new SignJWT({ nonce, intent })
+      .setProtectedHeader({ alg: "HS256" })
+      .setIssuer(`urn:tallylane:synthetic:${provider}`)
+      .setAudience("tallylane-api:local")
+      .setSubject(subject)
+      .setIssuedAt()
+      .setExpirationTime("10m")
+      .sign(new TextEncoder().encode(proofSecret));
+    return { challengeId, proof };
+  }
 
   it("advertises readiness with the disposable database online", async () => {
     const response = await fetch(new URL("/ready", baseUrl));

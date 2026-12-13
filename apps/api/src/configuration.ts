@@ -4,6 +4,10 @@ const environmentSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).optional(),
   API_ENV: z.enum(["development", "test", "staging", "production"]).default("development"),
   DATABASE_URL: z.url({ protocol: /^postgres(?:ql)?$/ }),
+  DELETION_RECOVERY_DIGEST: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .optional(),
   PORT: z.coerce.number().int().min(0).max(65535).default(3000),
   SYNTHETIC_PROOF_SECRET: z.string().min(32).max(256).optional(),
   CHALLENGE_TTL_SECONDS: z.coerce.number().int().min(1).max(600).default(120),
@@ -25,6 +29,9 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
   const local =
     config.NODE_ENV !== "production" &&
     (config.API_ENV === "development" || config.API_ENV === "test");
+  if (config.DELETION_RECOVERY_DIGEST && !config.SYNTHETIC_PROOF_SECRET) {
+    throw new Error("Deletion recovery requires a local synthetic environment");
+  }
   if (!local && config.SYNTHETIC_PROOF_SECRET !== undefined) {
     throw new Error("Synthetic authentication requires a local environment");
   }

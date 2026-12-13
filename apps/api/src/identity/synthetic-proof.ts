@@ -1,5 +1,10 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { intentSchema, opaqueTokenSchema, type ChallengeRequest } from "@tallylane/contracts";
+import {
+  intentSchema,
+  opaqueTokenSchema,
+  protectedIntentSchema,
+  type ChallengeRequest,
+} from "@tallylane/contracts";
 import { errors, jwtVerify } from "jose";
 import { z } from "zod";
 import { API_CONFIGURATION, type ApiConfiguration } from "../configuration.js";
@@ -7,7 +12,7 @@ import { ApiError } from "../http/api-error.filter.js";
 
 const claims = z.object({
   sub: z.string().min(1).max(255),
-  intent: intentSchema,
+  intent: z.union([intentSchema, protectedIntentSchema]),
   nonce: opaqueTokenSchema,
 });
 
@@ -22,7 +27,11 @@ export class SyntheticProofVerifier {
     return new TextEncoder().encode(this.config.SYNTHETIC_PROOF_SECRET);
   }
 
-  async verify(proof: string, challenge: ChallengeRequest & { nonce: string }, now: Date) {
+  async verify(
+    proof: string,
+    challenge: { provider: ChallengeRequest["provider"]; intent: string; nonce: string },
+    now: Date,
+  ) {
     const key = this.requireEnabled();
     const issuer = `urn:tallylane:synthetic:${challenge.provider}`;
     try {

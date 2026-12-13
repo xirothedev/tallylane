@@ -1,4 +1,4 @@
-import { Module } from "@nestjs/common";
+import { Module, type DynamicModule } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { AccessGuard } from "./access.guard.js";
@@ -6,14 +6,36 @@ import { IdentityController } from "./identity.controller.js";
 import { IdentityService } from "./identity.service.js";
 import { SyntheticProofVerifier } from "./synthetic-proof.js";
 
+import { SignInLinksController } from "./sign-in-links.controller.js";
+import { SignInLinks } from "./sign-in-links.js";
+import { AccountDeletionsController } from "../deletion/account-deletions.controller.js";
+import { AccountDeletions } from "../deletion/account-deletions.js";
+import {
+  DeletionWorker,
+  SYNTHETIC_CLEANUP,
+  type SyntheticCleanup,
+} from "../deletion/deletion-worker.js";
+import { ProtectedProofs } from "./protected-proofs.js";
+
 @Module({
   imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 30 }])],
-  controllers: [IdentityController],
+  controllers: [IdentityController, SignInLinksController, AccountDeletionsController],
   providers: [
     IdentityService,
+    AccountDeletions,
+    DeletionWorker,
+    ProtectedProofs,
+    SignInLinks,
     SyntheticProofVerifier,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: AccessGuard },
   ],
 })
-export class IdentityModule {}
+export class IdentityModule {
+  static configure(cleanup?: SyntheticCleanup): DynamicModule {
+    return {
+      module: IdentityModule,
+      providers: cleanup ? [{ provide: SYNTHETIC_CLEANUP, useValue: cleanup }] : [],
+    };
+  }
+}

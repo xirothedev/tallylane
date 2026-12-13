@@ -29,7 +29,7 @@ export class AppController {
   @ApiResult(503, "Service is unavailable", unavailableSchema)
   async ready(@Res({ passthrough: true }) response: NodeResponse) {
     try {
-      if (this.serving.acceptingRequests) {
+      if (await this.serving.readyForRequests()) {
         await this.database.$queryRaw`SELECT 1`;
         if (this.serving.acceptingRequests) return { status: "ready" };
       }

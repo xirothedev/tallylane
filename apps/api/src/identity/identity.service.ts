@@ -13,7 +13,12 @@ import {
   type ApiConfiguration,
 } from "../configuration.js";
 import { Database } from "../database.js";
-import { Prisma } from "@prisma/client";
+import {
+  candidateKey,
+  identityTransaction,
+  invalidateCandidate,
+  identityIsBlocked,
+} from "./identity-transaction.js";
 import { appAccountSelect } from "./app-account.select.js";
 import { appSessionSelect } from "./app-session.select.js";
 import { ApiError } from "../http/api-error.filter.js";
@@ -34,9 +39,10 @@ export class IdentityService {
 
   async challenge(input: ChallengeRequest): Promise<ChallengeResponse> {
     this.verifier.requireEnabled();
-    const expiresAt = new Date(this.clock().getTime() + this.config.CHALLENGE_TTL_SECONDS * 1_000);
+    const createdAt = this.clock();
+    const expiresAt = new Date(createdAt.getTime() + this.config.CHALLENGE_TTL_SECONDS * 1_000);
     const challenge = await this.database.authChallenge.create({
-      data: { ...input, nonce: newCredential(), expiresAt },
+      data: { ...input, nonce: newCredential(), createdAt, expiresAt },
     });
     return {
       challengeId: challenge.id,
@@ -56,48 +62,44 @@ export class IdentityService {
     }
     const identity = await this.verifier.verify(input.proof, challenge, verificationTime);
     const issuer_subject = { issuer: identity.issuer, subject: identity.subject };
-    for (let attempt = 0; attempt < 4; attempt++) {
-      try {
-        const result = await this.database.$transaction(async (tx) => {
-          const now = this.clock();
-          const consumed = await tx.authChallenge.updateMany({
-            where: { id: challenge.id, consumedAt: null, expiresAt: { gt: now } },
-            data: { consumedAt: now },
-          });
-          if (consumed.count !== 1) throw new ApiError("UNAUTHORIZED");
-          const existing = await tx.signInIdentity.findUnique({
-            where: { issuer_subject },
-            select: signInIdentitySelect.accountBinding,
-          });
-          let accountId = existing?.accountId;
-          if (!accountId) {
-            if (challenge.intent !== "register") return undefined;
-            const account = await tx.appAccount.create({
-              data: {
-                identities: {
-                  create: { ...identity, provider: challenge.provider, original: true },
-                },
-              },
-              select: appAccountSelect.identifier,
-            });
-            accountId = account.id;
-          }
-          const session = await issueCredentials(this.config, now);
-          await tx.appSession.create({ data: { accountId, ...session.stored } });
-          return session.response;
-        });
-        if (!result) throw new ApiError("REGISTRATION_REQUIRED");
-        return result;
-      } catch (error) {
-        if (
-          !(error instanceof Prisma.PrismaClientKnownRequestError) ||
-          (error.code !== "P2002" && error.code !== "P2034")
-        ) {
-          throw error;
-        }
+    const key = await candidateKey(identity);
+    const result = await identityTransaction(this.database, async (tx) => {
+      const now = this.clock();
+      const consumed = await tx.authChallenge.updateMany({
+        where: { id: challenge.id, consumedAt: null, expiresAt: { gt: now } },
+        data: { consumedAt: now },
+      });
+      if (consumed.count !== 1 || (await identityIsBlocked(tx, key, challenge.createdAt))) {
+        throw new ApiError("UNAUTHORIZED");
       }
-    }
-    throw new ApiError("UNAVAILABLE");
+      const existing = await tx.signInIdentity.findUnique({
+        where: { issuer_subject },
+        select: {
+          ...signInIdentitySelect.accountBinding,
+          account: { select: { deletionConfirmedAt: true } },
+        },
+      });
+      if (existing?.account.deletionConfirmedAt) throw new ApiError("UNAUTHORIZED");
+      let binding = existing;
+      if (!binding) {
+        if (challenge.intent !== "register") return undefined;
+        const account = await tx.appAccount.create({
+          data: {
+            identities: { create: { ...identity, provider: challenge.provider, original: true } },
+          },
+          select: { identities: { select: signInIdentitySelect.accountBinding } },
+        });
+        binding = { ...account.identities[0], account: { deletionConfirmedAt: null } };
+        await invalidateCandidate(tx, key);
+      }
+      const session = await issueCredentials(this.config, now);
+      await tx.appSession.create({
+        data: { accountId: binding.accountId, identityId: binding.id, ...session.stored },
+      });
+      return session.response;
+    });
+    if (!result) throw new ApiError("REGISTRATION_REQUIRED");
+    return result;
   }
 
   async refresh(token: string): Promise<AppSessionResponse> {
@@ -106,6 +108,8 @@ export class IdentityService {
     const where = {
       refreshHash: await credentialHash(token),
       revokedAt: null,
+      identityId: { not: null },
+      account: { deletionConfirmedAt: null },
       refreshExpiresAt: { gt: now },
     };
     const current = await this.database.appSession.findFirst({
@@ -129,6 +133,8 @@ export class IdentityService {
         accessHash: await credentialHash(token),
         accessExpiresAt: { gt: this.clock() },
         revokedAt: null,
+        identityId: { not: null },
+        account: { deletionConfirmedAt: null },
       },
       select: appSessionSelect.principal,
     });
@@ -145,7 +151,7 @@ export class IdentityService {
 
   async profile(session: SessionPrincipal): Promise<AppAccountProfile> {
     const account = await this.database.appAccount.findUnique({
-      where: { id: session.accountId },
+      where: { id: session.accountId, deletionConfirmedAt: null },
       select: appAccountSelect.self,
     });
     if (!account) throw new ApiError("UNAUTHORIZED");

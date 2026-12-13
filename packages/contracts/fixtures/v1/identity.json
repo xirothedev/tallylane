@@ -25,7 +25,8 @@
     "signInMethods": [
       {
         "provider": "google",
-        "original": true
+        "original": true,
+        "id": "81e60ea6-fb3d-4432-b8d3-af08c680f924"
       }
     ]
   },
@@ -34,5 +35,47 @@
     "refreshToken": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
     "accessExpiresAt": "2026-12-13T00:10:00.000Z",
     "refreshExpiresAt": "2027-01-12T00:00:00.000Z"
+  },
+  "lifecycle": {
+    "pendingLink": {
+      "id": "91818ae2-ae7e-4685-b449-b36fe7622161",
+      "provider": "google",
+      "status": "pending",
+      "expiresAt": "2026-12-13T00:15:00.000Z"
+    },
+    "confirmedLink": {
+      "id": "91818ae2-ae7e-4685-b449-b36fe7622161",
+      "provider": "google",
+      "status": "confirmed",
+      "expiresAt": "2026-12-13T00:15:00.000Z"
+    },
+    "unlink": {
+      "status": 204,
+      "body": null
+    },
+    "deletionPreparation": {
+      "id": "91818ae2-ae7e-4685-b449-b36fe7622161",
+      "receipt": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+      "expiresAt": "2026-12-13T00:15:00.000Z"
+    },
+    "deletionStatus": {
+      "id": "91818ae2-ae7e-4685-b449-b36fe7622161",
+      "status": "failed",
+      "steps": [
+        {
+          "kind": "provider_access",
+          "status": "failed"
+        },
+        {
+          "kind": "account_data",
+          "status": "pending"
+        }
+      ]
+    },
+    "conflict": {
+      "code": "CONFLICT",
+      "message": "The operation conflicts with current state.",
+      "requestId": "91818ae2-ae7e-4685-b449-b36fe7622161"
+    }
   }
 }

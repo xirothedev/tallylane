@@ -20,20 +20,24 @@ enum AuthIntent {
 }
 
 model AppAccount {
-  id         String           @id @default(uuid()) @db.Uuid
-  createdAt  DateTime         @default(now()) @db.Timestamptz(3)
-  identities SignInIdentity[]
-  sessions   AppSession[]
+  id                  String               @id @default(uuid()) @db.Uuid
+  createdAt           DateTime             @default(now()) @db.Timestamptz(3)
+  deletionConfirmedAt DateTime?            @db.Timestamptz(3)
+  identities          SignInIdentity[]
+  changes             ProtectedChallenge[]
+  links               PendingSignInLink[]
+  sessions            AppSession[]
 }
 
 model SignInIdentity {
-  id        String     @id @default(uuid()) @db.Uuid
-  accountId String     @db.Uuid
-  account   AppAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  id        String       @id @default(uuid()) @db.Uuid
+  accountId String       @db.Uuid
+  account   AppAccount   @relation(fields: [accountId], references: [id], onDelete: Cascade)
   provider  Provider
-  issuer    String     @db.VarChar(255)
-  subject   String     @db.VarChar(255)
+  issuer    String       @db.VarChar(255)
+  subject   String       @db.VarChar(255)
   original  Boolean
+  sessions  AppSession[]
 
   @@unique([issuer, subject])
   @@unique([accountId, provider])
@@ -44,6 +48,7 @@ model AuthChallenge {
   provider   Provider
   intent     AuthIntent
   nonce      String     @db.VarChar(64)
+  createdAt  DateTime   @default(now()) @db.Timestamptz(3)
   expiresAt  DateTime   @db.Timestamptz(3)
   consumedAt DateTime?  @db.Timestamptz(3)
 
@@ -51,15 +56,118 @@ model AuthChallenge {
 }
 
 model AppSession {
-  id               String     @id @default(uuid()) @db.Uuid
-  accountId        String     @db.Uuid
-  account          AppAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  accessHash       String     @unique @db.Char(64)
-  refreshHash      String     @unique @db.Char(64)
-  accessExpiresAt  DateTime   @db.Timestamptz(3)
-  refreshExpiresAt DateTime   @db.Timestamptz(3)
-  revokedAt        DateTime?  @db.Timestamptz(3)
+  id               String          @id @default(uuid()) @db.Uuid
+  accountId        String          @db.Uuid
+  account          AppAccount      @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  identityId       String?         @db.Uuid
+  identity         SignInIdentity? @relation(fields: [identityId], references: [id], onDelete: SetNull)
+  accessHash       String          @unique @db.Char(64)
+  refreshHash      String          @unique @db.Char(64)
+  accessExpiresAt  DateTime        @db.Timestamptz(3)
+  refreshExpiresAt DateTime        @db.Timestamptz(3)
+  revokedAt        DateTime?       @db.Timestamptz(3)
 
   @@index([accountId])
+  @@index([identityId])
   @@index([refreshExpiresAt])
+}
+
+enum ProtectedIntent {
+  link_candidate
+  link_confirm
+  unlink
+  deletion_confirm
+}
+
+enum LinkStatus {
+  pending
+  confirmed
+  canceled
+  expired
+  conflict
+}
+
+model ProtectedChallenge {
+  id         String          @id @default(uuid()) @db.Uuid
+  accountId  String          @db.Uuid
+  account    AppAccount      @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  provider   Provider
+  intent     ProtectedIntent
+  targetId   String?         @db.Uuid
+  nonce      String          @db.VarChar(64)
+  createdAt  DateTime        @default(now()) @db.Timestamptz(3)
+  expiresAt  DateTime        @db.Timestamptz(3)
+  consumedAt DateTime?       @db.Timestamptz(3)
+
+  @@index([accountId])
+  @@index([expiresAt])
+}
+
+model PendingSignInLink {
+  id           String     @id @default(uuid()) @db.Uuid
+  accountId    String     @db.Uuid
+  account      AppAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  provider     Provider
+  candidateKey String     @db.Char(64)
+  issuer       String?    @db.VarChar(255)
+  subject      String?    @db.VarChar(255)
+  status       LinkStatus @default(pending)
+  expiresAt    DateTime   @db.Timestamptz(3)
+
+  @@index([accountId, provider, status])
+  @@index([candidateKey, status])
+}
+
+enum DeletionStepKind {
+  provider_access
+  hosted_storage
+  account_data
+}
+
+enum DeletionStepState {
+  queued
+  running
+  completed
+  failed
+}
+
+model DeletionRequest {
+  id          String                  @id @default(uuid()) @db.Uuid
+  accountId   String                  @unique @db.Uuid
+  receiptHash String?                 @unique @db.Char(64)
+  expiresAt   DateTime                @db.Timestamptz(3)
+  confirmedAt DateTime?               @db.Timestamptz(3)
+  completedAt DateTime?               @db.Timestamptz(3)
+  steps       DeletionStep[]
+  guards      IdentityDeletionGuard[]
+
+  @@index([expiresAt])
+}
+
+model DeletionStep {
+  id            String            @id @default(uuid()) @db.Uuid
+  requestId     String            @db.Uuid
+  request       DeletionRequest   @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  kind          DeletionStepKind
+  state         DeletionStepState @default(queued)
+  attempts      Int               @default(0)
+  nextAttemptAt DateTime          @db.Timestamptz(3)
+  leaseToken    String?           @db.Uuid
+  leaseUntil    DateTime?         @db.Timestamptz(3)
+
+  @@unique([requestId, kind])
+  @@index([state, nextAttemptAt])
+}
+
+model IdentityDeletionGuard {
+  candidateKey String          @id @db.Char(64)
+  requestId    String          @db.Uuid
+  request      DeletionRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  releasedAt   DateTime?       @db.Timestamptz(3)
+
+  @@index([requestId])
+}
+
+model DeletionRecovery {
+  digest String @id @db.Char(64)
 }

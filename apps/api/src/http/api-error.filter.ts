@@ -8,6 +8,7 @@ const safeErrors = {
   INVALID_REQUEST: [400, "The request is invalid."],
   UNAUTHORIZED: [401, "Valid credentials are required."],
   NOT_FOUND: [404, "The endpoint was not found."],
+  CONFLICT: [409, "The operation conflicts with the current account state."],
   REGISTRATION_REQUIRED: [409, "Registration is required."],
   PAYLOAD_TOO_LARGE: [413, "The request is too large."],
   UNSUPPORTED_MEDIA_TYPE: [415, "Send the request as JSON."],

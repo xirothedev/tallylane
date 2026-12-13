@@ -6,13 +6,16 @@ import { AppModule } from "./app.module.js";
 import { readConfiguration, type ApiClock } from "./configuration.js";
 import { ApiErrorFilter } from "./http/api-error.filter.js";
 
+import type { SyntheticCleanup } from "./deletion/deletion-worker.js";
+
 export async function createApi(
   environment: NodeJS.ProcessEnv,
   clock: ApiClock = () => new Date(),
+  cleanup?: SyntheticCleanup,
 ) {
   const config = readConfiguration(environment);
   const adapter = new NodeAdapter();
-  const app = await NestFactory.create(AppModule.configure(config, clock), adapter, {
+  const app = await NestFactory.create(AppModule.configure(config, clock, cleanup), adapter, {
     abortOnError: false,
     bodyParser: false,
     logger: false,

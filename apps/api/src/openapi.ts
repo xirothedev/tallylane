@@ -17,6 +17,10 @@ try {
       .setVersion("1.0.0")
       .setOpenAPIVersion("3.1.0")
       .addBearerAuth({ type: "http", scheme: "bearer" })
+      .addBearerAuth(
+        { type: "http", scheme: "bearer", description: "Read-only receipt scoped to one deletion" },
+        "deletionReceipt",
+      )
       .build(),
     { operationIdFactory: (_controller, method) => method },
   );

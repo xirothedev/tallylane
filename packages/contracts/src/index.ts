@@ -8,6 +8,14 @@ export const API_ROUTES = {
   refresh: "/v1/sessions/refresh",
   logout: "/v1/sessions/current",
   profile: "/v1/me",
+  protectedChallenge: "/v1/me/auth/challenges",
+  signInLinks: "/v1/me/sign-in-links",
+  signInLink: "/v1/me/sign-in-links/:id",
+  confirmLink: "/v1/me/sign-in-links/:id/confirm",
+  unlink: "/v1/me/sign-in-methods/:id/unlink",
+  prepareDeletion: "/v1/me/deletion-requests",
+  confirmDeletion: "/v1/me/deletion-requests/:id/confirm",
+  deletionStatus: "/v1/deletion-requests/:id",
 } as const;
 
 export const healthSchema = z.strictObject({
@@ -43,13 +51,59 @@ export const sessionSchema = z.strictObject({
 });
 export const profileSchema = z.strictObject({
   accountId: z.uuid(),
-  signInMethods: z.array(z.strictObject({ provider: providerSchema, original: z.boolean() })),
+  signInMethods: z.array(
+    z.strictObject({ id: z.uuid(), provider: providerSchema, original: z.boolean() }),
+  ),
 });
+export const protectedIntentSchema = z.enum([
+  "link_candidate",
+  "link_confirm",
+  "unlink",
+  "deletion_confirm",
+]);
+const targetedIntentSchema = protectedIntentSchema.exclude(["link_candidate"]);
+export const protectedChallengeSchema = z.union([
+  z.strictObject({ intent: z.literal("link_candidate"), provider: providerSchema }),
+  z.strictObject({ intent: targetedIntentSchema, provider: providerSchema, targetId: z.uuid() }),
+]);
+export const targetIdSchema = z.strictObject({ id: z.uuid() });
+export const approvalSchema = exchangeSchema.extend({ approved: z.literal(true) });
+export const linkStatusSchema = z.enum(["pending", "confirmed", "canceled", "expired", "conflict"]);
+export const linkSchema = z.strictObject({
+  id: z.uuid(),
+  provider: providerSchema,
+  status: linkStatusSchema,
+  expiresAt: z.iso.datetime(),
+});
+export type ProtectedChallengeRequest = z.infer<typeof protectedChallengeSchema>;
+export type ApprovalRequest = z.infer<typeof approvalSchema>;
+export type LinkResponse = z.infer<typeof linkSchema>;
+
+export const prepareDeletionSchema = z.strictObject({ replace: z.literal(true).optional() });
+export const deletionPreparationSchema = z.strictObject({
+  id: z.uuid(),
+  receipt: opaqueTokenSchema,
+  expiresAt: z.iso.datetime(),
+});
+export const deletionStatusSchema = z.strictObject({
+  id: z.uuid(),
+  status: z.enum(["awaiting_confirmation", "pending", "failed", "completed"]),
+  steps: z.array(
+    z.strictObject({
+      kind: z.enum(["provider_access", "hosted_storage", "account_data"]),
+      status: z.enum(["pending", "failed", "completed"]),
+    }),
+  ),
+});
+export type DeletionStatus = z.infer<typeof deletionStatusSchema>;
+export type PrepareDeletionRequest = z.infer<typeof prepareDeletionSchema>;
+
 export const errorCodeSchema = z.enum([
   "INVALID_REQUEST",
   "UNAUTHORIZED",
   "NOT_FOUND",
   "REGISTRATION_REQUIRED",
+  "CONFLICT",
   "PAYLOAD_TOO_LARGE",
   "UNSUPPORTED_MEDIA_TYPE",
   "RATE_LIMITED",

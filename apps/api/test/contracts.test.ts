@@ -1,6 +1,10 @@
 import { readFileSync } from "node:fs";
 import {
   API_ROUTES,
+  apiErrorSchema,
+  deletionPreparationSchema,
+  deletionStatusSchema,
+  linkSchema,
   challengeRequestSchema,
   challengeResponseSchema,
   exchangeSchema,
@@ -34,13 +38,22 @@ it("publishes valid synthetic profile and session examples", () => {
     body: null,
   });
   expect(profileSchema.parse(example.profile).signInMethods).toContainEqual({
+    id: "81e60ea6-fb3d-4432-b8d3-af08c680f924",
     provider: "google",
     original: true,
   });
+  const lifecycle = example.lifecycle as Record<string, unknown>;
+  expect(linkSchema.parse(lifecycle.pendingLink).status).toBe("pending");
+  expect(linkSchema.parse(lifecycle.confirmedLink).status).toBe("confirmed");
+  expect(lifecycle.unlink).toEqual({ status: 204, body: null });
+  expect(deletionPreparationSchema.parse(lifecycle.deletionPreparation).id).toBe(
+    deletionStatusSchema.parse(lifecycle.deletionStatus).id,
+  );
+  expect(apiErrorSchema.parse(lifecycle.conflict).code).toBe("CONFLICT");
   expect(session.accessExpiresAt).toBe("2026-12-13T00:10:00.000Z");
 });
 
-it("publishes all seven operations with their identity schemas, security and cache headers", () => {
+it("publishes all operations with their identity schemas, security and cache headers", () => {
   const document = JSON.parse(
     readFileSync(new URL("../../../packages/contracts/openapi.v1.json", import.meta.url), "utf8"),
   ) as {
@@ -60,7 +73,11 @@ it("publishes all seven operations with their identity schemas, security and cac
     components: { schemas: Record<string, object> };
   };
   expect(document.openapi).toBe("3.1.0");
-  expect(Object.keys(document.paths).sort()).toEqual(Object.values(API_ROUTES).sort());
+  expect(Object.keys(document.paths).sort()).toEqual(
+    Object.values(API_ROUTES)
+      .map((route) => route.replace(":id", "{id}"))
+      .sort(),
+  );
   expect(document.components.schemas.ApiError).toMatchObject({ additionalProperties: false });
   for (const [path, verb, status] of [
     [API_ROUTES.challenge, "post", "201"],
