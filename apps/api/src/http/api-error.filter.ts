@@ -1,0 +1,64 @@
+import { Catch, HttpException, type ArgumentsHost, type ExceptionFilter } from "@nestjs/common";
+import type { NodeRequest, NodeResponse } from "@nestjs/platform-node";
+import type { ApiErrorCode } from "@tallylane/contracts";
+import { randomUUID } from "node:crypto";
+import { Prisma } from "../generated/prisma/client.js";
+
+const safeErrors = {
+  INVALID_REQUEST: [400, "The request is invalid."],
+  UNAUTHORIZED: [401, "Valid credentials are required."],
+  FORBIDDEN: [403, "Permission is required for this operation."],
+  NOT_FOUND: [404, "The endpoint was not found."],
+  CONFLICT: [409, "The operation conflicts with the current account state."],
+  REGISTRATION_REQUIRED: [409, "Registration is required."],
+  PAYLOAD_TOO_LARGE: [413, "The request is too large."],
+  UNSUPPORTED_MEDIA_TYPE: [415, "Send the request as JSON."],
+  RATE_LIMITED: [429, "Too many requests."],
+  UNAVAILABLE: [503, "The service is unavailable."],
+  INTERNAL_ERROR: [500, "The service could not complete the request."],
+} as const satisfies Record<ApiErrorCode, readonly [number, string]>;
+
+export function safeErrorCode(status: number) {
+  return (Object.keys(safeErrors) as ApiErrorCode[]).find((code) => safeErrors[code][0] === status);
+}
+
+function databaseIsUnavailable(error: unknown) {
+  return (
+    error instanceof Prisma.PrismaClientInitializationError ||
+    (error instanceof Prisma.PrismaClientKnownRequestError &&
+      ["P1001", "P1002", "P1008", "P1017", "P2024", "P2037"].includes(error.code))
+  );
+}
+
+export class ApiError extends HttpException {
+  constructor(readonly code: keyof typeof safeErrors) {
+    const [status, message] = safeErrors[code];
+    super(message, status);
+  }
+}
+
+@Catch()
+export class ApiErrorFilter implements ExceptionFilter {
+  catch(error: unknown, host: ArgumentsHost) {
+    const context = host.switchToHttp();
+    const req = context.getRequest<NodeRequest>();
+    const res = context.getResponse<NodeResponse>();
+    const status =
+      error instanceof HttpException ? error.getStatus() : databaseIsUnavailable(error) ? 503 : 500;
+    const code =
+      error instanceof ApiError ? error.code : (safeErrorCode(status) ?? "INTERNAL_ERROR");
+    const [responseStatus, message] = safeErrors[code];
+    const requestId = randomUUID();
+    if (responseStatus >= 500 && responseStatus !== 503) {
+      console.error(JSON.stringify({ event: "api_error", requestId, status: responseStatus }));
+    }
+    res.setHeader("Cache-Control", "no-store");
+    if (
+      responseStatus === 401 &&
+      (req.method === "GET" || req.method === "DELETE" || req.headers.authorization)
+    ) {
+      res.setHeader("WWW-Authenticate", "Bearer");
+    }
+    res.status(responseStatus).json({ code, message, requestId });
+  }
+}

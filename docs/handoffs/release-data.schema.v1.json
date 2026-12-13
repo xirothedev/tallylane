@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tallylane public release data v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "availability", "release", "platforms", "features"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "availability": { "enum": ["unverified", "prerelease", "available"] },
+    "release": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/release" }] },
+    "platforms": { "type": "array", "items": { "$ref": "#/$defs/platform" } },
+    "features": { "type": "array", "items": { "$ref": "#/$defs/feature" } }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "availability": { "const": "available" } } },
+      "then": { "properties": { "release": { "$ref": "#/$defs/release" } } }
+    },
+    {
+      "if": { "properties": { "availability": { "enum": ["unverified", "prerelease"] } } },
+      "then": { "properties": { "release": { "type": "null" } } }
+    }
+  ],
+  "$defs": {
+    "url": { "type": "string", "format": "uri", "pattern": "^https://" },
+    "version": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+){0,2}$" },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sourceUrl", "verifiedOn"],
+      "properties": {
+        "sourceUrl": { "$ref": "#/$defs/url" },
+        "verifiedOn": { "type": "string", "format": "date" }
+      }
+    },
+    "release": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "storeUrl", "evidence"],
+      "properties": {
+        "version": { "$ref": "#/$defs/version" },
+        "storeUrl": { "$ref": "#/$defs/url" },
+        "evidence": { "$ref": "#/$defs/evidence" }
+      }
+    },
+    "platform": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["os", "minimumVersion", "deviceFamilies", "evidence"],
+      "properties": {
+        "os": { "enum": ["ios", "ipados"] },
+        "minimumVersion": { "$ref": "#/$defs/version" },
+        "deviceFamilies": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["iphone", "ipad"] }
+        },
+        "evidence": { "$ref": "#/$defs/evidence" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "os": { "const": "ios" } } },
+          "then": { "properties": { "deviceFamilies": { "items": { "const": "iphone" } } } }
+        },
+        {
+          "if": { "properties": { "os": { "const": "ipados" } } },
+          "then": { "properties": { "deviceFamilies": { "items": { "const": "ipad" } } } }
+        }
+      ]
+    },
+    "feature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "status", "evidence"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$" },
+        "status": { "enum": ["available", "prerelease"] },
+        "evidence": { "$ref": "#/$defs/evidence" }
+      }
+    }
+  }
+}

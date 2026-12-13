@@ -1,0 +1,15 @@
+{
+  "name": "@tallylane/diagnostics-worker",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.5",
+  "scripts": {
+    "build": "cf build --mode staging",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "2.0.3",
+    "cf": "1.1.0",
+    "vite": "8.4.2"
+  }
+}

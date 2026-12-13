@@ -1,0 +1,228 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createApi } from "../src/bootstrap.js";
+import { readConfiguration } from "../src/configuration.js";
+import { apiErrorSchema } from "@tallylane/contracts";
+
+const DATABASE_URL = "postgresql://synthetic:synthetic@127.0.0.1:1/tallylane_test";
+
+describe("API HTTP contract", () => {
+  let app: Awaited<ReturnType<typeof createApi>> | undefined;
+  let base: string;
+
+  beforeAll(async () => {
+    app = await createApi({
+      API_ENV: "test",
+      DATABASE_URL,
+      SYNTHETIC_PROOF_SECRET: "synthetic-probe-secret-not-used-outside-tests",
+    });
+    await app.listen(0, "127.0.0.1");
+    base = await app.getUrl();
+  });
+  afterAll(async () => app?.close());
+
+  function challenge(body: string, contentType = "application/json") {
+    return fetch(new URL("/v1/auth/challenges", base), {
+      method: "POST",
+      headers: { "Content-Type": contentType },
+      body,
+    });
+  }
+
+  it("keeps liveness compatible independently of PostgreSQL", async () => {
+    const response = await fetch(new URL("/health", base));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ status: "ok", service: "tallylane-api" });
+    const readiness = await fetch(new URL("/ready", base));
+    expect(readiness.status).toBe(503);
+    expect(await readiness.json()).toEqual({ status: "unavailable" });
+  });
+
+  it.each([
+    ['{"provider":null,"intent":"register"}', "application/json", 400, "INVALID_REQUEST"],
+    [
+      '{"provider":"apple","intent":"register","unexpected":"sample-secret"}',
+      "application/json",
+      400,
+      "INVALID_REQUEST",
+    ],
+    ['{"provider":sample-secret', "application/json", 400, "INVALID_REQUEST"],
+    ["sample-secret".repeat(2_000), "application/json", 413, "PAYLOAD_TOO_LARGE"],
+    ["sample-secret", "text/plain", 415, "UNSUPPORTED_MEDIA_TYPE"],
+  ])("returns a safe error for invalid body %#", async (body, type, status, code) => {
+    const response = await challenge(body, type);
+    expect(response.status).toBe(status);
+    const text = await response.text();
+    expect(text).not.toContain("sample-secret");
+    expect(apiErrorSchema.parse(JSON.parse(text)).code).toBe(code);
+  });
+
+  it("requires an active App session for profile and supplies a credential challenge", async () => {
+    const response = await fetch(new URL("/v1/me", base));
+    expect(response.status).toBe(401);
+    expect(response.headers.get("www-authenticate")).toBe("Bearer");
+  });
+
+  it("maps an unavailable database to a typed identity error", async () => {
+    const response = await challenge('{"provider":"apple","intent":"register"}');
+    expect(response.status).toBe(503);
+    expect(apiErrorSchema.parse(await response.json()).code).toBe("UNAVAILABLE");
+  });
+
+  it("throttles repeated anonymous challenges and supplies Retry-After", async () => {
+    let response: Response | undefined;
+    for (let index = 0; index <= 30; index++) {
+      response = await challenge("{}");
+      if (response.status === 429) break;
+      await response.body?.cancel();
+    }
+    expect(response?.status).toBe(429);
+    expect(Number(response?.headers.get("retry-after"))).toBeGreaterThan(0);
+    expect(apiErrorSchema.parse(await response?.json()).code).toBe("RATE_LIMITED");
+  });
+
+  const syntheticReference = "bf05aba4-fa90-4737-b904-6ff2c4d3d57f";
+  it.each([
+    ["POST", "/v1/me/support-requests"],
+    ["GET", "/v1/me/support-requests/current"],
+    ["GET", `/v1/me/support-requests/${syntheticReference}`],
+    ["DELETE", `/v1/me/support-requests/${syntheticReference}`],
+    ["POST", "/v1/admin/auth/challenges"],
+    ["POST", "/v1/admin/auth/exchange"],
+    ["POST", "/v1/admin/support-requests/lookup"],
+    ["DELETE", "/v1/admin/sessions/current"],
+  ])("enforces request limits on %s %s", async (method, path) => {
+    if (method === "POST") {
+      const oversized = await fetch(new URL(path, base), {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ value: "x".repeat(16_384) }),
+      });
+      expect(oversized.status).toBe(413);
+      const wrongType = await fetch(new URL(path, base), {
+        method,
+        headers: { "Content-Type": "text/plain" },
+        body: "{}",
+      });
+      expect(wrongType.status).toBe(415);
+    }
+    let response: Response | undefined;
+    for (let index = 0; index <= 30; index += 1) {
+      response = await fetch(new URL(path, base), {
+        method,
+        ...(method === "POST" && { headers: { "Content-Type": "application/json" }, body: "{}" }),
+      });
+      if (response.status === 429) break;
+      await response.body?.cancel();
+    }
+    expect(response?.status).toBe(429);
+    expect(apiErrorSchema.parse(await response?.json()).code).toBe("RATE_LIMITED");
+  });
+});
+
+it.each(["staging", "production"])("rejects synthetic credentials in %s", async (environment) => {
+  await expect(
+    createApi({
+      API_ENV: environment,
+      DATABASE_URL,
+      SYNTHETIC_PROOF_SECRET: "synthetic-integration-secret-not-used-outside-tests",
+    }),
+  ).rejects.toThrow("Synthetic authentication requires a local environment");
+  await expect(
+    createApi({
+      API_ENV: environment,
+      DATABASE_URL,
+      SYNTHETIC_STAFF_PROOF_SECRET: "synthetic-staff-proof-secret-only-for-tests",
+    }),
+  ).rejects.toThrow("Synthetic authentication requires a local environment");
+});
+
+it.each(["preview", "production"])("rejects synthetic auth on Vercel %s", async (environment) => {
+  await expect(
+    createApi({
+      VERCEL_ENV: environment,
+      DATABASE_URL,
+      SYNTHETIC_PROOF_SECRET: "synthetic-local-secret-only-for-http-tests",
+    }),
+  ).rejects.toThrow("Synthetic authentication requires a local environment");
+});
+
+it("requires separate local proof secrets for staff and App accounts", async () => {
+  const secret = "duplicate-synthetic-proof-secret-only-for-tests";
+  await expect(
+    createApi({
+      API_ENV: "test",
+      DATABASE_URL,
+      SYNTHETIC_PROOF_SECRET: secret,
+      SYNTHETIC_STAFF_PROOF_SECRET: secret,
+    }),
+  ).rejects.toThrow("Synthetic staff authentication requires a separate proof secret");
+});
+
+it.each([
+  { vercelEnvironment: "production", apiEnvironment: "staging" },
+  { vercelEnvironment: "preview", apiEnvironment: "development" },
+])(
+  "rejects an API environment override on Vercel $vercelEnvironment",
+  ({ vercelEnvironment, apiEnvironment }) => {
+    expect(() =>
+      readConfiguration({
+        API_ENV: apiEnvironment,
+        VERCEL_ENV: vercelEnvironment,
+        NODE_ENV: "production",
+        DATABASE_URL,
+        SWAGGER_ACCESS_SECRET: "swagger-fixture-only-for-environment-coverage",
+      }),
+    ).toThrow("API environment does not match the Vercel deployment target");
+  },
+);
+
+it("rejects malformed database CA overrides and conflicting connection TLS arguments", async () => {
+  await expect(
+    createApi({ API_ENV: "staging", DATABASE_URL, DATABASE_CA_PEM: "invalid-certificate" }),
+  ).rejects.toThrow("Invalid database CA certificate");
+  await expect(
+    createApi({
+      API_ENV: "staging",
+      DATABASE_URL: `${DATABASE_URL}?sslmode=disable`,
+      DATABASE_CA_PEM: "configured-certificate",
+    }),
+  ).rejects.toThrow("Database CA configuration cannot be combined with URL TLS options");
+});
+
+it("protects Swagger UI, assets, and both raw document formats", async () => {
+  const secret = "swagger-local-secret-for-the-http-contract-test-only";
+  const app = await createApi({ API_ENV: "test", DATABASE_URL, SWAGGER_ACCESS_SECRET: secret });
+  try {
+    await app.listen(0, "127.0.0.1");
+    const base = await app.getUrl();
+    const authorization = "Basic " + Buffer.from("swagger:" + secret).toString("base64");
+    const routes = [
+      ["/docs", "text/html"],
+      ["/docs/swagger-ui.css", "text/css"],
+      ["/docs/swagger-ui-init.js", "javascript"],
+      ["/docs/openapi.json", "application/json"],
+      ["/docs/openapi.yaml", "yaml"],
+    ] as const;
+    for (const [path, mediaType] of routes) {
+      const denied = await fetch(new URL(path, base));
+      expect(denied.status, path).toBe(401);
+      expect(denied.headers.get("www-authenticate")).toContain("Basic");
+      const allowed = await fetch(new URL(path, base), { headers: { authorization } });
+      expect(allowed.status, path).toBe(200);
+      expect(allowed.headers.get("content-type")).toContain(mediaType);
+      expect(allowed.headers.get("cache-control")).toBe("no-store");
+      if (path === "/docs/openapi.json") {
+        expect(await allowed.json()).toMatchObject({
+          openapi: "3.1.0",
+          paths: {
+            "/v1/admin/support-requests/lookup": { post: { security: [{ staffSession: [] }] } },
+          },
+        });
+      } else {
+        await allowed.body?.cancel();
+      }
+    }
+  } finally {
+    await app.close();
+  }
+});

@@ -7,3 +7,5 @@ Tools
 docs
 .github
 DerivedData
+apps/api/src/generated/
+packages/contracts/openapi.v1.json

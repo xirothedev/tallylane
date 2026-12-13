@@ -1,0 +1,121 @@
+{
+  "challengeRequest": {
+    "provider": "google",
+    "intent": "register"
+  },
+  "challengeResponse": {
+    "challengeId": "44442e73-4033-46bc-90b2-0be01214c902",
+    "nonce": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+    "expiresAt": "2026-12-13T00:02:00.000Z"
+  },
+  "exchangeRequest": {
+    "challengeId": "44442e73-4033-46bc-90b2-0be01214c902",
+    "proof": "synthetic-proof-format-example"
+  },
+  "refreshRequest": {
+    "refreshToken": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+  },
+  "logout": {
+    "authorization": "Bearer AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "status": 204,
+    "body": null
+  },
+  "profile": {
+    "accountId": "b1f06b86-5bfd-4c5c-9a16-907f78f04050",
+    "signInMethods": [
+      {
+        "provider": "google",
+        "original": true,
+        "id": "81e60ea6-fb3d-4432-b8d3-af08c680f924"
+      }
+    ]
+  },
+  "session": {
+    "accessToken": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "refreshToken": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+    "accessExpiresAt": "2026-12-13T00:10:00.000Z",
+    "refreshExpiresAt": "2027-01-12T00:00:00.000Z"
+  },
+  "support": {
+    "openingRequest": {
+      "challengeId": "6622e491-2162-49f5-801a-b114d589c615",
+      "proof": "synthetic-support-opening-proof",
+      "approved": true,
+      "originalUnavailable": true
+    },
+    "emailDraft": {
+      "body": "bf05aba4-fa90-4737-b904-6ff2c4d3d57f"
+    },
+    "open": {
+      "reference": "bf05aba4-fa90-4737-b904-6ff2c4d3d57f",
+      "status": "open",
+      "openedAt": "2026-12-13T00:00:00.000Z",
+      "expiresAt": "2026-12-20T00:00:00.000Z",
+      "closedAt": null
+    },
+    "expired": {
+      "reference": "bf05aba4-fa90-4737-b904-6ff2c4d3d57f",
+      "status": "expired",
+      "openedAt": "2026-12-13T00:00:00.000Z",
+      "expiresAt": "2026-12-20T00:00:00.000Z",
+      "closedAt": "2026-12-20T00:00:00.000Z"
+    },
+    "staffLookupRequest": {
+      "reference": "bf05aba4-fa90-4737-b904-6ff2c4d3d57f",
+      "purpose": "handle_deletion_support"
+    },
+    "staffLookupResponse": {
+      "provider": "google",
+      "status": "open",
+      "openedAt": "2026-12-13T00:00:00.000Z",
+      "expiresAt": "2026-12-20T00:00:00.000Z",
+      "closedAt": null
+    },
+    "staffSession": {
+      "accessToken": "staff_sssssssssssssssssssssssssssssssssssssssssss",
+      "expiresAt": "2026-12-13T00:15:00.000Z"
+    }
+  },
+  "lifecycle": {
+    "pendingLink": {
+      "id": "91818ae2-ae7e-4685-b449-b36fe7622161",
+      "provider": "google",
+      "status": "pending",
+      "expiresAt": "2026-12-13T00:15:00.000Z"
+    },
+    "confirmedLink": {
+      "id": "91818ae2-ae7e-4685-b449-b36fe7622161",
+      "provider": "google",
+      "status": "confirmed",
+      "expiresAt": "2026-12-13T00:15:00.000Z"
+    },
+    "unlink": {
+      "status": 204,
+      "body": null
+    },
+    "deletionPreparation": {
+      "id": "91818ae2-ae7e-4685-b449-b36fe7622161",
+      "receipt": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+      "expiresAt": "2026-12-13T00:15:00.000Z"
+    },
+    "deletionStatus": {
+      "id": "91818ae2-ae7e-4685-b449-b36fe7622161",
+      "status": "failed",
+      "steps": [
+        {
+          "kind": "provider_access",
+          "status": "failed"
+        },
+        {
+          "kind": "account_data",
+          "status": "pending"
+        }
+      ]
+    },
+    "conflict": {
+      "code": "CONFLICT",
+      "message": "The operation conflicts with current state.",
+      "requestId": "91818ae2-ae7e-4685-b449-b36fe7622161"
+    }
+  }
+}

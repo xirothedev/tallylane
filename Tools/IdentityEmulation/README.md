@@ -12,7 +12,7 @@ Supabase project credentials.
 
 This is an emulator smoke check only: it does not exercise Tallylane,
 Supabase, OAuth sign-in, identity linking, provider production behavior or
-account recovery. It cannot satisfy the managed identity acceptance contract.
+account recovery. It cannot satisfy the managed identity acceptance contract. The web CI job also runs the optional compiled API integration below.
 Do not configure the hosted development project or production Apple/Google
 credentials to use these endpoints. Never supply actual users or secrets to
 the emulator.
@@ -80,3 +80,13 @@ workflow uses `oven-sh/setup-bun` with `bun install --frozen-lockfile
 runtime review above still applies to it. Locally verified on macOS arm64 with
 Bun 1.4.6: `bun test` passed both emulator checks (2 tests, 20 expectations).
 The workflow was not re-run on GitHub Actions.
+
+## Compiled API integration
+
+Build the workspace and apply the API migrations to disposable PostgreSQL. Run
+`bun test` from this directory with `TEST_DATABASE_URL` pointing at that database.
+The Apple test obtains an authorization code and signed ID token from the
+loopback emulator, registers through the compiled API, reads the App profile,
+rejects replay, and revokes the provider fixture refresh token. Revocation here
+exercises the emulator endpoint directly. Live Apple and the API's account
+deletion provider cleanup have separate acceptance checks.

@@ -1,0 +1,121 @@
+# Tallylane identity and support API
+
+Run the API on the repository's pinned Bun release with a separate local PostgreSQL 17 database for synthetic data. Install the workspace dependencies from the repository root with `bun install --frozen-lockfile`.
+
+From `apps/api`, set `DATABASE_URL` to the disposable database, then generate and apply the checked-in migration and build the API. The same database URL can be assigned to `TEST_DATABASE_URL` for the HTTP integration suite. The restore test uses a disposable PostgreSQL role with `CREATEDB` to create and remove two temporary databases.
+
+```sh
+export DATABASE_URL='postgresql://tallylane_test:tallylane_test@127.0.0.1:5432/tallylane_test?schema=api_integration'
+export TEST_DATABASE_URL="$DATABASE_URL"
+bunx --bun prisma migrate deploy
+(
+  cd ../..
+  bun run build
+)
+bun run test
+```
+
+The suite uses synthetic Apple and Google proof fixtures. To run the compiled service separately, set `API_ENV=development` and provide a local `SYNTHETIC_PROOF_SECRET` of at least 32 characters. Use `bun run start`. The development service binds to loopback. The synthetic secret only enables signed synthetic proofs and is rejected in staging, production, or with a non-loopback database. With no secret configured, service probes remain available.
+
+The API keeps durable opaque session credentials in PostgreSQL as digests of random tokens. It checks session state at each protected request and rotates both tokens on refresh. The client should serialize refresh calls and sign in again if it loses a successful refresh response. The synthetic proof fixture demonstrates challenge binding and token verification. Live OAuth provider configuration is a later integration.
+
+## Local staff and support workflow
+
+The HTTP integration suite seeds individual synthetic staff identities and grants `read_support_case` to selected staff. A standalone local instance uses `SYNTHETIC_STAFF_PROOF_SECRET` with at least 32 characters and a value distinct from `SYNTHETIC_PROOF_SECRET`. Seed only synthetic handles and their explicit grants in the disposable database. The local fixture signs an HS256 proof with the staff issuer `urn:tallylane:synthetic:staff`, audience `tallylane-admin:local`, seeded handle as `sub`, and challenge nonce. Staff sessions last 15 minutes and require fresh sign-in after expiration.
+
+The customer opens a case using a fresh protected proof of the exact secondary binding and declares `originalUnavailable: true`. The authenticated current-request route recovers the reference after an uncertain submission. The reference is used for the synthetic email handoff and staff lookup. Staff provide `handle_deletion_support` as the lookup purpose. Case details are returned only after the read audit commits. Confirmed self-service deletion blocks both customer and staff case access before the account cleanup step removes the case. Local cleanup purges cases after their visibility window and audit events after 30 days. Live staff identity, mailbox, support verification and execution, and production retention follow separate acceptance checks.
+
+Run `bun run openapi` after building to regenerate the [OpenAPI contract](../../packages/contracts/openapi.v1.json) on standard output. The Swift fixture check exercises Foundation decoding without building the iOS app.
+
+```sh
+swift test/verify-consumer-contract.swift ../../packages/contracts/fixtures/v1/identity.json
+```
+
+CI applies the migrations to a fresh PostgreSQL service, checks schema drift, compares the generated OpenAPI artifact, and runs the HTTP and Swift fixture checks.
+
+## Provider and Swagger configuration
+
+Set `SWAGGER_ACCESS_SECRET` to a distinct high-entropy value to enable `/docs`, including protected JSON and YAML. The documentation uses HTTP Basic with username `swagger`. API operations retain their own authorization schemes. Hosted documentation requires an HTTPS endpoint. Production rejects this interactive mode.
+
+Set `GOOGLE_CLIENT_ID` to the App proof audience. The App must obtain an ID token with the issued challenge nonce. The API verifies Google's signing keys, canonical issuer, audience, timestamp and nonce before consuming the challenge. Use synthetic fixtures independently of provider mode. A native client must demonstrate the nonce-bearing flow before enabling its sign-in UI.
+
+Set `STAFF_GOOGLE_CLIENT_ID`, `STAFF_GOOGLE_CLIENT_SECRET`, and `STAFF_GOOGLE_CALLBACK_URL` together for staff browser sign-in. Start at `/v1/admin/auth/google` and allow Google to return to `/v1/admin/auth/google/callback`. In the Tallylane Dev Google Cloud project, the `Tallylane Dev Staff Web` client is registered for `http://localhost:3000/v1/admin/auth/google/callback`. Use a separate OAuth audience for staff. Load the client secret through the approved secret store. Grant staff access internally to the handle `google:<SHA-256 hex of the verified Google subject>` and explicitly grant only the required permissions. The browser callback requires its originating cookie, a single-use state and PKCE. Google staff session issuance requires a named, active grant and returns an opaque 15-minute token.
+
+Apple provider-shaped testing accepts emulator issuer and keys only in the test environment on loopback. The emulator harness can exchange a synthetic Apple authorization code, register through the built API and exercise revocation against the emulator directly. That test leaves Apple production credentials and deletion-provider cleanup as independent checks. [Emulator harness](../../Tools/IdentityEmulation/README.md)
+
+## Supported deletion acceptance
+
+The local synthetic staff permission `verify_support_case` allows an audited verify or deny command. A verified case remains eligible for at most 24 hours and never outlives its original seven-day expiry. The App prepares a receipt-bearing deletion using the support reference and sends an explicit confirmation with a newly issued `support_deletion_confirm` proof. Preparation and confirmation are scoped to the case and its exact opening binding. Confirmed deletion reuses the existing fence and cleanup worker.
+
+This slice keeps verification restricted to synthetic staff while scoped assignment and live support procedures are pending. See the [milestone 5 plan](../../docs/plans/nestjs-api.md#milestone-5--support-execution-and-admin-operations) for the remaining Admin and deployment work.
+
+## Local verification
+
+Verified with Bun 1.4.5, Prisma 7.10.1, and disposable PostgreSQL 17.12 on macOS. The workspace build, typecheck, lint, format check, migration deployment and drift check, and OpenAPI regeneration passed. The full workspace test run passed 32 tests and skipped the optional redaction model test. The compiled API completed an in-flight request with a structured HTTP 503 during SIGTERM shutdown, and Swift 6.4.2 decoded the shared identity fixtures. Live providers, hosted infrastructure, and signed iOS builds are later verification targets.
+
+The protected App account changes milestone passed 39 tests in two consecutive full runs, with the optional redaction model test skipped. Fresh migrations showed no schema drift. A seeded legacy migration preserved attributable sessions and revoked ambiguous ones. The HTTP suite exercised concurrent account changes, deletion receipt recovery, terminal cleanup failure, expired worker lease recovery, and a pre-deletion PostgreSQL restore. The compiled HTTP smoke test exercised linking and deletion. The generated OpenAPI matched the checked-in artifact, and Swift 6.4.2 decoded the lifecycle fixtures.
+
+The staff access and deletion support milestone passed 53 tests with the optional redaction model test skipped. A fresh schema and a seeded Milestone 2 upgrade showed no schema drift. The upgrade preserved an App account, its sign-in binding and active session, and its prepared deletion. HTTP tests exercised concurrent case opening, unlinking and cancellation, exact binding checks after relinking, separate staff credentials and permissions, and case access after restore. A PostgreSQL lock test held the audit insert open and verified that self-service confirmation waited for the audit transaction. An injected audit failure returned 503 without case details. The compiled API exercised authorized and unauthorized staff lookups, checked operational log fields, and drained on SIGTERM. The generated OpenAPI matched the published artifact, and Swift 6.4.2 decoded the support fixtures.
+
+## Local deletion recovery drill
+
+The recovery command is compiled with the API. Export confirmed deletion evidence
+from the authoritative synthetic database after stopping writes and keep the file
+outside the backup being restored. Keep the printed SHA-256 digest with the
+protected restore instructions. Use a fresh file path for each export.
+
+```sh
+bun dist/deletion/recovery-command.js export /path/to/restricted-deletions.json
+```
+
+Point `DATABASE_URL` to the restored database, set `DELETION_RECOVERY_MODE=restore` and `DELETION_RECOVERY_DIGEST`
+to the digest from the trusted export, and keep the usual local synthetic
+configuration. The API returns 503 for readiness and business routes while that
+digest is missing or unreconciled. The restore must boot with this setting before serving
+any traffic.
+
+```sh
+bun dist/deletion/recovery-command.js reconcile /path/to/restricted-deletions.json
+```
+
+After reconciliation, confirm readiness, session revocation, and cleanup state.
+Keep the original snapshot and the evidence scoped to the disposable drill.
+This runbook covers local synthetic recovery. Production evidence collection,
+retention, restore authorization, and live provider cleanup require their own
+acceptance checks.
+
+The worker uses the deletion step rows as the durable queue. Nest's transactional
+outbox was evaluated as a transport relay with a Prisma transaction adapter.
+This milestone's work is local and the same step rows must expose receipt
+status, order account data cleanup after prerequisites, and participate in
+restore reconciliation. Using the relay here would also require maintaining
+and synchronizing a separate message lifecycle with those rows.
+[NestJS transactional outbox](https://docs.nestjs.com/reliability/outbox)
+
+## Remaining API staging surfaces
+
+- Operations exposes assigned support cases, case-scoped provider summaries, incident records, server build and dependency status, separate audit grants, and versioned rollout actions. Use Swagger's named staff permissions. Set `API_BUILD` to the deployment identifier and `ROLLOUT_ALLOWED` to the approved capabilities. Capability changes need the current revision and expire after at most 60 minutes. The public capability read defaults to disabled. Hosted ingestion and customer Google proofs also observe the server gate.
+- Configure the diagnostics Worker using its [free-stage handoff](../../Tools/DiagnosticsWorker/README.md). The internal maintenance endpoint uses its own `MAINTENANCE_SERVICE_SECRET`. It performs bounded retention work and shares the local deletion worker when running a synthetic proof fixture. Hosted account deletion remains gated while production cleanup and recovery are unverified.
+- The optional hosted-sync prototype uses a loopback S3 fixture only. The client supplies ciphertext capped at 256 KiB per version, an idempotency key and a base revision. A stale edit creates a conflict version. Send the selected ciphertext with `X-Resolve-Conflict` and the current base revision to explicitly resolve a candidate. The feed returns at most 100 changes per page. Tombstones block old versions and offline writes. The prototype uses a 128-upload limit per account. Hosted destination changes, trusted-device enrollment, live R2 and backup retention need further acceptance.
+
+## Vercel and Neon
+
+The `tallylane-api` project uses Vercel's NestJS preset with `apps/api` as its Root Directory. Files outside the Root Directory are included so Vercel can install Bun workspaces from the root lockfile and build the local `@tallylane/contracts` dependency. The Build Command compiles the API and applies the checked-in Prisma migrations. The native Neon integration injects the pooled `DATABASE_URL` for the application and the unpooled `DATABASE_URL_UNPOOLED` for Prisma CLI.
+
+Vercel Production tracks `main` and uses the `tallylane-api-db` Neon project. Git Preview builds are limited to open pull requests and use the separate `tallylane-api-preview-db` Neon project. The Marketplace connection requests a database branch for each Preview Git branch. Keep Vercel Authentication enabled on Preview and use a Neon database whose source branch contains synthetic data only. Vercel Production maps to API Production and Vercel Preview maps to API staging, where protected Swagger can be enabled. The hosted pool permits up to two PostgreSQL connections per API process.
+
+On 2026-12-13, Vercel installed directly from the workspace lockfile, built NestJS with the Bun runtime and deployed the function in Singapore. Neon Free in Singapore applied all 13 Prisma migrations through the native integration. The Production domain returned HTTP 200 on `/health`, `/ready` and `/v1/capabilities`. All three capabilities were disabled. Unauthenticated Admin service status returned 401 and the Production Swagger document returned 404. The standalone Vercel bundle also served authenticated Swagger UI, CSS, JavaScript, JSON and YAML on loopback.
+
+The API rejects an explicit `API_ENV` value that conflicts with its Production or Preview target. The Git build rule skips revisions without the API's Vercel configuration and previews without a pull request ID. PR #62 verified cancellation before the PR opened, isolated Neon Preview migrations and readiness, and authenticated Swagger parity. The PR records the Production rollback checkpoint. A hosted rollback rehearsal and validation of separate runtime, migration and recovery database roles remain production acceptance work. [PR #62](https://github.com/xirothedev/tallylane/pull/62)
+
+[Vercel monorepos](https://vercel.com/docs/monorepos) · [Pull-request-only previews](https://vercel.com/changelog/pull-request-only-preset-now-available-for-preview-builds) · [Vercel-managed Neon integration](https://neon.com/docs/guides/vercel-managed-integration)
+
+## Retired free staging verification
+
+The Supabase Free sandbox used the dedicated `tallylane_api_staging` schema. Its migration login could create objects inside that schema. The API login had schema usage and read/write access to the 20 application tables. Both logins lacked database-wide CREATE, and the API login could neither create schema objects nor read the migration ledger.
+
+The API supports a provider CA certificate in `DATABASE_CA_PEM`. With a CA override, omit TLS options from `DATABASE_URL` so the explicit TLS settings verify the server certificate and hostname.
+
+The sandbox applied all 13 checked-in migrations. Prisma CLI on the test host rejected the pooler's certificate. Staging used the certificate-verified PostgreSQL driver to apply the migrations in a transaction and record their original checksums in Prisma's ledger. The bootstrap skipped the existing `public` schema declaration. A second run found all 13 entries complete. The compiled Prisma client verified database access with the restricted API login.
+
+The owner then retired the Vercel staging project, Supabase schema and two logins, and Cloudflare staging Worker and D1 database. The [Worker handoff](../../Tools/DiagnosticsWorker/README.md) records the hosted diagnostics smoke check with a compiled loopback API.
