@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "../generated/prisma/client.js";
 import { ApiError } from "../http/api-error.filter.js";
 
 export async function requireVerifiedSupport(

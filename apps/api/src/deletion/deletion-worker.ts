@@ -5,7 +5,7 @@ import {
   type BeforeApplicationShutdown,
   type OnApplicationBootstrap,
 } from "@nestjs/common";
-import type { DeletionStep } from "@prisma/client";
+import type { DeletionStep } from "../generated/prisma/client.js";
 import {
   API_CLOCK,
   API_CONFIGURATION,

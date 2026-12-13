@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { HostedVersion, Prisma } from "@prisma/client";
+import type { HostedVersion, Prisma } from "../generated/prisma/client.js";
 import { syncChangeSchema, type SyncKind } from "@tallylane/contracts";
 import { createHash } from "node:crypto";
 import { API_CLOCK, type ApiClock } from "../configuration.js";

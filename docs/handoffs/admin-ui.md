@@ -2,7 +2,7 @@
 
 Swagger is the integration handoff for the future Admin client. The implementation deliverable is the NestJS API, checked-in OpenAPI, protected Swagger UI, Swagger JSON and YAML, and synthetic examples. There is currently no Admin application. [Current OpenAPI contract](../../packages/contracts/openapi.v1.json) · [API verification](../../apps/api/README.md#local-verification)
 
-Use the OpenAPI artifact for types and contract tests. Use the protected local or staging Swagger UI to exercise allowed calls on synthetic records once Milestone 4 ships. The current contract covers synthetic staff sessions and audited lookup by reference. Additional operations appear in the artifact as each milestone is implemented. [Swagger feature plan](../plans/nestjs-api.md#milestone-4--provider-adapters-and-swagger)
+Use the OpenAPI artifact for types and contract tests. Use the protected Swagger UI on loopback or an isolated Vercel PR Preview to exercise allowed calls on synthetic records. The UI publishes the same OpenAPI document as protected JSON and YAML. [Swagger configuration](../../apps/api/README.md#provider-and-swagger-configuration)
 
 | Swagger area | What the contract covers |
 | --- | --- |

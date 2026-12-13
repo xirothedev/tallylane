@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { Prisma, ProtectedChallenge, ProtectedIntent } from "@prisma/client";
+import type { Prisma, ProtectedChallenge, ProtectedIntent } from "../generated/prisma/client.js";
 import type { ExchangeRequest, ProtectedChallengeRequest } from "@tallylane/contracts";
 import { API_CLOCK, type ApiClock } from "../configuration.js";
 import { Database } from "../database.js";

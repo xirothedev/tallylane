@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { RolloutRevision } from "@prisma/client";
+import type { RolloutRevision } from "../generated/prisma/client.js";
 import {
   auditEventsSchema,
   capabilitySchema,

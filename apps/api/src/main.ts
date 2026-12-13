@@ -1,5 +1,7 @@
 // The Vercel NestJS builder detects the framework at the HTTP entrypoint.
 import "@nestjs/core";
+// Trace the tslib export selected by Bun for Nest's ESM imports.
+import "tslib/modules/index.js";
 import { createApi } from "./bootstrap.js";
 import { API_CONFIGURATION, type ApiConfiguration } from "./configuration.js";
 

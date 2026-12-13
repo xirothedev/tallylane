@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { DeletionSupportRequest, Prisma } from "@prisma/client";
+import type { DeletionSupportRequest, Prisma } from "../generated/prisma/client.js";
 import type { OpenSupportRequest, SupportRequest } from "@tallylane/contracts";
 import { API_CLOCK, type ApiClock } from "../configuration.js";
 import { Database } from "../database.js";

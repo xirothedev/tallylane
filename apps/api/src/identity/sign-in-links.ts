@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { PendingSignInLink } from "@prisma/client";
+import type { PendingSignInLink } from "../generated/prisma/client.js";
 import type { ApprovalRequest, ExchangeRequest, LinkResponse } from "@tallylane/contracts";
 import { API_CLOCK, type ApiClock } from "../configuration.js";
 import { Database } from "../database.js";

@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client";
+import { Prisma } from "../generated/prisma/client.js";
 import type { Database } from "../database.js";
 import { ApiError } from "../http/api-error.filter.js";
 import { credentialHash } from "./credentials.js";

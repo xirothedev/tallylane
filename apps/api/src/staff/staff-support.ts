@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { Prisma, StaffPermission } from "@prisma/client";
+import type { Prisma, StaffPermission } from "../generated/prisma/client.js";
 import type {
   StaffSupportCase,
   StaffSupportDecision,

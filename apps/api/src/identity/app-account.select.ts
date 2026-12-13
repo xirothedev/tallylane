@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "../generated/prisma/client.js";
 import { signInIdentitySelect } from "./sign-in-identity.select.js";
 
 export const appAccountSelect = {

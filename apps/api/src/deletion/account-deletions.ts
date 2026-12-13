@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { DeletionRequest, DeletionStep, Prisma } from "@prisma/client";
+import type { DeletionRequest, DeletionStep, Prisma } from "../generated/prisma/client.js";
 import type { ApprovalRequest, DeletionStatus, PrepareDeletionRequest } from "@tallylane/contracts";
 import {
   API_CLOCK,

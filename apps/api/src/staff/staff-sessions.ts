@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { Prisma, StaffPermission } from "@prisma/client";
+import type { Prisma, StaffPermission } from "../generated/prisma/client.js";
 import { opaqueTokenSchema, type ExchangeRequest } from "@tallylane/contracts";
 import { errors, jwtVerify } from "jose";
 import { z } from "zod";

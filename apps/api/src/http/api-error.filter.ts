@@ -2,7 +2,7 @@ import { Catch, HttpException, type ArgumentsHost, type ExceptionFilter } from "
 import type { NodeRequest, NodeResponse } from "@nestjs/platform-node";
 import type { ApiErrorCode } from "@tallylane/contracts";
 import { randomUUID } from "node:crypto";
-import { Prisma } from "@prisma/client";
+import { Prisma } from "../generated/prisma/client.js";
 
 const safeErrors = {
   INVALID_REQUEST: [400, "The request is invalid."],
