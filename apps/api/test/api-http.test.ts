@@ -135,6 +135,16 @@ it.each(["staging", "production"])("rejects synthetic credentials in %s", async 
   ).rejects.toThrow("Synthetic authentication requires a local environment");
 });
 
+it.each(["preview", "production"])("rejects synthetic auth on Vercel %s", async (environment) => {
+  await expect(
+    createApi({
+      VERCEL_ENV: environment,
+      DATABASE_URL,
+      SYNTHETIC_PROOF_SECRET: "synthetic-local-secret-only-for-http-tests",
+    }),
+  ).rejects.toThrow("Synthetic authentication requires a local environment");
+});
+
 it("requires separate local proof secrets for staff and App accounts", async () => {
   const secret = "duplicate-synthetic-proof-secret-only-for-tests";
   await expect(
@@ -145,6 +155,19 @@ it("requires separate local proof secrets for staff and App accounts", async () 
       SYNTHETIC_STAFF_PROOF_SECRET: secret,
     }),
   ).rejects.toThrow("Synthetic staff authentication requires a separate proof secret");
+});
+
+it("rejects malformed database CA overrides and conflicting connection TLS arguments", async () => {
+  await expect(
+    createApi({ API_ENV: "staging", DATABASE_URL, DATABASE_CA_PEM: "invalid-certificate" }),
+  ).rejects.toThrow("Invalid database CA certificate");
+  await expect(
+    createApi({
+      API_ENV: "staging",
+      DATABASE_URL: `${DATABASE_URL}?sslmode=disable`,
+      DATABASE_CA_PEM: "configured-certificate",
+    }),
+  ).rejects.toThrow("Database CA configuration cannot be combined with URL TLS options");
 });
 
 it("protects Swagger UI, assets, and both raw document formats", async () => {

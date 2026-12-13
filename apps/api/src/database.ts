@@ -17,6 +17,10 @@ export class Database extends PrismaClient implements OnApplicationShutdown {
       adapter: new PrismaPg(
         {
           connectionString: config.DATABASE_URL,
+          ...(config.DATABASE_CA_PEM && {
+            ssl: { ca: config.DATABASE_CA_PEM, rejectUnauthorized: true },
+          }),
+          ...(!config.local && { max: 2, idleTimeoutMillis: 5_000 }),
           connectionTimeoutMillis: 1_500,
           query_timeout: 1_500,
         },

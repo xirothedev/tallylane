@@ -97,4 +97,21 @@ and synchronizing a separate message lifecycle with those rows.
 - Operations exposes assigned support cases, case-scoped provider summaries, incident records, server build and dependency status, separate audit grants, and versioned rollout actions. Use Swagger's named staff permissions. Set `API_BUILD` to the deployment identifier and `ROLLOUT_ALLOWED` to the approved capabilities. Capability changes need the current revision and expire after at most 60 minutes. The public capability read defaults to disabled. Hosted ingestion and customer Google proofs also observe the server gate.
 - Configure the diagnostics Worker using its [free-stage handoff](../../Tools/DiagnosticsWorker/README.md). The internal maintenance endpoint uses its own `MAINTENANCE_SERVICE_SECRET`. It performs bounded retention work and shares the local deletion worker when running a synthetic proof fixture. Hosted account deletion remains gated while production cleanup and recovery are unverified.
 - The optional hosted-sync prototype uses a loopback S3 fixture only. The client supplies ciphertext capped at 256 KiB per version, an idempotency key and a base revision. A stale edit creates a conflict version. Send the selected ciphertext with `X-Resolve-Conflict` and the current base revision to explicitly resolve a candidate. The feed returns at most 100 changes per page. Tombstones block old versions and offline writes. The prototype uses a 128-upload limit per account. Hosted destination changes, trusted-device enrollment, live R2 and backup retention need further acceptance.
-- Vercel configuration targets the NestJS project under `apps/api`. Verify the deployed runtime, PostgreSQL pooling, service endpoints and rollback on the authorized Vercel project. The Cloudflare Worker/D1 staging acceptance exercised a compiled loopback API and recorded results in the Worker handoff. Use the loopback Prisma migration and HTTP suite for predeployment checks.
+
+## Vercel and Neon
+
+The `tallylane-api` project uses Vercel's NestJS preset with `apps/api` as its Root Directory. Files outside the Root Directory are included so Vercel can install Bun workspaces from the root lockfile and build the local `@tallylane/contracts` dependency. The Build Command compiles the API and applies the checked-in Prisma migrations. The native Neon integration injects the pooled `DATABASE_URL` for the application and the unpooled `DATABASE_URL_UNPOOLED` for Prisma CLI.
+
+Use the Vercel Production environment for `main` and restrict Git Preview to open pull requests. Keep Vercel Authentication enabled on Preview and use a Neon database whose source branch contains synthetic data only. Vercel Production maps to API Production and Vercel Preview maps to API staging, where protected Swagger can be enabled. The hosted pool permits up to two PostgreSQL connections per API process.
+
+[Vercel monorepos](https://vercel.com/docs/monorepos) · [Pull-request-only previews](https://vercel.com/changelog/pull-request-only-preset-now-available-for-preview-builds) · [Vercel-managed Neon integration](https://neon.com/docs/guides/vercel-managed-integration)
+
+## Retired free staging verification
+
+The Supabase Free sandbox used the dedicated `tallylane_api_staging` schema. Its migration login could create objects inside that schema. The API login had schema usage and read/write access to the 20 application tables. Both logins lacked database-wide CREATE, and the API login could neither create schema objects nor read the migration ledger.
+
+The API supports a provider CA certificate in `DATABASE_CA_PEM`. With a CA override, omit TLS options from `DATABASE_URL` so the explicit TLS settings verify the server certificate and hostname.
+
+The sandbox applied all 13 checked-in migrations. Prisma CLI on the test host rejected the pooler's certificate. Staging used the certificate-verified PostgreSQL driver to apply the migrations in a transaction and record their original checksums in Prisma's ledger. The bootstrap skipped the existing `public` schema declaration. A second run found all 13 entries complete. The compiled Prisma client verified database access with the restricted API login.
+
+The owner then retired the Vercel staging project, Supabase schema and two logins, and Cloudflare staging Worker and D1 database. The [Worker handoff](../../Tools/DiagnosticsWorker/README.md) records the hosted diagnostics smoke check with a compiled loopback API.

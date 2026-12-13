@@ -34,3 +34,6 @@ LocalExports/
 .turbo/
 dist/
 *.tsbuildinfo
+.vercel/
+.env.local
+.env.*.local

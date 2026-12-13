@@ -1,8 +1,10 @@
+import { X509Certificate } from "node:crypto";
 import { z } from "zod";
 
 const environmentSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).optional(),
-  API_ENV: z.enum(["development", "test", "staging", "production"]).default("development"),
+  API_ENV: z.enum(["development", "test", "staging", "production"]).optional(),
+  VERCEL_ENV: z.enum(["development", "preview", "production"]).optional(),
   SYNC_S3_ENDPOINT: z.url().optional(),
   SYNC_S3_BUCKET: z
     .string()
@@ -36,6 +38,7 @@ const environmentSchema = z.object({
       /^(?:(?:google_sign_in|remote_diagnostics|hosted_sync)(?:,(?:google_sign_in|remote_diagnostics|hosted_sync))*)?$/,
     )
     .default(""),
+  DATABASE_CA_PEM: z.string().min(1).max(16_384).optional(),
   DATABASE_URL: z.url({ protocol: /^postgres(?:ql)?$/ }),
   DELETION_RECOVERY_MODE: z.enum(["restore"]).optional(),
   DELETION_RECOVERY_DIGEST: z
@@ -88,7 +91,34 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
   if (!parsed.success) {
     throw new Error("Invalid API configuration");
   }
-  const config = parsed.data;
+  const { VERCEL_ENV: vercelEnvironment, ...values } = parsed.data;
+  const config = {
+    ...values,
+    API_ENV:
+      values.API_ENV ??
+      (vercelEnvironment === "production"
+        ? "production"
+        : vercelEnvironment === "preview"
+          ? "staging"
+          : "development"),
+  };
+  if (config.DATABASE_CA_PEM) {
+    const url = new URL(config.DATABASE_URL);
+    if (
+      ["ssl", "sslmode", "sslcert", "sslrootcert", "sslkey"].some((name) =>
+        url.searchParams.has(name),
+      )
+    ) {
+      throw new Error("Database CA configuration cannot be combined with URL TLS options");
+    }
+    try {
+      if (!new X509Certificate(config.DATABASE_CA_PEM).ca)
+        throw new Error("Expected a CA certificate");
+    } catch {
+      throw new Error("Invalid database CA certificate");
+    }
+  }
+
   const local =
     config.NODE_ENV !== "production" &&
     (config.API_ENV === "development" || config.API_ENV === "test");

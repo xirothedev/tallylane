@@ -2,5 +2,6 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "bunVersion": "1.x",
   "framework": "nestjs",
-  "buildCommand": "cd ../.. && bun run build"
+  "regions": ["sin1"],
+  "buildCommand": "cd ../.. && bun run build --filter=@tallylane/api... && cd apps/api && bunx --bun prisma migrate deploy"
 }

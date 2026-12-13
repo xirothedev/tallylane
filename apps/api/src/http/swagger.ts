@@ -2,8 +2,12 @@ import type { INestApplication } from "@nestjs/common";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { apiErrorSchema } from "@tallylane/contracts";
 import { createHash, timingSafeEqual } from "node:crypto";
+import { accessSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { createRequire } from "node:module";
 import { openApiSchema } from "./openapi-response.js";
+
+const require = createRequire(import.meta.url);
 
 export function createOpenApiDocument(app: INestApplication) {
   const specification = SwaggerModule.createDocument(
@@ -34,6 +38,12 @@ export function createOpenApiDocument(app: INestApplication) {
 }
 
 export function configureSwagger(app: INestApplication, secret: string) {
+  // Verify the default Nest Swagger assets and make their paths visible to serverless file tracing.
+  accessSync(require.resolve("swagger-ui-dist/swagger-ui.css"));
+  accessSync(require.resolve("swagger-ui-dist/swagger-ui-bundle.js"));
+  accessSync(require.resolve("swagger-ui-dist/swagger-ui-standalone-preset.js"));
+  accessSync(require.resolve("swagger-ui-dist/favicon-16x16.png"));
+  accessSync(require.resolve("swagger-ui-dist/favicon-32x32.png"));
   const expected = createHash("sha256").update(`swagger:${secret}`).digest();
   app.use("/docs", (request: IncomingMessage, response: ServerResponse, next: () => void) => {
     response.setHeader("Cache-Control", "no-store");

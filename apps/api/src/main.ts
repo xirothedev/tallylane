@@ -1,3 +1,5 @@
+// The Vercel NestJS builder detects the framework at the HTTP entrypoint.
+import "@nestjs/core";
 import { createApi } from "./bootstrap.js";
 import { API_CONFIGURATION, type ApiConfiguration } from "./configuration.js";
 

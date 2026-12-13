@@ -20,8 +20,8 @@ The included free-stage configuration has no Basin binding. With approved paid i
 
 ## Staging verification
 
-On 2026-12-13, the approved Xiro The Dev Workers Free account hosted the staging Worker and isolated D1 database. Both D1 migrations were applied. The Cloudflare Vite build completed with the actual D1 binding. The Worker uses the workers.dev staging hostname and an hourly UTC trigger at minute 15. Request logging and Logpush were disabled on upload.
+On 2026-12-13, the approved Xiro The Dev Workers Free account hosted the staging Worker and isolated D1 database. Both D1 migrations were applied. The Cloudflare Vite build completed with the actual D1 binding. The Worker used a workers.dev staging hostname and an hourly UTC trigger at minute 15. Request logging and Logpush were disabled on upload.
 
 The compiled NestJS API on loopback passed a hosted Worker/D1 smoke check with synthetic input. The test verified service-to-service authentication, accepted ingestion, same-key retry, changed-payload rejection, staff authorization, and suppression of a 19-batch cell while returning a 20-batch cell. The test did not invoke a hosted Vercel API or wait for a live Cron execution. Paid Basin remained disabled.
 
-[Staging Worker](https://tallylane-diagnostics-staging.xirothedev.workers.dev)
+The staging Worker and D1 database were removed after the acceptance check at the owner's request.
