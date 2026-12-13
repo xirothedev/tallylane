@@ -20,7 +20,6 @@ concurrency:
 jobs:
   changes:
     name: Detect affected paths
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -72,6 +71,7 @@ jobs:
               - 'packages/contracts/**'
               - 'package.json'
               - 'bun.lock'
+              - 'bunfig.toml'
               - 'turbo.json'
               - 'eslint.config.mjs'
               - '.prettierrc.json'
@@ -81,9 +81,7 @@ jobs:
   web:
     name: Web (lint, typecheck, format, build, test)
     needs: changes
-    if: >-
-      (github.event_name != 'pull_request' || github.event.pull_request.draft != true) &&
-      (github.event_name == 'workflow_dispatch' || needs.changes.outputs.web == 'true')
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
