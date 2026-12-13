@@ -1,0 +1,65 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Provider {
+  apple
+  google
+}
+
+enum AuthIntent {
+  sign_in
+  register
+}
+
+model AppAccount {
+  id         String           @id @default(uuid()) @db.Uuid
+  createdAt  DateTime         @default(now()) @db.Timestamptz(3)
+  identities SignInIdentity[]
+  sessions   AppSession[]
+}
+
+model SignInIdentity {
+  id        String     @id @default(uuid()) @db.Uuid
+  accountId String     @db.Uuid
+  account   AppAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  provider  Provider
+  issuer    String     @db.VarChar(255)
+  subject   String     @db.VarChar(255)
+  original  Boolean
+
+  @@unique([issuer, subject])
+  @@unique([accountId, provider])
+}
+
+model AuthChallenge {
+  id         String     @id @default(uuid()) @db.Uuid
+  provider   Provider
+  intent     AuthIntent
+  nonce      String     @db.VarChar(64)
+  expiresAt  DateTime   @db.Timestamptz(3)
+  consumedAt DateTime?  @db.Timestamptz(3)
+
+  @@index([expiresAt])
+}
+
+model AppSession {
+  id               String     @id @default(uuid()) @db.Uuid
+  accountId        String     @db.Uuid
+  account          AppAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  accessHash       String     @unique @db.Char(64)
+  refreshHash      String     @unique @db.Char(64)
+  accessExpiresAt  DateTime   @db.Timestamptz(3)
+  refreshExpiresAt DateTime   @db.Timestamptz(3)
+  revokedAt        DateTime?  @db.Timestamptz(3)
+
+  @@index([accountId])
+  @@index([refreshExpiresAt])
+}

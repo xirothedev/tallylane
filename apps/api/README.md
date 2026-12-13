@@ -1,0 +1,25 @@
+# Local synthetic identity API
+
+Run the API on the repository's pinned Bun release with a separate local PostgreSQL 17 database for synthetic data. Install the workspace dependencies from the repository root with `bun install --frozen-lockfile`.
+
+From `apps/api`, set `DATABASE_URL` to the disposable database, then generate and apply the checked-in migration and build the API. The same database URL can be assigned to `TEST_DATABASE_URL` for the HTTP integration suite.
+
+```sh
+export DATABASE_URL='postgresql://tallylane_test:tallylane_test@127.0.0.1:5432/tallylane_test?schema=api_integration'
+export TEST_DATABASE_URL="$DATABASE_URL"
+bunx --bun prisma migrate deploy
+bun run build
+bun run test
+```
+
+The suite uses synthetic Apple and Google proof fixtures. To run the compiled service separately, set `API_ENV=development` and provide a local `SYNTHETIC_PROOF_SECRET` of at least 32 characters. Use `bun run start`. The development service binds to loopback. The synthetic secret only enables signed synthetic proofs and is rejected in staging, production, or with a non-loopback database. With no secret configured, service probes remain available.
+
+The API keeps durable opaque session credentials in PostgreSQL as digests of random tokens. It checks session state at each protected request and rotates both tokens on refresh. The client should serialize refresh calls and sign in again if it loses a successful refresh response. The synthetic proof fixture demonstrates challenge binding and token verification. Live OAuth provider configuration is a later integration.
+
+Run `bun run openapi` after building to regenerate the [OpenAPI contract](../../packages/contracts/openapi.v1.json) on standard output. The Swift fixture check exercises Foundation decoding without building the iOS app.
+
+```sh
+swift test/verify-consumer-contract.swift ../../packages/contracts/fixtures/v1/identity.json
+```
+
+CI applies the migrations to a fresh PostgreSQL service, checks schema drift, compares the generated OpenAPI artifact, and runs the HTTP and Swift fixture checks.

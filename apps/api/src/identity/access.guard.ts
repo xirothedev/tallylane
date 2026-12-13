@@ -1,0 +1,62 @@
+import {
+  Injectable,
+  SetMetadata,
+  createParamDecorator,
+  type CanActivate,
+  type ExecutionContext,
+} from "@nestjs/common";
+import { Reflector } from "@nestjs/core";
+import type { NodeRequest } from "@nestjs/platform-node";
+import { API_ROUTES, opaqueTokenSchema } from "@tallylane/contracts";
+import { ApiError } from "../http/api-error.filter.js";
+import { IdentityService, type SessionPrincipal } from "./identity.service.js";
+
+const anonymous = Symbol("anonymous");
+export const Anonymous = () => SetMetadata(anonymous, true);
+
+type AuthenticatedRequest = NodeRequest & { session?: SessionPrincipal };
+
+export const CurrentSession = createParamDecorator(
+  (_: unknown, context: ExecutionContext): SessionPrincipal => {
+    const session = context.switchToHttp().getRequest<AuthenticatedRequest>().session;
+    if (!session) throw new ApiError("UNAUTHORIZED");
+    return session;
+  },
+);
+
+@Injectable()
+export class AccessGuard implements CanActivate {
+  constructor(
+    private readonly reflector: Reflector,
+    private readonly identity: IdentityService,
+  ) {}
+
+  async canActivate(context: ExecutionContext) {
+    const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    if (request.method === "POST") {
+      const mime = request.headers["content-type"]?.split(";", 1)[0]?.trim().toLowerCase();
+      if (mime !== "application/json") throw new ApiError("UNSUPPORTED_MEDIA_TYPE");
+    }
+    const [path, query] = request.url?.split(/\?(.*)/s, 2) ?? [];
+    if (
+      path !== API_ROUTES.health &&
+      path !== API_ROUTES.ready &&
+      new URLSearchParams(query).size > 0
+    ) {
+      throw new ApiError("INVALID_REQUEST");
+    }
+    if (
+      this.reflector.getAllAndOverride<boolean>(anonymous, [
+        context.getHandler(),
+        context.getClass(),
+      ])
+    ) {
+      return true;
+    }
+    const authorization = request.headers.authorization;
+    const token = opaqueTokenSchema.safeParse(authorization?.match(/^Bearer ([^ ]+)$/i)?.[1]);
+    if (!token.success) throw new ApiError("UNAUTHORIZED");
+    request.session = await this.identity.authenticate(token.data);
+    return true;
+  }
+}

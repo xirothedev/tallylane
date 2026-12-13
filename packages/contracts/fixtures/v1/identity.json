@@ -1,0 +1,17 @@
+{
+  "profile": {
+    "accountId": "b1f06b86-5bfd-4c5c-9a16-907f78f04050",
+    "signInMethods": [
+      {
+        "provider": "google",
+        "original": true
+      }
+    ]
+  },
+  "session": {
+    "accessToken": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "refreshToken": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+    "accessExpiresAt": "2026-12-13T00:10:00.000Z",
+    "refreshExpiresAt": "2027-01-12T00:00:00.000Z"
+  }
+}
