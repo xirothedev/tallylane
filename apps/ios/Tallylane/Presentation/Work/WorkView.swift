@@ -16,17 +16,21 @@ struct WorkView: View {
         List {
           if draftCount > 0, let onOpenDrafts {
             Button(action: onOpenDrafts) {
-              VStack(alignment: .leading, spacing: 3) {
-                Label("entry.drafts.work.item", systemImage: "tray.full")
-                  .font(.subheadline.weight(.medium))
-                Text("entry.drafts.work.summary")
-                  .font(.caption)
-                  .foregroundStyle(PrototypeTheme.secondaryText)
+              CompactRow(symbol: "tray.full", symbolColor: PrototypeTheme.accent) {
+                HStack(spacing: 8) {
+                  Text("entry.drafts.work.item")
+                    .font(.subheadline.weight(.semibold))
+                    .modifier(CompactRowText())
+                  Spacer(minLength: 0)
+                  Text(draftCount, format: .number)
+                    .font(.subheadline)
+                    .monospacedDigit()
+                    .foregroundStyle(PrototypeTheme.secondaryText)
+                }
               }
-              .frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(.plain)
-            .listRowBackground(PrototypeTheme.surface)
+            .modifier(CollectionRowStyle())
             .accessibilityIdentifier("work.row.draftCompletion")
           }
           ForEach(store.visibleWork) { item in
@@ -46,8 +50,6 @@ struct WorkItemLink: View {
   let item: PrototypeWorkItem
   var onSelect: ((String) -> Void)?
   var selectedID: String?
-  var sectionSurface = false
-  @Environment(\.prototypeWide) private var wide
 
   var body: some View {
     Group {
@@ -55,28 +57,16 @@ struct WorkItemLink: View {
         Button {
           onSelect(item.id)
         } label: {
-          WorkRow(
-            item: item,
-            badgeBackground: sectionSurface
-              ? PrototypeTheme.section : wide ? PrototypeTheme.page : PrototypeTheme.surface)
+          WorkRow(item: item)
         }
         .buttonStyle(.plain)
       } else {
         NavigationLink(value: PrototypeRoute.work(item.id)) {
-          WorkRow(
-            item: item,
-            badgeBackground: sectionSurface
-              ? PrototypeTheme.section : wide ? PrototypeTheme.page : PrototypeTheme.surface)
+          WorkRow(item: item)
         }
       }
     }
-    .listRowBackground(
-      (sectionSurface
-        ? PrototypeTheme.section : wide ? PrototypeTheme.page : PrototypeTheme.surface)
-        .overlay(item.id == selectedID ? PrototypeTheme.accent.opacity(0.12) : .clear)
-    )
-    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
-    .listRowSeparator(.hidden)
+    .modifier(CollectionRowStyle(selected: item.id == selectedID))
     .accessibilityAddTraits(item.id == selectedID ? .isSelected : [])
     .accessibilityIdentifier("work.row.\(item.section.rawValue).\(item.id)")
   }
@@ -100,6 +90,7 @@ struct WorkSectionView: View {
     }
     .listStyle(.plain)
     .scrollContentBackground(.hidden)
+    .modifier(CompactDockClearance())
     .background(wide ? PrototypeTheme.page : PrototypeTheme.canvas)
     .navigationTitle(LocalizedStringKey(section.titleKey))
     .navigationBarTitleDisplayMode(.inline)
@@ -108,10 +99,9 @@ struct WorkSectionView: View {
 }
 
 struct WorkDetailView: View {
-  @Environment(\.openContextChat) private var openContextChat
-  @Environment(\.openAutomationChat) private var openAutomationChat
   @Environment(\.prototypeWide) private var wide
   let itemID: String
+  var onDelete: (() -> Void)?
   @Environment(PrototypeStore.self) private var store
   @Environment(\.dismiss) private var dismiss
 
@@ -120,26 +110,42 @@ struct WorkDetailView: View {
       if let item = store.item(itemID) {
         ScrollView {
           VStack(alignment: .leading, spacing: 20) {
-            WorkItemTitle(item: item)
-              .font(.title.weight(.bold))
-              .accessibilityAddTraits(.isHeader)
-            PropertyChipGroup {
-              PropertyChip(
-                symbol: item.status.symbol,
-                title: LocalizedStringKey(item.status.titleKey))
+            DetailHeading {
+              WorkItemTitle(item: item)
+            } actions: {
+              DetailChatButton(
+                route: .context(.work(item.id)), accessibilityID: "chat.context.work")
               if item.section == .automations {
-                PropertyChip(
-                  symbol: "calendar", title: LocalizedStringKey(item.scheduleKey))
+                DetailChatButton(
+                  route: .automation(item.id), accessibilityID: "chat.automation.open")
               }
-              if !item.sourceIDs.isEmpty {
-                PropertyChip(symbol: "doc.text", title: "citations.title")
+              if item.section == .tasks {
+                TaskActions(item: item) {
+                  if let onDelete { onDelete() } else { dismiss() }
+                }
               }
             }
-            Text(LocalizedStringKey(item.summaryKey))
-              .font(.body)
-              .foregroundStyle(.primary)
             if item.section == .automations {
-              DraftSummary(item: item)
+              DraftProperties(item: item)
+            } else {
+              Label(LocalizedStringKey(item.status.titleKey), systemImage: item.status.symbol)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(PrototypeTheme.secondaryText)
+              if let dueDate = item.dueDate {
+                LabeledContent("task.dueDate") {
+                  Text(dueDate, format: .dateTime.day().month().year())
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("task.detail.dueDate")
+              }
+            }
+            if let note = item.customSummary {
+              if !note.isEmpty { Text(verbatim: note).textSelection(.enabled) }
+            } else if !item.summaryKey.isEmpty {
+              MarkdownProse(String(localized: String.LocalizationValue(item.summaryKey)))
+            }
+            if item.section == .automations {
+              DraftSummary(item: item, showsProperties: false)
             } else {
               if item.section == .suggested {
                 ViewThatFits(in: .horizontal) {
@@ -156,9 +162,7 @@ struct WorkDetailView: View {
                 .buttonStyle(.borderedProminent)
                 .accessibilityIdentifier("task.toggle.\(item.id)")
               }
-              Text("task.mockOnly").font(.caption).foregroundStyle(PrototypeTheme.secondaryText)
             }
-            DetailSectionTitle(title: "citations.title")
             CitationList(sourceIDs: item.sourceIDs, contextID: item.id)
             if let origin = item.originInboxID, store.inboxItem(origin) != nil {
               NavigationLink("inbox.viewOriginal", value: PrototypeRoute.inbox(origin))
@@ -169,31 +173,8 @@ struct WorkDetailView: View {
           .frame(maxWidth: 680, alignment: .leading)
           .frame(maxWidth: .infinity)
         }
+        .modifier(CompactDockClearance())
         .accessibilityIdentifier("work.detail.\(item.id)")
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-          DetailActionBar {
-            Button {
-              openContextChat(.work(item.id))
-            } label: {
-              Image(systemName: "bubble.left.and.bubble.right")
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .accessibilityLabel(Text("chat.context.open"))
-            .accessibilityIdentifier("chat.context.work")
-            if item.section == .automations {
-              Button {
-                openAutomationChat(item.id)
-              } label: {
-                Image(systemName: "bubble.left")
-                  .frame(minWidth: 44, minHeight: 44)
-                  .contentShape(Rectangle())
-              }
-              .accessibilityLabel(Text("chat.automation.open"))
-              .accessibilityIdentifier("chat.automation.open")
-            }
-          }
-        }
       } else {
         ContentUnavailableView(
           "detail.empty.title", systemImage: "sidebar.right",

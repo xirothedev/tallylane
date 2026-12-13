@@ -1,12 +1,15 @@
 #if DEBUG
   import Accessibility
+  import PhotosUI
   import SwiftUI
 
   /// Available only through an explicit DEBUG launch argument; the store is in-memory.
   struct SyntheticManualEntryView: View {
+    @Environment(LocalDiagnostics.self) private var diagnostics
     @Environment(\.locale) private var locale
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     /// `store` may be shared with the prototype shell so saved drafts stay
     /// reachable after this form closes. `draftID` reopens one saved draft and
@@ -14,21 +17,29 @@
     init(
       store: SyntheticManualEntry.MemoryStore = SyntheticManualEntry.MemoryStore(),
       draftID: UUID? = nil,
+      record: SyntheticManualEntry.Record? = nil,
       draftsOnly: Bool = false,
+      fromPhoto: Bool = false,
       onDraftsChanged: (() -> Void)? = nil,
+      onTransactionSaved: (() -> Void)? = nil,
       onFinish: (() -> Void)? = nil
     ) {
       self.onDraftsChanged = onDraftsChanged
+      self.onTransactionSaved = onTransactionSaved
       self.onFinish = onFinish
+      self.fromPhoto = fromPhoto
+      editingRecord = record
       var initialStore = store
-      var initialDraft = SyntheticManualEntry.Draft()
+      var initialDraft = record?.draft ?? SyntheticManualEntry.Draft(convention: .preferred)
       var initialDraftID: UUID?
+      var initialDraftRevision: UUID?
       var initialDraftsOnly = draftsOnly
       #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
         if let draftID, let record = store.draft(id: draftID) {
           initialDraft = record.draft
           initialDraftID = record.id
+          initialDraftRevision = record.revision
           initialDraftsOnly = false
         } else if arguments.contains("--synthetic-duplicate-source-clear-seed")
           || arguments.contains("--synthetic-duplicate-seed")
@@ -48,11 +59,16 @@
       #endif
       _store = State(initialValue: initialStore)
       _draft = State(initialValue: initialDraft)
+      _unmodifiedPhotoDate = State(initialValue: initialDraft.date)
       _currentDraftID = State(initialValue: initialDraftID)
+      _currentDraftRevision = State(initialValue: initialDraftRevision)
       _draftsOnly = State(initialValue: initialDraftsOnly)
     }
     private let onDraftsChanged: (() -> Void)?
+    private let onTransactionSaved: (() -> Void)?
     private let onFinish: (() -> Void)?
+    private let fromPhoto: Bool
+    private let editingRecord: SyntheticManualEntry.Record?
     @State private var draft: SyntheticManualEntry.Draft
     @State private var store: SyntheticManualEntry.MemoryStore
     @State private var preview: SyntheticManualEntry.Preview?
@@ -63,6 +79,9 @@
     @State private var savedDraft = false
     @State private var editingDate = false
     @State private var currentDraftID: UUID?
+    @State private var currentDraftRevision: UUID?
+    @State private var deletingDraft: SyntheticManualEntry.DraftRecord?
+    @State private var storageError = false
     @State private var suppressDraftChangeReset = false
     @State private var loadedDraftSnapshot: SyntheticManualEntry.Draft?
     @State private var duplicateState: SyntheticManualEntry.MemoryStore.DuplicateReviewState?
@@ -73,6 +92,14 @@
     @State private var completionNeedsReview = false
     @State private var contextExpanded = false
     @State private var draftsOnly: Bool
+    @State private var openedPhotoPicker = false
+    @State private var pickingPhoto = false
+    @State private var photoSelection: PhotosPickerItem?
+    @State private var photoPreview: CGImage?
+    @Environment(\.accessibilityReduceMotion) private var reducePhotoMotion
+    @State private var photoLoading = false
+    @State private var photoNotice: LocalizedStringKey?
+    @State private var unmodifiedPhotoDate: Date
 
     /// Classifies preview acceptance failures so an incomplete review is not
     /// reported as a malformed amount.
@@ -109,22 +136,38 @@
             } else {
               Section {
                 Label("entry.synthetic.notice", systemImage: "flask")
-                Text("entry.synthetic.detail").font(.footnote).foregroundStyle(.secondary)
+                if !store.isDurable {
+                  Text("entry.synthetic.detail").font(.footnote).foregroundStyle(.secondary)
+                }
               }
-              amountSection
-              choicesSection
-              detailsSection
-              draftStatusSection
-              actionSection
-              draftItemsSection
-              debugRecordsSection
+              if fromPhoto { photoSection }
+              Group {
+                amountSection
+                choicesSection
+                detailsSection
+                draftStatusSection
+                actionSection
+              }
+              .disabled(photoLoading)
+              if editingRecord == nil, onFinish == nil {
+                draftItemsSection
+                debugRecordsSection
+              }
             }
           }
-          .navigationTitle("entry.title")
+          .scrollDismissesKeyboard(.interactively)
+          .navigationTitle(editingRecord == nil ? "entry.title" : "transaction.edit")
           .navigationBarTitleDisplayMode(.inline)
+          .photosPicker(isPresented: $pickingPhoto, selection: $photoSelection, matching: .images)
+          .task {
+            guard fromPhoto, !openedPhotoPicker else { return }
+            openedPhotoPicker = true
+            pickingPhoto = true
+          }
+          .task(id: photoSelection) { await readSelectedPhoto() }
           .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-              Button("action.cancel") {
+              Button(saved || savedDraft ? "action.done" : "action.cancel") {
                 if let onFinish { onFinish() } else { finished = true }
               }
               .accessibilityIdentifier("entry.cancel")
@@ -168,11 +211,35 @@
               previewStale = true
             }
           }
-          .sheet(item: $preview, onDismiss: { store.cancelPreview() }) { item in
-            SyntheticEntryPreview(draft: item.draft) {
+          .confirmationDialog(
+            "transaction.draft.delete.confirm",
+            isPresented: Binding(
+              get: { deletingDraft != nil }, set: { if !$0 { deletingDraft = nil } }),
+            titleVisibility: .visible, presenting: deletingDraft
+          ) { record in
+            Button("transaction.draft.delete", role: .destructive) { deleteDraft(record) }
+              .accessibilityIdentifier("entry.draft.delete.confirm")
+            Button("action.cancel", role: .cancel) {}
+          }
+          .alert("transaction.storage.error", isPresented: $storageError) {
+            Button("action.done", role: .cancel) {}
+          }
+          .entryPreview(
+            item: $preview, fullScreen: horizontalSizeClass == .regular,
+            onDismiss: { store.cancelPreview() }
+          ) { item in
+            SyntheticEntryPreview(
+              draft: item.draft, durable: store.isDurable,
+              isCorrection: editingRecord != nil
+            ) {
               do {
-                let accepted = try store.accept(
-                  item, currentDraft: draft, completingDraftID: currentDraftID)
+                let accepted: SyntheticManualEntry.Draft
+                if let editingRecord {
+                  accepted = try store.editRecord(editingRecord, with: item.draft)
+                } else {
+                  accepted = try store.accept(
+                    item, currentDraft: draft, completingDraftID: currentDraftID)
+                }
                 preview = nil
                 applyAccepted(accepted)
               } catch {
@@ -181,7 +248,7 @@
                 case .stale: previewStale = true
                 case .incomplete: completionNeedsReview = true
                 case .validation(let validation): self.error = validation
-                case .unknown: self.error = .malformed
+                case .unknown: storageError = true
                 }
               }
             }
@@ -195,17 +262,12 @@
                 )
                 .environment(\.timeZone, TimeZone(identifier: draft.timeZoneID) ?? .current)
                 .accessibilityIdentifier("entry.date.picker")
-                LabeledContent("entry.timezone", value: draft.timeZoneID)
               }
               .navigationTitle("entry.date")
               .navigationBarTitleDisplayMode(.inline)
-              .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                  Button("action.close") { editingDate = false }
-                    .accessibilityIdentifier("entry.date.done")
-                }
-              }
+              .accessibilityAction(.escape) { editingDate = false }
             }
+            .presentationDragIndicator(.visible)
           }
           .sheet(
             isPresented: Binding(
@@ -358,6 +420,142 @@
       }
     }
 
+    private var photoSection: some View {
+      Section {
+        if photoLoading {
+          Color.clear.frame(height: 182)
+            .frame(maxWidth: .infinity)
+            .overlay {
+              if let photoPreview {
+                Image(decorative: photoPreview, scale: 1)
+                  .resizable().scaledToFill()
+                  .blur(radius: 12)
+                  .overlay(.black.opacity(0.42))
+                  .accessibilityHidden(true)
+              }
+            }
+            .clipped()
+            .background(PrototypeTheme.raised)
+            .clipShape(.rect(cornerRadius: 16))
+            .overlay {
+              ProgressView()
+                .padding(15)
+                .background(.regularMaterial, in: Circle())
+                .accessibilityLabel(Text("chat.photo.reading"))
+                .accessibilityIdentifier("entry.photo.loading")
+            }
+            .transition(.opacity)
+        } else if let photoPreview {
+          HStack(spacing: 12) {
+            Image(decorative: photoPreview, scale: 1)
+              .resizable()
+              .scaledToFit()
+              .frame(width: 52, height: 60)
+              .clipShape(.rect(cornerRadius: 7))
+              .accessibilityHidden(true)
+            Text("entry.photo.source")
+              .font(.subheadline.weight(.medium))
+              .accessibilityIdentifier("entry.photo.preview")
+            Spacer(minLength: 0)
+            Button {
+              pickingPhoto = true
+            } label: {
+              Image(systemName: "arrow.trianglehead.clockwise")
+                .frame(width: 44, height: 44)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("chat.photo.replace"))
+            .accessibilityIdentifier("entry.photo.pick")
+          }
+        } else {
+          Button("chat.photo.add", systemImage: "photo") { pickingPhoto = true }
+            .accessibilityIdentifier("entry.photo.pick")
+        }
+        if let photoNotice {
+          Text(photoNotice)
+            .font(.footnote)
+            .foregroundStyle(PrototypeTheme.secondaryText)
+            .accessibilityIdentifier("entry.photo.notice")
+        }
+      }
+      .animation(reducePhotoMotion ? nil : .smooth(duration: 0.32), value: photoLoading)
+      .privacySensitive()
+    }
+
+    private func readSelectedPhoto() async {
+      guard let selection = photoSelection else { return }
+      photoLoading = true
+      photoPreview = nil
+      photoNotice = nil
+      let initialDraft = draft
+      defer {
+        if !Task.isCancelled {
+          photoLoading = false
+          photoSelection = nil
+        }
+      }
+      do {
+        guard let data = try await selection.loadTransferable(type: Data.self),
+          let image = await Task.detached(
+            priority: .userInitiated,
+            operation: {
+              AgentPhotoReview.image(from: data)
+            }
+          ).value
+        else {
+          if !Task.isCancelled { photoNotice = "chat.photo.failure" }
+          return
+        }
+        try Task.checkCancellation()
+        photoPreview = image
+        let details = try await AgentPhotoReview.readDetails(image)
+        try Task.checkCancellation()
+        guard details.review != .sensitive else {
+          photoPreview = nil
+          photoNotice = "chat.photo.sensitive"
+          return
+        }
+        guard draft == initialDraft else {
+          photoNotice = "entry.photo.review"
+          return
+        }
+        var reviewedDraft = draft
+        if reviewedDraft.source.isEmpty {
+          reviewedDraft.source = String(localized: "entry.photo.source")
+        }
+        if let description = details.description, reviewedDraft.note.isEmpty {
+          reviewedDraft.note = description
+        }
+        if let date = details.date, currentDraftID == nil, reviewedDraft.date == unmodifiedPhotoDate
+        {
+          reviewedDraft.date = date
+          reviewedDraft.timeZoneID = "Asia/Ho_Chi_Minh"
+          unmodifiedPhotoDate = date
+        }
+        switch details.review {
+        case .suggestion(let amount, let inflow):
+          if reviewedDraft.amountText.isEmpty, reviewedDraft.currency == "VND" {
+            reviewedDraft.amountText = String(amount)
+            if let inflow, reviewedDraft.direction == .unresolved {
+              reviewedDraft.direction = inflow ? .inflow : .outflow
+            }
+          }
+          photoNotice = "entry.photo.review"
+        case .needsReview:
+          photoNotice = "chat.photo.noAmount"
+        case .sensitive:
+          break
+        }
+        loadedDraftSnapshot = reviewedDraft
+        draft = reviewedDraft
+      } catch {
+        if !Task.isCancelled {
+          photoPreview = nil
+          photoNotice = "chat.photo.failure"
+        }
+      }
+    }
+
     private var amountSection: some View {
       Section {
         VStack(alignment: .leading, spacing: 4) {
@@ -373,7 +571,8 @@
               .onSubmit { amountFocused = false }
               .autocorrectionDisabled()
               .multilineTextAlignment(.trailing)
-              .frame(maxWidth: .infinity, alignment: .trailing)
+              .frame(maxWidth: .infinity, minHeight: 44, alignment: .trailing)
+              .contentShape(Rectangle())
               .accessibilityLabel(Text("entry.amount.required"))
               .accessibilityIdentifier("entry.amount")
             (draft.amountText.isEmpty
@@ -400,23 +599,6 @@
           Text("VND").tag("VND")
           Text("USD").tag("USD")
         }.accessibilityIdentifier("entry.currency")
-        DisclosureGroup {
-          Picker("entry.format", selection: $draft.convention) {
-            Text("entry.format.vi").tag(SyntheticManualEntry.Convention.vietnamese)
-            Text("entry.format.en").tag(SyntheticManualEntry.Convention.english)
-          }.accessibilityIdentifier("entry.format")
-          Text("entry.format.help").font(.footnote).foregroundStyle(.secondary)
-        } label: {
-          HStack {
-            Text("entry.format")
-            Spacer(minLength: 8)
-            Text(
-              LocalizedStringKey(
-                draft.convention == .vietnamese ? "entry.format.vi" : "entry.format.en")
-            )
-            .foregroundStyle(.primary)
-          }
-        }
         if let error {
           Label(LocalizedStringKey(errorKey(error)), systemImage: "exclamationmark.circle")
             .foregroundStyle(.red)
@@ -528,7 +710,6 @@
             .accessibilityLabel(Text("entry.source"))
             .accessibilityIdentifier("entry.source")
           Text("entry.context.help").font(.footnote).foregroundStyle(.secondary)
-          LabeledContent("entry.timezone", value: draft.timeZoneID)
         } label: {
           Text("entry.context.section")
             .accessibilityIdentifier("entry.context.disclosure")
@@ -592,6 +773,13 @@
           Text(primaryActionKey)
         }
         .accessibilityIdentifier("entry.primaryAction")
+        .disabled(editingRecord != nil && !draft.canCompleteTransaction)
+        if let id = currentDraftID, let record = store.draft(id: id) {
+          Button("transaction.draft.delete", systemImage: "trash", role: .destructive) {
+            deletingDraft = record
+          }
+          .accessibilityIdentifier("entry.draft.delete")
+        }
       }
       .onChange(of: error) { _, newError in
         if let newError {
@@ -642,6 +830,11 @@
             }
             .accessibilityLabel(draftAccessibilityLabel(record.draft))
             .accessibilityIdentifier("entry.draft.open.\(record.id.uuidString)")
+            .swipeActions(allowsFullSwipe: false) {
+              Button("transaction.draft.delete", systemImage: "trash", role: .destructive) {
+                deletingDraft = record
+              }
+            }
           }
         }
       }
@@ -724,19 +917,23 @@
     }
 
     private var primaryActionKey: LocalizedStringKey {
-      draft.canCompleteTransaction ? "entry.saveTransaction" : "entry.saveDraft"
+      if editingRecord != nil { return "action.save" }
+      return draft.canCompleteTransaction ? "entry.saveTransaction" : "entry.saveDraft"
     }
 
     /// Applies a previewed value that the store accepted, keeping the change
     /// notification from clearing the saved state.
     private func applyAccepted(_ accepted: SyntheticManualEntry.Draft) {
       currentDraftID = nil
+      currentDraftRevision = nil
       suppressDraftChangeReset = draft != accepted
       draft = accepted
       savedDraft = false
       saved = true
       completionNeedsReview = false
+      diagnostics.record(editingRecord == nil ? .transactionRecorded : .transactionEdited)
       onDraftsChanged?()
+      onTransactionSaved?()
     }
 
     private func dismissOverwritePreview() {
@@ -754,6 +951,17 @@
 
     private func primaryAction() {
       completionNeedsReview = false
+      guard
+        currentDraftID == nil
+          || currentDraftID.flatMap({ store.draft(id: $0)?.revision }) == currentDraftRevision
+      else {
+        previewStale = true
+        return
+      }
+      if editingRecord != nil {
+        openPreview()
+        return
+      }
       if draft.canCompleteTransaction {
         do {
           if let dup = try store.assessManualDuplicate(
@@ -775,20 +983,47 @@
     }
 
     private func saveDraft() {
-      let record = store.saveDraft(draft, id: currentDraftID)
-      currentDraftID = record.id
-      error = nil
-      previewStale = false
-      duplicateStaleMessage = nil
-      savedDraft = true
-      saved = false
-      onDraftsChanged?()
+      do {
+        let record = try store.writeDraft(
+          draft, id: currentDraftID,
+          expectedRevision: currentDraftRevision)
+        currentDraftID = record.id
+        currentDraftRevision = record.revision
+        error = nil
+        previewStale = false
+        duplicateStaleMessage = nil
+        savedDraft = true
+        saved = false
+        diagnostics.record(.transactionDraftSaved)
+        onDraftsChanged?()
+      } catch {
+        storageError = true
+        diagnostics.record(.transactionStorageFailed)
+      }
+    }
+
+    private func deleteDraft(_ record: SyntheticManualEntry.DraftRecord) {
+      do {
+        try store.deleteDraft(record)
+        diagnostics.record(.transactionDraftDeleted)
+        onDraftsChanged?()
+        if currentDraftID == record.id {
+          currentDraftID = nil
+          currentDraftRevision = nil
+          draft = .init()
+          if let onFinish { onFinish() } else { draftsOnly = true }
+        }
+      } catch {
+        storageError = true
+        diagnostics.record(.transactionStorageFailed)
+      }
     }
 
     private func loadDraft(_ record: SyntheticManualEntry.DraftRecord) {
       loadedDraftSnapshot = record.draft
       draft = record.draft
       currentDraftID = record.id
+      currentDraftRevision = record.revision
       error = nil
       previewStale = false
       duplicateStaleMessage = nil
@@ -868,9 +1103,6 @@
       LabeledContent("entry.date", value: date)
         .accessibilityIdentifier("entry.overwrite.\(prefix).date")
         .accessibilityValue(date)
-      LabeledContent("entry.timezone", value: d.timeZoneID)
-        .accessibilityIdentifier("entry.overwrite.\(prefix).timezone")
-        .accessibilityValue(d.timeZoneID)
     }
 
     private func formattedAmount(_ draft: SyntheticManualEntry.Draft) -> String {
@@ -1009,120 +1241,21 @@
 
   }
 
-  private struct SyntheticEntryPreview: View {
-    enum Status { case confirmed, needsReview, onAcceptance, none }
-    let draft: SyntheticManualEntry.Draft
-    let accept: () -> Void
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.locale) private var locale
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    var body: some View {
-      NavigationStack {
-        GeometryReader { geometry in
-          Form {
-            Section {
-              if geometry.size.width < 360 || dynamicTypeSize.isAccessibilitySize {
-                Text("entry.preview.title")
-                  .font(.headline)
-                  .accessibilityAddTraits(.isHeader)
-                  .accessibilityIdentifier("entry.preview.heading")
-              }
-              Text("entry.preview.disclaimer").font(.subheadline)
-              Text("entry.preview.shortReview").font(.footnote)
-              reviewRow(
-                "entry.amount.section",
-                value: Text(verbatim: "\(draft.amountText) \(draft.currency)"),
-                status: draft.amountConfirmed ? .confirmed : .onAcceptance,
-                id: "entry.review.amount")
-              reviewRow(
-                "entry.direction",
-                value: Text(LocalizedStringKey("entry.direction." + draft.direction.rawValue)),
-                status: draft.directionConfirmed
-                  ? .confirmed : (draft.direction == .unresolved ? .needsReview : .onAcceptance),
-                id: "entry.review.direction")
-              reviewRow(
-                "entry.meaning",
-                value: Text(LocalizedStringKey("entry.meaning." + draft.meaning.rawValue)),
-                status: draft.meaningConfirmed
-                  ? .confirmed : (draft.meaning == .unresolved ? .needsReview : .onAcceptance),
-                id: "entry.review.meaning")
-              reviewRow(
-                "entry.category.section",
-                value: !draft.hasCategory
-                  ? Text("entry.category.uncategorized") : Text(verbatim: draft.category),
-                status: !draft.hasCategory
-                  ? .none : (draft.categoryConfirmed ? .confirmed : .onAcceptance),
-                id: "entry.review.category")
-              if !draft.note.isEmpty {
-                LabeledContent("entry.note", value: draft.note)
-              }
-              if let parsed = try? draft.parsed(), case .suggested(let amount) = parsed.amount,
-                amount.minorUnits == 0
-              {
-                Text("entry.zero.unresolved").font(.footnote).foregroundStyle(.secondary)
-              }
-            }
-            Section {
-              LabeledContent("entry.date") {
-                Text(verbatim: draft.dateText(locale: locale)).foregroundStyle(.primary)
-              }
-              LabeledContent("entry.timezone") {
-                Text(verbatim: draft.timeZoneID).foregroundStyle(.primary)
-              }
-              if !draft.account.isEmpty { LabeledContent("entry.account", value: draft.account) }
-              if !draft.source.isEmpty { LabeledContent("entry.source", value: draft.source) }
-            }
-          }
-        }
-        .navigationTitle("entry.preview.title")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-          ToolbarItem(placement: .cancellationAction) {
-            Button("entry.toolbar.edit") { dismiss() }
-              .accessibilityLabel(Text("entry.back"))
-              .accessibilityIdentifier("entry.back")
-          }
-          ToolbarItem(placement: .confirmationAction) {
-            Button("entry.toolbar.accept", action: accept)
-              .fontWeight(.semibold)
-              .accessibilityLabel(Text("entry.save.synthetic"))
-              .accessibilityIdentifier("entry.save")
-          }
-        }
-        .accessibilityIdentifier("entry.preview.screen")
-      }
-    }
-
-    private func reviewRow(_ title: LocalizedStringKey, value: Text, status: Status, id: String)
-      -> some View
-    {
-      LabeledContent {
-        VStack(alignment: .trailing, spacing: 2) {
-          HStack {
-            value.fixedSize(horizontal: false, vertical: true)
-          }
-        }
-        .foregroundStyle(.primary)
-      } label: {
-        Text(title)
-      }
-      .accessibilityElement(children: .combine)
-      .accessibilityValue(Text(statusKey(status)))
-      .accessibilityIdentifier(id)
-    }
-
-    private func statusKey(_ status: Status) -> LocalizedStringKey {
-      switch status {
-      case .confirmed: "entry.status.selected"
-      case .needsReview: "entry.status.unreviewed"
-      case .onAcceptance: "entry.status.onAcceptance"
-      case .none: "entry.status.noCategory"
+  extension View {
+    /// On wide layouts, keep the editable fields out of sight while reviewing the same values.
+    @ViewBuilder fileprivate func entryPreview<Review: View>(
+      item: Binding<SyntheticManualEntry.Preview?>, fullScreen: Bool,
+      onDismiss: @escaping () -> Void,
+      @ViewBuilder content: @escaping (SyntheticManualEntry.Preview) -> Review
+    ) -> some View {
+      if fullScreen {
+        fullScreenCover(item: item, onDismiss: onDismiss, content: content)
+      } else {
+        sheet(item: item, onDismiss: onDismiss, content: content)
       }
     }
   }
 
-  /// Keeps one editable field alive when switching between inline and stacked layouts.
   private struct AmountRowLayout: Layout {
     let stack: Bool
     private let spacing: CGFloat = 8

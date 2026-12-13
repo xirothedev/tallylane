@@ -279,6 +279,18 @@ public final class PrototypeStore {
     automationChats[id] = chat
   }
 
+  public func react(_ helpful: Bool, to messageID: UUID, automationID: String?) {
+    if let automationID {
+      guard var chat = automationChats[automationID],
+        chat.messages.contains(where: { $0.id == messageID })
+      else { return }
+      chat.session.toggleReaction(helpful, to: messageID)
+      automationChats[automationID] = chat
+    } else if messages.contains(where: { $0.id == messageID }) {
+      chatSession.toggleReaction(helpful, to: messageID)
+    }
+  }
+
   @discardableResult
   public func sendAutomation(_ text: String, id: String, at time: Date = Date()) -> Bool {
     guard !chatCompositionActive, item(id)?.section == .automations else { return false }
@@ -554,7 +566,9 @@ public final class PrototypeStore {
     guard let task else { return nil }
     return PrototypeTaskBadge(section: task.section, status: task.status)
   }
-  public var sources: [PrototypeSource] { PrototypeFixtures.sources }
+  public var sources: [PrototypeSource] {
+    scenario == .empty ? [] : PrototypeFixtures.sources
+  }
 
   public func source(_ id: String) -> PrototypeSource? {
     sources.first { $0.id == id }
@@ -597,15 +611,110 @@ public final class PrototypeStore {
       work[index].section == .automations,
       [.draft, .awaitingApproval].contains(work[index].status)
     else { return }
-    guard !work[index].sourceIDs.isEmpty,
-      work[index].sourceIDs.allSatisfy({ source($0) != nil }),
-      work[index].customSchedule != nil || work[index].scheduleKey != "draft.schedule.missing"
-    else {
+    guard canReviewAutomation(work[index]) else {
       feedbackKey = "draft.missing"
       return
     }
     work[index].status = .approvedDemo
     feedbackKey = "feedback.approved"
+  }
+
+  private func canReviewAutomation(_ item: PrototypeWorkItem) -> Bool {
+    guard !item.sourceIDs.isEmpty, item.sourceIDs.allSatisfy({ source($0) != nil }) else {
+      return false
+    }
+    guard let configuration = item.automation else {
+      return item.customSchedule != nil || item.scheduleKey != "draft.schedule.missing"
+    }
+    guard !configuration.actions.isEmpty,
+      !configuration.instructions.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    else { return false }
+    do {
+      if let schedule = try configuration.schedule() {
+        _ = try schedule.nextOccurrence(after: Date())
+      }
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  @discardableResult
+  public func editAutomation(
+    _ id: String, title: String, configuration: AutomationConfiguration, sourceIDs: [String]
+  ) -> Bool {
+    guard let index = work.firstIndex(where: { $0.id == id && $0.section == .automations })
+    else { return false }
+    let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+    var configuration = configuration
+    configuration.instructions = configuration.instructions.trimmingCharacters(
+      in: .whitespacesAndNewlines)
+    guard (1...160).contains(title.count),
+      (1...2_000).contains(configuration.instructions.count),
+      Set(sourceIDs).count == sourceIDs.count, sourceIDs.allSatisfy({ source($0) != nil })
+    else { return false }
+    if configuration.timing == .existing, work[index].scheduleKey == "draft.schedule.missing",
+      work[index].customSchedule == nil
+    {
+      return false
+    }
+    do { _ = try configuration.schedule() } catch { return false }
+    work[index].customTitle = title
+    if configuration.timing != .existing { work[index].customSchedule = nil }
+    work[index].automation = configuration
+    work[index].sourceIDs = sourceIDs
+    work[index].status = .awaitingApproval
+    feedbackKey = nil
+    return true
+  }
+
+  public func submitAutomationMessage(_ input: String) {
+    messages.append(.init(content: .user(input), attachment: nil))
+  }
+
+  public func recordAutomationIntakeQuestion(_ question: String) {
+    messages.append(.init(content: .automationIntakeQuestion(question), attachment: nil))
+  }
+
+  /// A text-only proposal from Agent leaves the reviewed schedule and scope on the same draft.
+  @discardableResult
+  public func reviseAutomationText(
+    _ id: String, previousTitle: String, previousInstructions: String,
+    title: String, instructions: String
+  ) -> Bool {
+    guard let item = item(id), [.draft, .awaitingApproval].contains(item.status),
+      item.customTitle == previousTitle, var configuration = item.automation,
+      configuration.instructions == previousInstructions
+    else { return false }
+    configuration.instructions = instructions
+    guard editAutomation(id, title: title, configuration: configuration, sourceIDs: item.sourceIDs)
+    else { return false }
+    messages.append(.init(content: .automationDraft(id), attachment: nil))
+    return true
+  }
+
+  @discardableResult
+  public func proposeAutomation(_ input: String, title: String, instructions: String) -> String? {
+    appendAutomationDraft(title: title, instructions: instructions, submittedInput: input)
+  }
+
+  @discardableResult
+  public func appendAutomationDraft(
+    title: String, instructions: String, submittedInput: String? = nil
+  ) -> String? {
+    let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+    let instructions = instructions.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard (1...160).contains(title.count), (1...2_000).contains(instructions.count) else {
+      return nil
+    }
+    let id = UUID().uuidString
+    work.insert(
+      .init(
+        id: id, section: .automations, titleKey: "", summaryKey: "",
+        status: .draft, customTitle: title, automation: .init(instructions: instructions)), at: 0)
+    if let submittedInput { submitAutomationMessage(submittedInput) }
+    messages.append(.init(content: .automationDraft(id), attachment: nil))
+    return id
   }
 
   public func editDraft(_ id: String, title: String, schedule: String) -> Bool {
@@ -614,14 +723,11 @@ public final class PrototypeStore {
     else { return false }
     let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
     let schedule = schedule.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !title.isEmpty, !schedule.isEmpty else {
-      feedbackKey = "draft.validation"
-      return false
-    }
+    guard !title.isEmpty, !schedule.isEmpty else { return false }
     work[index].customTitle = String(title.prefix(160))
     work[index].customSchedule = String(schedule.prefix(300))
     work[index].status = .awaitingApproval
-    feedbackKey = "feedback.edited"
+    feedbackKey = nil
     return true
   }
 
@@ -639,6 +745,54 @@ public final class PrototypeStore {
     feedbackKey = "feedback.dismissed"
   }
 
+  @discardableResult
+  public func createTask(
+    title: String, note: String, dueDate: Date? = nil, status: PrototypeStatus = .todo
+  ) -> String? {
+    let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+    let note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !title.isEmpty, title.count <= 160, note.count <= 2_000,
+      PrototypeTaskBadge(section: .tasks, status: status) != nil
+    else { return nil }
+    let id = UUID().uuidString
+    work.insert(
+      .init(
+        id: id, section: .tasks, titleKey: "", summaryKey: "", status: status,
+        customTitle: title, customSummary: note.isEmpty ? nil : note, dueDate: dueDate),
+      at: 0)
+    feedbackKey = nil
+    return id
+  }
+
+  @discardableResult
+  public func editTask(
+    _ id: String, title: String, note: String, dueDate: Date?, status: PrototypeStatus
+  ) -> Bool {
+    let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+    let note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !title.isEmpty, title.count <= 160, note.count <= 2_000,
+      PrototypeTaskBadge(section: .tasks, status: status) != nil,
+      let index = work.firstIndex(where: { $0.id == id && $0.section == .tasks })
+    else { return false }
+    work[index].customTitle = title
+    work[index].customSummary = note
+    work[index].dueDate = dueDate
+    work[index].status = status
+    return true
+  }
+
+  @discardableResult
+  public func deleteTask(_ id: String) -> Bool {
+    guard let index = work.firstIndex(where: { $0.id == id && $0.section == .tasks }) else {
+      return false
+    }
+    work.remove(at: index)
+    for entry in inbox.indices where inbox[entry].workID == id {
+      inbox[entry].workID = nil
+    }
+    return true
+  }
+
   public func toggleTask(_ id: String) {
     guard let index = work.firstIndex(where: { $0.id == id }),
       work[index].section == .tasks
@@ -651,13 +805,17 @@ public final class PrototypeStore {
     guard let index = work.firstIndex(where: { $0.id == id }),
       [.approvedDemo, .paused].contains(work[index].status)
     else { return }
+    if work[index].status == .paused, !canReviewAutomation(work[index]) {
+      feedbackKey = "draft.missing"
+      return
+    }
     work[index].status = work[index].status == .paused ? .approvedDemo : .paused
     feedbackKey = "feedback.paused"
   }
 
   public func mockRun(_ id: String) {
     guard let item = item(id), item.status == .approvedDemo else {
-      feedbackKey = "feedback.approvalRequired"
+      if feedbackKey != "draft.missing" { feedbackKey = "feedback.approvalRequired" }
       return
     }
     guard !item.sourceIDs.isEmpty, item.sourceIDs.allSatisfy({ source($0) != nil }) else {
@@ -665,14 +823,22 @@ public final class PrototypeStore {
       return
     }
     let resultID = "mock-run-\(id)"
-    if !inbox.contains(where: { $0.id == resultID }) {
+    if item.automation?.actions.contains(.showInAgent) == true {
+      var chat = automationChats[id] ?? AutomationChat()
+      chat.messages.append(.init(content: .automationReply, attachment: nil))
+      automationChats[id] = chat
+    }
+    if item.automation?.actions.contains(.notifyInbox) ?? true,
+      !inbox.contains(where: { $0.id == resultID })
+    {
       inbox.insert(
         .init(
           id: resultID, kind: .result, titleKey: "inbox.mockRun.title",
           bodyKey: "inbox.mockRun.body", sourceIDs: item.sourceIDs,
           workID: id, publishedAt: Date()), at: 0)
     }
-    feedbackKey = "feedback.ran"
+    feedbackKey =
+      item.automation?.actions == [.showInAgent] ? "automation.agent.result" : "feedback.ran"
   }
 
   public func markRead(_ id: String) {
@@ -728,7 +894,10 @@ public final class PrototypeStore {
   @discardableResult
   public func draftFromInbox(_ id: String) -> String? {
     guard let index = inbox.firstIndex(where: { $0.id == id }) else { return nil }
-    let workID = "draft-from-\(id)"
+    let initialID = "draft-from-\(id)"
+    let existing = work.first { $0.section == .automations && $0.originInboxID == id }
+    let workID =
+      existing?.id ?? (deletedAutomations[initialID] == nil ? initialID : UUID().uuidString)
     if item(workID) == nil {
       work.append(
         .init(
@@ -745,8 +914,9 @@ public final class PrototypeStore {
   @discardableResult
   public func taskFromInbox(_ id: String) -> String? {
     guard let index = inbox.firstIndex(where: { $0.id == id }) else { return nil }
-    let workID = "task-from-\(id)"
-    if item(workID) == nil {
+    let existing = work.first { $0.section == .tasks && $0.originInboxID == id }
+    let workID = existing?.id ?? UUID().uuidString
+    if existing == nil {
       work.append(
         .init(
           id: workID, section: .tasks, titleKey: inbox[index].titleKey,
@@ -786,7 +956,7 @@ public final class PrototypeStore {
     }
     messages.append(.init(content: .user(turn.text), attachment: turn.attachment))
     messages.append(.init(content: .sampleReply, attachment: nil))
-    if item("chat-draft") == nil {
+    if item("chat-draft") == nil, deletedAutomations["chat-draft"] == nil {
       work.append(
         .init(
           id: "chat-draft", section: .automations, titleKey: "fixture.chat.title",

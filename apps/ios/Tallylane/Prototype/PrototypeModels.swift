@@ -13,7 +13,7 @@ public enum WorkSection: String, CaseIterable, Identifiable {
   }
 }
 
-public enum PrototypeStatus: String {
+public enum PrototypeStatus: String, CaseIterable {
   case draft, awaitingApproval, approvedDemo, paused, suggested, todo, inProgress, completed
   public var titleKey: String { "status.\(rawValue)" }
   public var symbol: String {
@@ -40,7 +40,58 @@ public struct PrototypeWorkItem: Identifiable {
   public internal(set) var originInboxID: String?
   public internal(set) var scheduleKey = "draft.schedule.body"
   public internal(set) var customTitle: String?
+  public internal(set) var customSummary: String? = nil
   public internal(set) var customSchedule: String?
+  public internal(set) var dueDate: Date?
+  public internal(set) var automation: AutomationConfiguration?
+}
+
+public struct AutomationConfiguration: Equatable {
+  public enum Timing: String, CaseIterable {
+    case existing, manual, once, weekly
+    public var titleKey: String { "automation.timing.\(rawValue)" }
+  }
+
+  public enum Action: String, CaseIterable {
+    case showInAgent, notifyInbox
+    public var titleKey: String { "automation.action.\(rawValue)" }
+  }
+
+  public var instructions: String
+  public var timing: Timing
+  public var date: Date
+  public let timeZoneID: String
+  public var actions: Set<Action>
+
+  public init(
+    instructions: String, timing: Timing = .manual, date: Date = Date(),
+    timeZoneID: String = "Asia/Ho_Chi_Minh", actions: Set<Action> = [.showInAgent]
+  ) {
+    self.instructions = instructions
+    self.timing = timing
+    self.date = date
+    self.timeZoneID = timeZoneID
+    self.actions = actions
+  }
+
+  public func schedule() throws -> AutomationSchedule? {
+    if timing == .manual || timing == .existing { return nil }
+    guard let zone = TimeZone(identifier: timeZoneID), date.timeIntervalSince1970.isFinite
+    else { throw AutomationScheduleError.invalidTimeZone }
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = zone
+    let month = calendar.component(.month, from: date)
+    let day = calendar.component(.day, from: date)
+    let time = try TimeOfDay(
+      hour: calendar.component(.hour, from: date), minute: calendar.component(.minute, from: date))
+    if timing == .weekly {
+      return try AutomationSchedule(
+        weeklyOn: calendar.component(.weekday, from: date), at: time, timeZone: timeZoneID)
+    }
+    let dayOfYear = ScheduleDate(
+      year: calendar.component(.year, from: date), month: month, day: day)
+    return try AutomationSchedule(onceOn: dayOfYear, at: time, timeZone: timeZoneID)
+  }
 }
 
 /// The decision recorded for an Inbox item. Read state is separate from it.
@@ -114,6 +165,25 @@ public struct PrototypeSource: Identifiable {
   public let noteKey: String
   public let amountVND: Int64
   public let date: Date
+  public let importSourceKey: String
+  public var accountKey: String?
+  public var categoryKey: String?
+
+  /// Labels explicitly supplied in a transaction memo. A label never confirms
+  /// a category or identifies the Spending account or Import source.
+  public func labels(in memo: String) -> [String] {
+    var result: [String] = []
+    var seen: Set<String> = []
+    for word in memo.split(whereSeparator: \.isWhitespace) where word.first == "#" {
+      let label = word.dropFirst().prefix { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }
+      guard label.first?.isLetter == true, label.count <= 32,
+        seen.insert(label.lowercased()).inserted
+      else { continue }
+      result.append("#" + label)
+      if result.count == 3 { break }
+    }
+    return result
+  }
 }
 
 public struct PrototypeMessage: Identifiable {
@@ -121,6 +191,8 @@ public struct PrototypeMessage: Identifiable {
     case user(String)
     case sampleReply
     case automationReply
+    case automationIntakeQuestion(String)
+    case automationDraft(String)
     case greeting(ChatVisitPolicy.Greeting)
     case sectionRecap(ConversationSections.Recap)
     case questionAnswers([AskQuestionFlow.Answer])

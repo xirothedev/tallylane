@@ -38,5 +38,23 @@
       let records = try await PendingCaptureStore.shared.readAll(in: base)
       XCTAssertEqual(records, [capture])
     }
+
+    func testMBDisplayNameRoutesToStructuredReading() throws {
+      let forwarded = NotificationIntake.Forwarded(
+        title: "Alert", subtitle: nil,
+        body: "TK 00xx000 | GD: -42,000VND 12/12/26 09:30 | SD: 0VND | ND: Test",
+        receivedAt: Date(timeIntervalSince1970: 60), bundleIdentifier: nil, appName: "MB Bank",
+        sender: nil, recipients: nil, channel: "notification", bank: "other")
+      guard case .stored(let capture) = NotificationIntake.capture(forwarded) else {
+        return XCTFail("Expected a stored capture")
+      }
+      let reading = try NotificationIntake.read(capture)
+      XCTAssertEqual(capture.bank, "mb")
+      XCTAssertNil(capture.bundleIdentifier)
+      XCTAssertEqual(reading.reading.accountHint, "00xx000")
+      XCTAssertEqual(reading.reading.movement.balance?.minorUnits, 0)
+      XCTAssertEqual(reading.reading.occurredAt?.minute, 30)
+      XCTAssertEqual(reading.detail, "Test")
+    }
   }
 #endif
