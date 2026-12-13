@@ -28,6 +28,8 @@ This document contains design requirements and a verification register, not lega
 
 Shared screenshots can contain highly sensitive financial information. Ask the user whether to retain the original locally or delete it after review; do not include originals or unredacted derived text in logs, fixtures, tickets, or QA captures. Synthetic data is required for shared development evidence. A deleted image cannot be shown as an available source. Verify the behavior of app-owned temporary files and any operating-system copies before making deletion guarantees. An interrupted review may resume from a protected local temporary original; this is a product requirement, not evidence that the file, its protection, or its deletion has been verified.
 
+Choosing an image or file in the Document editor retains a local copy when the user saves the Document. Task links reference the Document instead of duplicating attachments. Document content and attachment bytes stay outside model inputs, diagnostics, and app sync in the personal scope. Local deletion removes content from the active store. System backups, temporary preview files, and file protection need independent verification. [Personal work and document storage](docs/adr/0020-local-personal-work-and-documents.md)
+
 The fixture Chat stores its latest greeting timestamp in its own UserDefaults
 domain, without storing Chat text or financial data there. The privacy manifest
 declares `NSPrivacyAccessedAPICategoryUserDefaults` with reason `CA92.1` for

@@ -9,7 +9,7 @@ struct TransactionsView: View {
     var editorStore: SyntheticManualEntry.MemoryStore?
     var onOpenDraft: ((UUID) -> Void)?
     var onChange: (() -> Void)?
-    @State private var selectedRecord: SyntheticManualEntry.Record?
+    @State private var selectedRecordID: UUID?
   #endif
 
   var body: some View {
@@ -47,7 +47,7 @@ struct TransactionsView: View {
           Section {
             ForEach(recorded) { record in
               Button {
-                selectedRecord = record
+                selectedRecordID = record.id
               } label: {
                 RecordedTransactionRow(record: record)
               }
@@ -61,7 +61,9 @@ struct TransactionsView: View {
         }
       #endif
       ForEach(store.sources) { source in
-        SourceDetailButton(source: source) {
+        NavigationLink {
+          SourceDetailView(source: source)
+        } label: {
           TransactionRow(
             title: Text(LocalizedStringKey(source.titleKey)),
             date: Text(source.date, format: .dateTime.day().month(.abbreviated)),
@@ -78,10 +80,10 @@ struct TransactionsView: View {
     .accessibilityIdentifier("transactions.content")
     .modifier(MainPageStyle(title: "navigation.transactions"))
     #if DEBUG
-      .sheet(item: $selectedRecord) { record in
-        RecordedTransactionDetail(record: record, store: editorStore, onChange: onChange)
-        .presentationSizing(.form)
-        .presentationDragIndicator(.visible)
+      .navigationDestination(item: $selectedRecordID) { id in
+        if let record = recorded.first(where: { $0.id == id }) {
+          RecordedTransactionDetail(record: record, store: editorStore, onChange: onChange)
+        }
       }
     #endif
   }

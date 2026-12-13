@@ -27,6 +27,10 @@ struct AppShell: View {
 
   @State private var manualEntryRequest: ManualEntryRequest?
   @State private var creatingTask = false
+  @State private var choosingDocumentLocation = false
+  @State private var pendingDocument: DocumentEditorRequest?
+  @State private var creatingDocument: DocumentEditorRequest?
+  @State private var documentToOpen: UUID?
   @State private var startingAutomation = false
   @State private var automationAvailable = false
 
@@ -58,9 +62,24 @@ struct AppShell: View {
         }
       }
     #endif
+    var persistence: (any PersonalWorkPersistence)?
+    if let flag = arguments.firstIndex(of: "-personal-work-test-store"),
+      arguments.indices.contains(flag + 1), let id = UUID(uuidString: arguments[flag + 1])
+    {
+      persistence = openPersonalWork(testID: id)
+    } else if !arguments.contains(where: { $0.hasPrefix("-prototype-") || $0.hasPrefix("-debug-") })
+    {
+      persistence = openPersonalWork()
+    }
     return PrototypeStore(
       arguments: arguments, preferences: .standard,
-      preferencesDomain: Bundle.main.bundleIdentifier)
+      preferencesDomain: Bundle.main.bundleIdentifier, personalPersistence: persistence)
+  }
+
+  private static func openPersonalWork(testID: UUID? = nil) -> any PersonalWorkPersistence {
+    do { return try PersonalWorkDatabase.forApp(testID: testID) } catch {
+      return UnavailablePersonalWorkDatabase()
+    }
   }
 
   var body: some View {
@@ -103,6 +122,7 @@ struct AppShell: View {
               closeSearch: { selectDestination(searchReturnDestination) },
               select: selectDestination,
               createTask: { creatingTask = true },
+              createDocument: { choosingDocumentLocation = true },
               createTransaction: createTransaction,
               importTransaction: importTransaction,
               createAutomation: automationAvailable
@@ -135,13 +155,35 @@ struct AppShell: View {
         manualEntrySheet(request)
       }
       .sheet(isPresented: $creatingTask) {
-        TaskEditor { title, note, dueDate, status in
-          guard store.createTask(title: title, note: note, dueDate: dueDate, status: status) != nil
+        TaskEditor { title, note, dueDate, status, properties in
+          guard
+            store.createTask(
+              title: title, note: note, dueDate: dueDate, status: status,
+              properties: properties) != nil
           else { return false }
           workPath = []
           selectDestination(.work)
           if wide { selectInitialDetail() }
           return true
+        }
+      }
+      .sheet(
+        isPresented: $choosingDocumentLocation,
+        onDismiss: {
+          creatingDocument = pendingDocument
+          pendingDocument = nil
+        }
+      ) {
+        DocumentPicker(mode: .location) { result in
+          if case .location(let projectID) = result {
+            pendingDocument = .init(projectID: projectID)
+          }
+        }
+      }
+      .sheet(item: $creatingDocument) { request in
+        DocumentEditor(request: request) { id in
+          selectDestination(.documents)
+          documentToOpen = id
         }
       }
       .onChange(of: selection) { old, new in
@@ -280,7 +322,7 @@ struct AppShell: View {
     let pinsSearchAndSettings = UIDevice.current.userInterfaceIdiom == .pad
     return List(selection: Binding(get: { selection }, set: { selectDestination($0) })) {
       Section {
-        ForEach([AppDestination.work, .inbox, .transactions, .chat]) { destination in
+        ForEach([AppDestination.work, .inbox, .transactions, .documents, .chat]) { destination in
           sidebarLink(destination)
         }
       }
@@ -315,6 +357,9 @@ struct AppShell: View {
             Button("dock.transaction.photo", systemImage: "photo", action: importTransaction)
           }
           Button("dock.task.create", systemImage: "checkmark.circle") { creatingTask = true }
+          Button("document.create", systemImage: "doc.badge.plus") {
+            choosingDocumentLocation = true
+          }
           if automationAvailable {
             Button("automation.create", systemImage: "bolt.badge.clock") {
               startingAutomation = true
@@ -392,6 +437,10 @@ struct AppShell: View {
           #else
             TransactionsView()
           #endif
+        }
+      case .documents:
+        NavigationStack {
+          DocumentsView(selectedDocument: $documentToOpen)
         }
       case .sync:
         NavigationStack { SyncStatusView() }
@@ -474,6 +523,18 @@ struct AppShell: View {
         },
         selectedID: wide ? selectedWorkID : nil)
     case .inbox(let id): InboxDetailView(itemID: id)
+    case .document(let id): PersonalDocumentDetail(id: id)
+    case .project(let id): ProjectDetail(id: id)
+    case .source(let id):
+      if let source = store.source(id) { SourceDetailView(source: source) }
+    case .recordedTransaction(let id):
+      #if DEBUG
+        if let record = recordedTransactions.first(where: { $0.id == id }) {
+          RecordedTransactionDetail(record: record, store: draftStore) { draftsRevision += 1 }
+        }
+      #else
+        EmptyView()
+      #endif
     }
   }
 
@@ -503,7 +564,7 @@ struct AppShell: View {
     switch destination {
     case .work: detail = store.visibleWork.first.map { .work($0.id) }
     case .inbox: detail = store.inbox.first.map { .inbox($0.id) }
-    case .search, .transactions, .sync, .settings: detail = nil
+    case .search, .transactions, .documents, .sync, .settings: detail = nil
     case .chat: break
     }
   }
@@ -596,7 +657,9 @@ struct AppShell: View {
         fromPhoto: request.fromPhoto,
         onDraftsChanged: { draftsRevision += 1 },
         onTransactionSaved: { selectDestination(.transactions) },
-        onFinish: { manualEntryRequest = nil })
+        onFinish: { manualEntryRequest = nil }
+      )
+      .composerSheetPresentation()
     #else
       EmptyView()
     #endif
@@ -672,7 +735,7 @@ private struct ChatToolbarButton: View {
 }
 
 enum AppDestination: String, CaseIterable, Identifiable {
-  case work, inbox, chat, search, transactions, sync, settings
+  case work, inbox, chat, search, transactions, documents, sync, settings
   var id: Self { self }
   var title: LocalizedStringKey {
     switch self {
@@ -681,6 +744,7 @@ enum AppDestination: String, CaseIterable, Identifiable {
     case .chat: "navigation.chat"
     case .search: "navigation.search"
     case .transactions: "navigation.transactions"
+    case .documents: "navigation.documents"
     case .sync: "navigation.sync"
     case .settings: "navigation.settings"
     }
@@ -692,6 +756,7 @@ enum AppDestination: String, CaseIterable, Identifiable {
     case .chat: "ellipsis.bubble"
     case .search: "magnifyingglass"
     case .transactions: "list.bullet.rectangle"
+    case .documents: "doc.on.doc"
     case .sync: "arrow.trianglehead.clockwise"
     case .settings: "gearshape"
     }

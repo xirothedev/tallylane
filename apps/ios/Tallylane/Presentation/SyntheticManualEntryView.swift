@@ -59,6 +59,7 @@
       #endif
       _store = State(initialValue: initialStore)
       _draft = State(initialValue: initialDraft)
+      _lastSavedDraft = State(initialValue: initialDraft)
       _unmodifiedPhotoDate = State(initialValue: initialDraft.date)
       _currentDraftID = State(initialValue: initialDraftID)
       _currentDraftRevision = State(initialValue: initialDraftRevision)
@@ -70,6 +71,10 @@
     private let fromPhoto: Bool
     private let editingRecord: SyntheticManualEntry.Record?
     @State private var draft: SyntheticManualEntry.Draft
+    @State private var lastSavedDraft: SyntheticManualEntry.Draft
+    @State private var confirmingDiscard = false
+    @FocusState private var detailFocus: DetailField?
+    private enum DetailField { case category, note, account, source }
     @State private var store: SyntheticManualEntry.MemoryStore
     @State private var preview: SyntheticManualEntry.Preview?
     @State private var error: AmountInput.ValidationError?
@@ -140,7 +145,9 @@
                   Text("entry.synthetic.detail").font(.footnote).foregroundStyle(.secondary)
                 }
               }
-              if fromPhoto { photoSection }
+              if fromPhoto || photoPreview != nil || photoNotice != nil || photoLoading {
+                photoSection
+              }
               Group {
                 amountSection
                 choicesSection
@@ -156,8 +163,25 @@
             }
           }
           .scrollDismissesKeyboard(.interactively)
-          .navigationTitle(editingRecord == nil ? "entry.title" : "transaction.edit")
-          .navigationBarTitleDisplayMode(.inline)
+          .safeAreaInset(edge: .bottom) {
+            if !draftsOnly && (amountFocused || detailFocus != nil) {
+              ComposerToolStrip {
+                Button("chat.photo.add", systemImage: "photo") { pickingPhoto = true }
+                  .disabled(photoLoading)
+                Button("entry.date", systemImage: "calendar") {
+                  amountFocused = false
+                  detailFocus = nil
+                  editingDate = true
+                }
+                Button("entry.category.section", systemImage: "tag") { detailFocus = .category }
+                Button("composer.keyboard.hide", systemImage: "keyboard.chevron.compact.down") {
+                  amountFocused = false
+                  detailFocus = nil
+                }
+              }
+              .labelStyle(.iconOnly)
+            }
+          }
           .photosPicker(isPresented: $pickingPhoto, selection: $photoSelection, matching: .images)
           .task {
             guard fromPhoto, !openedPhotoPicker else { return }
@@ -165,14 +189,20 @@
             pickingPhoto = true
           }
           .task(id: photoSelection) { await readSelectedPhoto() }
-          .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-              Button(saved || savedDraft ? "action.done" : "action.cancel") {
-                if let onFinish { onFinish() } else { finished = true }
-              }
-              .accessibilityIdentifier("entry.cancel")
+          .composerToolbar(
+            editingRecord == nil ? "entry.title" : "transaction.edit",
+            cancellationID: "entry.cancel", onCancel: requestClose
+          ) {
+            if !draftsOnly {
+              Button(primaryActionKey, action: primaryAction)
+                .fontWeight(.semibold)
+                .accessibilityIdentifier("entry.primaryAction")
+                .disabled(photoLoading || (editingRecord != nil && !draft.canCompleteTransaction))
             }
           }
+          .composerDiscardConfirmation($confirmingDiscard) { closeForm() }
+          .onChange(of: saved) { _, saved in if saved { lastSavedDraft = draft } }
+          .onChange(of: savedDraft) { _, saved in if saved { lastSavedDraft = draft } }
           .onChange(of: draft.amountText) { _, _ in
             if !isRestoringLoadedDraft { resetAmount() }
           }
@@ -417,6 +447,7 @@
             }
           }
         }
+        .confirmSheetDiscard(when: hasUnsavedEntry, blocked: photoLoading, onAttempt: requestClose)
       }
     }
 
@@ -680,9 +711,11 @@
     private var detailsSection: some View {
       Section {
         TextField("entry.category.placeholder", text: $draft.category)
+          .focused($detailFocus, equals: .category)
           .accessibilityLabel(Text("entry.category.section"))
           .accessibilityIdentifier("entry.category")
         TextField("entry.note", text: $draft.note, axis: .vertical)
+          .focused($detailFocus, equals: .note)
           .accessibilityLabel(Text("entry.note"))
           .accessibilityIdentifier("entry.note")
         Button {
@@ -704,9 +737,11 @@
         .accessibilityIdentifier("entry.date.edit")
         DisclosureGroup(isExpanded: $contextExpanded) {
           TextField("entry.account", text: $draft.account)
+            .focused($detailFocus, equals: .account)
             .accessibilityLabel(Text("entry.account"))
             .accessibilityIdentifier("entry.account")
           TextField("entry.source", text: $draft.source)
+            .focused($detailFocus, equals: .source)
             .accessibilityLabel(Text("entry.source"))
             .accessibilityIdentifier("entry.source")
           Text("entry.context.help").font(.footnote).foregroundStyle(.secondary)
@@ -767,13 +802,6 @@
             .accessibilityFocused($errorFocus, equals: .incomplete)
             .accessibilityIdentifier("entry.preview.incomplete")
         }
-        Button {
-          primaryAction()
-        } label: {
-          Text(primaryActionKey)
-        }
-        .accessibilityIdentifier("entry.primaryAction")
-        .disabled(editingRecord != nil && !draft.canCompleteTransaction)
         if let id = currentDraftID, let record = store.draft(id: id) {
           Button("transaction.draft.delete", systemImage: "trash", role: .destructive) {
             deletingDraft = record
@@ -916,9 +944,22 @@
       }
     }
 
+    private var hasUnsavedEntry: Bool {
+      !draftsOnly && !saved && !savedDraft && draft != lastSavedDraft
+    }
+
+    private func requestClose() {
+      guard !photoLoading else { return }
+      if hasUnsavedEntry { confirmingDiscard = true } else { closeForm() }
+    }
+
+    private func closeForm() {
+      if let onFinish { onFinish() } else { finished = true }
+    }
+
     private var primaryActionKey: LocalizedStringKey {
-      if editingRecord != nil { return "action.save" }
-      return draft.canCompleteTransaction ? "entry.saveTransaction" : "entry.saveDraft"
+      if editingRecord != nil { return "entry.preview.action" }
+      return draft.canCompleteTransaction ? "entry.preview.action" : "entry.saveDraft"
     }
 
     /// Applies a previewed value that the store accepted, keeping the change
@@ -1022,6 +1063,7 @@
     private func loadDraft(_ record: SyntheticManualEntry.DraftRecord) {
       loadedDraftSnapshot = record.draft
       draft = record.draft
+      lastSavedDraft = record.draft
       currentDraftID = record.id
       currentDraftRevision = record.revision
       error = nil

@@ -76,6 +76,14 @@ Use one compact list rather than separate Automation, Suggested task, and Task s
 
 Automation details show instructions, data sources, the schedule or condition, approved actions, and run results. When the scope is edited, show the changes before confirmation.
 
+## Forms and Documents
+
+Use a blue accent derived from the app icon's blue background, with appearance-specific values for light, dark, and increased contrast. The icon retains its mint lanes. Use the native stack transition and back control for full-page details that have a parent page. Keep modal tools and editors in sheets and retain split selection on wide iPad.
+
+Use the shared composer toolbar with an accessible Cancel control on the leading side, an inline title, and the action for the current step on the trailing side. A clean sheet can be dismissed by dragging it down. Dirty forms ask before discarding after either a drag or Cancel. Focused fields can surface relevant tools above the keyboard. The editor toolbar and Work filters use Tallylane's task and transaction vocabulary.
+
+Documents shows personal Documents and Projects, with search. Its Create Document action and the equivalent Task action use a searchable destination picker for My Documents and personal Projects. The document editor provides title, body, formatting, preview, links, and system photo and file selection. Keep Task link, unlink, and create-and-link actions together. Use system file previews where available. [Product behavior](../../PRODUCT.md#personal-work-and-documents)
+
 ## Inbox
 
 Inbox receives proactive information from the agent; each item has:

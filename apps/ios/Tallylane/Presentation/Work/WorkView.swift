@@ -7,14 +7,22 @@ struct WorkView: View {
   var draftCount = 0
   var onOpenDrafts: (() -> Void)?
   @Environment(PrototypeStore.self) private var store
+  @State private var filterStatus: PrototypeStatus?
+  @State private var filterPriority: TaskProperties.Priority?
+  @State private var filterAssignee: TaskProperties.Assignee?
+  @State private var filterProject: UUID?
+  @State private var filterLabel: String?
+  @State private var dueOnly = false
 
   var body: some View {
     Group {
-      if store.visibleWork.isEmpty && draftCount == 0 {
+      if filtering && visibleWork.isEmpty {
+        ContentUnavailableView("task.filter.empty", systemImage: "line.3.horizontal.decrease")
+      } else if store.visibleWork.isEmpty && draftCount == 0 {
         PrototypeStateView(scope: "work")
       } else {
         List {
-          if draftCount > 0, let onOpenDrafts {
+          if !filtering, draftCount > 0, let onOpenDrafts {
             Button(action: onOpenDrafts) {
               CompactRow(symbol: "tray.full", symbolColor: PrototypeTheme.accent) {
                 HStack(spacing: 8) {
@@ -33,7 +41,7 @@ struct WorkView: View {
             .modifier(CollectionRowStyle())
             .accessibilityIdentifier("work.row.draftCompletion")
           }
-          ForEach(store.visibleWork) { item in
+          ForEach(visibleWork) { item in
             WorkItemLink(item: item, onSelect: onSelect, selectedID: selectedID)
           }
         }
@@ -43,6 +51,79 @@ struct WorkView: View {
       }
     }
     .modifier(MainPageStyle(title: "navigation.work"))
+    .toolbar {
+      ToolbarItem(placement: .primaryAction) {
+        Menu {
+          Picker("task.status", selection: $filterStatus) {
+            Text("task.filter.any").tag(nil as PrototypeStatus?)
+            ForEach([PrototypeStatus.backlog, .todo, .inProgress, .completed], id: \.self) {
+              Text(LocalizedStringKey($0.titleKey)).tag(Optional($0))
+            }
+          }
+          Picker("task.priority", selection: $filterPriority) {
+            Text("task.filter.any").tag(nil as TaskProperties.Priority?)
+            ForEach(TaskProperties.Priority.allCases, id: \.self) {
+              Text(LocalizedStringKey($0.titleKey)).tag(Optional($0))
+            }
+          }
+          Picker("task.assignee", selection: $filterAssignee) {
+            Text("task.filter.any").tag(nil as TaskProperties.Assignee?)
+            ForEach(TaskProperties.Assignee.allCases, id: \.self) {
+              Text(LocalizedStringKey($0.titleKey)).tag(Optional($0))
+            }
+          }
+          if !store.projects.isEmpty {
+            Picker("task.project", selection: $filterProject) {
+              Text("task.filter.any").tag(nil as UUID?)
+              ForEach(store.projects) { Text($0.title).tag(Optional($0.id)) }
+            }
+          }
+          if !store.taskLabels.isEmpty {
+            Picker("task.labels", selection: $filterLabel) {
+              Text("task.filter.any").tag(nil as String?)
+              ForEach(store.taskLabels, id: \.self) { Text($0).tag(Optional($0)) }
+            }
+          }
+          Toggle("task.filter.withDueDate", isOn: $dueOnly)
+          if filtering {
+            Button("task.filter.reset") {
+              filterStatus = nil
+              filterPriority = nil
+              filterAssignee = nil
+              filterProject = nil
+              filterLabel = nil
+              dueOnly = false
+            }
+          }
+        } label: {
+          Label(
+            "task.filter",
+            systemImage: filtering
+              ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease")
+        }
+        .accessibilityIdentifier("work.filters")
+      }
+    }
+  }
+
+  private var filtering: Bool {
+    filterStatus != nil || filterPriority != nil || filterAssignee != nil
+      || filterProject != nil || filterLabel != nil || dueOnly
+  }
+
+  private var visibleWork: [PrototypeWorkItem] {
+    guard filtering else { return store.visibleWork }
+    return store.visibleWork.filter { item in
+      let properties = item.taskProperties
+      return item.section == .tasks && (filterStatus == nil || filterStatus == item.status)
+        && (filterPriority == nil || filterPriority == properties.priority)
+        && (filterAssignee == nil || filterAssignee == properties.assignee)
+        && (filterProject == nil || filterProject == properties.projectID)
+        && (filterLabel.map { name in
+          properties.labels.contains { $0.localizedCaseInsensitiveCompare(name) == .orderedSame }
+        } ?? true)
+        && (!dueOnly || item.dueDate != nil)
+    }
   }
 }
 
@@ -132,7 +213,7 @@ struct WorkDetailView: View {
               Label(LocalizedStringKey(item.status.titleKey), systemImage: item.status.symbol)
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(
-                  item.status == .completed ? PrototypeTheme.accent : PrototypeTheme.secondaryText
+                  item.status == .completed ? PrototypeTheme.success : PrototypeTheme.secondaryText
                 )
                 .contentTransition(.opacity)
               if let dueDate = item.dueDate {
@@ -142,6 +223,30 @@ struct WorkDetailView: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("task.detail.dueDate")
               }
+            }
+            if item.section == .tasks {
+              let properties = item.taskProperties
+              if properties.priority != .none {
+                LabeledContent("task.priority") {
+                  Text(LocalizedStringKey(properties.priority.titleKey))
+                }
+              }
+              if properties.assignee != .unassigned {
+                LabeledContent("task.assignee") {
+                  Text(LocalizedStringKey(properties.assignee.titleKey))
+                }
+              }
+              if let project = store.project(properties.projectID) {
+                LabeledContent("task.project") {
+                  NavigationLink(project.title) { ProjectDetail(id: project.id) }
+                }
+              }
+              if !properties.labels.isEmpty {
+                LabeledContent("task.labels") {
+                  Text(properties.labels, format: .list(type: .and))
+                }
+              }
+              TaskDocuments(task: item)
             }
             if let note = item.customSummary {
               if !note.isEmpty { Text(verbatim: note).textSelection(.enabled) }

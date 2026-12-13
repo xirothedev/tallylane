@@ -98,6 +98,14 @@ Electricity bills, rent, fee checks, and recurring-item reminders are examples o
 
 A Task is one-time work to track until completion. V1 does not give Tasks authority to execute actions automatically like an automation.
 
+## Personal work and Documents
+
+A Task supports Backlog, To do, In progress, and Completed. New and reopened Tasks default to To do. Priority, reusable labels, a due date, a Personal Project, and assignment to the local profile owner are optional. Due dates organize work without scheduling an alert. Work remains a unified list with filters. Transaction draft completion stays a derived entry.
+
+Documents are editable records that can contain notes, image and file attachments, and links to other Documents. Users can create a Document in My Documents or a Personal Project, create and link one from a Task, or link an existing Document from a Task. Documents and Projects appear in Documents and in global Search. Each Document has one location. Detaching a link preserves the Document. Deleting a Document removes its content and attachments from the active local store and leaves references visibly unavailable. Deleting a Project preserves its Tasks and moves its Documents to My Documents.
+
+Tasks, metadata, Projects, Documents, links, and attached bytes persist across relaunch and are available offline. Adding an attachment to a Document deliberately keeps an app-owned local copy. Temporary images used to review transactions retain their existing handling. The data is local to the personal profile in this release scope. Multi-user assignment and sharing are tracked separately. [Local design](docs/adr/0020-local-personal-work-and-documents.md) · [Multi-user API design issue](https://github.com/xirothedev/tallylane/issues/65)
+
 ## Inbox and feedback
 
 The experience is centered on Work and Inbox, avoiding unnecessary separate flows. Work uses one unified list for work to be done or active; underlying Task and Automation permissions remain distinct. Inbox receives notifications, proactive suggestions, anomalies, and requests for review; an Inbox item can link to Work without requiring every finding to become work. The Proactive agent may also message the main conversation for important and urgent matters or triggers that only the agent can handle. A finding requiring review or a decision has a linked Inbox item; progress messages do not each require one. Similar review items may be grouped in Inbox, but each transaction remains individually reviewable and requires its own confirmation. Required approvals and access to supporting evidence remain in force.

@@ -796,6 +796,12 @@ struct ChatPlaceholderView: View {
     .frame(maxWidth: .infinity)
   }
 
+  private func toggleContextPicker() {
+    withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) {
+      showsAttachmentPicker.toggle()
+    }
+  }
+
   private var composerInput: some View {
     VStack(spacing: 0) {
       if let automationError {
@@ -806,14 +812,29 @@ struct ChatPlaceholderView: View {
       }
       attachmentControls
       photoControls
+      if composing && !showsAttachmentPicker && !automationPending {
+        HStack(spacing: 20) {
+          Button("chat.attachment.addContext", systemImage: "link", action: toggleContextPicker)
+            .accessibilityIdentifier("chat.keyboard.context")
+          Button(photo == nil ? "chat.photo.add" : "chat.photo.replace", systemImage: "photo") {
+            selectingPhoto = true
+          }
+          .accessibilityIdentifier("chat.keyboard.photo")
+          Spacer()
+          Button("composer.keyboard.hide", systemImage: "keyboard.chevron.compact.down") {
+            composing = false
+          }
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(ComposerToolButtonStyle())
+        .padding(.horizontal, 12)
+        .frame(minHeight: 44)
+        .disabled(composerHasMarkedText)
+      }
       HStack(alignment: .bottom, spacing: 2) {
         Menu {
-          Button("chat.attachment.addContext", systemImage: "link") {
-            withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) {
-              showsAttachmentPicker.toggle()
-            }
-          }
-          .accessibilityIdentifier("chat.attachment.context")
+          Button("chat.attachment.addContext", systemImage: "link", action: toggleContextPicker)
+            .accessibilityIdentifier("chat.attachment.context")
           Button(photo == nil ? "chat.photo.add" : "chat.photo.replace", systemImage: "photo") {
             selectingPhoto = true
           }

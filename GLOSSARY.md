@@ -118,6 +118,26 @@ _Avoid_: Late run, skipped Automation
 A one-time piece of work the user wants to track until completion.
 _Avoid_: Automation, software development issue
 
+**Task backlog**:
+The set of **Tasks** the user has set aside for later.
+_Avoid_: Unaccepted suggestions, incomplete transactions
+
+**Task priority**:
+The importance assigned to a **Task** to help decide what to work on first.
+_Avoid_: Due date, Automation execution order
+
+**Task label**:
+A reusable tag that helps the user identify and group related **Tasks**.
+_Avoid_: Transaction category
+
+**Personal Project**:
+A named group of **Tasks** and **Documents** owned by the user's local profile.
+_Avoid_: Spending account, team
+
+**Task assignee**:
+The person responsible for completing a **Task**. In personal work, a Task can be assigned to the owner or left unassigned.
+_Avoid_: Agent, account switcher
+
 **Suggested task**:
 A proposal for a **Task** that the user has not yet accepted into their to-do list.
 _Avoid_: Accepted Task
@@ -129,6 +149,18 @@ _Avoid_: System notifications, chat
 **Inbox item**:
 Proactive information about a finding, proposal, or result, with supporting evidence and relevant actions.
 _Avoid_: Chat message, self-activating automation
+
+**Document**:
+An editable record for keeping notes and supporting material together. A **Document** can contain images and files and be linked to related work.
+_Avoid_: Document link, attachment
+
+**Document attachment**:
+An image or file added to a **Document** as supporting material.
+_Avoid_: Link to another Document, Citation
+
+**Document link**:
+A reference to an existing **Document** from related work or content.
+_Avoid_: Attachment, copy of a Document
 
 **Citation**:
 A reference to data or documents that support an observation, proposal, or result.

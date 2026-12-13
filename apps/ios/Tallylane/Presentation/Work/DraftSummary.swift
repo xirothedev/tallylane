@@ -365,8 +365,7 @@ private struct DraftEditButton<LabelContent: View>: View {
     .accessibilityIdentifier("draft.edit.\(item.id)")
     .sheet(isPresented: $showingEditor) {
       let editor = DraftEditor(item: item)
-        .presentationSizing(.form)
-        .presentationDragIndicator(.visible)
+        .composerSheetPresentation()
       if width == .compact && !reduceMotion {
         editor.navigationTransition(.zoom(sourceID: item.id, in: transition))
       } else {
@@ -408,6 +407,9 @@ struct DraftEditor: View {
   @Environment(PrototypeStore.self) private var store
   @Environment(\.dismiss) private var dismiss
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  private let initialTitle: String
+  private let initialConfiguration: AutomationConfiguration
+  @State private var confirmingDiscard = false
   @State private var title: String
   @State private var configuration: AutomationConfiguration
   @State private var sources: Set<String>
@@ -416,25 +418,27 @@ struct DraftEditor: View {
   @State private var saved = false
   @State private var selectedField: Field?
   @FocusState private var titleFocused: Bool
+  @FocusState private var instructionsFocused: Bool
   @AccessibilityFocusState private var validationFocused: Bool
 
   init(item: PrototypeWorkItem, onInlineClose: (() -> Void)? = nil) {
     self.item = item
     self.onInlineClose = onInlineClose
-    _title = State(
-      initialValue: item.customTitle
-        ?? Bundle.main.localizedString(
-          forKey: item.titleKey, value: nil, table: nil))
+    initialTitle =
+      item.customTitle
+      ?? Bundle.main.localizedString(forKey: item.titleKey, value: nil, table: nil)
+    _title = State(initialValue: initialTitle)
     canKeepExistingSchedule =
       item.automation?.timing == .existing
       || (item.automation == nil
         && (item.customSchedule != nil || item.scheduleKey != "draft.schedule.missing"))
-    _configuration = State(
-      initialValue: item.automation
-        ?? .init(
-          instructions: String(localized: "draft.instructions.body"),
-          timing: canKeepExistingSchedule ? .existing : .manual,
-          date: .now.addingTimeInterval(3600), actions: [.notifyInbox]))
+    initialConfiguration =
+      item.automation
+      ?? .init(
+        instructions: String(localized: "draft.instructions.body"),
+        timing: canKeepExistingSchedule ? .existing : .manual,
+        date: .now.addingTimeInterval(3600), actions: [.notifyInbox])
+    _configuration = State(initialValue: initialConfiguration)
     _sources = State(initialValue: Set(item.sourceIDs))
   }
 
@@ -456,35 +460,61 @@ struct DraftEditor: View {
 
   private var sheetEditor: some View {
     NavigationStack {
-      Form {
-        Section("draft.edit.fields") {
-          fieldControl(.title)
-          fieldControl(.instructions)
-          fieldControl(.schedule)
+      ScrollViewReader { proxy in
+        Form {
+          Section("draft.edit.fields") {
+            fieldControl(.title)
+            fieldControl(.instructions)
+            fieldControl(.schedule).id(Field.schedule)
+          }
+          Section("draft.scope.title") {
+            fieldControl(.sources).id(Field.sources)
+          }
+          Section("draft.actions.title") {
+            fieldControl(.actions)
+          }
+          Section {
+            Text("draft.edit.notice")
+            validationError
+          }
         }
-        Section("draft.scope.title") {
-          fieldControl(.sources)
+        .safeAreaInset(edge: .bottom) {
+          if titleFocused || instructionsFocused {
+            ComposerToolStrip {
+              Button("draft.schedule.title", systemImage: "calendar") {
+                hideKeyboard()
+                proxy.scrollTo(Field.schedule, anchor: .center)
+              }
+              Button("draft.scope.title", systemImage: "link") {
+                hideKeyboard()
+                proxy.scrollTo(Field.sources, anchor: .center)
+              }
+              Button(
+                "composer.keyboard.hide", systemImage: "keyboard.chevron.compact.down",
+                action: hideKeyboard)
+            }
+            .labelStyle(.iconOnly)
+          }
         }
-        Section("draft.actions.title") {
-          fieldControl(.actions)
-        }
-        Section {
-          Text("draft.edit.notice")
-          validationError
-        }
-      }
-      .navigationTitle("automation.edit")
-      .navigationBarTitleDisplayMode(.inline)
-      .interactiveDismissDisabled(saved)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button("action.cancel") { dismiss() }
-        }
-        ToolbarItem(placement: .confirmationAction) {
-          saveButton
-        }
+        .composerToolbar("automation.edit", onCancel: requestClose) { saveButton }
+        .composerDiscardConfirmation($confirmingDiscard) { dismiss() }
       }
     }
+    .confirmSheetDiscard(when: dirty, blocked: saved, onAttempt: requestClose)
+  }
+
+  private var dirty: Bool {
+    title != initialTitle || configuration != initialConfiguration || sources != Set(item.sourceIDs)
+  }
+
+  private func hideKeyboard() {
+    titleFocused = false
+    instructionsFocused = false
+  }
+
+  private func requestClose() {
+    if saved { return }
+    if dirty { confirmingDiscard = true } else { dismiss() }
   }
 
   private func inlineEditor(close: @escaping () -> Void) -> some View {
@@ -568,6 +598,7 @@ struct DraftEditor: View {
         .accessibilityIdentifier("draft.editor.title")
     case .instructions:
       TextField(field.label, text: $configuration.instructions, axis: .vertical)
+        .focused($instructionsFocused)
         .lineLimit(2...6)
         .accessibilityIdentifier("draft.editor.instructions")
     case .schedule:

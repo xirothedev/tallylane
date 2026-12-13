@@ -7,6 +7,7 @@ struct TallylaneApp: App {
 
   init() {
     TallylaneShortcuts.updateAppShortcutParameters()
+    DocumentPreviewCache.clearAbandonedPreviews()
   }
 
   var body: some Scene {

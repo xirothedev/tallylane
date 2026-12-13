@@ -53,6 +53,8 @@
 				Prototype/PrototypeFixtures.swift,
 				Prototype/PrototypeModels.swift,
 				Prototype/PrototypeStore.swift,
+				Prototype/PersonalWork.swift,
+				Prototype/PersonalWorkStore.swift,
 				Prototype/InboxOrdering.swift,
 				Prototype/UnifiedChatSession.swift,
 				Prototype/SyntheticBackgroundProbe.swift,

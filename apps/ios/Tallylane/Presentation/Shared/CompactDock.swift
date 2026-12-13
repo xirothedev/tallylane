@@ -15,6 +15,7 @@ struct CompactDock: View {
   let closeSearch: () -> Void
   let select: (AppDestination) -> Void
   let createTask: () -> Void
+  var createDocument: (() -> Void)?
   var createTransaction: (() -> Void)?
   var importTransaction: (() -> Void)?
   var createAutomation: (() -> Void)?
@@ -137,14 +138,14 @@ struct CompactDock: View {
   }
 
   private var isSecondaryDestination: Bool {
-    selection == .search || selection == .settings || selection == .sync
+    selection == .search || selection == .settings || selection == .sync || selection == .documents
   }
 
   private func actionPanel(_ active: DockPanel) -> some View {
     VStack(alignment: .leading, spacing: 2) {
       switch active {
       case .destinations:
-        ForEach([AppDestination.search, .settings, .sync]) { destination in
+        ForEach([AppDestination.search, .documents, .settings, .sync]) { destination in
           actionRow(
             destination.title, symbol: destination.symbol,
             id: destination == .search
@@ -180,6 +181,12 @@ struct CompactDock: View {
         actionRow("dock.task.create", symbol: "checkmark.circle", id: "dock.task.create") {
           panel = nil
           createTask()
+        }
+        if let createDocument {
+          actionRow("document.create", symbol: "doc.badge.plus", id: "dock.document.create") {
+            panel = nil
+            createDocument()
+          }
         }
         if let createAutomation {
           actionRow("automation.create", symbol: "bolt.badge.clock", id: "dock.automation.create") {
@@ -275,13 +282,19 @@ struct GlassControlSurface<S: Shape>: ViewModifier {
   @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
   let shape: S
   let interactive: Bool
+  var compactControls = true
 
   func body(content: Content) -> some View {
-    let controls =
-      content
-      .buttonStyle(.plain)
-      .font(.title3)
-      .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    if compactControls {
+      surface(
+        content.buttonStyle(.plain).font(.title3).dynamicTypeSize(...DynamicTypeSize.xxxLarge))
+    } else {
+      surface(content)
+    }
+  }
+
+  @ViewBuilder
+  private func surface<Controls: View>(_ controls: Controls) -> some View {
     if reduceTransparency {
       controls
         .background(PrototypeTheme.raised, in: shape)

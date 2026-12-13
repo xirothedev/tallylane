@@ -42,6 +42,22 @@ final class IPadAdaptivityUITests: XCTestCase {
     add(screenshot)
   }
 
+  func testDocumentsLibraryOpensFromSidebar() {
+    let app = XCUIApplication()
+    app.launchArguments = [
+      "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN", "-prototype-scenario", "empty",
+    ]
+    app.launch()
+    let documents = app.descendants(matching: .any)["navigation.documents"].firstMatch
+    XCTAssertTrue(documents.waitForExistence(timeout: 10))
+    documents.tap()
+    XCTAssertTrue(app.buttons["document.library.add"].waitForExistence(timeout: 8))
+    let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    attachment.name = "ipad-documents-library"
+    attachment.lifetime = .keepAlways
+    add(attachment)
+  }
+
   func testChatDraftSurvivesWideCompactTransitions() {
     checkDraftSurvivesTransitions(accessibilityTextSize: false)
   }
