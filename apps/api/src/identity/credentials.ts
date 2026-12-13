@@ -1,11 +1,18 @@
-import { createHash, randomBytes } from "node:crypto";
 import type { ApiConfiguration } from "../configuration.js";
 
-export const newCredential = () => randomBytes(32).toString("base64url");
-export const credentialHash = (token: string) =>
-  createHash("sha256").update(token, "ascii").digest("hex");
+export const newCredential = () =>
+  Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url");
 
-export function issueCredentials(config: ApiConfiguration, now: Date, refreshExpiresAt?: Date) {
+export async function credentialHash(token: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  return Buffer.from(digest).toString("hex");
+}
+
+export async function issueCredentials(
+  config: ApiConfiguration,
+  now: Date,
+  refreshExpiresAt?: Date,
+) {
   const accessToken = newCredential();
   const refreshToken = newCredential();
   const refreshExpiry =
@@ -13,6 +20,10 @@ export function issueCredentials(config: ApiConfiguration, now: Date, refreshExp
   const accessExpiry = new Date(
     Math.min(now.getTime() + config.ACCESS_TTL_SECONDS * 1_000, refreshExpiry.getTime()),
   );
+  const [accessHash, refreshHash] = await Promise.all([
+    credentialHash(accessToken),
+    credentialHash(refreshToken),
+  ]);
   return {
     response: {
       accessToken,
@@ -21,8 +32,8 @@ export function issueCredentials(config: ApiConfiguration, now: Date, refreshExp
       refreshExpiresAt: refreshExpiry.toISOString(),
     },
     stored: {
-      accessHash: credentialHash(accessToken),
-      refreshHash: credentialHash(refreshToken),
+      accessHash,
+      refreshHash,
       accessExpiresAt: accessExpiry,
       refreshExpiresAt: refreshExpiry,
     },

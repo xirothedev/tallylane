@@ -12,6 +12,7 @@ describe("API HTTP contract", () => {
     app = await createApi({
       API_ENV: "test",
       DATABASE_URL,
+      SYNTHETIC_PROOF_SECRET: "synthetic-probe-secret-not-used-outside-tests",
     });
     await app.listen(0, "127.0.0.1");
     base = await app.getUrl();
@@ -58,6 +59,12 @@ describe("API HTTP contract", () => {
     const response = await fetch(new URL("/v1/me", base));
     expect(response.status).toBe(401);
     expect(response.headers.get("www-authenticate")).toBe("Bearer");
+  });
+
+  it("maps an unavailable database to a typed identity error", async () => {
+    const response = await challenge('{"provider":"apple","intent":"register"}');
+    expect(response.status).toBe(503);
+    expect(apiErrorSchema.parse(await response.json()).code).toBe("UNAVAILABLE");
   });
 
   it("throttles repeated anonymous challenges and supplies Retry-After", async () => {

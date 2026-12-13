@@ -31,6 +31,8 @@
   "devDependencies": {
     "@nestjs/cli": "^12.0.15",
     "@nestjs/schematics": "^12.0.17",
+    "@swc/cli": "^0.8.0",
+    "@swc/core": "^1.15.18",
     "prisma": "7.10.1",
     "@types/node": "^26.6.11",
     "typescript": "^6.0.0",

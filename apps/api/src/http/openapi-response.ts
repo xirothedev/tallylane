@@ -1,6 +1,7 @@
 import { applyDecorators } from "@nestjs/common";
 import { ApiResponse } from "@nestjs/swagger";
 import { z } from "zod";
+import { safeErrorCode } from "./api-error.filter.js";
 
 export function openApiSchema(schema: z.ZodType) {
   const specification = z.toJSONSchema(schema);
@@ -8,8 +9,20 @@ export function openApiSchema(schema: z.ZodType) {
   return specification;
 }
 
-export function ApiResult(status: number, description: string, schema?: z.ZodType) {
-  return ApiResponse({ status, description, ...(schema && { schema: openApiSchema(schema) }) });
+const noStore = { schema: { type: "string", enum: ["no-store"] } };
+
+export function ApiResult(
+  status: number,
+  description: string,
+  schema?: z.ZodType,
+  preventCaching = false,
+) {
+  return ApiResponse({
+    status,
+    description,
+    ...(schema && { schema: openApiSchema(schema) }),
+    ...(preventCaching && { headers: { "Cache-Control": noStore } }),
+  });
 }
 
 const errorDescriptions = {
@@ -29,7 +42,18 @@ export function ApiFailures(...statuses: (keyof typeof errorDescriptions)[]) {
       ApiResponse({
         status,
         description: errorDescriptions[status],
-        schema: { $ref: "#/components/schemas/ApiError" },
+        schema: {
+          allOf: [
+            { $ref: "#/components/schemas/ApiError" },
+            { type: "object", properties: { code: { const: safeErrorCode(status) } } },
+          ],
+        },
+        headers: {
+          "Cache-Control": noStore,
+          ...(status === 429 && {
+            "Retry-After": { schema: { type: "integer", minimum: 1 } },
+          }),
+        },
       }),
     ),
   );

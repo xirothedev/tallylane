@@ -24,7 +24,7 @@ export class IdentityController {
   @Anonymous()
   @Post(API_ROUTES.challenge)
   @Header("Cache-Control", "no-store")
-  @ApiResult(201, "Challenge issued", challengeResponseSchema)
+  @ApiResult(201, "Challenge issued", challengeResponseSchema, true)
   @ApiFailures(400, 413, 415, 429, 500, 503)
   challenge(@Body({ schema: challengeRequestSchema }) input: ChallengeRequest) {
     return this.identity.challenge(input);
@@ -34,7 +34,7 @@ export class IdentityController {
   @Post(API_ROUTES.exchange)
   @HttpCode(200)
   @Header("Cache-Control", "no-store")
-  @ApiResult(200, "App session issued", sessionSchema)
+  @ApiResult(200, "App session issued", sessionSchema, true)
   @ApiFailures(400, 401, 409, 413, 415, 429, 500, 503)
   exchange(@Body({ schema: exchangeSchema }) input: ExchangeRequest) {
     return this.identity.exchange(input);
@@ -44,7 +44,7 @@ export class IdentityController {
   @Post(API_ROUTES.refresh)
   @HttpCode(200)
   @Header("Cache-Control", "no-store")
-  @ApiResult(200, "App session rotated", sessionSchema)
+  @ApiResult(200, "App session rotated", sessionSchema, true)
   @ApiFailures(400, 401, 413, 415, 429, 500, 503)
   refresh(@Body({ schema: refreshSchema }) input: RefreshRequest) {
     return this.identity.refresh(input.refreshToken);
@@ -54,7 +54,7 @@ export class IdentityController {
   @HttpCode(204)
   @Header("Cache-Control", "no-store")
   @ApiBearerAuth()
-  @ApiResult(204, "Current App session revoked")
+  @ApiResult(204, "Current App session revoked", undefined, true)
   @ApiFailures(400, 401, 429, 500, 503)
   logout(@CurrentSession() session: SessionPrincipal) {
     return this.identity.logout(session);
@@ -63,7 +63,7 @@ export class IdentityController {
   @Get(API_ROUTES.profile)
   @Header("Cache-Control", "no-store")
   @ApiBearerAuth()
-  @ApiResult(200, "Current App account profile", profileSchema)
+  @ApiResult(200, "Current App account profile", profileSchema, true)
   @ApiFailures(400, 401, 429, 500, 503)
   profile(@CurrentSession() session: SessionPrincipal) {
     return this.identity.profile(session);

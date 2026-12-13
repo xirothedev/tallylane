@@ -9,6 +9,7 @@ import { Reflector } from "@nestjs/core";
 import type { NodeRequest } from "@nestjs/platform-node";
 import { API_ROUTES, opaqueTokenSchema } from "@tallylane/contracts";
 import { ApiError } from "../http/api-error.filter.js";
+import { ServingState } from "../http/serving-state.js";
 import { IdentityService, type SessionPrincipal } from "./identity.service.js";
 
 const anonymous = Symbol("anonymous");
@@ -29,20 +30,19 @@ export class AccessGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly identity: IdentityService,
+    private readonly serving: ServingState,
   ) {}
 
   async canActivate(context: ExecutionContext) {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    const [path, query] = request.url?.split(/\?(.*)/s, 2) ?? [];
+    if (path === API_ROUTES.health || path === API_ROUTES.ready) return true;
+    if (!this.serving.acceptingRequests) throw new ApiError("UNAVAILABLE");
     if (request.method === "POST") {
       const mime = request.headers["content-type"]?.split(";", 1)[0]?.trim().toLowerCase();
       if (mime !== "application/json") throw new ApiError("UNSUPPORTED_MEDIA_TYPE");
     }
-    const [path, query] = request.url?.split(/\?(.*)/s, 2) ?? [];
-    if (
-      path !== API_ROUTES.health &&
-      path !== API_ROUTES.ready &&
-      new URLSearchParams(query).size > 0
-    ) {
+    if (new URLSearchParams(query).size > 0) {
       throw new ApiError("INVALID_REQUEST");
     }
     if (

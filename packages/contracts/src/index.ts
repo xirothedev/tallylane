@@ -20,20 +20,20 @@ export type HealthResponse = z.infer<typeof healthSchema>;
 
 export const providerSchema = z.enum(["apple", "google"]);
 export const intentSchema = z.enum(["sign_in", "register"]);
+export const opaqueTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 export const challengeRequestSchema = z.strictObject({
   provider: providerSchema,
   intent: intentSchema,
 });
 export const challengeResponseSchema = z.strictObject({
   challengeId: z.uuid(),
-  nonce: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+  nonce: opaqueTokenSchema,
   expiresAt: z.iso.datetime(),
 });
 export const exchangeSchema = z.strictObject({
   challengeId: z.uuid(),
   proof: z.string().min(1).max(12_000),
 });
-export const opaqueTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 export const refreshSchema = z.strictObject({ refreshToken: opaqueTokenSchema });
 export const sessionSchema = z.strictObject({
   accessToken: opaqueTokenSchema,

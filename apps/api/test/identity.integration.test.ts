@@ -1,7 +1,9 @@
+import { ok } from "node:assert/strict";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { SignJWT } from "jose";
-import { profileSchema, sessionSchema } from "@tallylane/contracts";
+import { challengeResponseSchema, profileSchema, sessionSchema } from "@tallylane/contracts";
 import { createApi } from "../src/bootstrap.js";
+import { verifyCompiledRuntime } from "./compiled-runtime.js";
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 const proofSecret = "synthetic-integration-secret-not-used-outside-tests";
@@ -42,20 +44,19 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     provider: "apple" | "google",
     intent: "register" | "sign_in",
     subject: string,
+    expiration: string | number = "10m",
   ) {
     const response = await post("/v1/auth/challenges", { provider, intent });
     expect(response.status).toBe(201);
-    const { challengeId, nonce } = (await response.json()) as {
-      challengeId: string;
-      nonce: string;
-    };
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    const { challengeId, nonce } = challengeResponseSchema.parse(await response.json());
     const proof = await new SignJWT({ nonce, intent, email: "same@example.invalid" })
       .setProtectedHeader({ alg: "HS256" })
       .setIssuer(`urn:tallylane:synthetic:${provider}`)
       .setAudience("tallylane-api:local")
       .setSubject(subject)
       .setIssuedAt()
-      .setExpirationTime("10m")
+      .setExpirationTime(expiration)
       .sign(new TextEncoder().encode(proofSecret));
     return { challengeId, proof };
   }
@@ -91,15 +92,22 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     const registered = await post("/v1/auth/exchange", registration);
     expect(registered.status).toBe(200);
     expect(registered.headers.get("cache-control")).toBe("no-store");
-    const credentials = (await registered.json()) as { accessToken: string };
+    const credentials = sessionSchema.parse(await registered.json());
     const self = await profile(credentials.accessToken);
     expect(self.status).toBe(200);
+    expect(self.headers.get("cache-control")).toBe("no-store");
     expect(await self.json()).toEqual({
       accountId: expect.any(String),
       signInMethods: [{ provider: "google", original: true }],
     });
-    expect((await profile(credentials.accessToken, "DELETE")).status).toBe(204);
+    const logout = await profile(credentials.accessToken, "DELETE");
+    expect(logout.status).toBe(204);
+    expect(logout.headers.get("cache-control")).toBe("no-store");
+    expect(await logout.text()).toBe("");
     expect((await profile(credentials.accessToken)).status).toBe(401);
+    expect(
+      (await post("/v1/sessions/refresh", { refreshToken: credentials.refreshToken })).status,
+    ).toBe(401);
   });
 
   it("converges parallel registration by verified subject and keeps same-email providers separate", async () => {
@@ -112,6 +120,8 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     expect(new Set(accountIds).size).toBe(1);
     const apple = await exchange(await prepare("apple", "register", subject));
     expect(await accountId(apple.accessToken)).not.toBe(accountIds[0]);
+    const different = await exchange(await prepare("google", "register", crypto.randomUUID()));
+    expect(await accountId(different.accessToken)).not.toBe(accountIds[0]);
   });
 
   it("rejects a challenge bound to a different proof and allows only one concurrent exchange", async () => {
@@ -157,6 +167,7 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     expect((await profile(fresh.accessToken)).status).toBe(401);
     const rotation = await post("/v1/sessions/refresh", { refreshToken: fresh.refreshToken });
     expect(rotation.status).toBe(200);
+    expect(rotation.headers.get("cache-control")).toBe("no-store");
     const rotated = sessionSchema.parse(await rotation.json());
     expect(rotated.refreshExpiresAt).toBe(fresh.refreshExpiresAt);
     seconds += 50;
@@ -170,4 +181,14 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ status: "ready" });
   });
+
+  it("rejects an expired signed proof even when its challenge is valid", async () => {
+    const expired = await prepare("apple", "register", crypto.randomUUID(), "1s ago");
+    expect((await post("/v1/auth/exchange", expired)).status).toBe(401);
+  });
+
+  it("drains the compiled service with typed HTTP errors and allowlisted logs", async () => {
+    ok(databaseUrl);
+    await verifyCompiledRuntime(databaseUrl, proofSecret);
+  }, 7_000);
 });

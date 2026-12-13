@@ -12,6 +12,7 @@
     "esModuleInterop": true,
     "sourceMap": true,
     "outDir": "./dist",
+    "paths": { "@prisma/client": ["./src/generated/prisma/client.ts"] },
     "types": ["node"],
     "incremental": true,
     "skipLibCheck": true,

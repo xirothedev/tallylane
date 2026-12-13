@@ -16,7 +16,6 @@ export async function createApi(
     abortOnError: false,
     bodyParser: false,
     logger: false,
-    return503OnClosing: true,
   });
   app.useBodyParser("json", { limit: "16kb", inflate: false });
   app.useGlobalPipes(new StandardSchemaValidationPipe());

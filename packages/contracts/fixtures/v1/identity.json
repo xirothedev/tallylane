@@ -1,4 +1,25 @@
 {
+  "challengeRequest": {
+    "provider": "google",
+    "intent": "register"
+  },
+  "challengeResponse": {
+    "challengeId": "44442e73-4033-46bc-90b2-0be01214c902",
+    "nonce": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+    "expiresAt": "2026-12-13T00:02:00.000Z"
+  },
+  "exchangeRequest": {
+    "challengeId": "44442e73-4033-46bc-90b2-0be01214c902",
+    "proof": "synthetic-proof-format-example"
+  },
+  "refreshRequest": {
+    "refreshToken": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+  },
+  "logout": {
+    "authorization": "Bearer AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "status": 204,
+    "body": null
+  },
   "profile": {
     "accountId": "b1f06b86-5bfd-4c5c-9a16-907f78f04050",
     "signInMethods": [

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { ChallengeRequest } from "@tallylane/contracts";
+import { intentSchema, opaqueTokenSchema, type ChallengeRequest } from "@tallylane/contracts";
 import { errors, jwtVerify } from "jose";
 import { z } from "zod";
 import { API_CONFIGURATION, type ApiConfiguration } from "../configuration.js";
@@ -7,8 +7,8 @@ import { ApiError } from "../http/api-error.filter.js";
 
 const claims = z.object({
   sub: z.string().min(1).max(255),
-  intent: z.enum(["sign_in", "register"]),
-  nonce: z.string(),
+  intent: intentSchema,
+  nonce: opaqueTokenSchema,
 });
 
 @Injectable()

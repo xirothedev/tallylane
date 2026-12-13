@@ -8,7 +8,10 @@ From `apps/api`, set `DATABASE_URL` to the disposable database, then generate an
 export DATABASE_URL='postgresql://tallylane_test:tallylane_test@127.0.0.1:5432/tallylane_test?schema=api_integration'
 export TEST_DATABASE_URL="$DATABASE_URL"
 bunx --bun prisma migrate deploy
-bun run build
+(
+  cd ../..
+  bun run build
+)
 bun run test
 ```
 
@@ -23,3 +26,7 @@ swift test/verify-consumer-contract.swift ../../packages/contracts/fixtures/v1/i
 ```
 
 CI applies the migrations to a fresh PostgreSQL service, checks schema drift, compares the generated OpenAPI artifact, and runs the HTTP and Swift fixture checks.
+
+## Local verification
+
+Verified with Bun 1.4.5, Prisma 7.10.1, and disposable PostgreSQL 17.12 on macOS. The workspace build, typecheck, lint, format check, migration deployment and drift check, and OpenAPI regeneration passed. The full workspace test run passed 32 tests and skipped the optional redaction model test. The compiled API completed an in-flight request with a structured HTTP 503 during SIGTERM shutdown, and Swift 6.4.2 decoded the shared identity fixtures. Live providers, hosted infrastructure, and signed iOS builds are later verification targets.

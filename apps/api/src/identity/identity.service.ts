@@ -13,10 +13,13 @@ import {
   type ApiConfiguration,
 } from "../configuration.js";
 import { Database } from "../database.js";
-import { Prisma } from "../generated/prisma/client.js";
+import { Prisma } from "@prisma/client";
+import { appAccountSelect } from "./app-account.select.js";
+import { appSessionSelect } from "./app-session.select.js";
 import { ApiError } from "../http/api-error.filter.js";
 import { credentialHash, issueCredentials, newCredential } from "./credentials.js";
 import { SyntheticProofVerifier } from "./synthetic-proof.js";
+import { signInIdentitySelect } from "./sign-in-identity.select.js";
 
 export type SessionPrincipal = { id: string; accountId: string };
 
@@ -64,7 +67,7 @@ export class IdentityService {
           if (consumed.count !== 1) throw new ApiError("UNAUTHORIZED");
           const existing = await tx.signInIdentity.findUnique({
             where: { issuer_subject },
-            select: { accountId: true },
+            select: signInIdentitySelect.accountBinding,
           });
           let accountId = existing?.accountId;
           if (!accountId) {
@@ -75,11 +78,11 @@ export class IdentityService {
                   create: { ...identity, provider: challenge.provider, original: true },
                 },
               },
-              select: { id: true },
+              select: appAccountSelect.identifier,
             });
             accountId = account.id;
           }
-          const session = issueCredentials(this.config, now);
+          const session = await issueCredentials(this.config, now);
           await tx.appSession.create({ data: { accountId, ...session.stored } });
           return session.response;
         });
@@ -101,16 +104,16 @@ export class IdentityService {
     this.verifier.requireEnabled();
     const now = this.clock();
     const where = {
-      refreshHash: credentialHash(token),
+      refreshHash: await credentialHash(token),
       revokedAt: null,
       refreshExpiresAt: { gt: now },
     };
     const current = await this.database.appSession.findFirst({
       where,
-      select: { id: true, refreshExpiresAt: true },
+      select: appSessionSelect.refresh,
     });
     if (!current) throw new ApiError("UNAUTHORIZED");
-    const credentials = issueCredentials(this.config, now, current.refreshExpiresAt);
+    const credentials = await issueCredentials(this.config, now, current.refreshExpiresAt);
     const updated = await this.database.appSession.updateMany({
       where: { ...where, id: current.id, refreshExpiresAt: { gt: this.clock() } },
       data: credentials.stored,
@@ -123,11 +126,11 @@ export class IdentityService {
     this.verifier.requireEnabled();
     const session = await this.database.appSession.findFirst({
       where: {
-        accessHash: credentialHash(token),
+        accessHash: await credentialHash(token),
         accessExpiresAt: { gt: this.clock() },
         revokedAt: null,
       },
-      select: { id: true, accountId: true },
+      select: appSessionSelect.principal,
     });
     if (!session) throw new ApiError("UNAUTHORIZED");
     return session;
@@ -143,10 +146,7 @@ export class IdentityService {
   async profile(session: SessionPrincipal): Promise<AppAccountProfile> {
     const account = await this.database.appAccount.findUnique({
       where: { id: session.accountId },
-      select: {
-        id: true,
-        identities: { select: { provider: true, original: true }, orderBy: { provider: "asc" } },
-      },
+      select: appAccountSelect.self,
     });
     if (!account) throw new ApiError("UNAUTHORIZED");
     return { accountId: account.id, signInMethods: account.identities };

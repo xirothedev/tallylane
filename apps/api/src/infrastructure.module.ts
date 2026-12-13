@@ -6,6 +6,7 @@ import {
   type ApiConfiguration,
 } from "./configuration.js";
 import { Database } from "./database.js";
+import { ServingState } from "./http/serving-state.js";
 
 @Global()
 @Module({})
@@ -17,8 +18,9 @@ export class InfrastructureModule {
         { provide: API_CONFIGURATION, useValue: config },
         { provide: API_CLOCK, useValue: clock },
         Database,
+        ServingState,
       ],
-      exports: [API_CONFIGURATION, API_CLOCK, Database],
+      exports: [API_CONFIGURATION, API_CLOCK, Database, ServingState],
     };
   }
 }

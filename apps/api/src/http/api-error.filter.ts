@@ -2,7 +2,7 @@ import { Catch, HttpException, type ArgumentsHost, type ExceptionFilter } from "
 import type { NodeRequest, NodeResponse } from "@nestjs/platform-node";
 import type { ApiErrorCode } from "@tallylane/contracts";
 import { randomUUID } from "node:crypto";
-import { Prisma } from "../generated/prisma/client.js";
+import { Prisma } from "@prisma/client";
 
 const safeErrors = {
   INVALID_REQUEST: [400, "The request is invalid."],
@@ -16,11 +16,15 @@ const safeErrors = {
   INTERNAL_ERROR: [500, "The service could not complete the request."],
 } as const satisfies Record<ApiErrorCode, readonly [number, string]>;
 
+export function safeErrorCode(status: number) {
+  return (Object.keys(safeErrors) as ApiErrorCode[]).find((code) => safeErrors[code][0] === status);
+}
+
 function databaseIsUnavailable(error: unknown) {
   return (
     error instanceof Prisma.PrismaClientInitializationError ||
     (error instanceof Prisma.PrismaClientKnownRequestError &&
-      ["P1001", "P1002", "P1017", "P2024", "P2037"].includes(error.code))
+      ["P1001", "P1002", "P1008", "P1017", "P2024", "P2037"].includes(error.code))
   );
 }
 
@@ -40,10 +44,7 @@ export class ApiErrorFilter implements ExceptionFilter {
     const status =
       error instanceof HttpException ? error.getStatus() : databaseIsUnavailable(error) ? 503 : 500;
     const code =
-      error instanceof ApiError
-        ? error.code
-        : ((Object.entries(safeErrors).find(([, value]) => value[0] === status)?.[0] as
-            keyof typeof safeErrors | undefined) ?? "INTERNAL_ERROR");
+      error instanceof ApiError ? error.code : (safeErrorCode(status) ?? "INTERNAL_ERROR");
     const [responseStatus, message] = safeErrors[code];
     const requestId = randomUUID();
     if (responseStatus >= 500 && responseStatus !== 503) {
