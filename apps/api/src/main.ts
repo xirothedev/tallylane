@@ -2,11 +2,14 @@
 import "@nestjs/core";
 // Trace the tslib export selected by Bun for Nest's ESM imports.
 import "tslib/modules/index.js";
-import { createApi } from "./bootstrap.js";
-import { API_CONFIGURATION, type ApiConfiguration } from "./configuration.js";
+import type { createApi as createApiType } from "./bootstrap.js";
+import type { ApiConfiguration } from "./configuration.js";
 
-let app: Awaited<ReturnType<typeof createApi>> | undefined;
+let app: Awaited<ReturnType<typeof createApiType>> | undefined;
 try {
+  // Load the CommonJS Nest integrations after the ESM core has finished loading.
+  const { createApi } = await import("./bootstrap.js");
+  const { API_CONFIGURATION } = await import("./configuration.js");
   app = await createApi(process.env);
   const config = app.get<ApiConfiguration>(API_CONFIGURATION);
   app.enableShutdownHooks();
