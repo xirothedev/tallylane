@@ -9,12 +9,17 @@ final class MainTriggerUITests: XCTestCase {
       "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN", "-prototype-urgent-demo",
     ]
     app.launch()
-    app.buttons["chat.open"].tap()
+    let notice = app.buttons["chat.urgent.notice"]
+    XCTAssertTrue(notice.waitForExistence(timeout: 10))
+    let noticeFrame = notice.frame
+    let open = app.revealMainAgent()
+    XCTAssertTrue(open.isHittable)
+    XCTAssertFalse(open.frame.intersects(noticeFrame), "Urgent notice must leave Chat reachable")
+    open.tap()
     let composer = app.descendants(matching: .any).matching(identifier: "chat.composer").firstMatch
     XCTAssertTrue(composer.waitForExistence(timeout: 10))
     composer.tap()
     composer.typeText("unsent draft")
-    let notice = app.buttons["chat.urgent.notice"]
     XCTAssertTrue(notice.waitForExistence(timeout: 5))
     notice.tap()
     let detail = app.descendants(matching: .any).matching(identifier: "inbox.detail.rent-proposal")

@@ -324,7 +324,7 @@
       XCTAssertEqual(try store.syntheticReview(id: review)?.candidateIDs, [active])
       XCTAssertEqual(try store.syntheticReview(id: review)?.interpretation, value(100))
       XCTAssertEqual(try LedgerRepository(url: url).current(id: active)?.version, 2)
-      XCTAssertEqual(try schemaVersion(url), 3)
+      XCTAssertEqual(try schemaVersion(url), 4)
     }
 
     func testInjectedV3MigrationFailureLeavesV2Unchanged() async throws {

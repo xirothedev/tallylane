@@ -1,4 +1,5 @@
 import Accessibility
+import PhotosUI
 import SwiftUI
 import TallylanePrototype
 
@@ -6,17 +7,21 @@ import TallylanePrototype
   import UIKit
 #endif
 
-// This is a scripted, session-only Chat preview; no model is called.
+// General demo replies are scripted. Automation intake uses the on-device model when available.
 struct ChatPlaceholderView: View {
   var context: ChatContext = .general
   var automationID: String?
   var focusOnOpen: Bool = false
+  var startAutomation = false
   var onClose: (() -> Void)?
   @Environment(PrototypeStore.self) private var store
+  @Environment(LocalDiagnostics.self) private var diagnostics
   @Environment(\.openMainTriggerInbox) private var openTriggerInbox
+  @Environment(\.saveAgentImageDraft) private var saveImageDraft
   @Environment(\.dismiss) private var dismiss
   @Environment(\.scenePhase) private var scenePhase
-  @ScaledMetric(relativeTo: .body) private var composerMinimumHeight: CGFloat = 44
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.locale) private var locale
   @State private var activeContext: ChatContext
   @State private var editingText = ""
   @State private var composerResetToken = UUID()
@@ -25,17 +30,40 @@ struct ChatPlaceholderView: View {
   @State private var pendingClose = false
   @State private var confirmingDelete = false
   @State private var deferredNotice: String? = nil
+  @State private var showsAttachmentPicker = false
+  @State private var reviewDraftID: String?
+  @State private var copiedMessage: UUID?
+  @State private var selectingPhoto = false
+  @State private var selectedPhoto: PhotosPickerItem?
+  @State private var photo: CGImage?
+  @State private var scanID: UUID?
+  @State private var photoReview: AgentPhotoReview.Details?
+  @State private var photoFailure = false
+  @State private var retainedPreview = false
+  @State private var savedImageDraft = false
+  @State private var photoSaveFailed = false
+  @State private var automationAnswers: [String] = []
+  @State private var automationMode = false
+  @State private var automationRequest: String?
+  @State private var revisingAutomationID: String?
+  @State private var automationStage: LocalizedStringKey?
+  @State private var retryAutomationInput: String?
+  @AppStorage("agent.preferredTip") private var preferredTip = ""
+  private var automationPending: Bool { automationRequest != nil }
+  @State private var automationError: LocalizedStringKey?
   @AccessibilityFocusState private var panelFocused: Bool
 
   init(
     context: ChatContext = .general,
     automationID: String? = nil,
     focusOnOpen: Bool = false,
+    startAutomation: Bool = false,
     onClose: (() -> Void)? = nil
   ) {
     self.context = context
     self.automationID = automationID
     self.focusOnOpen = focusOnOpen
+    self.startAutomation = startAutomation
     self.onClose = onClose
     _activeContext = State(initialValue: context)
   }
@@ -60,6 +88,34 @@ struct ChatPlaceholderView: View {
   private var messages: [PrototypeMessage] {
     if let automationID { return store.automationMessages(id: automationID) }
     return store.messages(for: activeContext)
+  }
+  private var reviewDraft: PrototypeWorkItem? {
+    guard !automationMode, let reviewDraftID,
+      let draft = store.item(reviewDraftID), [.draft, .awaitingApproval].contains(draft.status)
+    else { return nil }
+    return draft
+  }
+  private var questionFlow: AskQuestionFlow? { store.questions(forAutomation: automationID) }
+  private var activeMention: ChatMentionQuery? {
+    guard !composerHasMarkedText, reviewDraft == nil else { return nil }
+    return ChatMentionQuery(draft: editingText)
+  }
+
+  private var hasComposerExtension: Bool {
+    questionFlow != nil || (!composerHasMarkedText && showsAttachmentPicker)
+      || activeMention != nil || pendingIntakeQuestion != nil || reviewDraft != nil
+  }
+
+  private var composerPrompt: String.LocalizationValue {
+    if pendingIntakeQuestion != nil { return "automation.intake.answer" }
+    if automationMode { return "automation.composer.prompt" }
+    return "chat.prompt"
+  }
+  private var pendingIntakeQuestion: PrototypeMessage? {
+    guard automationMode, !automationPending, let last = messages.last,
+      case .automationIntakeQuestion = last.content
+    else { return nil }
+    return last
   }
   private var hasConversationContent: Bool {
     messages.contains { message in
@@ -130,7 +186,7 @@ struct ChatPlaceholderView: View {
             #endif
             if !hasConversationContent {
               VStack(spacing: 18) {
-                Image(systemName: "bubble.left.and.bubble.right")
+                Image(systemName: AppDestination.chat.symbol)
                   .font(.largeTitle)
                   .foregroundStyle(PrototypeTheme.accent)
                   .accessibilityHidden(true)
@@ -145,21 +201,22 @@ struct ChatPlaceholderView: View {
                     automationID == nil ? "chat.empty.message" : "chat.automation.empty.message")
                 )
                 .foregroundStyle(PrototypeTheme.secondaryText)
-                Button(
-                  LocalizedStringKey(
-                    automationID == nil ? "chat.samplePrompt" : "chat.automation.samplePrompt")
-                ) {
-                  if let automationID {
+                if let automationID {
+                  Button("chat.automation.samplePrompt") {
                     _ = store.sendAutomation(
                       String(localized: "chat.automation.samplePrompt"), id: automationID)
-                  } else {
+                  }
+                  .buttonStyle(.bordered)
+                  .disabled(composerHasMarkedText || !editingText.isEmpty || !attachmentIsReady)
+                  .accessibilityIdentifier("chat.automation.samplePrompt")
+                } else {
+                  Button("chat.sample.try") {
                     _ = store.send(String(localized: "chat.samplePrompt"))
                   }
+                  .font(.footnote)
+                  .disabled(composerHasMarkedText || !editingText.isEmpty || !attachmentIsReady)
+                  .accessibilityIdentifier("chat.samplePrompt")
                 }
-                .buttonStyle(.bordered)
-                .disabled(composerHasMarkedText || !editingText.isEmpty || !attachmentIsReady)
-                .accessibilityIdentifier(
-                  automationID == nil ? "chat.samplePrompt" : "chat.automation.samplePrompt")
               }
               .multilineTextAlignment(.center)
               .frame(maxWidth: .infinity)
@@ -264,7 +321,7 @@ struct ChatPlaceholderView: View {
                     .foregroundStyle(.secondary)
                   Text("chat.automation.reply")
                     .accessibilityIdentifier("chat.automation.reply")
-                  responseActions("chat.automation.reply")
+                  responseActions("chat.automation.reply", id: message.id)
                   Button("chat.questions.demo", systemImage: "questionmark.bubble") {
                     presentSampleQuestions()
                   }
@@ -274,14 +331,36 @@ struct ChatPlaceholderView: View {
                   .accessibilityIdentifier("chat.questions.demo")
                 }
                 .id(message.id)
+              case .automationIntakeQuestion(let question):
+                if pendingIntakeQuestion?.id != message.id {
+                  Text(verbatim: question)
+                    .accessibilityIdentifier("chat.automation.question")
+                    .id(message.id)
+                }
+              case .automationDraft(let id):
+                if let draft = store.item(id), isLatestDraftMessage(message, draftID: id) {
+                  VStack(alignment: .leading, spacing: 16) {
+                    if draft.status == .draft || draft.status == .awaitingApproval {
+                      Label("automation.review.ready", systemImage: "checkmark.circle")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
+                    }
+                    WorkItemTitle(item: draft).font(.headline)
+                    DraftSummary(item: draft, showsCitations: true, showsReview: false)
+                    reviewDraftButton(draft)
+                  }
+                  .accessibilityElement(children: .contain)
+                  .accessibilityIdentifier("chat.automation.proposal")
+                  .id(message.id)
+                }
               case .sampleReply:
                 VStack(alignment: .leading, spacing: 14) {
                   Text("chat.scripted")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("chat.prototype.response")
-                  Text("chat.sampleReply")
-                  responseActions("chat.sampleReply")
+                  MarkdownProse(String(localized: "chat.sampleReply"))
+                  responseActions("chat.sampleReply", id: message.id)
                   Button("chat.questions.demo", systemImage: "questionmark.bubble") {
                     presentSampleQuestions()
                   }
@@ -294,8 +373,8 @@ struct ChatPlaceholderView: View {
                       WorkItemTitle(item: draft)
                         .font(.headline)
                         .accessibilityAddTraits(.isHeader)
-                      DraftSummary(item: draft)
-                      CitationList(sourceIDs: draft.sourceIDs, contextID: "chat-draft")
+                      DraftSummary(item: draft, showsCitations: true, showsReview: false)
+                      reviewDraftButton(draft)
                     }
                     .padding(18)
                     .background(PrototypeTheme.surface, in: RoundedRectangle(cornerRadius: 18))
@@ -314,18 +393,43 @@ struct ChatPlaceholderView: View {
                   .accessibilityIdentifier("chat.retry")
               }
             }
+            if let automationStage {
+              HStack(spacing: 10) {
+                ProgressView().accessibilityHidden(true)
+                Text(automationStage).contentTransition(.opacity)
+              }
+              .font(.subheadline)
+              .foregroundStyle(.secondary)
+              .accessibilityIdentifier("chat.automation.progress")
+            }
+            if let retryAutomationInput, !automationPending {
+              Button("action.retry") {
+                startAutomationRequest(
+                  retryAutomationInput, showMessage: false, revisionID: revisingAutomationID)
+              }
+              .accessibilityIdentifier("chat.automation.retry")
+            }
             Color.clear.frame(height: 1).id("chat.bottom")
           }
           .padding(20)
           .frame(maxWidth: 660)
           .frame(maxWidth: .infinity)
         }
+        .onChange(of: automationPending) { _, pending in
+          if pending { proxy.scrollTo("chat.bottom", anchor: .bottom) }
+        }
         .onChange(of: messages.count) { _, _ in
-          if let last = messages.last {
+          if !automationPending, let last = messages.last {
             proxy.scrollTo(last.id, anchor: .top)
             if case .sampleReply = last.content {
+              if !messages.dropLast().contains(where: {
+                if case .sampleReply = $0.content { return true }
+                return false
+              }), let draft = store.item("chat-draft") {
+                presentDraftReview(draft.id)
+              }
               AccessibilityNotification.Announcement(
-                String(localized: "chat.sampleReply")
+                MarkdownProse.plainText(String(localized: "chat.sampleReply"))
               ).post()
             }
           }
@@ -357,25 +461,14 @@ struct ChatPlaceholderView: View {
                 .background(PrototypeTheme.surface)
                 .accessibilityIdentifier("chat.composition.deferredNotice")
             }
-            if let flow = store.questions(forAutomation: automationID) {
-              AskQuestionCard(
-                flow: flow, automationID: automationID, hasMarkedText: $composerHasMarkedText)
-            } else {
-              if let mention = ChatMentionQuery(draft: editingText), !composerHasMarkedText {
-                ChatMentionPicker(
-                  current: automationID.map { .work($0) } ?? activeContext, search: mention.search
-                ) { selected in
-                  guard !composerHasMarkedText, proposeAttachment(selected) != .invalid else {
-                    return
-                  }
-                  input.wrappedValue = mention.draftWithoutMention
-                  composerResetToken = UUID()
-                }
-              }
-              attachmentControls
-              composer
+            if automationID == nil, store.scenario != .failure, !automationMode,
+              editingText.isEmpty, photo == nil, !hasComposerExtension
+            {
+              agentTips
             }
+            composer
           }
+          .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: questionFlow != nil)
         }
       }
       .navigationTitle(
@@ -394,27 +487,30 @@ struct ChatPlaceholderView: View {
                 Label("automation.delete", systemImage: "trash")
               }
             } label: {
-              Label("automation.menu", systemImage: "ellipsis.circle")
+              Image(systemName: "ellipsis")
+                .font(.system(size: 16, weight: .semibold))
+                .accessibilityLabel(Text("automation.menu"))
             }
             .accessibilityIdentifier("chat.automation.menu")
           }
         }
-        ToolbarItem(placement: .cancellationAction) {
-          Button("action.close", systemImage: "xmark") {
-            #if DEBUG
-              store.recordDraftEvent(
-                "close.tap", context: String(describing: activeContext), value: editingText)
-            #endif
-            if composerHasMarkedText {
-              pendingClose = true
-              deferredNotice = String(localized: "chat.composition.pendingClose")
-            } else {
-              if let onClose { onClose() } else { dismiss() }
-            }
+        if onClose != nil {
+          ToolbarItem(placement: .cancellationAction) {
+            Button("action.close", systemImage: "xmark", action: close)
+              .keyboardShortcut(.cancelAction)
+              .accessibilityIdentifier("chat.close")
           }
-          .keyboardShortcut(.cancelAction)
-          .accessibilityIdentifier("chat.close")
         }
+      }
+      .accessibilityAction(.escape, close)
+      .photosPicker(isPresented: $selectingPhoto, selection: $selectedPhoto, matching: .images)
+      .task(id: selectedPhoto) { await loadPhoto() }
+      .task(id: scanID) { await readPhoto() }
+      .alert("transaction.storage.error", isPresented: $photoSaveFailed) {
+        Button("action.done", role: .cancel) {}
+      }
+      .task(id: automationRequest) {
+        if let automationRequest { await reviewAutomation(automationRequest) }
       }
       .confirmationDialog(
         "automation.delete.confirm", isPresented: $confirmingDelete, titleVisibility: .visible
@@ -435,6 +531,7 @@ struct ChatPlaceholderView: View {
         } else {
           editingText = store.draft(for: activeContext)
           _ = store.visitMainChat()
+          if startAutomation, AutomationIntake.isAvailable(in: locale) { beginAutomation() }
         }
         if let automationID {
           store.proposeAutomationAttachment(.work(automationID), id: automationID)
@@ -486,6 +583,13 @@ struct ChatPlaceholderView: View {
       .onChange(of: scenePhase) { _, phase in
         if phase == .active, automationID == nil { _ = store.visitMainChat() }
       }
+      .onChange(of: questionFlow != nil) { _, isAsking in
+        if isAsking {
+          composing = false
+          composerResetToken = UUID()
+          showsAttachmentPicker = false
+        }
+      }
       #if DEBUG
         .overlay(alignment: .bottomLeading) {
           if store.showsDraftTimelineDebug {
@@ -509,68 +613,454 @@ struct ChatPlaceholderView: View {
   }
 
   private var canSend: Bool {
-    !composerHasMarkedText && attachmentIsReady
+    questionFlow == nil && reviewDraft == nil && !composerHasMarkedText && !automationPending
+      && attachmentIsReady
       && !input.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
   }
 
-  private var composer: some View {
-    HStack(alignment: .bottom, spacing: 12) {
-      #if canImport(UIKit)
-        ChatComposerTextView(
-          text: input,
-          prompt: String(localized: "chat.prompt"),
-          isFocused: $composing,
-          onSubmit: send,
-          resetToken: composerResetToken,
-          hasMarkedText: Binding(
-            get: { composerHasMarkedText },
-            set: {
-              composerHasMarkedText = $0
-              store.setChatCompositionActive($0)
-            }
-          )
-        )
-        .frame(minHeight: composerMinimumHeight, maxHeight: max(96, composerMinimumHeight))
-      #else
-        TextField("chat.prompt", text: input, axis: .vertical)
-          .lineLimit(1...4)
-          .focused($composing)
-          .submitLabel(.send)
-          .onSubmit(send)
-          .accessibilityLabel(Text("chat.prompt"))
-          .accessibilityIdentifier("chat.composer")
-      #endif
-      Button("chat.send", systemImage: "arrow.up") { send() }
-        .labelStyle(.iconOnly)
-        .font(.body.weight(.semibold))
-        .frame(width: 44, height: 44)
-        .background(
-          canSend ? AnyShapeStyle(PrototypeTheme.accent) : AnyShapeStyle(PrototypeTheme.raised),
-          in: Circle()
-        )
-        .foregroundStyle(canSend ? Color.white : PrototypeTheme.secondaryText)
-        .contentShape(Circle())
-        .disabled(!canSend)
-        .accessibilityIdentifier("chat.send")
+  @ViewBuilder private var composerExtension: some View {
+    if let flow = questionFlow {
+      AskQuestionCard(
+        flow: flow, automationID: automationID, hasMarkedText: $composerHasMarkedText
+      )
+      .transition(.opacity)
+    } else if let mention = activeMention {
+      ChatMentionPicker(
+        current: automationID.map { .work($0) } ?? activeContext, search: mention.search
+      ) { selected in
+        guard !composerHasMarkedText, proposeAttachment(selected) != .invalid else { return }
+        input.wrappedValue = mention.draftWithoutMention
+        showsAttachmentPicker = false
+        composerResetToken = UUID()
+      }
+    } else if showsAttachmentPicker, !composerHasMarkedText {
+      ChatMentionPicker(
+        current: automationID.map { .work($0) } ?? activeContext, search: ""
+      ) { selected in
+        guard !composerHasMarkedText, proposeAttachment(selected) != .invalid else { return }
+        showsAttachmentPicker = false
+      }
+    } else if let pendingIntakeQuestion,
+      case .automationIntakeQuestion(let question) =
+        pendingIntakeQuestion.content
+    {
+      Text(verbatim: question)
+        .font(.headline)
+        .padding(.vertical, 8)
+        .modifier(ChatComposerExtensionContent())
+        .accessibilityIdentifier("chat.automation.question")
+    } else if let reviewDraft {
+      AutomationReviewQuestion(
+        item: reviewDraft,
+        onRevision: { request in requestDraftRevision(request, for: reviewDraft.id) },
+        onClose: {
+          withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) {
+            reviewDraftID = nil
+            automationError = nil
+            retryAutomationInput = nil
+            revisingAutomationID = nil
+          }
+        },
+        revisionPending: automationPending,
+        revisionError: automationError,
+        hasMarkedText: $composerHasMarkedText
+      )
+      .id(reviewDraft.id)
+      .modifier(ChatComposerExtensionContent())
+      .accessibilityElement(children: .contain)
+      .accessibilityIdentifier("chat.composer.draftReview")
     }
-    .padding(.leading, 14)
-    .padding(.trailing, 8)
-    .padding(.vertical, 8)
-    .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-    .padding(.horizontal, 12)
-    .padding(.bottom, 8)
   }
 
-  @ViewBuilder private func responseActions(_ key: String.LocalizationValue) -> some View {
-    HStack(spacing: 16) {
-      Button("chat.copy", systemImage: "doc.on.doc") {
-        #if canImport(UIKit)
-          UIPasteboard.general.string = String(localized: key)
-        #endif
+  @ViewBuilder private func reviewDraftButton(_ draft: PrototypeWorkItem) -> some View {
+    if [.draft, .awaitingApproval].contains(draft.status) {
+      Button("automation.review.open", systemImage: "questionmark.bubble") {
+        presentDraftReview(draft.id)
       }
-      .labelStyle(.iconOnly)
-      .frame(minWidth: 44, minHeight: 44)
+      .font(.subheadline.weight(.medium))
+      .disabled(composerHasMarkedText || automationMode || automationPending || questionFlow != nil)
+      .accessibilityIdentifier("draft.review.open.\(draft.id)")
+    }
+  }
+
+  private func presentDraftReview(_ id: String) {
+    guard !composerHasMarkedText else { return }
+    composing = false
+    composerResetToken = UUID()
+    withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) {
+      showsAttachmentPicker = false
+      if reviewDraftID != id {
+        automationError = nil
+        retryAutomationInput = nil
+        revisingAutomationID = nil
+      }
+      reviewDraftID = id
+    }
+  }
+
+  private enum Tip: String, CaseIterable, Identifiable {
+    case recurring, spending, uncategorized
+    var id: String { rawValue }
+
+    var key: String.LocalizationValue {
+      switch self {
+      case .recurring: "chat.samplePrompt"
+      case .spending: "chat.tip.spending"
+      case .uncategorized: "chat.tip.uncategorized"
+      }
+    }
+
+    var symbol: String {
+      switch self {
+      case .recurring: "repeat"
+      case .spending: "chart.bar.xaxis"
+      case .uncategorized: "tag"
+      }
+    }
+
+    func matches(_ prompt: String) -> Bool {
+      let terms: [String]
+      switch self {
+      case .recurring: terms = ["automation", "recurring", "tu dong hoa", "dinh ky", "moi tuan"]
+      case .spending: terms = ["spending", "how much", "chi tieu", "chi bao nhieu"]
+      case .uncategorized:
+        terms = ["uncategorized", "missing a category", "thieu danh muc", "chua co danh muc"]
+      }
+      return terms.contains(where: { prompt.contains($0) })
+    }
+  }
+
+  private var agentTips: some View {
+    let recentPrompts = messages.suffix(32).compactMap { message -> String? in
+      guard case .user(let prompt) = message.content else { return nil }
+      return prompt.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: locale)
+        .replacingOccurrences(of: "đ", with: "d")
+    }
+    let scores = Tip.allCases.map { tip in
+      let score = tip.rawValue == preferredTip ? 33 : recentPrompts.filter(tip.matches).count
+      return (tip: tip, score: score)
+    }
+    let tips = scores.sorted { $0.score > $1.score }.map(\.tip)
+    return ScrollView(.horizontal) {
+      HStack(spacing: 8) {
+        ForEach(tips) { tip in
+          Button {
+            let prompt = String(localized: tip.key)
+            input.wrappedValue = prompt
+            if tip == .recurring, AutomationIntake.isAvailable(in: locale) { beginAutomation() }
+            composerResetToken = UUID()
+            composing = true
+          } label: {
+            Label(String(localized: tip.key), systemImage: tip.symbol)
+              .font(.footnote.weight(.medium))
+              .lineLimit(1)
+              .padding(.horizontal, 12)
+              .frame(minHeight: 44)
+              .background(PrototypeTheme.raised, in: Capsule())
+              .contentShape(Capsule())
+          }
+          .buttonStyle(.plain)
+          .contextMenu {
+            if preferredTip == tip.rawValue {
+              Button("chat.tip.forget", systemImage: "pin.slash") { preferredTip = "" }
+            } else {
+              Button("chat.tip.remember", systemImage: "pin") { preferredTip = tip.rawValue }
+            }
+          }
+          .accessibilityIdentifier("chat.tip.\(tip.id)")
+        }
+      }
+      .padding(.horizontal, 16)
+    }
+    .scrollIndicators(.hidden)
+    .padding(.bottom, 4)
+    .disabled(composerHasMarkedText || !attachmentIsReady)
+  }
+
+  private var composer: some View {
+    let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+    return VStack(spacing: 0) {
+      composerExtension
+      if questionFlow == nil, reviewDraft == nil {
+        if hasComposerExtension {
+          Divider().padding(.horizontal, 12)
+        }
+        composerInput
+      }
+    }
+    .padding(4)
+    .modifier(GlassControlSurface(shape: shape, interactive: false))
+    .padding(.horizontal, 12)
+    .padding(.bottom, 8)
+    .frame(maxWidth: 660)
+    .frame(maxWidth: .infinity)
+  }
+
+  private var composerInput: some View {
+    VStack(spacing: 0) {
+      if let automationError {
+        Text(automationError).font(.footnote)
+          .foregroundStyle(PrototypeTheme.secondaryText)
+          .padding(10)
+          .accessibilityIdentifier("chat.automation.error")
+      }
+      attachmentControls
+      photoControls
+      HStack(alignment: .bottom, spacing: 2) {
+        Menu {
+          Button("chat.attachment.addContext", systemImage: "link") {
+            withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) {
+              showsAttachmentPicker.toggle()
+            }
+          }
+          .accessibilityIdentifier("chat.attachment.context")
+          Button(photo == nil ? "chat.photo.add" : "chat.photo.replace", systemImage: "photo") {
+            selectingPhoto = true
+          }
+          .accessibilityIdentifier("chat.attachment.photo")
+        } label: {
+          Image(systemName: "paperclip")
+            .font(.system(size: 16, weight: .semibold))
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(PrototypeTheme.secondaryText)
+        .disabled(composerHasMarkedText)
+        .accessibilityLabel(Text("chat.attachment.menu"))
+        .accessibilityIdentifier("chat.attachment.add")
+
+        #if canImport(UIKit)
+          ChatComposerTextView(
+            text: input,
+            prompt: String(localized: composerPrompt),
+            isFocused: $composing,
+            onSubmit: send,
+            resetToken: composerResetToken,
+            hasMarkedText: Binding(
+              get: { composerHasMarkedText },
+              set: {
+                composerHasMarkedText = $0
+                store.setChatCompositionActive($0)
+              }
+            )
+          )
+          .frame(minHeight: 44)
+        #else
+          TextField(String(localized: composerPrompt), text: input, axis: .vertical)
+            .lineLimit(1...4)
+            .focused($composing)
+            .submitLabel(.send)
+            .onSubmit(send)
+            .accessibilityIdentifier("chat.composer")
+        #endif
+
+        if automationMode && !automationPending {
+          Button {
+            cancelAutomationIntake()
+          } label: {
+            Label("automation.cancelIntake", systemImage: "xmark")
+              .labelStyle(.iconOnly)
+              .font(.system(size: 14, weight: .semibold))
+              .frame(width: 44, height: 44)
+              .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          .foregroundStyle(PrototypeTheme.secondaryText)
+          .disabled(composerHasMarkedText)
+          .accessibilityIdentifier("chat.automation.cancel")
+        }
+      }
+      .padding(.trailing, automationMode && !automationPending ? 0 : 12)
+    }
+  }
+
+  @ViewBuilder private var photoControls: some View {
+    if let photo {
+      VStack(alignment: .leading, spacing: 6) {
+        HStack(spacing: 10) {
+          Image(decorative: photo, scale: 1)
+            .resizable()
+            .scaledToFill()
+            .frame(width: 40, height: 40)
+            .clipShape(.rect(cornerRadius: 7))
+            .accessibilityHidden(true)
+          VStack(alignment: .leading, spacing: 3) {
+            Text("chat.photo.preview").font(.subheadline.weight(.medium))
+            Text("chat.photo.local").font(.caption).foregroundStyle(PrototypeTheme.secondaryText)
+          }
+          .accessibilityIdentifier("chat.photo.preview")
+          Spacer(minLength: 0)
+          Button(action: clearPhoto) { responseIcon("xmark") }
+            .accessibilityLabel(Text("chat.attachment.remove"))
+            .accessibilityIdentifier("chat.photo.remove")
+        }
+        if scanID != nil {
+          ProgressView("chat.photo.reading").font(.footnote)
+        } else if let photoReview {
+          photoResult(photoReview)
+        } else if !savedImageDraft {
+          Button("chat.photo.read", systemImage: "text.viewfinder", action: requestPhotoRead)
+            .font(.subheadline.weight(.medium))
+            .frame(minHeight: 44)
+            .disabled(composerHasMarkedText)
+            .accessibilityIdentifier("chat.photo.read")
+        }
+      }
+      .padding(.horizontal, 12)
+      .padding(.top, 6)
+    }
+    if photoReview?.review == .sensitive {
+      Text("chat.photo.sensitive")
+        .font(.footnote)
+        .padding(.horizontal, 12)
+        .accessibilityIdentifier("chat.photo.sensitive")
+    }
+    if photoFailure {
+      Text("chat.photo.failure")
+        .font(.footnote)
+        .foregroundStyle(PrototypeTheme.secondaryText)
+        .padding(.horizontal, 12)
+        .padding(.top, 6)
+        .accessibilityIdentifier("chat.photo.failure")
+    }
+    if savedImageDraft {
+      Label("chat.photo.saved", systemImage: "checkmark.circle")
+        .font(.footnote.weight(.medium))
+        .padding(.horizontal, 12)
+        .padding(.top, 6)
+        .accessibilityIdentifier("chat.photo.saved")
+    }
+  }
+
+  @ViewBuilder private func photoResult(_ details: AgentPhotoReview.Details) -> some View {
+    switch details.review {
+    case .suggestion(let amount, let inflow):
+      let visibleAmount = amount.formatted(.currency(code: "VND").precision(.fractionLength(0)))
+      let description: LocalizedStringKey =
+        switch inflow {
+        case true?: "chat.photo.inflow \(visibleAmount)"
+        case false?: "chat.photo.outflow \(visibleAmount)"
+        case nil: "entry.photo.amount \(visibleAmount)"
+        }
+      Text(description)
+        .font(.subheadline)
+        .accessibilityIdentifier("chat.photo.suggestion")
+    case .needsReview:
+      Text("chat.photo.noAmount").font(.subheadline)
+        .accessibilityIdentifier("chat.photo.suggestion")
+    case .sensitive:
+      Text("chat.photo.sensitive").font(.subheadline)
+    }
+
+    if let date = details.date {
+      LabeledContent("entry.date") {
+        Text(date, format: .dateTime.day().month().year().hour().minute())
+      }
+      .font(.footnote)
+    }
+    if let description = details.description {
+      Text(verbatim: description).font(.footnote)
+    }
+    if details.review != .sensitive, let saveImageDraft {
+      Toggle("chat.photo.keepPreview", isOn: $retainedPreview)
+        .font(.footnote)
+      Button("chat.photo.save", systemImage: "doc.badge.plus") {
+        guard saveImageDraft(details) else {
+          photoSaveFailed = true
+          return
+        }
+        if !retainedPreview { clearPhoto() }
+        photoReview = nil
+        savedImageDraft = true
+      }
+      .font(.subheadline.weight(.medium))
+      .frame(minHeight: 44)
+      .accessibilityIdentifier("chat.photo.save")
+    }
+  }
+
+  private func requestPhotoRead() {
+    guard !composerHasMarkedText, photo != nil, scanID == nil, photoReview == nil else { return }
+    composing = false
+    composerResetToken = UUID()
+    photoFailure = false
+    scanID = UUID()
+  }
+
+  private func loadPhoto() async {
+    guard let selectedPhoto else { return }
+    do {
+      guard let data = try await selectedPhoto.loadTransferable(type: Data.self),
+        let image = await Task.detached(
+          priority: .userInitiated,
+          operation: {
+            AgentPhotoReview.image(from: data)
+          }
+        ).value
+      else {
+        if !Task.isCancelled { photoFailure = true }
+        return
+      }
+      try Task.checkCancellation()
+      scanID = nil
+      photo = image
+      photoReview = nil
+      photoFailure = false
+      retainedPreview = false
+      savedImageDraft = false
+    } catch {
+      if !Task.isCancelled { photoFailure = true }
+    }
+  }
+
+  private func readPhoto() async {
+    guard scanID != nil, let photo else { return }
+    do {
+      let result = try await AgentPhotoReview.readDetails(photo)
+      try Task.checkCancellation()
+      if result.review == .sensitive { clearPhoto() }
+      photoReview = result
+    } catch {
+      if Task.isCancelled { return }
+      photoFailure = true
+    }
+    scanID = nil
+  }
+
+  private func clearPhoto() {
+    selectedPhoto = nil
+    scanID = nil
+    photo = nil
+    photoReview = nil
+    photoFailure = false
+    retainedPreview = false
+    savedImageDraft = false
+  }
+
+  @ViewBuilder private func responseActions(_ key: String.LocalizationValue, id: UUID) -> some View
+  {
+    HStack(spacing: 0) {
+      Button {
+        #if canImport(UIKit)
+          UIPasteboard.general.string = MarkdownProse.plainText(String(localized: key))
+        #endif
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.15)) { copiedMessage = id }
+        AccessibilityNotification.Announcement(String(localized: "chat.copied")).post()
+      } label: {
+        responseIcon(copiedMessage == id ? "checkmark" : "document.on.document")
+      }
+      .accessibilityLabel(Text(copiedMessage == id ? "chat.copied" : "chat.copy"))
       .accessibilityIdentifier("chat.copy")
+      reactionButton(true, id: id)
+      reactionButton(false, id: id)
+    }
+    .buttonStyle(.plain)
+    .foregroundStyle(PrototypeTheme.secondaryText)
+    .task(id: copiedMessage) {
+      guard copiedMessage == id else { return }
+      try? await Task.sleep(for: .seconds(1))
+      if !Task.isCancelled, copiedMessage == id { copiedMessage = nil }
     }
     Text("chat.disclaimer")
       .font(.caption)
@@ -579,24 +1069,66 @@ struct ChatPlaceholderView: View {
       .accessibilityIdentifier("chat.disclaimer")
   }
 
+  private func reactionButton(_ helpful: Bool, id: UUID) -> some View {
+    let selected = visibleSession?.reactions[id] == helpful
+    return Button {
+      store.react(helpful, to: id, automationID: automationID)
+    } label: {
+      responseIcon(helpful ? "hand.thumbsup" : "hand.thumbsdown")
+        .symbolVariant(selected ? .fill : .none)
+        .foregroundStyle(selected ? PrototypeTheme.accent : PrototypeTheme.secondaryText)
+    }
+    .accessibilityLabel(Text(helpful ? "inbox.helpful" : "inbox.unhelpful"))
+    .accessibilityIdentifier(helpful ? "chat.helpful" : "chat.unhelpful")
+    .accessibilityAddTraits(selected ? .isSelected : [])
+  }
+
+  private func responseIcon(_ symbol: String) -> some View {
+    Image(systemName: symbol)
+      .font(.system(size: 15, weight: .medium))
+      .frame(width: 44, height: 44)
+      .contentShape(Rectangle())
+  }
+
+  private func close() {
+    #if DEBUG
+      store.recordDraftEvent(
+        "close.tap", context: String(describing: activeContext), value: editingText)
+    #endif
+    if composerHasMarkedText {
+      pendingClose = true
+      deferredNotice = String(localized: "chat.composition.pendingClose")
+    } else if let onClose {
+      onClose()
+    } else {
+      dismiss()
+    }
+  }
+
   @ViewBuilder private var attachmentControls: some View {
     if let session = visibleSession, let attachment = session.attachment {
-      VStack(alignment: .leading, spacing: 8) {
-        Label("chat.attachment.label", systemImage: "paperclip")
-          .font(.caption.weight(.semibold))
-          .accessibilityIdentifier("chat.attachment")
-        attachmentTitle(attachment)
-        Button("chat.attachment.remove", systemImage: "xmark.circle") {
-          if let automationID {
-            store.removeAutomationAttachment(id: automationID)
-          } else {
-            store.removeChatAttachment()
+      VStack(alignment: .leading, spacing: 4) {
+        HStack(spacing: 8) {
+          Label("chat.attachment.label", systemImage: "link")
+            .labelStyle(.iconOnly)
+            .accessibilityIdentifier("chat.attachment")
+          attachmentTitle(attachment)
+            .font(.subheadline)
+          Spacer(minLength: 0)
+          Button {
+            if let automationID {
+              store.removeAutomationAttachment(id: automationID)
+            } else {
+              store.removeChatAttachment()
+            }
+          } label: {
+            responseIcon("xmark")
           }
+          .buttonStyle(.plain)
+          .accessibilityLabel(Text("chat.attachment.remove"))
+          .disabled(composerHasMarkedText)
+          .accessibilityIdentifier("chat.attachment.remove")
         }
-        .frame(minHeight: 44, alignment: .leading)
-        .contentShape(Rectangle())
-        .disabled(composerHasMarkedText)
-        .accessibilityIdentifier("chat.attachment.remove")
         if let replacement = session.pendingReplacement {
           Text("chat.attachment.replacePrompt").font(.caption)
           attachmentTitle(replacement)
@@ -606,10 +1138,8 @@ struct ChatPlaceholderView: View {
           }
         }
       }
-      .padding(.horizontal, 16)
-      .padding(.vertical, 8)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .background(PrototypeTheme.surface)
+      .padding(.leading, 12)
+      .padding(.trailing, 4)
     }
   }
 
@@ -661,7 +1191,32 @@ struct ChatPlaceholderView: View {
   }
 
   private func send() {
-    guard !composerHasMarkedText else { return }
+    guard canSend else { return }
+    let words = editingText.trimmingCharacters(in: .whitespacesAndNewlines)
+    let command = words.firstIndex(where: \.isWhitespace).map { String(words[..<$0]) } ?? words
+    if automationID == nil, command == "/automation" || automationMode {
+      guard AutomationIntake.isAvailable(in: locale) else {
+        automationError = "automation.unavailable"
+        return
+      }
+      automationMode = true
+      let instruction =
+        command == "/automation"
+        ? String(words.dropFirst(command.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+        : words
+      guard photo == nil, !instruction.isEmpty, instruction.count <= 1_000 else {
+        automationError = photo == nil ? "automation.prompt" : "automation.textOnly"
+        return
+      }
+      startAutomationRequest(instruction, showMessage: true)
+      input.wrappedValue = ""
+      composerResetToken = UUID()
+      return
+    }
+    if photo != nil, !savedImageDraft {
+      requestPhotoRead()
+      return
+    }
     let sent: Bool
     if let automationID {
       sent = store.sendAutomation(input.wrappedValue, id: automationID)
@@ -673,6 +1228,146 @@ struct ChatPlaceholderView: View {
       composing = false
       composerResetToken = UUID()
     }
+  }
+
+  private func beginAutomation() {
+    automationMode = true
+    if editingText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+      input.wrappedValue = "/automation "
+    } else if !editingText.hasPrefix("/automation") {
+      input.wrappedValue = "/automation " + editingText
+    }
+    automationError = "automation.prompt"
+    composing = true
+  }
+
+  private func cancelAutomationIntake() {
+    guard !composerHasMarkedText else { return }
+    automationMode = false
+    automationAnswers = []
+    retryAutomationInput = nil
+    automationError = nil
+    if editingText == "/automation" {
+      input.wrappedValue = ""
+    } else if editingText.hasPrefix("/automation ") {
+      input.wrappedValue = String(editingText.dropFirst("/automation ".count))
+    }
+    composerResetToken = UUID()
+  }
+
+  private func isLatestDraftMessage(_ message: PrototypeMessage, draftID: String) -> Bool {
+    messages.last { candidate in
+      if case .automationDraft(let id) = candidate.content { return id == draftID }
+      return false
+    }?.id == message.id
+  }
+
+  private func requestDraftRevision(_ request: String, for id: String) -> Bool {
+    guard !automationPending, !composerHasMarkedText, (1...1_000).contains(request.count),
+      let draft = reviewDraft, draft.id == id
+    else { return false }
+    guard draft.customTitle != nil, draft.automation != nil else {
+      automationError = "automation.review.sampleRevisionUnavailable"
+      return false
+    }
+    guard AutomationIntake.isAvailable(in: locale) else {
+      automationError = "automation.unavailable"
+      return false
+    }
+    startAutomationRequest(request, showMessage: true, revisionID: id)
+    return true
+  }
+
+  private func startAutomationRequest(
+    _ instruction: String, showMessage: Bool, revisionID: String? = nil
+  ) {
+    retryAutomationInput = nil
+    automationError = nil
+    automationStage =
+      revisionID == nil ? "automation.progress.reading" : "automation.progress.revising"
+    revisingAutomationID = revisionID
+    automationRequest = instruction
+    composing = false
+    if showMessage { store.submitAutomationMessage(instruction) }
+  }
+
+  private func reviewAutomation(_ instruction: String) async {
+    defer {
+      automationStage = nil
+      automationRequest = nil
+    }
+    do {
+      if let id = revisingAutomationID {
+        try await reviseAutomation(id, request: instruction)
+        return
+      }
+      let reply = try await AutomationIntake.review(
+        Array(automationAnswers.suffix(4)) + [instruction], in: locale)
+      guard !Task.isCancelled else { return }
+      switch reply {
+      case .question(let question):
+        let question = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !question.isEmpty else {
+          automationError = "automation.intakeError"
+          retryAutomationInput = instruction
+          diagnostics.record(.automationIntakeFailed)
+          return
+        }
+        store.recordAutomationIntakeQuestion(String(question.prefix(500)))
+        automationAnswers.append(contentsOf: [instruction, String(question.prefix(500))])
+        diagnostics.record(.automationIntakeQuestion)
+      case .draft(let title, let instructions):
+        automationStage = "automation.progress.creating"
+        await Task.yield()
+        guard !Task.isCancelled else { return }
+        guard let id = store.appendAutomationDraft(title: title, instructions: instructions) else {
+          automationError = "automation.intakeError"
+          retryAutomationInput = instruction
+          diagnostics.record(.automationIntakeFailed)
+          return
+        }
+        automationAnswers = []
+        automationMode = false
+        presentDraftReview(id)
+        diagnostics.record(.automationIntakeDraft)
+      }
+    } catch AutomationIntake.Failure.unavailable {
+      if !Task.isCancelled {
+        automationError = "automation.unavailable"
+        diagnostics.record(.automationIntakeFailed)
+      }
+    } catch {
+      if !Task.isCancelled {
+        automationError =
+          revisingAutomationID == nil
+          ? "automation.intakeError" : "automation.review.revisionFailed"
+        retryAutomationInput = instruction
+        diagnostics.record(.automationIntakeFailed)
+      }
+    }
+  }
+
+  private func reviseAutomation(_ id: String, request: String) async throws {
+    guard let item = store.item(id), [.draft, .awaitingApproval].contains(item.status),
+      let title = item.customTitle, let instructions = item.automation?.instructions
+    else {
+      automationError = "automation.review.changed"
+      return
+    }
+    let revision = try await AutomationIntake.revise(
+      title: title, instructions: instructions, request: request, in: locale)
+    try Task.checkCancellation()
+    guard
+      store.reviseAutomationText(
+        id, previousTitle: title, previousInstructions: instructions,
+        title: revision.title, instructions: revision.instructions)
+    else {
+      automationError = "automation.review.changed"
+      return
+    }
+    revisingAutomationID = nil
+    presentDraftReview(id)
+    diagnostics.record(.automationIntakeDraft)
   }
 
   private func presentSampleQuestions() {
@@ -781,6 +1476,16 @@ struct ChatPlaceholderView: View {
       placeholder.isHidden = !text.isEmpty
       if !text.isEmpty { view.text = text }
       return view
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize?
+    {
+      guard let width = proposal.width, width > 0, let font = uiView.font else { return nil }
+      let inset = uiView.textContainerInset.top + uiView.textContainerInset.bottom
+      let measured = uiView.sizeThatFits(
+        CGSize(width: width, height: CGFloat.greatestFiniteMagnitude))
+      let maximum = max(44, (font.lineHeight * 4 + inset).rounded(.up))
+      return CGSize(width: width, height: min(maximum, max(44, measured.height)))
     }
 
     func updateUIView(_ view: UITextView, context: Context) {

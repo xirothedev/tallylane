@@ -75,14 +75,7 @@ struct ChatMentionPicker: View {
       }
     }
     .buttonStyle(.plain)
-    .padding(.horizontal, 14)
-    .padding(.vertical, 6)
-    .frame(maxWidth: 660)
-    .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: 18))
-    .overlay(RoundedRectangle(cornerRadius: 18).stroke(PrototypeTheme.separator))
-    .padding(.horizontal, 16)
-    .padding(.bottom, 8)
-    .frame(maxWidth: .infinity)
+    .modifier(ChatComposerExtensionContent())
   }
 
   @ViewBuilder private var currentItem: some View {
@@ -138,5 +131,14 @@ struct ChatMentionPicker: View {
       || title.folding(
         options: [.caseInsensitive, .diacriticInsensitive], locale: locale
       ).contains(query)
+  }
+}
+
+struct ChatComposerExtensionContent: ViewModifier {
+  func body(content: Content) -> some View {
+    content
+      .padding(.horizontal, 14)
+      .padding(.vertical, 6)
+      .frame(maxWidth: .infinity, alignment: .leading)
   }
 }

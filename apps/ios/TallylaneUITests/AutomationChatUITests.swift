@@ -19,11 +19,11 @@ final class AutomationChatUITests: XCTestCase {
     sample.tap()
     let reply = app.staticTexts["chat.automation.reply"]
     XCTAssertTrue(reply.waitForExistence(timeout: 5))
-    app.buttons["chat.close"].tap()
+    app.closeAgent()
     if !open.isHittable { app.swipeUp() }
     open.tap()
     XCTAssertTrue(reply.waitForExistence(timeout: 5))
-    app.buttons["chat.close"].tap()
+    app.closeAgent()
     let main = app.buttons["chat.context.work"]
     if !main.isHittable { app.swipeUp() }
     main.tap()
@@ -85,7 +85,7 @@ final class AutomationChatUITests: XCTestCase {
     app.buttons["chat.questions.option.sources"].tap()
     app.buttons["chat.questions.send"].tap()
     XCTAssertTrue(app.staticTexts["Hằng tuần"].waitForExistence(timeout: 5))
-    app.buttons["chat.close"].tap()
+    app.closeAgent()
     let main = app.buttons["chat.context.work"]
     if !main.isHittable { app.swipeUp() }
     main.tap()
@@ -109,7 +109,7 @@ final class AutomationChatUITests: XCTestCase {
     open.tap()
     XCTAssertTrue(app.buttons["chat.automation.samplePrompt"].waitForExistence(timeout: 5))
     XCTAssertFalse(app.buttons["chat.urgent.notice"].exists)
-    app.buttons["chat.close"].tap()
+    app.closeAgent()
     let main = app.buttons["chat.context.work"]
     if !main.isHittable { app.swipeUp() }
     main.tap()
@@ -142,6 +142,6 @@ final class AutomationChatUITests: XCTestCase {
     XCTAssertTrue(back.waitForExistence(timeout: 5))
     back.tap()
     XCTAssertFalse(app.buttons["work.row.automations.rent-draft"].exists)
-    XCTAssertTrue(app.buttons["chat.open"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.revealMainAgent().waitForExistence(timeout: 5))
   }
 }

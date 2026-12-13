@@ -56,16 +56,19 @@ final class AccessibilityAuditTests: XCTestCase {
     source.tap()
     XCTAssertTrue(element("source.detail", in: app).waitForExistence(timeout: 5))
     try auditVoiceOver(in: app)
-    app.buttons["source.close"].tap()
+    app.dismissTopSheet()
 
-    app.buttons["chat.open"].tap()
+    let chat = app.revealMainAgent()
+    XCTAssertTrue(chat.waitForExistence(timeout: 5))
+    XCTAssertTrue(chat.isHittable)
+    chat.tap()
     XCTAssertTrue(element("chat.content", in: app).waitForExistence(timeout: 5))
     try auditVoiceOver(in: app)
 
     app.buttons["chat.samplePrompt"].tap()
     XCTAssertTrue(element("chat.draft", in: app).waitForExistence(timeout: 5))
     try auditVoiceOver(in: app)
-    app.buttons["chat.close"].tap()
+    app.closeAgent()
   }
 
   func testEmptyAndFailureStatesAccessibilityAudit() throws {
@@ -99,9 +102,7 @@ final class AccessibilityAuditTests: XCTestCase {
     try auditVoiceOver(in: app)
 
     amount.tap()
-    amount.typeText("120000")
-    let done = app.buttons["Done"].firstMatch
-    if done.exists { done.tap() }
+    amount.typeText("120000\n")
 
     let direction = app.buttons["entry.direction"]
     reveal(direction, in: app)
@@ -156,6 +157,8 @@ final class AccessibilityAuditTests: XCTestCase {
         print("AUDIT TRIAGE: \(issue.compactDescription) :: \(issue.detailedDescription)")
         return true
       }
+      let target = issue.element.map { "\($0.identifier) \($0.label) \($0.frame)" } ?? "no element"
+      print("AUDIT FAILURE: \(issue.detailedDescription) [\(target)]")
       return false
     }
   }

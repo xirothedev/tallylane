@@ -1,7 +1,7 @@
 import Foundation
 
 /// One notification forwarded by a Shortcuts automation, as stored before review.
-nonisolated struct PendingCapture: Codable, Equatable, Sendable {
+nonisolated struct PendingCapture: Codable, Equatable, Identifiable, Sendable {
   let id: UUID
   let receivedAt: Date
   let channel: String
@@ -22,7 +22,7 @@ nonisolated struct PendingCapture: Codable, Equatable, Sendable {
 /// Location, Class C protection, backup exclusion, strict decoding, and deletion follow
 /// ADR 0005 and the pre-conditions of ADR 0003.
 actor PendingCaptureStore {
-  enum StoreError: Error, Equatable { case unavailable }
+  enum StoreError: Error, Equatable { case unavailable, damaged }
 
   static let shared = PendingCaptureStore()
 
@@ -37,55 +37,119 @@ actor PendingCaptureStore {
   }
 
   func append(_ capture: PendingCapture, in base: URL) throws {
-    do {
-      let data = try encode(capture)
-      let directory = try prepare(in: base)
-      let file = directory.appendingPathComponent(fileName, isDirectory: false)
-      let existing = (try? Data(contentsOf: file)) ?? Data()
-      var updated = existing
-      updated.append(data)
-      updated.append(0x0A)
-      try updated.write(
-        to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-      try excludeFromBackup(file)
-    } catch {
-      throw StoreError.unavailable
+    try coordinate(in: base, writing: true) { directory in
+      let file = log(in: directory)
+      var records = try readLog(at: file)
+      guard !records.contains(where: { $0.id == capture.id }) else { return }
+      records.append(capture)
+      try prepare(directory)
+      try writeLog(records, to: file)
     }
   }
 
   func readAll(in base: URL) throws -> [PendingCapture] {
-    do {
-      let file = base.appendingPathComponent(directoryName, isDirectory: true)
-        .appendingPathComponent(fileName, isDirectory: false)
-      guard FileManager.default.fileExists(atPath: file.path) else { return [] }
-      let data = try Data(contentsOf: file)
-      return try data.split(separator: 0x0A).map { line in
-        try decode(Data(line))
+    try coordinate(in: base, writing: false) { try readLog(at: log(in: $0)) }
+  }
+
+  @discardableResult
+  func remove(id: UUID, in base: URL) throws -> [PendingCapture] {
+    try coordinate(in: base, writing: true) { directory in
+      let file = log(in: directory)
+      var records = try readLog(at: file)
+      guard let index = records.firstIndex(where: { $0.id == id }) else { return records }
+      records.remove(at: index)
+      if records.isEmpty {
+        try removeLog(at: file)
+      } else {
+        try prepare(directory)
+        try writeLog(records, to: file)
       }
-    } catch {
-      throw StoreError.unavailable
+      return records
     }
   }
 
   func deleteAll(in base: URL) throws {
+    try coordinate(in: base, writing: true) { try removeLog(at: log(in: $0)) }
+  }
+
+  // Intent and app operations may use different processes. Coordinate on their shared
+  // directory, whose identity stays stable when the log is replaced or removed.
+  private func coordinate<T>(
+    in base: URL, writing: Bool, _ operation: (URL) throws -> T
+  ) throws -> T {
     do {
       let directory = base.appendingPathComponent(directoryName, isDirectory: true)
-      guard FileManager.default.fileExists(atPath: directory.path) else { return }
-      try FileManager.default.removeItem(at: directory)
+      let coordinator = NSFileCoordinator(filePresenter: nil)
+      var result: Result<T, Error>?
+      var error: NSError?
+      if writing {
+        coordinator.coordinate(writingItemAt: directory, options: [], error: &error) { url in
+          result = Result { try operation(url) }
+        }
+      } else {
+        coordinator.coordinate(readingItemAt: directory, options: [], error: &error) { url in
+          result = Result { try operation(url) }
+        }
+      }
+      guard error == nil, let result else { throw StoreError.unavailable }
+      return try result.get()
+    } catch let error as StoreError {
+      throw error
     } catch {
       throw StoreError.unavailable
     }
   }
 
-  private func prepare(in base: URL) throws -> URL {
-    let directory = base.appendingPathComponent(directoryName, isDirectory: true)
+  private func log(in directory: URL) -> URL {
+    directory.appendingPathComponent(fileName, isDirectory: false)
+  }
+
+  private func prepare(_ directory: URL) throws {
     if !FileManager.default.fileExists(atPath: directory.path) {
       try FileManager.default.createDirectory(
         at: directory, withIntermediateDirectories: false,
         attributes: [.protectionKey: protection])
-      try excludeFromBackup(directory)
     }
-    return directory
+    try excludeFromBackup(directory)
+  }
+
+  private func readLog(at file: URL) throws -> [PendingCapture] {
+    let data: Data
+    do {
+      data = try Data(contentsOf: file)
+    } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+      return []
+    }
+    let decoder = JSONDecoder()
+    decoder.dateDecodingStrategy = .iso8601
+    do {
+      return try data.split(separator: 0x0A).map {
+        try decoder.decode(PendingCapture.self, from: $0)
+      }
+    } catch {
+      throw StoreError.damaged
+    }
+  }
+
+  private func writeLog(_ records: [PendingCapture], to file: URL) throws {
+    let encoder = JSONEncoder()
+    encoder.dateEncodingStrategy = .iso8601
+    var data = Data()
+    for record in records {
+      data.append(try encoder.encode(record))
+      data.append(0x0A)
+    }
+    try data.write(
+      to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    try excludeFromBackup(file)
+  }
+
+  private func removeLog(at file: URL) throws {
+    do {
+      try FileManager.default.removeItem(at: file)
+    } catch let error as CocoaError where error.code == .fileNoSuchFile {
+      return
+    }
   }
 
   private func excludeFromBackup(_ url: URL) throws {
@@ -95,15 +159,4 @@ actor PendingCaptureStore {
     try target.setResourceValues(values)
   }
 
-  private func encode(_ capture: PendingCapture) throws -> Data {
-    let encoder = JSONEncoder()
-    encoder.dateEncodingStrategy = .iso8601
-    return try encoder.encode(capture)
-  }
-
-  private func decode(_ data: Data) throws -> PendingCapture {
-    let decoder = JSONDecoder()
-    decoder.dateDecodingStrategy = .iso8601
-    return try decoder.decode(PendingCapture.self, from: data)
-  }
 }

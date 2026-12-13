@@ -12,16 +12,16 @@ final class ChatGreetingUITests: XCTestCase {
       "-prototype-greeting-suite", suite,
     ]
     app.launch()
-    app.buttons["chat.open"].tap()
+    app.openMainAgent()
     let greeting = app.staticTexts["chat.greeting.message"]
     XCTAssertTrue(greeting.waitForExistence(timeout: 10))
     XCTAssertEqual(greeting.label, "Chào bạn! Hôm nay bạn muốn xem gì?")
-    app.buttons["chat.close"].tap()
-    app.buttons["chat.open"].tap()
+    app.closeAgent()
+    app.openMainAgent()
     XCTAssertEqual(app.staticTexts.matching(identifier: "chat.greeting.message").count, 1)
     app.terminate()
     app.launch()
-    app.buttons["chat.open"].tap()
+    app.openMainAgent()
     XCTAssertTrue(app.buttons["chat.samplePrompt"].waitForExistence(timeout: 10))
     XCTAssertFalse(app.staticTexts["chat.greeting.message"].exists)
   }
@@ -35,7 +35,7 @@ final class ChatGreetingUITests: XCTestCase {
       "-prototype-greeting-suite", suite, "-prototype-unfinished-demo",
     ]
     app.launch()
-    app.buttons["chat.open"].tap()
+    app.openMainAgent()
     let resume = app.buttons["chat.greeting.continue"]
     XCTAssertTrue(resume.waitForExistence(timeout: 10))
     resume.tap()

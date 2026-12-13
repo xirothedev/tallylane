@@ -530,7 +530,7 @@ final class LedgerRepository {
     try queue.write { db in
       let version = try Int.fetchOne(db, sql: "PRAGMA user_version") ?? 0
       #if DEBUG
-        guard version == 0 || version == 1 || version == 2 || version == 3 else {
+        guard (0...4).contains(version) else {
           throw RepositoryError.incompatibleSchema
         }
       #else
@@ -562,7 +562,7 @@ final class LedgerRepository {
         } else if version == 2 {
           try Self.validateSyntheticSchema(db, version: 2)
         } else {
-          try Self.validateSyntheticSchema(db, version: 3)
+          try Self.validateSyntheticSchema(db, version: version)
         }
         if version < 3 {
           try db.execute(sql: Self.manualReviewsDDL)
@@ -573,6 +573,12 @@ final class LedgerRepository {
           if injectMigrationFailureAt == 3 { throw RepositoryError.storageFailure }
           try db.execute(sql: "PRAGMA user_version = 3")
           if injectMigrationFailureAt == 4 { throw RepositoryError.storageFailure }
+        }
+        if version < 4 {
+          try db.execute(sql: Self.editorEntriesDDL)
+          if injectMigrationFailureAt == 5 { throw RepositoryError.storageFailure }
+          try db.execute(sql: "PRAGMA user_version = 4")
+          if injectMigrationFailureAt == 6 { throw RepositoryError.storageFailure }
         }
       #endif
     }
@@ -667,6 +673,7 @@ final class LedgerRepository {
       if removeHistory {
         try db.execute(sql: "DELETE FROM revisions WHERE id = ?", arguments: [key])
         #if DEBUG
+          try db.execute(sql: "DELETE FROM editor_entries WHERE id = ?", arguments: [key])
           try db.execute(sql: "DELETE FROM owned_observations WHERE owner_id = ?", arguments: [key])
           try db.execute(
             sql: "DELETE FROM match_links WHERE owner_id = ? OR candidate_id = ?",
@@ -698,6 +705,11 @@ final class LedgerRepository {
         #endif
       }
       try db.execute(sql: "DELETE FROM revisions WHERE id = ?", arguments: [key])
+      #if DEBUG
+        try db.execute(
+          sql: "DELETE FROM editor_entries WHERE id = ? AND version != ?",
+          arguments: [key, current ?? -1])
+      #endif
     }
   }
 
@@ -778,6 +790,8 @@ final class LedgerRepository {
       "CREATE TABLE owned_observations (id TEXT PRIMARY KEY NOT NULL, owner_id TEXT NOT NULL, snapshot BLOB NOT NULL, namespace BLOB, event_id BLOB, CHECK ((namespace IS NULL AND event_id IS NULL) OR (namespace IS NOT NULL AND event_id IS NOT NULL)))"
     private static let matchLinksDDL =
       "CREATE TABLE match_links (owner_id TEXT NOT NULL, candidate_id TEXT NOT NULL, warning TEXT NOT NULL CHECK (warning = 'possibleDoubleCounting'), PRIMARY KEY (owner_id, candidate_id))"
+    private static let editorEntriesDDL =
+      "CREATE TABLE editor_entries (id TEXT NOT NULL, version INTEGER NOT NULL CHECK (version >= 0), payload BLOB NOT NULL, PRIMARY KEY (id, version))"
 
     private static func validateSyntheticSchema(_ db: Database, version: Int) throws {
       var expected = [
@@ -796,6 +810,7 @@ final class LedgerRepository {
         expected["owned_observations"] = ownedObservationsDDL
         expected["match_links"] = matchLinksDDL
       }
+      if version >= 4 { expected["editor_entries"] = editorEntriesDDL }
       let names = try String.fetchAll(
         db, sql: "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
       guard Set(names) == Set(expected.keys) else { throw RepositoryError.incompatibleSchema }
@@ -834,3 +849,163 @@ final class LedgerRepository {
     }
   #endif
 }
+
+#if DEBUG
+  extension LedgerRepository {
+    struct EditorSnapshot {
+      let drafts: [SyntheticManualEntry.DraftRecord]
+      let records: [SyntheticManualEntry.Record]
+    }
+
+    func editorSnapshot() throws -> EditorSnapshot {
+      try queue.read { db in
+        let decoder = JSONDecoder()
+        let draftRows = try Data.fetchAll(
+          db,
+          sql: "SELECT payload FROM editor_entries WHERE version = 0 ORDER BY rowid")
+        let drafts = try draftRows.map {
+          try decoder.decode(SyntheticManualEntry.DraftRecord.self, from: $0)
+        }
+        let rows = try Row.fetchAll(
+          db,
+          sql: """
+            SELECT r.id, r.value, r.version, e.payload
+            FROM records r JOIN editor_entries e ON r.id = e.id AND r.version = e.version
+            ORDER BY r.rowid
+            """)
+        let records = try rows.map { row -> SyntheticManualEntry.Record in
+          let key: String = row["id"]
+          guard let id = UUID(uuidString: key) else { throw RepositoryError.incompatibleSchema }
+          let payload: Data = row["payload"]
+          let bytes: Data = row["value"]
+          let version: Int64 = row["version"]
+          let draft = try decoder.decode(SyntheticManualEntry.Draft.self, from: payload)
+          let value = try decode(bytes)
+          guard try draft.ledgerValue() == value else { throw RepositoryError.incompatibleSchema }
+          let revisionRows = try Row.fetchAll(
+            db,
+            sql: """
+              SELECT r.before_value, r.after_value, r.origin, r.time,
+                     before.payload AS before_draft, after.payload AS after_draft
+              FROM revisions r
+              JOIN editor_entries before ON before.id = r.id AND before.version = r.version - 1
+              JOIN editor_entries after ON after.id = r.id AND after.version = r.version
+              WHERE r.id = ? ORDER BY r.version
+              """, arguments: [key])
+          let revisions = try revisionRows.map { revision -> SyntheticManualEntry.Revision in
+            let time: Double = revision["time"]
+            return .init(
+              before: try decode(revision["before_value"]),
+              after: try decode(revision["after_value"]),
+              beforeDraft: try decoder.decode(
+                SyntheticManualEntry.Draft.self, from: revision["before_draft"]),
+              afterDraft: try decoder.decode(
+                SyntheticManualEntry.Draft.self, from: revision["after_draft"]),
+              origin: revision["origin"], time: Date(timeIntervalSince1970: time))
+          }
+          let links = try String.fetchAll(
+            db,
+            sql: "SELECT candidate_id FROM match_links WHERE owner_id = ? ORDER BY candidate_id",
+            arguments: [key]
+          ).compactMap(UUID.init(uuidString:))
+          return .init(
+            id: id, draft: draft, reviewed: try draft.reviewed(), value: value,
+            version: version, revisions: revisions, possibleDuplicateOf: links)
+        }
+        return EditorSnapshot(drafts: drafts, records: records)
+      }
+    }
+
+    func saveEditorDraft(_ draft: SyntheticManualEntry.DraftRecord, replacing: UUID?) throws {
+      let bytes = try JSONEncoder().encode(draft)
+      try queue.write { db in
+        try Self.checkEditorDraft(draft.id, revision: replacing, db: db)
+        try db.execute(
+          sql: """
+            INSERT INTO editor_entries (id, version, payload) VALUES (?, 0, ?)
+            ON CONFLICT(id, version) DO UPDATE SET payload = excluded.payload
+            """, arguments: [draft.id.uuidString, bytes])
+      }
+    }
+
+    func deleteEditorDraft(id: UUID, revision: UUID) throws {
+      try queue.write { db in
+        try Self.checkEditorDraft(id, revision: revision, db: db)
+        try db.execute(
+          sql: "DELETE FROM editor_entries WHERE id = ? AND version = 0",
+          arguments: [id.uuidString])
+      }
+    }
+
+    func writeEditorRecord(
+      _ record: SyntheticManualEntry.Record, replacing: Int64?,
+      completing: SyntheticManualEntry.DraftRecord?, matches: [(id: UUID, version: Int64)] = []
+    ) throws {
+      let key = record.id.uuidString
+      let value = try encode(record.value)
+      let payload = try JSONEncoder().encode(record.draft)
+      try queue.write { db in
+        if let completing {
+          try Self.checkEditorDraft(completing.id, revision: completing.revision, db: db)
+        }
+        for match in matches {
+          let version = try Int64.fetchOne(
+            db,
+            sql: "SELECT version FROM records WHERE id = ?", arguments: [match.id.uuidString])
+          guard version == match.version else { throw RepositoryError.conflict }
+        }
+        if let replacing {
+          guard
+            let old = try Row.fetchOne(
+              db,
+              sql: "SELECT value FROM records WHERE id = ? AND version = ?",
+              arguments: [key, replacing]),
+            let revision = record.revisions.last
+          else { throw RepositoryError.conflict }
+          let before: Data = old["value"]
+          try db.execute(
+            sql: "UPDATE records SET value = ?, version = ? WHERE id = ?",
+            arguments: [value, record.version, key])
+          try db.execute(
+            sql: "INSERT INTO revisions VALUES (?, ?, ?, ?, ?, ?)",
+            arguments: [
+              key, record.version, before, value, revision.origin,
+              revision.time.timeIntervalSince1970,
+            ])
+        } else {
+          guard
+            try String.fetchOne(db, sql: "SELECT id FROM tombstones WHERE id = ?", arguments: [key])
+              == nil
+          else { throw RepositoryError.deleted }
+          try db.execute(
+            sql: "INSERT INTO records (id, version, value) VALUES (?, 1, ?)",
+            arguments: [key, value])
+          for match in matches {
+            try db.execute(
+              sql: "INSERT INTO match_links VALUES (?, ?, 'possibleDoubleCounting')",
+              arguments: [key, match.id.uuidString])
+          }
+        }
+        try db.execute(
+          sql: "INSERT INTO editor_entries VALUES (?, ?, ?)",
+          arguments: [key, record.version, payload])
+        if let completing {
+          try db.execute(
+            sql: "DELETE FROM editor_entries WHERE id = ? AND version = 0",
+            arguments: [completing.id.uuidString])
+        }
+      }
+    }
+
+    private static func checkEditorDraft(_ id: UUID, revision: UUID?, db: Database) throws {
+      let bytes = try Data.fetchOne(
+        db,
+        sql: "SELECT payload FROM editor_entries WHERE id = ? AND version = 0",
+        arguments: [id.uuidString])
+      let saved = try bytes.map {
+        try JSONDecoder().decode(SyntheticManualEntry.DraftRecord.self, from: $0)
+      }
+      guard saved?.revision == revision else { throw RepositoryError.conflict }
+    }
+  }
+#endif

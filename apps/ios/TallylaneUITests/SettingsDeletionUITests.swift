@@ -2,7 +2,7 @@ import XCTest
 
 @MainActor
 final class SettingsDeletionUITests: XCTestCase {
-  func testDeletionChoicesOnlyShowUnavailableDialog() throws {
+  func testMainHistoryRequiresConfirmationAndMemoryShowsUnavailable() throws {
     let app = XCUIApplication()
     app.launchArguments = [
       "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN",
@@ -24,13 +24,14 @@ final class SettingsDeletionUITests: XCTestCase {
 
       let dialog = app.sheets.firstMatch
       XCTAssertTrue(dialog.waitForExistence(timeout: 5), "No dialog for \(identifier)")
-      XCTAssertTrue(dialog.staticTexts["Không thể xóa trong bản mẫu"].exists)
-      XCTAssertTrue(
-        dialog.staticTexts[
-          "Bản mẫu tổng hợp này chỉ giữ dữ liệu trong phiên hiện tại; không có tài khoản, giao dịch hay bộ nhớ nào bị xóa."
-        ].exists)
-      // No destructive action is offered at all.
-      XCTAssertEqual(dialog.buttons.count, 0)
+      if identifier == "settings.deletion.history" {
+        XCTAssertTrue(dialog.staticTexts["Xóa lịch sử Agent chính?"].exists)
+        XCTAssertTrue(
+          dialog.buttons.matching(identifier: "settings.history.clear").firstMatch.exists)
+      } else {
+        XCTAssertTrue(dialog.staticTexts["Không thể xóa trong bản mẫu"].exists)
+        XCTAssertEqual(dialog.buttons.count, 0)
+      }
       app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
       XCTAssertFalse(dialog.waitForExistence(timeout: 3))
     }

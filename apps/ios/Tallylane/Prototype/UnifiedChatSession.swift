@@ -16,6 +16,7 @@ public struct UnifiedChatSession {
   public private(set) var attachment: ChatContext?
   public private(set) var pendingReplacement: ChatContext?
   public private(set) var turns: [Turn] = []
+  public private(set) var reactions: [UUID: Bool] = [:]
 
   public init() {}
 
@@ -49,6 +50,11 @@ public struct UnifiedChatSession {
 
   public mutating func clearHistory() {
     turns.removeAll()
+    reactions.removeAll()
+  }
+
+  public mutating func toggleReaction(_ helpful: Bool, to messageID: UUID) {
+    reactions[messageID] = reactions[messageID] == helpful ? nil : helpful
   }
 
   /// A pending replacement must be resolved explicitly before sending.
