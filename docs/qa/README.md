@@ -22,9 +22,17 @@ Use this index for the current iPhone and iPad interface. The screenshots and te
 
 ### Verification on December 14, 2026
 
-[V] Debug built for testing and the unsigned Release Simulator build succeeded. On iOS 27.2, the iPhone Simulator passed the create-and-link document flow across relaunch, the native edge swipe back to its Task, clean and dirty sheet dismissal, and the transaction draft-to-delete regression. The unit runs passed 469 tests, with one simulator-inapplicable ledger protection test skipped. On iPad Simulator, Documents opened from the sidebar, Search and Settings retained their footer placement, and the Agent draft survived wide and compact transitions. Result bundles are `20261214-004951.xcresult` and `20261214-005157.xcresult`.
+[V] The PR checkout built for iOS 27.2 Simulator. The unit run passed 469 tests, with one device-protection test skipped on Simulator. Four iPhone UI cases passed across the initial run and targeted retest. They cover creating and linking a Document from a Task, reopening the link after relaunch, native edge swipe, clean and dirty sheet dismissal, creating and editing a Document inside a Project, finding it after deleting the Project, and recording a Transaction from a durable draft.
 
-[U] The run verified attachment bytes in local repository tests. The system Photos and Files pickers, attachment preview on a physical device, and signed-device protection and backup behavior for personal work remain unverified.
+[V] Three iPad UI cases passed. They cover access to Documents from the sidebar, footer placement for Search and Settings, and preserving the Agent draft through wide and compact transitions. The result bundles are `20261214-005952.xcresult` (initial iPhone suite), `20261214-010455.xcresult` (passing project lifecycle retest), and `20261214-010308.xcresult` (iPad suite).
+
+- [iPhone project detail](2026-12-14/personal-work/iphone-project-detail.png)
+- [iPhone document editor and tools](2026-12-14/personal-work/iphone-document-composer-tools.png)
+- [iPhone document detail](2026-12-14/personal-work/iphone-document-detail.png)
+- [iPhone document search](2026-12-14/personal-work/iphone-documents-search.png)
+- [iPad Documents library](2026-12-14/personal-work/ipad-documents-library.png)
+
+[U] The repository tests cover retaining and deleting attachment bytes. The system Photos and Files pickers, Quick Look on hardware, and signed-device protection and backup behavior remain unverified.
 
 ### Verification on December 13, 2026
 

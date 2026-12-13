@@ -63,7 +63,7 @@ struct ComposerToolStrip<Content: View>: View {
 
   var body: some View {
     ScrollView(.horizontal) {
-      HStack(spacing: 12) { content() }
+      HStack(spacing: 6) { content() }
         .padding(.horizontal, 14)
         .padding(.vertical, 3)
         .frame(minHeight: 48)

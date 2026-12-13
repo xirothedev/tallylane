@@ -60,7 +60,7 @@ struct DocumentEditor: View {
             .overlay(alignment: .topLeading) {
               if draft.body.isEmpty {
                 Text("document.body.placeholder")
-                  .foregroundStyle(.tertiary)
+                  .foregroundStyle(.secondary)
                   .padding(.horizontal, 5)
                   .padding(.vertical, 8)
                   .allowsHitTesting(false)
