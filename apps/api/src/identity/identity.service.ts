@@ -23,7 +23,7 @@ import { appAccountSelect } from "./app-account.select.js";
 import { appSessionSelect } from "./app-session.select.js";
 import { ApiError } from "../http/api-error.filter.js";
 import { credentialHash, issueCredentials, newCredential } from "./credentials.js";
-import { SyntheticProofVerifier } from "./synthetic-proof.js";
+import { ProviderProofVerifier } from "./provider-proof.js";
 import { signInIdentitySelect } from "./sign-in-identity.select.js";
 
 export type SessionPrincipal = { id: string; accountId: string };
@@ -32,13 +32,13 @@ export type SessionPrincipal = { id: string; accountId: string };
 export class IdentityService {
   constructor(
     private readonly database: Database,
-    private readonly verifier: SyntheticProofVerifier,
+    private readonly verifier: ProviderProofVerifier,
     @Inject(API_CONFIGURATION) private readonly config: ApiConfiguration,
     @Inject(API_CLOCK) private readonly clock: ApiClock,
   ) {}
 
   async challenge(input: ChallengeRequest): Promise<ChallengeResponse> {
-    this.verifier.requireEnabled();
+    this.verifier.requireEnabled(input.provider);
     const createdAt = this.clock();
     const expiresAt = new Date(createdAt.getTime() + this.config.CHALLENGE_TTL_SECONDS * 1_000);
     const challenge = await this.database.authChallenge.create({
@@ -52,7 +52,6 @@ export class IdentityService {
   }
 
   async exchange(input: ExchangeRequest): Promise<AppSessionResponse> {
-    this.verifier.requireEnabled();
     const challenge = await this.database.authChallenge.findUnique({
       where: { id: input.challengeId },
     });
@@ -103,7 +102,6 @@ export class IdentityService {
   }
 
   async refresh(token: string): Promise<AppSessionResponse> {
-    this.verifier.requireEnabled();
     const now = this.clock();
     const where = {
       refreshHash: await credentialHash(token),
@@ -127,7 +125,6 @@ export class IdentityService {
   }
 
   async authenticate(token: string): Promise<SessionPrincipal> {
-    this.verifier.requireEnabled();
     const session = await this.database.appSession.findFirst({
       where: {
         accessHash: await credentialHash(token),

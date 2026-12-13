@@ -22,7 +22,10 @@ export function visibleSupportCases(now: Date): Prisma.DeletionSupportRequestWhe
   };
 }
 
-type CaseFields = Pick<DeletionSupportRequest, "status" | "openedAt" | "expiresAt" | "closedAt">;
+type CaseFields = Pick<
+  DeletionSupportRequest,
+  "status" | "openedAt" | "expiresAt" | "closedAt" | "verificationExpiresAt"
+>;
 
 export function supportCaseDates(
   request: CaseFields,
@@ -34,6 +37,11 @@ export function supportCaseDates(
     openedAt: request.openedAt.toISOString(),
     expiresAt: request.expiresAt.toISOString(),
     closedAt: (expired ? request.expiresAt : request.closedAt)?.toISOString() ?? null,
+    ...(request.status === "open" &&
+      request.verificationExpiresAt &&
+      request.verificationExpiresAt > now && {
+        verificationExpiresAt: request.verificationExpiresAt.toISOString(),
+      }),
   };
 }
 
@@ -47,6 +55,7 @@ const customerCaseSelect = {
   openedAt: true,
   expiresAt: true,
   closedAt: true,
+  verificationExpiresAt: true,
 } as const;
 
 @Injectable()

@@ -6,7 +6,8 @@ import { Database } from "../database.js";
 import { ApiError } from "../http/api-error.filter.js";
 import { newCredential } from "./credentials.js";
 import type { SessionPrincipal } from "./identity.service.js";
-import { SyntheticProofVerifier } from "./synthetic-proof.js";
+import { requireVerifiedSupport } from "../support/verified-support.js";
+import { ProviderProofVerifier } from "./provider-proof.js";
 
 function approvalBinding(intent: ProtectedIntent, targetId: string | null) {
   if (intent !== "support_deletion_open") return { original: true };
@@ -36,11 +37,12 @@ export async function requireCurrentSession(
 export class ProtectedProofs {
   constructor(
     private readonly database: Database,
-    private readonly verifier: SyntheticProofVerifier,
+    private readonly verifier: ProviderProofVerifier,
     @Inject(API_CLOCK) private readonly clock: ApiClock,
   ) {}
 
   async challenge(session: SessionPrincipal, input: ProtectedChallengeRequest) {
+    this.verifier.requireEnabled(input.provider);
     const targetId = "targetId" in input ? input.targetId : null;
     const now = this.clock();
     const expiresAt = new Date(now.getTime() + 120_000);
@@ -48,12 +50,14 @@ export class ProtectedProofs {
       await requireCurrentSession(tx, session, now);
       if (targetId) {
         const forSupport = input.intent === "support_deletion_open";
-        if (!forSupport) await this.requireTarget(tx, session.accountId, input.intent, targetId);
+        if (!forSupport && input.intent !== "support_deletion_confirm") {
+          await this.requireTarget(tx, session.accountId, input.intent, targetId);
+        }
         const approver = await tx.signInIdentity.findFirst({
           where: {
             accountId: session.accountId,
             provider: input.provider,
-            ...approvalBinding(input.intent, targetId),
+            ...(await this.approvalBinding(tx, session.accountId, input.intent, targetId, now)),
           },
           select: { id: true },
         });
@@ -78,6 +82,29 @@ export class ProtectedProofs {
     });
   }
 
+  private async approvalBinding(
+    tx: Prisma.TransactionClient,
+    accountId: string,
+    intent: ProtectedIntent,
+    targetId: string | null,
+    now: Date,
+  ) {
+    if (intent !== "support_deletion_confirm") return approvalBinding(intent, targetId);
+    if (!targetId) throw new ApiError("UNAUTHORIZED");
+    const deletion = await tx.deletionRequest.findFirst({
+      where: { id: targetId, accountId, confirmedAt: null, expiresAt: { gt: now } },
+      select: { supportCaseId: true },
+    });
+    if (!deletion?.supportCaseId) throw new ApiError("NOT_FOUND");
+    const support = await requireVerifiedSupport(
+      tx,
+      accountId,
+      { id: deletion.supportCaseId },
+      now,
+    );
+    return { id: support.bindingId, original: false };
+  }
+
   private async requireTarget(
     tx: Prisma.TransactionClient,
     accountId: string,
@@ -97,7 +124,13 @@ export class ProtectedProofs {
       });
     } else if (intent === "deletion_confirm") {
       target = await tx.deletionRequest.findFirst({
-        where: { id, accountId, confirmedAt: null, expiresAt: { gt: this.clock() } },
+        where: {
+          id,
+          accountId,
+          supportCaseId: null,
+          confirmedAt: null,
+          expiresAt: { gt: this.clock() },
+        },
         select: { id: true },
       });
     }
@@ -138,7 +171,13 @@ export class ProtectedProofs {
         where: {
           accountId: session.accountId,
           ...proof.identity,
-          ...approvalBinding(proof.challenge.intent, proof.challenge.targetId),
+          ...(await this.approvalBinding(
+            tx,
+            session.accountId,
+            proof.challenge.intent,
+            proof.challenge.targetId,
+            now,
+          )),
         },
         select: { id: true },
       });

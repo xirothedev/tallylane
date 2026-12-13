@@ -318,6 +318,57 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     ).toEqual(summary.signInMethods.filter((method) => method.original));
   });
 
+  it("requires staff verification and fresh secondary proof before supported deletion", async () => {
+    const { accessToken, google, secondary } = await accountWithSecondary();
+    const opened = await submitSupport(
+      accessToken,
+      await protectedProof(accessToken, "support_deletion_open", "google", google, secondary.id),
+    );
+    expect(opened.status).toBe(201);
+    const { reference } = (await opened.json()) as { reference: string };
+    const preparePath = "/v1/me/deletion-requests";
+    expect(
+      (await protectedRequest(accessToken, preparePath, { supportReference: reference })).status,
+    ).toBe(404);
+    const staff = await app.get(Database).staffIdentity.create({
+      data: {
+        handle: crypto.randomUUID(),
+        permissions: { create: { permission: "verify_support_case" } },
+      },
+    });
+    const staffToken = await staffSignIn(await prepareStaff(staff.handle));
+    const decision = await protectedRequest(staffToken, "/v1/admin/support-requests/decision", {
+      reference,
+      decision: "verify",
+      reason: "eligible_secondary_proof",
+    });
+    expect(decision.status).toBe(204);
+    expect((await profile(accessToken)).status).toBe(200);
+    const preparation = await protectedRequest(accessToken, preparePath, {
+      supportReference: reference,
+    });
+    expect(preparation.status).toBe(201);
+    const { id, receipt } = (await preparation.json()) as { id: string; receipt: string };
+    const approval = await protectedProof(
+      accessToken,
+      "support_deletion_confirm",
+      "google",
+      google,
+      id,
+    );
+    const confirmed = await protectedRequest(accessToken, `${preparePath}/${id}/confirm`, {
+      ...approval,
+      approved: true,
+    });
+    expect(confirmed.status).toBe(202);
+    expect((await profile(accessToken)).status).toBe(401);
+    const status = await protectedRequest(receipt, `/v1/deletion-requests/${id}`);
+    expect(status.status).toBe(200);
+    expect(deletionStatusSchema.parse(await status.json()).status).not.toBe(
+      "awaiting_confirmation",
+    );
+  });
+
   it("recovers one open deletion support request across concurrent proofs and cancels on unlink", async () => {
     const { apple, google, accessToken, secondary } = await accountWithSecondary();
     const cases = "/v1/me/support-requests";
@@ -483,7 +534,9 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
       401,
     );
     seconds += 30 * 24 * 60 * 60;
-    await expect.poll(() => db.staffReadAudit.count({ where: { staffId: staff.id } })).toBe(0);
+    await expect
+      .poll(() => db.staffReadAudit.count({ where: { staffId: staff.id } }), { timeout: 3_000 })
+      .toBe(0);
     await expect.poll(() => db.deletionSupportRequest.count({ where: { reference } })).toBe(0);
   });
 

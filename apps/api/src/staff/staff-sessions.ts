@@ -76,20 +76,26 @@ export class StaffSessions {
     });
     if (!challenge) throw new ApiError("UNAUTHORIZED");
     const handle = await this.verifyStaffProof(input.proof, key, challenge.nonce, now);
+    return this.issue(handle, challenge.id);
+  }
+
+  async issue(handle: string, challengeId?: string) {
     const accessToken = `staff_${newCredential()}`;
     const accessHash = await credentialHash(accessToken);
     return retrySerializableTransaction(this.database, async (tx) => {
       const at = this.clock();
       const staff = await tx.staffIdentity.findUnique({
-        where: { handle, disabledAt: null },
+        where: { handle, disabledAt: null, ...(!challengeId && { permissions: { some: {} } }) },
         select: { id: true },
       });
       if (!staff) throw new ApiError("UNAUTHORIZED");
-      const consumed = await tx.staffChallenge.updateMany({
-        where: { id: challenge.id, consumedAt: null, expiresAt: { gt: at } },
-        data: { consumedAt: at },
-      });
-      if (consumed.count !== 1) throw new ApiError("UNAUTHORIZED");
+      if (challengeId) {
+        const consumed = await tx.staffChallenge.updateMany({
+          where: { id: challengeId, consumedAt: null, expiresAt: { gt: at } },
+          data: { consumedAt: at },
+        });
+        if (consumed.count !== 1) throw new ApiError("UNAUTHORIZED");
+      }
       const expiresAt = new Date(at.getTime() + 900_000);
       await tx.staffSession.create({ data: { staffId: staff.id, accessHash, expiresAt } });
       return { accessToken, expiresAt: expiresAt.toISOString() };
@@ -97,7 +103,9 @@ export class StaffSessions {
   }
 
   async authenticate(credentials: string, permission?: StaffPermission): Promise<StaffPrincipal> {
-    this.requireProofKey();
+    if (!this.config.SYNTHETIC_STAFF_PROOF_SECRET && !this.config.STAFF_GOOGLE_CLIENT_ID) {
+      throw new ApiError("UNAVAILABLE");
+    }
     const session = await this.database.staffSession.findUnique({
       where: { accessHash: await credentialHash(credentials), ...activeStaffSession(this.clock()) },
       select: { id: true, staffId: true },

@@ -67,6 +67,7 @@ jobs:
               - '.github/workflows/ci.yml'
             web:
               - 'apps/api/**'
+              - 'Tools/IdentityEmulation/**'
               - 'packages/contracts/**'
               - 'package.json'
               - 'bun.lock'
@@ -139,6 +140,12 @@ jobs:
 
       - name: Test
         run: bun run test
+
+      - name: Test compiled API against the identity emulator
+        working-directory: Tools/IdentityEmulation
+        run: |
+          bun install --frozen-lockfile --ignore-scripts
+          bun test
 
       - name: Decode the contract fixtures with Swift
         run: |

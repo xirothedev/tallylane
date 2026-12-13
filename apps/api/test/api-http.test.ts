@@ -146,3 +146,41 @@ it("requires separate local proof secrets for staff and App accounts", async () 
     }),
   ).rejects.toThrow("Synthetic staff authentication requires a separate proof secret");
 });
+
+it("protects Swagger UI, assets, and both raw document formats", async () => {
+  const secret = "swagger-local-secret-for-the-http-contract-test-only";
+  const app = await createApi({ API_ENV: "test", DATABASE_URL, SWAGGER_ACCESS_SECRET: secret });
+  try {
+    await app.listen(0, "127.0.0.1");
+    const base = await app.getUrl();
+    const authorization = "Basic " + Buffer.from("swagger:" + secret).toString("base64");
+    const routes = [
+      ["/docs", "text/html"],
+      ["/docs/swagger-ui.css", "text/css"],
+      ["/docs/swagger-ui-init.js", "javascript"],
+      ["/docs/openapi.json", "application/json"],
+      ["/docs/openapi.yaml", "yaml"],
+    ] as const;
+    for (const [path, mediaType] of routes) {
+      const denied = await fetch(new URL(path, base));
+      expect(denied.status, path).toBe(401);
+      expect(denied.headers.get("www-authenticate")).toContain("Basic");
+      const allowed = await fetch(new URL(path, base), { headers: { authorization } });
+      expect(allowed.status, path).toBe(200);
+      expect(allowed.headers.get("content-type")).toContain(mediaType);
+      expect(allowed.headers.get("cache-control")).toBe("no-store");
+      if (path === "/docs/openapi.json") {
+        expect(await allowed.json()).toMatchObject({
+          openapi: "3.1.0",
+          paths: {
+            "/v1/admin/support-requests/lookup": { post: { security: [{ staffSession: [] }] } },
+          },
+        });
+      } else {
+        await allowed.body?.cancel();
+      }
+    }
+  } finally {
+    await app.close();
+  }
+});

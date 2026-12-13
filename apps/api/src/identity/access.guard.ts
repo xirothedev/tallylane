@@ -61,7 +61,7 @@ export class AccessGuard implements CanActivate {
       const mime = request.headers["content-type"]?.split(";", 1)[0]?.trim().toLowerCase();
       if (mime !== "application/json") throw new ApiError("UNSUPPORTED_MEDIA_TYPE");
     }
-    if (new URLSearchParams(query).size > 0) {
+    if (path !== API_ROUTES.staffGoogleCallback && new URLSearchParams(query).size > 0) {
       throw new ApiError("INVALID_REQUEST");
     }
     const staff = this.reflector.getAllAndOverride<{ permission?: StaffPermission }>(staffOnly, [

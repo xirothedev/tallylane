@@ -24,6 +24,8 @@
     "@prisma/client": "7.10.1",
     "@tallylane/contracts": "workspace:*",
     "jose": "^6.1.3",
+    "passport": "0.7.0",
+    "passport-google-oauth20": "2.0.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "zod": "4.6.7"
@@ -33,8 +35,10 @@
     "@nestjs/schematics": "^12.0.17",
     "@swc/cli": "^0.8.0",
     "@swc/core": "^1.15.18",
-    "prisma": "7.10.1",
     "@types/node": "^26.6.11",
+    "@types/passport": "1.0.17",
+    "@types/passport-google-oauth20": "2.0.17",
+    "prisma": "7.10.1",
     "typescript": "^6.0.0",
     "vitest": "^5.1.2"
   }

@@ -79,6 +79,7 @@ enum ProtectedIntent {
   unlink
   deletion_confirm
   support_deletion_open
+  support_deletion_confirm
 }
 
 enum LinkStatus {
@@ -136,6 +137,7 @@ enum DeletionStepState {
 model DeletionRequest {
   id          String                  @id @default(uuid()) @db.Uuid
   accountId   String                  @unique @db.Uuid
+  supportCaseId String?                 @db.Uuid
   receiptHash String?                 @unique @db.Char(64)
   expiresAt   DateTime                @db.Timestamptz(3)
   confirmedAt DateTime?               @db.Timestamptz(3)
@@ -178,6 +180,7 @@ enum SupportRequestStatus {
   open
   canceled
   expired
+  denied
 }
 
 model DeletionSupportRequest {
@@ -192,6 +195,7 @@ model DeletionSupportRequest {
   expiresAt                     DateTime             @db.Timestamptz(3)
   closedAt                      DateTime?            @db.Timestamptz(3)
   originalUnavailableDeclaredAt DateTime?            @db.Timestamptz(3)
+  verificationExpiresAt         DateTime?            @db.Timestamptz(3)
 
   @@index([accountId, status])
   @@index([status, expiresAt])
@@ -200,14 +204,19 @@ model DeletionSupportRequest {
 
 enum StaffPermission {
   read_support_case
+  verify_support_case
 }
 
 enum StaffAuditPurpose {
   handle_deletion_support
+  eligible_secondary_proof
+  verification_not_satisfied
 }
 
 enum StaffReadOutcome {
   disclosed
+  verified
+  denied
 }
 
 model StaffIdentity {

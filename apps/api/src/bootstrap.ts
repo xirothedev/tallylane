@@ -5,6 +5,7 @@ import { NodeAdapter } from "@nestjs/platform-node";
 import { AppModule } from "./app.module.js";
 import { readConfiguration, type ApiClock } from "./configuration.js";
 import { ApiErrorFilter } from "./http/api-error.filter.js";
+import { configureSwagger } from "./http/swagger.js";
 
 import type { SyntheticCleanup } from "./deletion/deletion-worker.js";
 
@@ -23,5 +24,6 @@ export async function createApi(
   app.useBodyParser("json", { limit: "16kb", inflate: false });
   app.useGlobalPipes(new StandardSchemaValidationPipe());
   app.useGlobalFilters(new ApiErrorFilter());
+  if (config.SWAGGER_ACCESS_SECRET) configureSwagger(app, config.SWAGGER_ACCESS_SECRET);
   return app;
 }

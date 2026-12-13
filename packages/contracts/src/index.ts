@@ -19,9 +19,12 @@ export const API_ROUTES = {
   supportRequests: "/v1/me/support-requests",
   currentSupportRequest: "/v1/me/support-requests/current",
   supportRequest: "/v1/me/support-requests/:reference",
+  staffGoogleStart: "/v1/admin/auth/google",
+  staffGoogleCallback: "/v1/admin/auth/google/callback",
   staffChallenge: "/v1/admin/auth/challenges",
   staffExchange: "/v1/admin/auth/exchange",
   staffLogout: "/v1/admin/sessions/current",
+  staffSupportDecision: "/v1/admin/support-requests/decision",
   staffSupportLookup: "/v1/admin/support-requests/lookup",
 } as const;
 
@@ -68,6 +71,7 @@ export const protectedIntentSchema = z.enum([
   "unlink",
   "deletion_confirm",
   "support_deletion_open",
+  "support_deletion_confirm",
 ]);
 const targetedIntentSchema = protectedIntentSchema.exclude(["link_candidate"]);
 export const protectedChallengeSchema = z.union([
@@ -87,7 +91,10 @@ export type ProtectedChallengeRequest = z.infer<typeof protectedChallengeSchema>
 export type ApprovalRequest = z.infer<typeof approvalSchema>;
 export type LinkResponse = z.infer<typeof linkSchema>;
 
-export const prepareDeletionSchema = z.strictObject({ replace: z.literal(true).optional() });
+export const prepareDeletionSchema = z.strictObject({
+  replace: z.literal(true).optional(),
+  supportReference: z.uuid().optional(),
+});
 export const deletionPreparationSchema = z.strictObject({
   id: z.uuid(),
   receipt: opaqueTokenSchema,
@@ -112,10 +119,11 @@ export const openSupportRequestSchema = approvalSchema.extend({
 });
 export type OpenSupportRequest = z.infer<typeof openSupportRequestSchema>;
 const supportCaseDates = z.strictObject({
-  status: z.enum(["open", "canceled", "expired"]),
+  status: z.enum(["open", "canceled", "expired", "denied"]),
   openedAt: z.iso.datetime(),
   expiresAt: z.iso.datetime(),
   closedAt: z.iso.datetime().nullable(),
+  verificationExpiresAt: z.iso.datetime().optional(),
 });
 export const supportRequestSchema = supportCaseDates.extend(supportReferenceSchema.shape);
 export type SupportRequest = z.infer<typeof supportRequestSchema>;
@@ -128,6 +136,17 @@ export const staffSessionSchema = z.strictObject({
 export const staffSupportLookupSchema = supportReferenceSchema.extend({
   purpose: z.literal("handle_deletion_support"),
 });
+export const staffSupportDecisionSchema = z.discriminatedUnion("decision", [
+  supportReferenceSchema.extend({
+    decision: z.literal("verify"),
+    reason: z.literal("eligible_secondary_proof"),
+  }),
+  supportReferenceSchema.extend({
+    decision: z.literal("deny"),
+    reason: z.literal("verification_not_satisfied"),
+  }),
+]);
+export type StaffSupportDecision = z.infer<typeof staffSupportDecisionSchema>;
 export const staffSupportCaseSchema = supportCaseDates.extend({ provider: providerSchema });
 export type StaffSupportLookup = z.infer<typeof staffSupportLookupSchema>;
 export type StaffSupportCase = z.infer<typeof staffSupportCaseSchema>;

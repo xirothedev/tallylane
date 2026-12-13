@@ -54,3 +54,77 @@ for (const [service, keysPath] of [
     }
   })
 }
+test.skipIf(!process.env.TEST_DATABASE_URL)('Apple emulator completes a Tallylane registration and provider revocation', async () => {
+  const { createApi } = await import('../../apps/api/dist/bootstrap.js')
+  const emulator = await createEmulator({ service: 'apple', port: 0, hostname: '127.0.0.1', seed })
+  const advertised = new URL(emulator.url)
+  const origin = `http://127.0.0.1:${advertised.port}`
+  const clientId = seed.apple.oauth_clients[0].client_id
+  const redirectUri = seed.apple.oauth_clients[0].redirect_uris[0]
+  let api
+  try {
+    const discovery = await fetch(`${origin}/.well-known/openid-configuration`, { redirect: 'error' })
+    const { issuer } = await discovery.json()
+    api = await createApi({
+      API_ENV: 'test',
+      DATABASE_URL: process.env.TEST_DATABASE_URL,
+      APPLE_EMULATOR_CLIENT_ID: clientId,
+      APPLE_EMULATOR_ISSUER: issuer,
+      APPLE_EMULATOR_JWKS_URL: `${origin}/auth/keys`,
+    })
+    await api.listen(0, '127.0.0.1')
+    const base = await api.getUrl()
+    const postApi = (path, body) => fetch(new URL(path, base), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    const prepared = await postApi('/v1/auth/challenges', { provider: 'apple', intent: 'register' })
+    expect(prepared.status).toBe(201)
+    const { challengeId, nonce } = await prepared.json()
+    const callback = await fetch(`${origin}/auth/authorize/callback`, {
+      method: 'POST',
+      body: new URLSearchParams({
+        email: seed.apple.users[0].email,
+        client_id: clientId,
+        redirect_uri: redirectUri,
+        scope: 'openid',
+        nonce,
+      }),
+      redirect: 'manual',
+    })
+    expect(callback.status).toBe(302)
+    const code = new URL(callback.headers.get('location')).searchParams.get('code')
+    const tokens = await fetch(`${origin}/auth/token`, {
+      method: 'POST',
+      body: new URLSearchParams({ grant_type: 'authorization_code', code, client_id: clientId, redirect_uri: redirectUri }),
+      redirect: 'error',
+    })
+    expect(tokens.status).toBe(200)
+    const { id_token: proof, refresh_token: refreshToken } = await tokens.json()
+    const exchange = await postApi('/v1/auth/exchange', { challengeId, proof })
+    expect(exchange.status).toBe(200)
+    const session = await exchange.json()
+    const profile = await fetch(new URL('/v1/me', base), {
+      headers: { authorization: `Bearer ${session.accessToken}` },
+    })
+    expect(profile.status).toBe(200)
+    expect((await profile.json()).signInMethods[0]).toMatchObject({ provider: 'apple', original: true })
+    expect((await postApi('/v1/auth/exchange', { challengeId, proof })).status).toBe(401)
+    const revoked = await fetch(`${origin}/auth/revoke`, {
+      method: 'POST',
+      body: new URLSearchParams({ token: refreshToken, client_id: clientId }),
+      redirect: 'error',
+    })
+    expect(revoked.status).toBe(200)
+    const refresh = await fetch(`${origin}/auth/token`, {
+      method: 'POST',
+      body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: refreshToken, client_id: clientId }),
+      redirect: 'error',
+    })
+    expect(refresh.status).toBe(400)
+  } finally {
+    await api?.close()
+    await emulator.close()
+  }
+})

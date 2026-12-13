@@ -11,6 +11,7 @@ import {
   invalidateCandidate,
 } from "../identity/identity-transaction.js";
 import type { SessionPrincipal } from "../identity/identity.service.js";
+import { requireVerifiedSupport } from "../support/verified-support.js";
 import { ProtectedProofs, requireCurrentSession } from "../identity/protected-proofs.js";
 
 const preparationDuration = 15 * 60_000;
@@ -87,6 +88,14 @@ export class AccountDeletions {
     return retrySerializableTransaction(this.database, async (tx) => {
       const now = this.clock();
       await requireCurrentSession(tx, session, now);
+      const support = input.supportReference
+        ? await requireVerifiedSupport(
+            tx,
+            session.accountId,
+            { reference: input.supportReference },
+            now,
+          )
+        : null;
       const existing = await tx.deletionRequest.findUnique({
         where: { accountId: session.accountId },
       });
@@ -97,22 +106,32 @@ export class AccountDeletions {
         await tx.protectedChallenge.deleteMany({
           where: {
             accountId: session.accountId,
-            intent: "deletion_confirm",
+            intent: { in: ["deletion_confirm", "support_deletion_confirm"] },
             targetId: existing.id,
           },
         });
         await tx.deletionRequest.delete({ where: { id: existing.id } });
       }
-      const expiresAt = new Date(now.getTime() + preparationDuration);
+      const expiresAt = new Date(
+        Math.min(
+          now.getTime() + preparationDuration,
+          support?.verificationExpiresAt?.getTime() ?? Infinity,
+        ),
+      );
       const request = await tx.deletionRequest.create({
-        data: { accountId: session.accountId, receiptHash, expiresAt },
+        data: { accountId: session.accountId, supportCaseId: support?.id, receiptHash, expiresAt },
       });
       return { id: request.id, receipt, expiresAt: expiresAt.toISOString() };
     });
   }
 
   async confirm(session: SessionPrincipal, id: string, input: ApprovalRequest) {
-    const proof = await this.proofs.verify(session, input, "deletion_confirm", id);
+    const prepared = await this.database.deletionRequest.findFirst({
+      where: { id, accountId: session.accountId },
+      select: { supportCaseId: true },
+    });
+    const intent = prepared?.supportCaseId ? "support_deletion_confirm" : "deletion_confirm";
+    const proof = await this.proofs.verify(session, input, intent, id);
     return retrySerializableTransaction(this.database, async (tx) => {
       const now = this.clock();
       await this.proofs.consume(tx, session, proof, now);

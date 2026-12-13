@@ -10,7 +10,7 @@ import {
   type ApprovalRequest,
   type PrepareDeletionRequest,
 } from "@tallylane/contracts";
-import { ApiFailures, ApiResult } from "../http/openapi-response.js";
+import { ApiFailures, ApiRequestBody, ApiResult } from "../http/openapi-response.js";
 import { Anonymous, CurrentSession, bearerCredential } from "../identity/access.guard.js";
 import type { SessionPrincipal } from "../identity/identity.service.js";
 import { AccountDeletions } from "./account-deletions.js";
@@ -23,8 +23,9 @@ export class AccountDeletionsController {
   @Post(API_ROUTES.prepareDeletion)
   @Header("Cache-Control", "no-store")
   @ApiBearerAuth()
+  @ApiRequestBody(prepareDeletionSchema)
   @ApiResult(201, "Deletion prepared", deletionPreparationSchema, true)
-  @ApiFailures(400, 401, 409, 413, 415, 429, 500, 503)
+  @ApiFailures(400, 401, 404, 409, 413, 415, 429, 500, 503)
   prepareDeletion(
     @CurrentSession() session: SessionPrincipal,
     @Body({ schema: prepareDeletionSchema }) input: PrepareDeletionRequest,

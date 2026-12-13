@@ -1,4 +1,4 @@
-# Local synthetic identity and support API
+# Tallylane identity and support API
 
 Run the API on the repository's pinned Bun release with a separate local PostgreSQL 17 database for synthetic data. Install the workspace dependencies from the repository root with `bun install --frozen-lockfile`.
 
@@ -32,6 +32,22 @@ swift test/verify-consumer-contract.swift ../../packages/contracts/fixtures/v1/i
 ```
 
 CI applies the migrations to a fresh PostgreSQL service, checks schema drift, compares the generated OpenAPI artifact, and runs the HTTP and Swift fixture checks.
+
+## Provider and Swagger configuration
+
+Set `SWAGGER_ACCESS_SECRET` to a distinct high-entropy value to enable `/docs`, including protected JSON and YAML. The documentation uses HTTP Basic with username `swagger`. API operations retain their own authorization schemes. Hosted documentation requires an HTTPS endpoint. Production rejects this interactive mode.
+
+Set `GOOGLE_CLIENT_ID` to the App proof audience. The App must obtain an ID token with the issued challenge nonce. The API verifies Google's signing keys, canonical issuer, audience, timestamp and nonce before consuming the challenge. Use synthetic fixtures independently of provider mode. A native client must demonstrate the nonce-bearing flow before enabling its sign-in UI.
+
+Set `STAFF_GOOGLE_CLIENT_ID`, `STAFF_GOOGLE_CLIENT_SECRET`, and `STAFF_GOOGLE_CALLBACK_URL` together for staff browser sign-in. Start at `/v1/admin/auth/google` and allow Google to return to `/v1/admin/auth/google/callback`. In the Tallylane Dev Google Cloud project, the `Tallylane Dev Staff Web` client is registered for `http://localhost:3000/v1/admin/auth/google/callback`. Use a separate OAuth audience for staff. Load the client secret through the approved secret store. Grant staff access internally to the handle `google:<SHA-256 hex of the verified Google subject>` and explicitly grant only the required permissions. The browser callback requires its originating cookie, a single-use state and PKCE. Google staff session issuance requires a named, active grant and returns an opaque 15-minute token.
+
+Apple provider-shaped testing accepts emulator issuer and keys only in the test environment on loopback. The emulator harness can exchange a synthetic Apple authorization code, register through the built API and exercise revocation against the emulator directly. That test leaves Apple production credentials and deletion-provider cleanup as independent checks. [Emulator harness](../../Tools/IdentityEmulation/README.md)
+
+## Supported deletion acceptance
+
+The local synthetic staff permission `verify_support_case` allows an audited verify or deny command. A verified case remains eligible for at most 24 hours and never outlives its original seven-day expiry. The App prepares a receipt-bearing deletion using the support reference and sends an explicit confirmation with a newly issued `support_deletion_confirm` proof. Preparation and confirmation are scoped to the case and its exact opening binding. Confirmed deletion reuses the existing fence and cleanup worker.
+
+This slice keeps verification restricted to synthetic staff while scoped assignment and live support procedures are pending. See the [milestone 5 plan](../../docs/plans/nestjs-api.md#milestone-5--support-execution-and-admin-operations) for the remaining Admin and deployment work.
 
 ## Local verification
 

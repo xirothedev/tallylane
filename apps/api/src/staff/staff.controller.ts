@@ -7,6 +7,8 @@ import {
   staffChallengeRequestSchema,
   staffSessionSchema,
   staffSupportCaseSchema,
+  staffSupportDecisionSchema,
+  type StaffSupportDecision,
   staffSupportLookupSchema,
   type ExchangeRequest,
   type StaffSupportLookup,
@@ -70,5 +72,19 @@ export class StaffController {
     @Body({ schema: staffSupportLookupSchema }) input: StaffSupportLookup,
   ) {
     return this.support.lookup(staff, input);
+  }
+  @StaffOnly("verify_support_case")
+  @Post(API_ROUTES.staffSupportDecision)
+  @HttpCode(204)
+  @Header("Cache-Control", "no-store")
+  @ApiBearerAuth("staffSession")
+  @ApiRequestBody(staffSupportDecisionSchema)
+  @ApiResult(204, "Audited support decision recorded", undefined, true)
+  @ApiFailures(400, 401, 403, 404, 409, 413, 415, 429, 500, 503)
+  staffSupportDecision(
+    @CurrentStaff() staff: StaffPrincipal,
+    @Body({ schema: staffSupportDecisionSchema }) input: StaffSupportDecision,
+  ) {
+    return this.support.decide(staff, input);
   }
 }
