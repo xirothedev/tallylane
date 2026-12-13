@@ -14,16 +14,18 @@ import {
 } from "../configuration.js";
 import { Database } from "../database.js";
 import { ServingState } from "../http/serving-state.js";
-import { identityTransaction } from "../identity/identity-transaction.js";
+import { retrySerializableTransaction } from "../identity/identity-transaction.js";
 
 export const SYNTHETIC_CLEANUP = Symbol("SYNTHETIC_CLEANUP");
 export type SyntheticCleanup = (
   kind: Exclude<DeletionStep["kind"], "account_data">,
   stepId: string,
+  signal: AbortSignal,
 ) => Promise<void>;
 
 const leaseDuration = 30_000;
 const maximumAttempts = 5;
+const cleanupDeadline = 5_000;
 
 @Injectable()
 export class DeletionWorker implements OnApplicationBootstrap, BeforeApplicationShutdown {
@@ -62,7 +64,7 @@ export class DeletionWorker implements OnApplicationBootstrap, BeforeApplication
     if (!(await this.serving.readyForRequests())) return;
     const now = this.clock();
     const leaseToken = crypto.randomUUID();
-    const step = await identityTransaction(this.database, async (tx) => {
+    const step = await retrySerializableTransaction(this.database, async (tx) => {
       const available = await tx.deletionStep.findFirst({
         where: {
           OR: [
@@ -106,7 +108,15 @@ export class DeletionWorker implements OnApplicationBootstrap, BeforeApplication
     if (!step) return;
 
     try {
-      if (step.kind !== "account_data") await this.cleanup?.(step.kind, step.id);
+      if (step.kind !== "account_data" && this.cleanup) {
+        const signal = AbortSignal.timeout(cleanupDeadline);
+        await Promise.race([
+          this.cleanup(step.kind, step.id, signal),
+          new Promise<never>((_resolve, reject) => {
+            signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+          }),
+        ]);
+      }
       await this.finish(step, leaseToken);
     } catch {
       await this.database.deletionStep.updateMany({
@@ -122,7 +132,7 @@ export class DeletionWorker implements OnApplicationBootstrap, BeforeApplication
   }
 
   private async finish(step: DeletionStep, leaseToken: string) {
-    await identityTransaction(this.database, async (tx) => {
+    await retrySerializableTransaction(this.database, async (tx) => {
       const now = this.clock();
       const result = await tx.deletionStep.updateMany({
         where: { id: step.id, state: "running", leaseToken },

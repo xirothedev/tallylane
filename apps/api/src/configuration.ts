@@ -4,6 +4,7 @@ const environmentSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).optional(),
   API_ENV: z.enum(["development", "test", "staging", "production"]).default("development"),
   DATABASE_URL: z.url({ protocol: /^postgres(?:ql)?$/ }),
+  DELETION_RECOVERY_MODE: z.enum(["restore"]).optional(),
   DELETION_RECOVERY_DIGEST: z
     .string()
     .regex(/^[a-f0-9]{64}$/)
@@ -29,7 +30,10 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
   const local =
     config.NODE_ENV !== "production" &&
     (config.API_ENV === "development" || config.API_ENV === "test");
-  if (config.DELETION_RECOVERY_DIGEST && !config.SYNTHETIC_PROOF_SECRET) {
+  if (
+    (config.DELETION_RECOVERY_MODE || config.DELETION_RECOVERY_DIGEST) &&
+    !config.SYNTHETIC_PROOF_SECRET
+  ) {
     throw new Error("Deletion recovery requires a local synthetic environment");
   }
   if (!local && config.SYNTHETIC_PROOF_SECRET !== undefined) {

@@ -41,7 +41,7 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
         REFRESH_TTL_SECONDS: "60",
       },
       () => new Date(start + seconds * 1_000),
-      (kind, id) => cleanup(kind, id),
+      (kind, id, signal) => cleanup(kind, id, signal),
     );
     await app.listen(0, "127.0.0.1");
     baseUrl = await app.getUrl();
@@ -72,7 +72,7 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
       .setIssuer(`urn:tallylane:synthetic:${provider}`)
       .setAudience("tallylane-api:local")
       .setSubject(subject)
-      .setIssuedAt()
+      .setIssuedAt(Math.floor(Date.now() / 1_000) - 60)
       .setExpirationTime(expiration)
       .sign(new TextEncoder().encode(proofSecret));
     return { challengeId, proof };
@@ -482,16 +482,9 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
       const subject = crypto.randomUUID();
       const original = await exchange(await prepare("apple", "register", subject));
       const originalId = await accountId(original.accessToken);
-      const prepared = await protectedRequest(original.accessToken, "/v1/me/deletion-requests", {});
-      const { id, receipt } = (await prepared.json()) as { id: string; receipt: string };
-      const approval = await protectedProof(
-        original.accessToken,
-        "deletion_confirm",
-        "apple",
-        subject,
-        id,
-      );
       const oldRegistration = await prepare("apple", "register", subject);
+      const lateSubject = crypto.randomUUID();
+      const lateRegistration = await prepare("apple", "register", lateSubject);
       await instance.close();
       instance = undefined;
       await admin.$executeRawUnsafe(
@@ -501,6 +494,39 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
       instance = await createApi(sourceConfig);
       await instance.listen(0, "127.0.0.1");
       baseUrl = await instance.getUrl();
+      const late = await exchange(lateRegistration);
+      const lateId = await accountId(late.accessToken);
+      const latePreparation = await protectedRequest(
+        late.accessToken,
+        "/v1/me/deletion-requests",
+        {},
+      );
+      const lateDeletion = (await latePreparation.json()) as { id: string; receipt: string };
+      const lateApproval = await protectedProof(
+        late.accessToken,
+        "deletion_confirm",
+        "apple",
+        lateSubject,
+        lateDeletion.id,
+      );
+      expect(
+        (
+          await protectedRequest(
+            late.accessToken,
+            "/v1/me/deletion-requests/" + lateDeletion.id + "/confirm",
+            { ...lateApproval, approved: true },
+          )
+        ).status,
+      ).toBe(202);
+      const prepared = await protectedRequest(original.accessToken, "/v1/me/deletion-requests", {});
+      const { id, receipt } = (await prepared.json()) as { id: string; receipt: string };
+      const approval = await protectedProof(
+        original.accessToken,
+        "deletion_confirm",
+        "apple",
+        subject,
+        id,
+      );
       expect(
         (
           await protectedRequest(
@@ -515,9 +541,19 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
       await instance.close();
       instance = undefined;
 
-      const recoveryConfig = {
+      const restoreMode = {
         ...environment,
         DATABASE_URL: restored.href,
+        DELETION_RECOVERY_MODE: "restore",
+      };
+      instance = await createApi(restoreMode);
+      await instance.listen(0, "127.0.0.1");
+      expect((await fetch(new URL("/ready", await instance.getUrl()))).status).toBe(503);
+      await instance.close();
+      instance = undefined;
+
+      const recoveryConfig = {
+        ...restoreMode,
         DELETION_RECOVERY_DIGEST: digest,
       };
       instance = await createApi(recoveryConfig);
@@ -544,6 +580,22 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
         .toBe("completed");
       const fresh = await exchange(await prepare("apple", "register", subject));
       expect(await accountId(fresh.accessToken)).not.toBe(originalId);
+      expect((await post("/v1/auth/exchange", lateRegistration)).status).toBe(401);
+      await expect
+        .poll(
+          async () =>
+            deletionStatusSchema.parse(
+              await (
+                await protectedRequest(
+                  lateDeletion.receipt,
+                  "/v1/deletion-requests/" + lateDeletion.id,
+                )
+              ).json(),
+            ).status,
+        )
+        .toBe("completed");
+      const repeated = await exchange(await prepare("apple", "register", lateSubject));
+      expect(await accountId(repeated.accessToken)).not.toBe(lateId);
     } finally {
       baseUrl = previousUrl;
       await instance?.close();
@@ -589,7 +641,7 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
       .setIssuer(`urn:tallylane:synthetic:${provider}`)
       .setAudience("tallylane-api:local")
       .setSubject(subject)
-      .setIssuedAt()
+      .setIssuedAt(Math.floor(Date.now() / 1_000) - 60)
       .setExpirationTime("10m")
       .sign(new TextEncoder().encode(proofSecret));
     return { challengeId, proof };
@@ -608,6 +660,61 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
 
   it("drains the compiled service with typed HTTP errors and allowlisted logs", async () => {
     ok(databaseUrl);
-    await verifyCompiledRuntime(databaseUrl, proofSecret);
+    await verifyCompiledRuntime(databaseUrl, proofSecret, async (compiledUrl) => {
+      const previous = baseUrl;
+      baseUrl = compiledUrl;
+      try {
+        const apple = crypto.randomUUID();
+        const google = crypto.randomUUID();
+        const owner = await exchange(await prepare("apple", "register", apple));
+        const candidate = await protectedProof(
+          owner.accessToken,
+          "link_candidate",
+          "google",
+          google,
+        );
+        const links = "/v1/me/sign-in-links";
+        const proposal = await protectedRequest(owner.accessToken, links, candidate);
+        expect(proposal.status).toBe(201);
+        const { id } = (await proposal.json()) as { id: string };
+        const proof = await protectedProof(owner.accessToken, "link_confirm", "apple", apple, id);
+        expect(
+          (
+            await protectedRequest(owner.accessToken, links + "/" + id + "/confirm", {
+              ...proof,
+              approved: true,
+            })
+          ).status,
+        ).toBe(200);
+        const deletion = await protectedRequest(owner.accessToken, "/v1/me/deletion-requests", {});
+        expect(deletion.status).toBe(201);
+        const prepared = (await deletion.json()) as { id: string; receipt: string };
+        const approval = await protectedProof(
+          owner.accessToken,
+          "deletion_confirm",
+          "apple",
+          apple,
+          prepared.id,
+        );
+        expect(
+          (
+            await protectedRequest(
+              owner.accessToken,
+              "/v1/me/deletion-requests/" + prepared.id + "/confirm",
+              { ...approval, approved: true },
+            )
+          ).status,
+        ).toBe(202);
+        const status = await protectedRequest(
+          prepared.receipt,
+          "/v1/deletion-requests/" + prepared.id,
+        );
+        expect(status.status).toBe(200);
+        expect(status.headers.get("cache-control")).toBe("no-store");
+        expect((await profile(owner.accessToken)).status).toBe(401);
+      } finally {
+        baseUrl = previous;
+      }
+    });
   }, 7_000);
 });

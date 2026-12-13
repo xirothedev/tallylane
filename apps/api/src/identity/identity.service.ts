@@ -15,7 +15,7 @@ import {
 import { Database } from "../database.js";
 import {
   candidateKey,
-  identityTransaction,
+  retrySerializableTransaction,
   invalidateCandidate,
   identityIsBlocked,
 } from "./identity-transaction.js";
@@ -63,7 +63,7 @@ export class IdentityService {
     const identity = await this.verifier.verify(input.proof, challenge, verificationTime);
     const issuer_subject = { issuer: identity.issuer, subject: identity.subject };
     const key = await candidateKey(identity);
-    const result = await identityTransaction(this.database, async (tx) => {
+    const result = await retrySerializableTransaction(this.database, async (tx) => {
       const now = this.clock();
       const consumed = await tx.authChallenge.updateMany({
         where: { id: challenge.id, consumedAt: null, expiresAt: { gt: now } },
@@ -90,7 +90,7 @@ export class IdentityService {
           select: { identities: { select: signInIdentitySelect.accountBinding } },
         });
         binding = { ...account.identities[0], account: { deletionConfirmedAt: null } };
-        await invalidateCandidate(tx, key);
+        await invalidateCandidate(tx, key, now);
       }
       const session = await issueCredentials(this.config, now);
       await tx.appSession.create({

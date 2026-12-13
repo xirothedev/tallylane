@@ -5,7 +5,11 @@ import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { expect } from "vitest";
 
-export async function verifyCompiledRuntime(DATABASE_URL: string, SYNTHETIC_PROOF_SECRET: string) {
+export async function verifyCompiledRuntime(
+  DATABASE_URL: string,
+  SYNTHETIC_PROOF_SECRET: string,
+  lifecycle: (base: string) => Promise<void>,
+) {
   const child = spawn(
     process.execPath,
     [fileURLToPath(new URL("../dist/main.js", import.meta.url))],
@@ -42,6 +46,7 @@ export async function verifyCompiledRuntime(DATABASE_URL: string, SYNTHETIC_PROO
     const health = await fetch(new URL("/health", base), { signal: timeout });
     expect(await health.json()).toEqual({ status: "ok", service: "tallylane-api" });
     expect((await fetch(new URL("/ready", base), { signal: timeout })).status).toBe(200);
+    await lifecycle(base);
     const secretLikeValue = "synthetic-request-value-must-stay-out-of-logs";
     const invalid = await fetch(new URL("/v1/auth/challenges", base), {
       method: "POST",

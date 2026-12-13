@@ -7,7 +7,7 @@ import { ApiError } from "../http/api-error.filter.js";
 import { credentialHash, newCredential } from "../identity/credentials.js";
 import {
   candidateKey,
-  identityTransaction,
+  retrySerializableTransaction,
   invalidateCandidate,
 } from "../identity/identity-transaction.js";
 import type { SessionPrincipal } from "../identity/identity.service.js";
@@ -47,17 +47,30 @@ export async function fenceAccount(
   });
   for (const binding of bindings) {
     const key = await candidateKey(binding);
-    await tx.identityDeletionGuard.upsert({
-      where: { candidateKey: key },
-      create: { candidateKey: key, requestId },
-      update: { requestId, releasedAt: null },
-    });
-    await invalidateCandidate(tx, key);
+    await fenceIdentity(tx, requestId, key, now);
   }
+  await queueCleanup(tx, requestId, now);
+}
+
+export async function queueCleanup(tx: Prisma.TransactionClient, requestId: string, now: Date) {
   await tx.deletionStep.createMany({
     data: cleanupKinds.map((kind) => ({ requestId, kind, nextAttemptAt: now })),
     skipDuplicates: true,
   });
+}
+
+export async function fenceIdentity(
+  tx: Prisma.TransactionClient,
+  requestId: string,
+  key: string,
+  now: Date,
+) {
+  await tx.identityDeletionGuard.upsert({
+    where: { candidateKey: key },
+    create: { candidateKey: key, requestId },
+    update: { requestId, releasedAt: null },
+  });
+  await invalidateCandidate(tx, key, now);
 }
 
 @Injectable()
@@ -71,7 +84,7 @@ export class AccountDeletions {
   async prepare(session: SessionPrincipal, input: PrepareDeletionRequest) {
     const receipt = newCredential();
     const receiptHash = await credentialHash(receipt);
-    return identityTransaction(this.database, async (tx) => {
+    return retrySerializableTransaction(this.database, async (tx) => {
       const now = this.clock();
       await requireCurrentSession(tx, session, now);
       const existing = await tx.deletionRequest.findUnique({
@@ -100,7 +113,7 @@ export class AccountDeletions {
 
   async confirm(session: SessionPrincipal, id: string, input: ApprovalRequest) {
     const proof = await this.proofs.verify(session, input, "deletion_confirm", id);
-    return identityTransaction(this.database, async (tx) => {
+    return retrySerializableTransaction(this.database, async (tx) => {
       const now = this.clock();
       await this.proofs.consume(tx, session, proof, now);
       const request = await tx.deletionRequest.findFirst({

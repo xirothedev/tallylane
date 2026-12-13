@@ -15,7 +15,7 @@ export class ServingState implements BeforeApplicationShutdown {
   async readyForRequests() {
     if (!this.acceptingRequests) return false;
     const digest = this.config.DELETION_RECOVERY_DIGEST;
-    if (!digest) return true;
+    if (!digest) return this.config.DELETION_RECOVERY_MODE !== "restore";
     const reconciled = await this.database.deletionRecovery.findUnique({
       where: { digest },
       select: { digest: true },

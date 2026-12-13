@@ -7,7 +7,7 @@ import { ApiError } from "../http/api-error.filter.js";
 import type { SessionPrincipal } from "./identity.service.js";
 import {
   candidateKey,
-  identityTransaction,
+  retrySerializableTransaction,
   invalidateCandidate,
   identityIsBlocked,
 } from "./identity-transaction.js";
@@ -32,7 +32,7 @@ export class SignInLinks {
     const { accountId } = session;
     const { provider } = proof.challenge;
     const key = await candidateKey(proof.identity);
-    const result = await identityTransaction(this.database, async (tx) => {
+    const result = await retrySerializableTransaction(this.database, async (tx) => {
       const now = this.clock();
       await this.proofs.consume(tx, session, proof, now);
       const existing = await tx.signInIdentity.findFirst({
@@ -79,7 +79,7 @@ export class SignInLinks {
   async confirm(session: SessionPrincipal, id: string, input: ApprovalRequest) {
     const proof = await this.proofs.verify(session, input, "link_confirm", id);
     const accountId = session.accountId;
-    const result = await identityTransaction(this.database, async (tx) => {
+    const result = await retrySerializableTransaction(this.database, async (tx) => {
       const now = this.clock();
       await this.proofs.consume(tx, session, proof, now);
       const link = await tx.pendingSignInLink.findFirst({ where: { id, accountId } });
@@ -106,7 +106,7 @@ export class SignInLinks {
       await tx.signInIdentity.create({
         data: { accountId, provider, issuer, subject, original: false },
       });
-      await invalidateCandidate(tx, link.candidateKey, id);
+      await invalidateCandidate(tx, link.candidateKey, now, id);
       const confirmed = await tx.pendingSignInLink.update({
         where: { id },
         data: { status: "confirmed", issuer: null, subject: null },
@@ -118,7 +118,7 @@ export class SignInLinks {
   }
 
   async cancel(session: SessionPrincipal, id: string) {
-    await identityTransaction(this.database, async (tx) => {
+    await retrySerializableTransaction(this.database, async (tx) => {
       const now = this.clock();
       await requireCurrentSession(tx, session, now);
       const link = await tx.pendingSignInLink.findFirst({
@@ -136,7 +136,7 @@ export class SignInLinks {
 
   async unlink(session: SessionPrincipal, id: string, input: ApprovalRequest) {
     const proof = await this.proofs.verify(session, input, "unlink", id);
-    await identityTransaction(this.database, async (tx) => {
+    await retrySerializableTransaction(this.database, async (tx) => {
       const now = this.clock();
       await this.proofs.consume(tx, session, proof, now);
       const binding = await tx.signInIdentity.findFirst({
