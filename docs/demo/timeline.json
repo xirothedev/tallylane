@@ -1,0 +1,485 @@
+{
+  "duration": 74.5,
+  "chapters": [
+    {
+      "id": "opening",
+      "start": 0,
+      "title": "",
+      "description": "Ghi nhận và theo dõi chi tiêu",
+      "appearance": "dark",
+      "iphone": [
+        {
+          "file": "assets/captures/iphone/opening.png",
+          "duration": 3.26
+        }
+      ],
+      "ipad": [
+        {
+          "file": "assets/captures/ipad/opening.png",
+          "duration": 3.26
+        }
+      ]
+    },
+    {
+      "id": "receipt",
+      "start": 3.26,
+      "title": "Ghi giao dịch từ ảnh",
+      "description": "Kiểm tra số tiền và chiều tiền app đọc được.",
+      "appearance": "dark",
+      "iphone": [
+        {
+          "file": "assets/captures/iphone/receipt.mp4",
+          "duration": 4.5,
+          "in": 7.0,
+          "out": 11.4
+        },
+        {
+          "file": "assets/captures/iphone/receipt-saved.png",
+          "duration": 1.9
+        }
+      ],
+      "ipad": [
+        {
+          "file": "assets/captures/ipad/receipt.mp4",
+          "duration": 4.5,
+          "in": 5.75,
+          "out": 9.85
+        },
+        {
+          "file": "assets/captures/ipad/receipt.png",
+          "duration": 1.9
+        }
+      ]
+    },
+    {
+      "id": "draft",
+      "start": 9.66,
+      "title": "Hoàn tất giao dịch nháp",
+      "description": "Lưu nháp, mở lại từ Công việc và xác nhận giao dịch.",
+      "appearance": "dark",
+      "iphone": [
+        {
+          "file": "assets/captures/iphone/draft-save.mp4",
+          "duration": 1.45,
+          "in": 11.1,
+          "out": 13.3
+        },
+        {
+          "file": "assets/captures/iphone/draft-complete.mp4",
+          "duration": 1.3,
+          "in": 0.95,
+          "out": 3.85
+        },
+        {
+          "file": "assets/captures/iphone/draft-complete.mp4",
+          "duration": 1.5,
+          "in": 4.45,
+          "out": 9.65
+        },
+        {
+          "file": "assets/captures/iphone/draft-complete.mp4",
+          "duration": 1.75,
+          "in": 12.75,
+          "out": 15.75
+        },
+        {
+          "file": "assets/captures/iphone/draft-complete.png",
+          "duration": 0.4
+        }
+      ],
+      "ipad": [
+        {
+          "file": "assets/captures/ipad/draft-save.mp4",
+          "duration": 1.45,
+          "in": 8.7,
+          "out": 11.75
+        },
+        {
+          "file": "assets/captures/ipad/draft-complete.mp4",
+          "duration": 1.3,
+          "in": 0.9,
+          "out": 3.4
+        },
+        {
+          "file": "assets/captures/ipad/draft-complete.mp4",
+          "duration": 1.5,
+          "in": 4.2,
+          "out": 8.65
+        },
+        {
+          "file": "assets/captures/ipad/draft-complete.mp4",
+          "duration": 1.75,
+          "in": 12.15,
+          "out": 15.75
+        },
+        {
+          "file": "assets/captures/ipad/draft-complete.png",
+          "duration": 0.4
+        }
+      ]
+    },
+    {
+      "id": "search",
+      "start": 16.06,
+      "title": "Tìm lại một khoản chi",
+      "description": "Tìm theo từ khóa và mở giao dịch gốc.",
+      "appearance": "dark",
+      "iphone": [
+        {
+          "file": "assets/captures/iphone/search.mp4",
+          "duration": 4.3,
+          "in": 2.0,
+          "out": 7.5
+        },
+        {
+          "file": "assets/captures/iphone/search.png",
+          "duration": 2.1
+        }
+      ],
+      "ipad": [
+        {
+          "file": "assets/captures/ipad/search.mp4",
+          "duration": 4.3,
+          "in": 3.05,
+          "out": 8.75
+        },
+        {
+          "file": "assets/captures/ipad/search.png",
+          "duration": 2.1
+        }
+      ]
+    },
+    {
+      "id": "inbox",
+      "start": 22.46,
+      "title": "Xem việc cần xử lý",
+      "description": "Mở mục trong Hộp thư và xem công việc liên quan.",
+      "appearance": "dark",
+      "iphone": [
+        {
+          "file": "assets/captures/iphone/inbox.mp4",
+          "duration": 3.2,
+          "in": 0.6,
+          "out": 3.6
+        }
+      ],
+      "ipad": [
+        {
+          "file": "assets/captures/ipad/inbox.mp4",
+          "duration": 2.6,
+          "in": 0.9,
+          "out": 4.25
+        },
+        {
+          "file": "assets/captures/ipad/inbox.png",
+          "duration": 0.6
+        }
+      ]
+    },
+    {
+      "id": "task",
+      "start": 25.66,
+      "title": "Theo dõi công việc",
+      "description": "Tạo việc cần làm, mở chi tiết và đánh dấu đã xong.",
+      "appearance": "dark",
+      "iphone": [
+        {
+          "file": "assets/captures/iphone/task.mp4",
+          "duration": 3.85,
+          "in": 2.2,
+          "out": 7.3
+        },
+        {
+          "file": "assets/captures/iphone/task.mp4",
+          "duration": 1.4,
+          "in": 8.3,
+          "out": 9.7
+        },
+        {
+          "file": "assets/captures/iphone/task.png",
+          "duration": 1.15
+        }
+      ],
+      "ipad": [
+        {
+          "file": "assets/captures/ipad/task.mp4",
+          "duration": 3.85,
+          "in": 2.35,
+          "out": 8.4
+        },
+        {
+          "file": "assets/captures/ipad/task.mp4",
+          "duration": 1.4,
+          "in": 10.05,
+          "out": 12
+        },
+        {
+          "file": "assets/captures/ipad/task.png",
+          "duration": 1.15
+        }
+      ]
+    },
+    {
+      "id": "agent",
+      "start": 32.06,
+      "title": "Giao việc cho Agent",
+      "description": "Mô tả việc bạn muốn tự động hóa.",
+      "appearance": "dark",
+      "iphone": [
+        {
+          "file": "assets/captures/iphone/agent.mp4",
+          "duration": 3.6,
+          "in": 5.4,
+          "out": 8.85
+        },
+        {
+          "file": "assets/captures/iphone/agent.mp4",
+          "duration": 1.65,
+          "in": 12.9,
+          "out": 15.6
+        },
+        {
+          "file": "assets/captures/iphone/agent.png",
+          "duration": 1.15
+        }
+      ],
+      "ipad": [
+        {
+          "file": "assets/captures/ipad/agent.mp4",
+          "duration": 3.6,
+          "in": 4.95,
+          "out": 7.9
+        },
+        {
+          "file": "assets/captures/ipad/agent.mp4",
+          "duration": 1.65,
+          "in": 16.25,
+          "out": 17.6
+        },
+        {
+          "file": "assets/captures/ipad/agent.png",
+          "duration": 1.15
+        }
+      ]
+    },
+    {
+      "id": "revise",
+      "start": 38.46,
+      "title": "Chỉnh bản nháp",
+      "description": "Sửa trường trực tiếp hoặc nhập yêu cầu cho Agent.",
+      "appearance": "light",
+      "iphone": [
+        {
+          "file": "assets/captures/iphone/revise.mp4",
+          "duration": 3.25,
+          "in": 1.15,
+          "out": 7.65
+        },
+        {
+          "file": "assets/captures/iphone/revise.mp4",
+          "duration": 2.25,
+          "in": 9.15,
+          "out": 12.2
+        },
+        {
+          "file": "assets/captures/iphone/revise.mp4",
+          "duration": 0.9,
+          "in": 16.0,
+          "out": 17.75
+        }
+      ],
+      "ipad": [
+        {
+          "file": "assets/captures/ipad/revise.mp4",
+          "duration": 3.25,
+          "in": 2.2,
+          "out": 10.6
+        },
+        {
+          "file": "assets/captures/ipad/revise.mp4",
+          "duration": 2.25,
+          "in": 12.3,
+          "out": 16.65
+        },
+        {
+          "file": "assets/captures/ipad/revise.mp4",
+          "duration": 0.9,
+          "in": 19.4,
+          "out": 21.2
+        }
+      ]
+    },
+    {
+      "id": "configure",
+      "start": 44.86,
+      "title": "Đặt phạm vi và lịch",
+      "description": "Chọn lịch, nguồn dữ liệu và hành động cho một Automation mẫu.",
+      "appearance": "light",
+      "iphone": [
+        {
+          "file": "assets/captures/iphone/configure.mp4",
+          "duration": 5.6,
+          "in": 1.2,
+          "out": 6.8
+        },
+        {
+          "file": "assets/captures/iphone/configure.png",
+          "duration": 0.8
+        }
+      ],
+      "ipad": [
+        {
+          "file": "assets/captures/ipad/configure.mp4",
+          "duration": 1.6,
+          "in": 2.1,
+          "out": 4.65
+        },
+        {
+          "file": "assets/captures/ipad/configure.mp4",
+          "duration": 3.45,
+          "in": 5.5,
+          "out": 8.5
+        },
+        {
+          "file": "assets/captures/ipad/configure.mp4",
+          "duration": 0.8,
+          "in": 9.37,
+          "out": 10.15
+        },
+        {
+          "file": "assets/captures/ipad/configure.png",
+          "duration": 0.55
+        }
+      ]
+    },
+    {
+      "id": "approve",
+      "start": 51.26,
+      "title": "Duyệt và chạy thử",
+      "description": "Xác nhận bản nháp rồi chạy thử trên dữ liệu giả lập.",
+      "appearance": "light",
+      "iphone": [
+        {
+          "file": "assets/captures/iphone/approve.mp4",
+          "duration": 5.3,
+          "in": 0.45,
+          "out": 5.4
+        },
+        {
+          "file": "assets/captures/iphone/approve.png",
+          "duration": 1.1
+        }
+      ],
+      "ipad": [
+        {
+          "file": "assets/captures/ipad/approve.mp4",
+          "duration": 5.3,
+          "in": 0.9,
+          "out": 5.35
+        },
+        {
+          "file": "assets/captures/ipad/approve.png",
+          "duration": 1.1
+        }
+      ]
+    },
+    {
+      "id": "result",
+      "start": 57.66,
+      "title": "Xem kết quả trong Hộp thư",
+      "description": "Mở kết quả chạy mẫu và kiểm tra các giao dịch tham chiếu.",
+      "appearance": "light",
+      "iphone": [
+        {
+          "file": "assets/captures/iphone/result.mp4",
+          "duration": 3.25,
+          "in": 0.4,
+          "out": 3.7
+        },
+        {
+          "file": "assets/captures/iphone/result.png",
+          "duration": 1.55
+        }
+      ],
+      "ipad": [
+        {
+          "file": "assets/captures/ipad/result.mp4",
+          "duration": 3.1,
+          "in": 1.3,
+          "out": 4.2
+        },
+        {
+          "file": "assets/captures/ipad/result.png",
+          "duration": 1.7
+        }
+      ]
+    },
+    {
+      "id": "shortcuts",
+      "start": 62.46,
+      "title": "Thiết lập Phím tắt",
+      "description": "Chạy thử thông báo mẫu của MB Bank trong Cài đặt.",
+      "appearance": "light",
+      "iphone": [
+        {
+          "file": "assets/captures/iphone/shortcuts.mp4",
+          "duration": 3.5,
+          "in": 0.6,
+          "out": 3.6
+        },
+        {
+          "file": "assets/captures/iphone/shortcuts.png",
+          "duration": 1.3
+        }
+      ],
+      "ipad": [
+        {
+          "file": "assets/captures/ipad/shortcuts.mp4",
+          "duration": 3.5,
+          "in": 1.0,
+          "out": 4.7
+        },
+        {
+          "file": "assets/captures/ipad/shortcuts.png",
+          "duration": 1.3
+        }
+      ]
+    },
+    {
+      "id": "ipad",
+      "start": 67.26,
+      "title": "Mở rộng trên iPad",
+      "description": "Thanh bên, danh sách và chi tiết trên cùng một màn hình.",
+      "appearance": "light",
+      "iphone": [
+        {
+          "file": "assets/captures/iphone/compare.mp4",
+          "duration": 3.2,
+          "in": 5.5,
+          "out": 8.7
+        }
+      ],
+      "ipad": [
+        {
+          "file": "assets/captures/ipad/compare.mp4",
+          "duration": 2.4,
+          "in": 2.95,
+          "out": 5.6
+        },
+        {
+          "file": "assets/captures/ipad/compare.mp4",
+          "duration": 0.8,
+          "in": 5.65,
+          "out": 6.0
+        }
+      ]
+    },
+    {
+      "id": "closing",
+      "start": 70.46,
+      "title": "",
+      "description": "Tài chính cá nhân",
+      "appearance": "light"
+    }
+  ]
+}

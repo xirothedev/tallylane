@@ -28,9 +28,13 @@ extension EnvironmentValues {
 struct FeedbackBanner: View {
   @Environment(PrototypeStore.self) private var store
 
+  private var chatFeedback: String? {
+    store.feedbackKey.flatMap { $0.hasPrefix("chat.") ? $0 : nil }
+  }
+
   var body: some View {
     Group {
-      if let feedback = store.feedbackKey {
+      if let feedback = chatFeedback {
         Text(LocalizedStringKey(feedback))
           .font(.subheadline.weight(.medium))
           .foregroundStyle(.primary)
@@ -45,13 +49,17 @@ struct FeedbackBanner: View {
           .transition(.move(edge: .top).combined(with: .opacity))
       }
     }
-    .onChange(of: store.feedbackKey) { _, newKey in
+    .onChange(of: chatFeedback) { _, newKey in
       guard let newKey else { return }
-      AccessibilityNotification.Announcement(
-        Bundle.main.localizedString(forKey: newKey, value: nil, table: nil)
-      ).post()
+      announceActionFeedback(newKey)
     }
   }
+}
+
+func announceActionFeedback(_ key: String) {
+  AccessibilityNotification.Announcement(
+    Bundle.main.localizedString(forKey: key, value: nil, table: nil)
+  ).post()
 }
 
 struct PrototypeMenu: View {

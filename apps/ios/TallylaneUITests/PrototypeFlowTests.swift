@@ -38,8 +38,10 @@ final class PrototypeFlowTests: XCTestCase {
     reveal(approve, scrolling: detail)
     approve.tap()
     app.buttons["approval.confirm"].firstMatch.tap()
-    XCTAssertTrue(element("prototype.feedback", in: app).waitForExistence(timeout: 5))
-    XCTAssertFalse(element("prototype.feedback", in: app).label.isEmpty)
+    let status = element("draft.status.rent-draft", in: app)
+    XCTAssertTrue(status.waitForExistence(timeout: 5))
+    XCTAssertTrue(status.label.contains("Đã duyệt"))
+    XCTAssertFalse(element("prototype.feedback", in: app).exists)
     XCTAssertTrue(app.buttons["draft.run.rent-draft"].exists)
     capture("mock-approval-light", app: app)
   }
@@ -135,6 +137,7 @@ final class PrototypeFlowTests: XCTestCase {
     XCTAssertTrue(app.buttons["task.toggle.review-category"].waitForExistence(timeout: 5))
     app.buttons["task.toggle.review-category"].tap()
     XCTAssertTrue(app.staticTexts["Đã xong"].exists)
+    XCTAssertFalse(element("prototype.feedback", in: app).exists)
     capture("accepted-task-light", app: app)
   }
 
@@ -147,7 +150,10 @@ final class PrototypeFlowTests: XCTestCase {
     let dock = app.buttons["navigation.work"]
     reveal(run, scrolling: detail, above: dock.exists ? dock.frame.minY : .infinity)
     run.tap()
-    XCTAssertTrue(element("prototype.feedback", in: app).label.contains("Hộp thư"))
+    let runFeedback = element("draft.actionFeedback.weekly-check", in: app)
+    XCTAssertTrue(runFeedback.waitForExistence(timeout: 5))
+    XCTAssertTrue(runFeedback.label.contains("Hộp thư"))
+    XCTAssertFalse(element("prototype.feedback", in: app).exists)
     let edit = app.buttons["draft.edit.weekly-check"]
     reveal(edit, scrolling: detail, above: dock.exists ? dock.frame.minY : .infinity)
     edit.tap()
@@ -158,6 +164,7 @@ final class PrototypeFlowTests: XCTestCase {
     app.buttons["draft.editor.save"].tap()
     XCTAssertTrue(app.buttons["draft.approve.weekly-check"].waitForExistence(timeout: 5))
     XCTAssertFalse(app.buttons["draft.run.weekly-check"].exists)
+    XCTAssertFalse(runFeedback.exists)
     XCTAssertFalse(element("prototype.feedback", in: app).exists)
     capture("edited-draft-awaiting-approval-dark", app: app)
   }

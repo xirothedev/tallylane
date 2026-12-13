@@ -196,6 +196,7 @@ private struct InboxRow: View {
 struct InboxDetailView: View {
   let itemID: String
   @Environment(PrototypeStore.self) private var store
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     Group {
@@ -308,18 +309,29 @@ struct InboxDetailView: View {
     Button(
       "inbox.helpful", systemImage: item.isHelpful == true ? "hand.thumbsup.fill" : "hand.thumbsup"
     ) {
-      store.rate(item.id, helpful: true)
+      rate(item.id, helpful: true)
     }
     .buttonStyle(.bordered)
+    .tint(item.isHelpful == true ? PrototypeTheme.accent : .secondary)
+    .contentTransition(.opacity)
     .accessibilityAddTraits(item.isHelpful == true ? .isSelected : [])
     Button(
       "inbox.unhelpful",
       systemImage: item.isHelpful == false ? "hand.thumbsdown.fill" : "hand.thumbsdown"
     ) {
-      store.rate(item.id, helpful: false)
+      rate(item.id, helpful: false)
     }
     .buttonStyle(.bordered)
+    .tint(item.isHelpful == false ? PrototypeTheme.accent : .secondary)
+    .contentTransition(.opacity)
     .accessibilityAddTraits(item.isHelpful == false ? .isSelected : [])
+  }
+
+  private func rate(_ id: String, helpful: Bool) {
+    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
+      store.rate(id, helpful: helpful)
+    }
+    announceActionFeedback("feedback.rated")
   }
 }
 

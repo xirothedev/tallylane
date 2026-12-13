@@ -8,6 +8,8 @@ struct DraftSummary: View {
   var showsCitations = false
   var showsReview = true
   @Environment(PrototypeStore.self) private var store
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var actionFeedback: (key: String, succeeded: Bool)?
 
   var body: some View {
     VStack(alignment: .leading, spacing: 18) {
@@ -40,8 +42,20 @@ struct DraftSummary: View {
           HStack(spacing: 10) { draftButtons }
           VStack(alignment: .leading, spacing: 8) { draftButtons }
         }
+        if let actionFeedback {
+          Label(
+            LocalizedStringKey(actionFeedback.key),
+            systemImage: actionFeedback.succeeded
+              ? "checkmark.circle.fill" : "exclamationmark.circle"
+          )
+          .font(.footnote)
+          .foregroundStyle(actionFeedback.succeeded ? PrototypeTheme.accent : .primary)
+          .accessibilityIdentifier("draft.actionFeedback.\(item.id)")
+          .transition(.opacity)
+        }
       }
     }
+    .onChange(of: item.status) { _, _ in actionFeedback = nil }
   }
 
   @ViewBuilder private var draftButtons: some View {
@@ -49,16 +63,39 @@ struct DraftSummary: View {
       Label("automation.review.fields", systemImage: "slider.horizontal.3")
     }
     if item.status == .approvedDemo {
-      Button("draft.run", systemImage: "play") { store.mockRun(item.id) }
-        .buttonStyle(.bordered)
-        .accessibilityIdentifier("draft.run.\(item.id)")
+      Button("draft.run", systemImage: "play") {
+        if store.mockRun(item.id) {
+          let key =
+            item.automation?.actions == [.showInAgent]
+            ? "automation.agent.result" : "feedback.ran"
+          showFeedback(key, succeeded: true)
+        } else if let key = store.feedbackKey {
+          showFeedback(key, succeeded: false)
+        }
+      }
+      .buttonStyle(.bordered)
+      .accessibilityIdentifier("draft.run.\(item.id)")
     }
     if [.approvedDemo, .paused].contains(item.status) {
       Button(LocalizedStringKey(item.status == .paused ? "draft.resume" : "draft.pause")) {
-        store.togglePause(item.id)
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
+          store.togglePause(item.id)
+        }
+        if let status = store.item(item.id)?.status, status != item.status {
+          announceActionFeedback(status.titleKey)
+        } else if let key = store.feedbackKey {
+          showFeedback(key, succeeded: false)
+        }
       }
       .buttonStyle(.bordered)
     }
+  }
+
+  private func showFeedback(_ key: String, succeeded: Bool) {
+    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
+      actionFeedback = (key, succeeded)
+    }
+    announceActionFeedback(key)
   }
 
   private func field(_ title: LocalizedStringKey, _ body: Text) -> some View {
@@ -77,6 +114,8 @@ struct DraftProperties: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
       StatusBadge(status: item.status)
+        .contentTransition(.opacity)
+        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("draft.status.\(item.id)")
       Label {
         if let configuration = item.automation, configuration.timing != .existing {
@@ -196,6 +235,7 @@ struct AutomationReviewQuestion: View {
           Button {
             store.approve(item.id)
             approvalBlocked = store.item(item.id)?.status != .approvedDemo
+            announceActionFeedback(approvalBlocked ? "draft.missing" : "feedback.approved")
           } label: {
             Text("draft.confirm.action")
               .font(.subheadline.weight(.semibold))
