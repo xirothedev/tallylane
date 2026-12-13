@@ -22,26 +22,19 @@ export function visibleSupportCases(now: Date): Prisma.DeletionSupportRequestWhe
   };
 }
 
-type CaseFields = Pick<
-  DeletionSupportRequest,
-  "status" | "openedAt" | "expiresAt" | "closedAt" | "verificationExpiresAt"
->;
+type CaseFields = Pick<DeletionSupportRequest, "status" | "openedAt" | "expiresAt" | "closedAt">;
 
 export function supportCaseDates(
   request: CaseFields,
   now: Date,
 ): Omit<SupportRequest, "reference"> {
   const expired = request.status === "open" && request.expiresAt <= now;
+  const status = request.status === "denied" ? "canceled" : request.status;
   return {
-    status: expired ? "expired" : request.status,
+    status: expired ? "expired" : status,
     openedAt: request.openedAt.toISOString(),
     expiresAt: request.expiresAt.toISOString(),
     closedAt: (expired ? request.expiresAt : request.closedAt)?.toISOString() ?? null,
-    ...(request.status === "open" &&
-      request.verificationExpiresAt &&
-      request.verificationExpiresAt > now && {
-        verificationExpiresAt: request.verificationExpiresAt.toISOString(),
-      }),
   };
 }
 
@@ -55,7 +48,6 @@ const customerCaseSelect = {
   openedAt: true,
   expiresAt: true,
   closedAt: true,
-  verificationExpiresAt: true,
 } as const;
 
 @Injectable()
@@ -118,6 +110,28 @@ export class DeletionSupportRequests {
       });
       if (!request) throw new ApiError("NOT_FOUND");
       return customerCase(request, now);
+    });
+  }
+
+  async verification(session: SessionPrincipal, reference: string) {
+    return retrySerializableTransaction(this.database, async (tx) => {
+      const now = this.clock();
+      await requireCurrentSession(tx, session, now);
+      await this.lockActiveAccount(tx, session.accountId);
+      const request = await tx.deletionSupportRequest.findFirst({
+        where: { accountId: session.accountId, reference, ...visibleSupportCases(now) },
+        select: { ...customerCaseSelect, verificationExpiresAt: true },
+      });
+      if (!request) throw new ApiError("NOT_FOUND");
+      if (request.status === "denied") return { status: "denied", expiresAt: null };
+      if (request.status !== "open" || request.expiresAt <= now) {
+        return { status: "closed", expiresAt: null };
+      }
+      if (!request.verificationExpiresAt) return { status: "awaiting_review", expiresAt: null };
+      return {
+        status: request.verificationExpiresAt > now ? "verified" : "expired",
+        expiresAt: request.verificationExpiresAt.toISOString(),
+      };
     });
   }
 

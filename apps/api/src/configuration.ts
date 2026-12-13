@@ -3,6 +3,39 @@ import { z } from "zod";
 const environmentSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).optional(),
   API_ENV: z.enum(["development", "test", "staging", "production"]).default("development"),
+  SYNC_S3_ENDPOINT: z.url().optional(),
+  SYNC_S3_BUCKET: z
+    .string()
+    .min(3)
+    .max(63)
+    .regex(/^[a-z0-9][a-z0-9-]+[a-z0-9]$/)
+    .optional(),
+  SYNC_S3_ACCESS_KEY: z.string().min(1).max(256).optional(),
+  SYNC_S3_SECRET_KEY: z.string().min(1).max(256).optional(),
+  MAINTENANCE_SERVICE_SECRET: z
+    .string()
+    .min(32)
+    .max(256)
+    .regex(/^[!-~]+$/)
+    .optional(),
+  DIAGNOSTICS_WORKER_URL: z.url().optional(),
+  DIAGNOSTICS_SERVICE_SECRET: z
+    .string()
+    .min(32)
+    .max(256)
+    .regex(/^[!-~]+$/)
+    .optional(),
+  API_BUILD: z
+    .string()
+    .max(80)
+    .regex(/^[a-zA-Z0-9._-]+$/)
+    .default("development"),
+  ROLLOUT_ALLOWED: z
+    .string()
+    .regex(
+      /^(?:(?:google_sign_in|remote_diagnostics|hosted_sync)(?:,(?:google_sign_in|remote_diagnostics|hosted_sync))*)?$/,
+    )
+    .default(""),
   DATABASE_URL: z.url({ protocol: /^postgres(?:ql)?$/ }),
   DELETION_RECOVERY_MODE: z.enum(["restore"]).optional(),
   DELETION_RECOVERY_DIGEST: z
@@ -14,6 +47,11 @@ const environmentSchema = z.object({
     .max(255)
     .regex(/^[a-zA-Z0-9-]+\.apps\.googleusercontent\.com$/)
     .optional(),
+  GOOGLE_IOS_CLIENT_ID: z
+    .string()
+    .max(255)
+    .regex(/^[a-zA-Z0-9-]+\.apps\.googleusercontent\.com$/)
+    .optional(),
   STAFF_GOOGLE_CLIENT_ID: z
     .string()
     .max(255)
@@ -21,6 +59,7 @@ const environmentSchema = z.object({
     .optional(),
   STAFF_GOOGLE_CLIENT_SECRET: z.string().min(1).max(256).optional(),
   STAFF_GOOGLE_CALLBACK_URL: z.url().optional(),
+  STAFF_GOOGLE_TEST_ORIGIN: z.url().optional(),
   GOOGLE_TEST_JWKS_URL: z.url().optional(),
   APPLE_EMULATOR_CLIENT_ID: z.string().min(1).max(255).optional(),
   APPLE_EMULATOR_ISSUER: z.url().optional(),
@@ -75,6 +114,11 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
   ) {
     throw new Error("Synthetic staff authentication requires a separate proof secret");
   }
+  if (
+    config.GOOGLE_IOS_CLIENT_ID &&
+    (!config.GOOGLE_CLIENT_ID || config.GOOGLE_IOS_CLIENT_ID === config.STAFF_GOOGLE_CLIENT_ID)
+  )
+    throw new Error("The Google iOS presenter requires a separate App authentication audience");
   const loopbackTestUrl = (value: string) => {
     const url = new URL(value);
     return (
@@ -140,6 +184,52 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
         "Staff OAuth requires a separate client and an environment-specific callback",
       );
     }
+  }
+  if (
+    config.STAFF_GOOGLE_TEST_ORIGIN &&
+    (!config.STAFF_GOOGLE_CLIENT_ID ||
+      !loopbackTestUrl(config.STAFF_GOOGLE_TEST_ORIGIN) ||
+      new URL(config.STAFF_GOOGLE_TEST_ORIGIN).origin !==
+        config.STAFF_GOOGLE_TEST_ORIGIN.replace(/\/$/, ""))
+  )
+    throw new Error("Staff Google test transport requires a loopback test origin");
+  if (
+    config.SYNC_S3_ENDPOINT ||
+    config.SYNC_S3_BUCKET ||
+    config.SYNC_S3_ACCESS_KEY ||
+    config.SYNC_S3_SECRET_KEY
+  ) {
+    if (
+      !config.SYNC_S3_ENDPOINT ||
+      !loopbackTestUrl(config.SYNC_S3_ENDPOINT) ||
+      !config.SYNTHETIC_PROOF_SECRET ||
+      !config.SYNC_S3_BUCKET ||
+      !config.SYNC_S3_ACCESS_KEY ||
+      !config.SYNC_S3_SECRET_KEY
+    ) {
+      throw new Error("Hosted sync currently requires an isolated loopback S3 test fixture");
+    }
+  }
+  if (config.DIAGNOSTICS_WORKER_URL || config.DIAGNOSTICS_SERVICE_SECRET) {
+    const url = config.DIAGNOSTICS_WORKER_URL && new URL(config.DIAGNOSTICS_WORKER_URL);
+    if (
+      !url ||
+      !config.DIAGNOSTICS_SERVICE_SECRET ||
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash ||
+      url.pathname !== "/" ||
+      (url.protocol !== "https:" && !loopbackTestUrl(url.href))
+    ) {
+      throw new Error("Diagnostics requires a dedicated HTTPS Worker origin and service secret");
+    }
+  }
+  if (
+    config.API_ENV === "production" &&
+    (config.GOOGLE_CLIENT_ID || config.STAFF_GOOGLE_CLIENT_ID)
+  ) {
+    throw new Error("Google provider authentication awaits production acceptance");
   }
   if (config.SWAGGER_ACCESS_SECRET && config.API_ENV === "production") {
     throw new Error("Interactive Swagger requires a non-production environment");

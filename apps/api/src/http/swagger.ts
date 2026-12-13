@@ -12,6 +12,7 @@ export function createOpenApiDocument(app: INestApplication) {
       .setTitle("Tallylane API")
       .setVersion("1.0.0")
       .setOpenAPIVersion("3.1.0")
+      .addServer("/", "Current API environment")
       .addBearerAuth({ type: "http", scheme: "bearer" })
       .addBearerAuth(
         { type: "http", scheme: "bearer", description: "Read-only receipt scoped to one deletion" },

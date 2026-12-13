@@ -23,6 +23,13 @@ import { StaffGoogleController } from "../staff/staff-google.controller.js";
 import { StaffController } from "../staff/staff.controller.js";
 import { StaffSessions } from "../staff/staff-sessions.js";
 import { StaffSupport } from "../staff/staff-support.js";
+import { HostedSyncController } from "../sync/hosted-sync.controller.js";
+import { HostedSyncService } from "../sync/hosted-sync.js";
+import { EncryptedObjectStore } from "../sync/encrypted-object-store.js";
+import { MaintenanceController } from "../operations/maintenance.controller.js";
+import { OperationsController } from "../operations/operations.controller.js";
+import { Operations } from "../operations/operations.js";
+import { DiagnosticsController } from "../diagnostics/diagnostics.controller.js";
 import { SupportRetention } from "../support/support-retention.js";
 
 @Module({
@@ -34,9 +41,16 @@ import { SupportRetention } from "../support/support-retention.js";
     DeletionSupportRequestsController,
     StaffController,
     StaffGoogleController,
+    DiagnosticsController,
+    OperationsController,
+    MaintenanceController,
+    HostedSyncController,
   ],
   providers: [
     IdentityService,
+    Operations,
+    HostedSyncService,
+    EncryptedObjectStore,
     AccountDeletions,
     DeletionWorker,
     ProtectedProofs,

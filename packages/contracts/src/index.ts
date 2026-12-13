@@ -1,6 +1,18 @@
 import { z } from "zod";
 
 export const API_ROUTES = {
+  syncStatus: "/v1/me/sync",
+  syncFeed: "/v1/me/sync/changes",
+  syncRecord: "/v1/me/sync/records/:kind/:id",
+  syncVersion: "/v1/me/sync/versions/:id",
+  adminAuditEvents: "/v1/admin/audit-events",
+  adminServiceStatus: "/v1/admin/service-status",
+  adminIncidents: "/v1/admin/incidents",
+  adminIncident: "/v1/admin/incidents/:id",
+  adminRollout: "/v1/admin/rollout",
+  clientCapabilities: "/v1/capabilities",
+  diagnosticsBatch: "/v1/diagnostics/batches",
+  diagnosticsAggregates: "/v1/admin/diagnostics/aggregates",
   health: "/health",
   ready: "/ready",
   challenge: "/v1/auth/challenges",
@@ -18,12 +30,16 @@ export const API_ROUTES = {
   deletionStatus: "/v1/deletion-requests/:id",
   supportRequests: "/v1/me/support-requests",
   currentSupportRequest: "/v1/me/support-requests/current",
+  supportVerification: "/v1/me/support-requests/:reference/verification",
   supportRequest: "/v1/me/support-requests/:reference",
   staffGoogleStart: "/v1/admin/auth/google",
   staffGoogleCallback: "/v1/admin/auth/google/callback",
   staffChallenge: "/v1/admin/auth/challenges",
   staffExchange: "/v1/admin/auth/exchange",
   staffLogout: "/v1/admin/sessions/current",
+  staffSupportAccount: "/v1/admin/support-requests/:reference/account",
+  staffSupportQueue: "/v1/admin/support-requests",
+  staffSupportAssignment: "/v1/admin/support-requests/assignment",
   staffSupportDecision: "/v1/admin/support-requests/decision",
   staffSupportLookup: "/v1/admin/support-requests/lookup",
 } as const;
@@ -119,14 +135,25 @@ export const openSupportRequestSchema = approvalSchema.extend({
 });
 export type OpenSupportRequest = z.infer<typeof openSupportRequestSchema>;
 const supportCaseDates = z.strictObject({
-  status: z.enum(["open", "canceled", "expired", "denied"]),
+  status: z.enum(["open", "canceled", "expired"]),
   openedAt: z.iso.datetime(),
   expiresAt: z.iso.datetime(),
   closedAt: z.iso.datetime().nullable(),
-  verificationExpiresAt: z.iso.datetime().optional(),
+});
+export const supportVerificationSchema = z.strictObject({
+  status: z.enum(["awaiting_review", "verified", "denied", "expired", "closed"]),
+  expiresAt: z.iso.datetime().nullable(),
 });
 export const supportRequestSchema = supportCaseDates.extend(supportReferenceSchema.shape);
 export type SupportRequest = z.infer<typeof supportRequestSchema>;
+export const staffGoogleCallbackQuerySchema = z.strictObject({
+  state: z.uuid(),
+  code: z.string().min(1).max(2048),
+  scope: z.string().max(1024).optional(),
+  authuser: z.string().max(16).optional(),
+  prompt: z.string().max(32).optional(),
+  hd: z.string().max(253).optional(),
+});
 export const staffChallengeRequestSchema = z.strictObject({});
 export const staffTokenSchema = z.string().regex(/^staff_[A-Za-z0-9_-]{43}$/);
 export const staffSessionSchema = z.strictObject({
@@ -136,6 +163,20 @@ export const staffSessionSchema = z.strictObject({
 export const staffSupportLookupSchema = supportReferenceSchema.extend({
   purpose: z.literal("handle_deletion_support"),
 });
+export const staffSupportAccountSchema = z.strictObject({
+  reference: z.uuid(),
+  state: z.literal("active"),
+  methods: z.array(z.strictObject({ provider: providerSchema, original: z.boolean() })),
+});
+export const staffSupportQueueQuerySchema = z.strictObject({
+  cursor: z.uuid().optional(),
+  status: z.enum(["open", "closed"]).default("open"),
+});
+export const staffSupportQueueSchema = z.strictObject({
+  items: z.array(supportRequestSchema),
+  next: z.uuid().nullable(),
+});
+export type StaffSupportQueueQuery = z.infer<typeof staffSupportQueueQuerySchema>;
 export const staffSupportDecisionSchema = z.discriminatedUnion("decision", [
   supportReferenceSchema.extend({
     decision: z.literal("verify"),
@@ -177,3 +218,7 @@ export type RefreshRequest = z.infer<typeof refreshSchema>;
 export type AppSessionResponse = z.infer<typeof sessionSchema>;
 export type AppAccountProfile = z.infer<typeof profileSchema>;
 export type ApiErrorCode = z.infer<typeof errorCodeSchema>;
+
+export * from "./diagnostics.js";
+export * from "./operations.js";
+export * from "./hosted-sync.js";

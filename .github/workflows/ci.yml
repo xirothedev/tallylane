@@ -68,6 +68,7 @@ jobs:
             web:
               - 'apps/api/**'
               - 'Tools/IdentityEmulation/**'
+              - 'Tools/DiagnosticsWorker/**'
               - 'packages/contracts/**'
               - 'package.json'
               - 'bun.lock'
@@ -146,6 +147,10 @@ jobs:
         run: |
           bun install --frozen-lockfile --ignore-scripts
           bun test
+
+      - name: Test diagnostics Worker and aggregate storage
+        working-directory: Tools/DiagnosticsWorker
+        run: bun test
 
       - name: Decode the contract fixtures with Swift
         run: |

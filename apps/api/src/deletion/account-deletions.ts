@@ -1,7 +1,12 @@
 import { Inject, Injectable } from "@nestjs/common";
 import type { DeletionRequest, DeletionStep, Prisma } from "@prisma/client";
 import type { ApprovalRequest, DeletionStatus, PrepareDeletionRequest } from "@tallylane/contracts";
-import { API_CLOCK, type ApiClock } from "../configuration.js";
+import {
+  API_CLOCK,
+  API_CONFIGURATION,
+  type ApiClock,
+  type ApiConfiguration,
+} from "../configuration.js";
 import { Database } from "../database.js";
 import { ApiError } from "../http/api-error.filter.js";
 import { credentialHash, newCredential } from "../identity/credentials.js";
@@ -51,6 +56,17 @@ export async function fenceAccount(
     await fenceIdentity(tx, requestId, key, now);
   }
   await queueCleanup(tx, requestId, now);
+  const pendingUpload = await tx.hostedVersion.findFirst({
+    where: { accountId, writingUntil: { gt: now } },
+    orderBy: { writingUntil: "desc" },
+    select: { writingUntil: true },
+  });
+  if (pendingUpload?.writingUntil) {
+    await tx.deletionStep.updateMany({
+      where: { requestId, kind: "hosted_storage", state: "queued" },
+      data: { nextAttemptAt: pendingUpload.writingUntil },
+    });
+  }
 }
 
 export async function queueCleanup(tx: Prisma.TransactionClient, requestId: string, now: Date) {
@@ -80,9 +96,11 @@ export class AccountDeletions {
     private readonly database: Database,
     private readonly proofs: ProtectedProofs,
     @Inject(API_CLOCK) private readonly clock: ApiClock,
+    @Inject(API_CONFIGURATION) private readonly config: ApiConfiguration,
   ) {}
 
   async prepare(session: SessionPrincipal, input: PrepareDeletionRequest) {
+    this.requireCleanupAvailability();
     const receipt = newCredential();
     const receiptHash = await credentialHash(receipt);
     return retrySerializableTransaction(this.database, async (tx) => {
@@ -126,6 +144,7 @@ export class AccountDeletions {
   }
 
   async confirm(session: SessionPrincipal, id: string, input: ApprovalRequest) {
+    this.requireCleanupAvailability();
     const prepared = await this.database.deletionRequest.findFirst({
       where: { id, accountId: session.accountId },
       select: { supportCaseId: true },
@@ -150,6 +169,10 @@ export class AccountDeletions {
         steps: cleanupKinds.map((kind) => ({ kind, status: "pending" })),
       };
     });
+  }
+
+  private requireCleanupAvailability() {
+    if (!this.config.SYNTHETIC_PROOF_SECRET) throw new ApiError("UNAVAILABLE");
   }
 
   async status(id: string, receipt: string) {

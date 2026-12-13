@@ -91,3 +91,10 @@ status, order account data cleanup after prerequisites, and participate in
 restore reconciliation. Using the relay here would also require maintaining
 and synchronizing a separate message lifecycle with those rows.
 [NestJS transactional outbox](https://docs.nestjs.com/reliability/outbox)
+
+## Remaining API staging surfaces
+
+- Operations exposes assigned support cases, case-scoped provider summaries, incident records, server build and dependency status, separate audit grants, and versioned rollout actions. Use Swagger's named staff permissions. Set `API_BUILD` to the deployment identifier and `ROLLOUT_ALLOWED` to the approved capabilities. Capability changes need the current revision and expire after at most 60 minutes. The public capability read defaults to disabled. Hosted ingestion and customer Google proofs also observe the server gate.
+- Configure the diagnostics Worker using its [free-stage handoff](../../Tools/DiagnosticsWorker/README.md). The internal maintenance endpoint uses its own `MAINTENANCE_SERVICE_SECRET`. It performs bounded retention work and shares the local deletion worker when running a synthetic proof fixture. Hosted account deletion remains gated while production cleanup and recovery are unverified.
+- The optional hosted-sync prototype uses a loopback S3 fixture only. The client supplies ciphertext capped at 256 KiB per version, an idempotency key and a base revision. A stale edit creates a conflict version. Send the selected ciphertext with `X-Resolve-Conflict` and the current base revision to explicitly resolve a candidate. The feed returns at most 100 changes per page. Tombstones block old versions and offline writes. The prototype uses a 128-upload limit per account. Hosted destination changes, trusted-device enrollment, live R2 and backup retention need further acceptance.
+- Vercel configuration targets the NestJS project under `apps/api`. Verify the actual deployed runtime, PostgreSQL pooling, service endpoints and rollback on the authorized staging project. Use the loopback Prisma migration and HTTP suite for predeployment checks.

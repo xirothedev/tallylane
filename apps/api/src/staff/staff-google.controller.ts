@@ -1,7 +1,12 @@
 import { Controller, Get, Header, Inject, Req, Res } from "@nestjs/common";
 import type { NodeRequest, NodeResponse } from "@nestjs/platform-node";
 import { ApiQuery, ApiTags } from "@nestjs/swagger";
-import { API_ROUTES, opaqueTokenSchema, staffSessionSchema } from "@tallylane/contracts";
+import {
+  API_ROUTES,
+  opaqueTokenSchema,
+  staffGoogleCallbackQuerySchema,
+  staffSessionSchema,
+} from "@tallylane/contracts";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { createHash } from "node:crypto";
 import passport from "passport";
@@ -21,11 +26,6 @@ import { credentialHash, newCredential } from "../identity/credentials.js";
 import { StaffSessions } from "./staff-sessions.js";
 
 const cookieName = "tallylane_staff_oauth";
-const callbackQuery = z.object({
-  state: z.uuid(),
-  code: z.string().min(1).max(2048),
-});
-
 class GoogleCodeStrategy extends GoogleStrategy {
   override tokenParams(options: { verifier?: string }) {
     return { code_verifier: options.verifier };
@@ -36,12 +36,7 @@ class GoogleCodeStrategy extends GoogleStrategy {
 @ApiTags("Staff")
 export class StaffGoogleController {
   private readonly auth = new passport.Authenticator();
-  private readonly keys = createRemoteJWKSet(
-    new URL("https://www.googleapis.com/oauth2/v3/certs"),
-    {
-      timeoutDuration: 2_000,
-    },
-  );
+  private readonly keys: ReturnType<typeof createRemoteJWKSet>;
 
   constructor(
     private readonly database: Database,
@@ -54,10 +49,23 @@ export class StaffGoogleController {
       STAFF_GOOGLE_CLIENT_SECRET: clientSecret,
       STAFF_GOOGLE_CALLBACK_URL: callbackURL,
     } = config;
+    const testOrigin = config.STAFF_GOOGLE_TEST_ORIGIN;
+    this.keys = createRemoteJWKSet(
+      new URL(
+        testOrigin ? new URL("/keys", testOrigin) : "https://www.googleapis.com/oauth2/v3/certs",
+      ),
+      { timeoutDuration: 2_000 },
+    );
     if (!clientID || !clientSecret || !callbackURL) return;
     this.auth.use(
       new GoogleCodeStrategy(
-        { clientID, clientSecret, callbackURL, skipUserProfile: true },
+        {
+          clientID,
+          clientSecret,
+          callbackURL,
+          skipUserProfile: true,
+          ...(testOrigin && { tokenURL: new URL("/token", testOrigin).href }),
+        },
         (
           _access: string,
           _refresh: string,
@@ -108,7 +116,7 @@ export class StaffGoogleController {
   async finish(@Req() request: NodeRequest, @Res({ passthrough: true }) response: NodeResponse) {
     const { clientId, callback } = this.settings();
     this.setHeaders(response, callback, "", 0);
-    const query = callbackQuery.safeParse(request.query);
+    const query = staffGoogleCallbackQuerySchema.safeParse(request.query);
     const cookies = request.headers.cookie?.split(";").map((part) => part.trim()) ?? [];
     const matches = cookies.filter((part) => part.startsWith(`${cookieName}=`));
     const verifier = opaqueTokenSchema.safeParse(
@@ -127,7 +135,7 @@ export class StaffGoogleController {
       data: { consumedAt: now },
     });
     if (claim.count !== 1) throw new ApiError("UNAUTHORIZED");
-    request.query = query.data;
+    const passportRequest = Object.assign(Object.create(null), { query: query.data });
     const token = await new Promise<string>((resolve, reject) => {
       const options = { session: false, verifier: verifier.data };
       const authenticate = this.auth.authenticate(
@@ -140,7 +148,7 @@ export class StaffGoogleController {
         },
       );
       authenticate(
-        request as unknown as Parameters<typeof authenticate>[0],
+        passportRequest as Parameters<typeof authenticate>[0],
         response as unknown as Parameters<typeof authenticate>[1],
         () => reject(new ApiError("UNAUTHORIZED")),
       );

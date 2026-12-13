@@ -318,6 +318,63 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     ).toEqual(summary.signInMethods.filter((method) => method.original));
   });
 
+  it("applies a rollout revision once and isolates operations and support audit grants", async () => {
+    const staff = await app.get(Database).staffIdentity.create({
+      data: {
+        handle: crypto.randomUUID(),
+        permissions: {
+          create: [
+            { permission: "read_operations" },
+            { permission: "change_rollout" },
+            { permission: "read_operations_audit" },
+          ],
+        },
+      },
+    });
+    const token = await staffSignIn(await prepareStaff(staff.handle));
+    expect((await protectedRequest(token, "/v1/admin/service-status")).status).toBe(200);
+    expect((await protectedRequest(token, "/v1/admin/audit-events?domain=support")).status).toBe(
+      403,
+    );
+    const initial = await fetch(new URL("/v1/capabilities", baseUrl));
+    const [capability] = (await initial.json()) as { capability: string; revision: number }[];
+    const command = {
+      capability: capability.capability,
+      revision: capability.revision,
+      key: crypto.randomUUID(),
+      approved: true,
+      reason: "incident_response",
+      command: { action: "pause" },
+    };
+    const responses = await Promise.all(
+      [1, 2].map(() => protectedRequest(token, "/v1/admin/rollout", command)),
+    );
+    expect(responses.map(({ status }) => status)).toEqual([200, 200]);
+    for (const response of responses)
+      expect(await response.json()).toMatchObject({
+        enabled: false,
+        revision: capability.revision + 1,
+      });
+    const stale = await protectedRequest(token, "/v1/admin/rollout", {
+      ...command,
+      key: crypto.randomUUID(),
+    });
+    expect(stale.status).toBe(409);
+    const denied = await protectedRequest(token, "/v1/admin/rollout", {
+      ...command,
+      key: crypto.randomUUID(),
+      revision: capability.revision + 1,
+      command: { action: "enable", minutes: 1 },
+    });
+    expect(denied.status).toBe(403);
+    const audit = await protectedRequest(token, "/v1/admin/audit-events?domain=operations");
+    expect(await audit.json()).toMatchObject({
+      items: expect.arrayContaining([
+        expect.objectContaining({ actor: staff.id, action: "rollout_change", outcome: "paused" }),
+      ]),
+    });
+  });
+
   it("requires staff verification and fresh secondary proof before supported deletion", async () => {
     const { accessToken, google, secondary } = await accountWithSecondary();
     const opened = await submitSupport(
@@ -333,16 +390,57 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     const staff = await app.get(Database).staffIdentity.create({
       data: {
         handle: crypto.randomUUID(),
-        permissions: { create: { permission: "verify_support_case" } },
+        permissions: {
+          create: [
+            { permission: "verify_support_case" },
+            { permission: "assign_support_case" },
+            { permission: "read_support_queue" },
+          ],
+        },
       },
     });
     const staffToken = await staffSignIn(await prepareStaff(staff.handle));
+    const decisionInput = { reference, decision: "verify", reason: "eligible_secondary_proof" };
+    const decisionPath = "/v1/admin/support-requests/decision";
+    expect((await protectedRequest(staffToken, decisionPath, decisionInput)).status).toBe(404);
+    const assigned = await protectedRequest(staffToken, "/v1/admin/support-requests/assignment", {
+      reference,
+    });
+    expect(assigned.status).toBe(204);
+    const queue = await protectedRequest(staffToken, "/v1/admin/support-requests");
+    expect(queue.status).toBe(200);
+    expect(await queue.json()).toMatchObject({ items: [{ reference, status: "open" }] });
+    const scopedAccount = await protectedRequest(
+      staffToken,
+      `/v1/admin/support-requests/${reference}/account`,
+    );
+    expect(await scopedAccount.json()).toEqual({
+      reference,
+      state: "active",
+      methods: [
+        { provider: "apple", original: true },
+        { provider: "google", original: false },
+      ],
+    });
     const decision = await protectedRequest(staffToken, "/v1/admin/support-requests/decision", {
       reference,
       decision: "verify",
       reason: "eligible_secondary_proof",
     });
     expect(decision.status).toBe(204);
+    const verification = await protectedRequest(
+      accessToken,
+      `/v1/me/support-requests/${reference}/verification`,
+    );
+    expect(await verification.json()).toMatchObject({ status: "verified" });
+    const legacy = await protectedRequest(accessToken, `/v1/me/support-requests/${reference}`);
+    expect(await legacy.json()).toEqual({
+      reference,
+      status: "open",
+      openedAt: expect.any(String),
+      expiresAt: expect.any(String),
+      closedAt: null,
+    });
     expect((await profile(accessToken)).status).toBe(200);
     const preparation = await protectedRequest(accessToken, preparePath, {
       supportReference: reference,

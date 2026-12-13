@@ -13,6 +13,7 @@ import {
   type ApiConfiguration,
 } from "../configuration.js";
 import { Database } from "../database.js";
+import { HostedSyncService } from "../sync/hosted-sync.js";
 import { ServingState } from "../http/serving-state.js";
 import { retrySerializableTransaction } from "../identity/identity-transaction.js";
 
@@ -35,6 +36,7 @@ export class DeletionWorker implements OnApplicationBootstrap, BeforeApplication
   constructor(
     private readonly database: Database,
     private readonly serving: ServingState,
+    private readonly hostedSync: HostedSyncService,
     @Inject(API_CONFIGURATION) private readonly config: ApiConfiguration,
     @Inject(API_CLOCK) private readonly clock: ApiClock,
     @Optional() @Inject(SYNTHETIC_CLEANUP) private readonly cleanup?: SyntheticCleanup,
@@ -116,6 +118,13 @@ export class DeletionWorker implements OnApplicationBootstrap, BeforeApplication
             signal.addEventListener("abort", () => reject(signal.reason), { once: true });
           }),
         ]);
+      }
+      if (step.kind === "hosted_storage") {
+        const request = await this.database.deletionRequest.findUniqueOrThrow({
+          where: { id: step.requestId },
+          select: { accountId: true },
+        });
+        await this.hostedSync.purge(request.accountId, AbortSignal.timeout(cleanupDeadline));
       }
       await this.finish(step, leaseToken);
     } catch {

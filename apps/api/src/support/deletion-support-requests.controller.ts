@@ -6,6 +6,7 @@ import {
   openSupportRequestSchema,
   supportReferenceSchema,
   supportRequestSchema,
+  supportVerificationSchema,
   type OpenSupportRequest,
 } from "@tallylane/contracts";
 import { ApiFailures, ApiRequestBody, ApiResult } from "../http/openapi-response.js";
@@ -53,6 +54,23 @@ export class DeletionSupportRequestsController {
     @Param({ schema: supportReferenceSchema }) { reference }: { reference: string },
   ) {
     return this.cases.status(session, reference);
+  }
+
+  @Get(API_ROUTES.supportVerification)
+  @Header("Cache-Control", "no-store")
+  @ApiParam({ name: "reference", schema: { type: "string", format: "uuid" } })
+  @ApiResult(
+    200,
+    "Verification state for the requesting App account",
+    supportVerificationSchema,
+    true,
+  )
+  @ApiFailures(400, 401, 404, 429, 500, 503)
+  supportVerification(
+    @CurrentSession() session: SessionPrincipal,
+    @Param({ schema: supportReferenceSchema }) input: { reference: string },
+  ) {
+    return this.cases.verification(session, input.reference);
   }
 
   @Delete(API_ROUTES.supportRequest)

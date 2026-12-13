@@ -28,6 +28,7 @@ model AppAccount {
   links               PendingSignInLink[]
   sessions            AppSession[]
   supportRequests     DeletionSupportRequest[]
+  hostedSync          HostedSync?
 }
 
 model SignInIdentity {
@@ -196,25 +197,38 @@ model DeletionSupportRequest {
   closedAt                      DateTime?            @db.Timestamptz(3)
   originalUnavailableDeclaredAt DateTime?            @db.Timestamptz(3)
   verificationExpiresAt         DateTime?            @db.Timestamptz(3)
+  assignedStaffId               String?              @db.Uuid
 
   @@index([accountId, status])
   @@index([status, expiresAt])
   @@index([closedAt])
+  @@index([assignedStaffId, reference])
 }
 
 enum StaffPermission {
   read_support_case
   verify_support_case
+  assign_support_case
+  read_support_queue
+  read_diagnostics
+  read_operations
+  read_support_audit
+  read_operations_audit
+  read_rollout
+  change_rollout
 }
 
 enum StaffAuditPurpose {
   handle_deletion_support
   eligible_secondary_proof
   verification_not_satisfied
+  handle_assigned_queue
+  claim_support_case
 }
 
 enum StaffReadOutcome {
   disclosed
+  assigned
   verified
   denied
 }
@@ -266,4 +280,55 @@ model StaffReadAudit {
   occurredAt DateTime          @db.Timestamptz(3)
 
   @@index([occurredAt])
+}
+
+model RolloutRevision {
+  id String @unique @default(uuid()) @db.Uuid
+  capability String   @db.VarChar(32)
+  revision   Int
+  staffId    String   @db.Uuid
+  requestKey String   @db.Uuid
+  requestDigest String @db.Char(64)
+  enabled    Boolean
+  expiresAt  DateTime? @db.Timestamptz(3)
+  reason     String    @db.VarChar(32)
+  changedAt  DateTime  @db.Timestamptz(3)
+
+  @@id([capability, revision])
+  @@unique([staffId, requestKey])
+}
+
+model OperationsIncident {
+  id         String   @id @default(uuid()) @db.Uuid
+  status     String   @db.VarChar(20)
+  dependency String   @db.VarChar(20)
+  openedAt   DateTime @db.Timestamptz(3)
+  updatedAt  DateTime @db.Timestamptz(3)
+}
+
+model HostedSync {
+  accountId String @id @db.Uuid
+  account AppAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  revision Int @default(0)
+  versions HostedVersion[]
+}
+
+model HostedVersion {
+  id String @id @default(uuid()) @db.Uuid
+  accountId String @db.Uuid
+  sync HostedSync @relation(fields: [accountId], references: [accountId], onDelete: Cascade)
+  recordId String @db.Uuid
+  kind String @db.VarChar(24)
+  requestId String @db.Uuid
+  digest String? @db.Char(64)
+  baseRevision Int
+  revision Int?
+  state String @db.VarChar(12)
+  writingUntil DateTime? @db.Timestamptz(3)
+  resolvesId String? @db.Uuid
+
+  @@unique([accountId, requestId])
+  @@unique([accountId, resolvesId])
+  @@unique([accountId, revision])
+  @@index([accountId, kind, recordId, revision])
 }

@@ -38,6 +38,7 @@ export class AccountDeletionsController {
   @Header("Cache-Control", "no-store")
   @ApiBearerAuth()
   @ApiParam({ name: "id", schema: { type: "string", format: "uuid" } })
+  @ApiRequestBody(approvalSchema)
   @ApiResult(202, "Deletion confirmed", deletionStatusSchema, true)
   @ApiFailures(400, 401, 404, 413, 415, 429, 500, 503)
   confirmDeletion(

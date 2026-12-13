@@ -42,7 +42,7 @@ export class ProtectedProofs {
   ) {}
 
   async challenge(session: SessionPrincipal, input: ProtectedChallengeRequest) {
-    this.verifier.requireEnabled(input.provider);
+    await this.verifier.requireEnabled(input.provider);
     const targetId = "targetId" in input ? input.targetId : null;
     const now = this.clock();
     const expiresAt = new Date(now.getTime() + 120_000);

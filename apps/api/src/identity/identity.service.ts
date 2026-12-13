@@ -38,7 +38,7 @@ export class IdentityService {
   ) {}
 
   async challenge(input: ChallengeRequest): Promise<ChallengeResponse> {
-    this.verifier.requireEnabled(input.provider);
+    await this.verifier.requireEnabled(input.provider);
     const createdAt = this.clock();
     const expiresAt = new Date(createdAt.getTime() + this.config.CHALLENGE_TTL_SECONDS * 1_000);
     const challenge = await this.database.authChallenge.create({

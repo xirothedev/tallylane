@@ -30,7 +30,15 @@ export class SupportRetention implements OnApplicationBootstrap, BeforeApplicati
   ) {}
 
   onApplicationBootstrap() {
-    if (!this.config.SYNTHETIC_PROOF_SECRET && !this.config.SYNTHETIC_STAFF_PROOF_SECRET) return;
+    if (
+      !this.config.local ||
+      !(
+        this.config.SYNTHETIC_PROOF_SECRET ||
+        this.config.SYNTHETIC_STAFF_PROOF_SECRET ||
+        this.config.STAFF_GOOGLE_CLIENT_ID
+      )
+    )
+      return;
     this.timer = setInterval(() => {
       if (this.active || !this.serving.acceptingRequests) return;
       this.active = this.purge()
@@ -47,7 +55,7 @@ export class SupportRetention implements OnApplicationBootstrap, BeforeApplicati
     await this.active;
   }
 
-  private async purge() {
+  async purge() {
     if (!(await this.serving.readyForRequests())) return;
     const now = this.clock();
     const caseCutoff = new Date(now.getTime() - closedCaseRetention);

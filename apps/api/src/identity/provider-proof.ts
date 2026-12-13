@@ -3,6 +3,7 @@ import type { ChallengeRequest } from "@tallylane/contracts";
 import { createRemoteJWKSet, errors, jwtVerify } from "jose";
 import { API_CONFIGURATION, type ApiConfiguration } from "../configuration.js";
 import { ApiError } from "../http/api-error.filter.js";
+import { Operations } from "../operations/operations.js";
 import { SyntheticProofVerifier } from "./synthetic-proof.js";
 
 const googleIssuer = "https://accounts.google.com";
@@ -16,6 +17,7 @@ export class ProviderProofVerifier {
   constructor(
     @Inject(API_CONFIGURATION) private readonly config: ApiConfiguration,
     private readonly synthetic: SyntheticProofVerifier,
+    private readonly operations: Operations,
   ) {
     this.googleKeys = createRemoteJWKSet(
       new URL(config.GOOGLE_TEST_JWKS_URL ?? "https://www.googleapis.com/oauth2/v3/certs"),
@@ -28,15 +30,16 @@ export class ProviderProofVerifier {
     }
   }
 
-  requireEnabled(provider: ProofChallenge["provider"]) {
+  async requireEnabled(provider: ProofChallenge["provider"]) {
     if (this.config.SYNTHETIC_PROOF_SECRET) return;
     if (provider === "google" ? !this.config.GOOGLE_CLIENT_ID : !this.appleKeys) {
       throw new ApiError("UNAVAILABLE");
     }
+    if (provider === "google") await this.operations.requireEnabled("google_sign_in");
   }
 
   async verify(proof: string, challenge: ProofChallenge, now: Date) {
-    this.requireEnabled(challenge.provider);
+    await this.requireEnabled(challenge.provider);
     if (this.config.SYNTHETIC_PROOF_SECRET) return this.synthetic.verify(proof, challenge, now);
     const google = challenge.provider === "google";
     const audience = google ? this.config.GOOGLE_CLIENT_ID : this.config.APPLE_EMULATOR_CLIENT_ID;
@@ -54,7 +57,9 @@ export class ProviderProofVerifier {
       });
       if (
         payload.aud === audience &&
-        (payload.azp === undefined || payload.azp === audience) &&
+        (payload.azp === undefined ||
+          payload.azp === audience ||
+          (google && payload.azp === this.config.GOOGLE_IOS_CLIENT_ID)) &&
         payload.sub &&
         payload.sub.length <= 255 &&
         payload.nonce === challenge.nonce

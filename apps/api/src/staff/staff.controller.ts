@@ -1,5 +1,15 @@
-import { Body, Controller, Delete, Header, HttpCode, Post } from "@nestjs/common";
-import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Header,
+  HttpCode,
+  Param,
+  Post,
+  Query,
+} from "@nestjs/common";
+import { ApiBearerAuth, ApiQuery, ApiTags } from "@nestjs/swagger";
 import {
   API_ROUTES,
   challengeResponseSchema,
@@ -7,7 +17,12 @@ import {
   staffChallengeRequestSchema,
   staffSessionSchema,
   staffSupportCaseSchema,
+  staffSupportAccountSchema,
   staffSupportDecisionSchema,
+  staffSupportQueueQuerySchema,
+  staffSupportQueueSchema,
+  supportReferenceSchema,
+  type StaffSupportQueueQuery,
   type StaffSupportDecision,
   staffSupportLookupSchema,
   type ExchangeRequest,
@@ -73,6 +88,64 @@ export class StaffController {
   ) {
     return this.support.lookup(staff, input);
   }
+  @StaffOnly("read_support_queue")
+  @Get(API_ROUTES.staffSupportQueue)
+  @Header("Cache-Control", "no-store")
+  @ApiBearerAuth("staffSession")
+  @ApiQuery({ name: "cursor", schema: { type: "string", format: "uuid" }, required: false })
+  @ApiQuery({ name: "status", enum: ["open", "closed"], required: false })
+  @ApiResult(
+    200,
+    "Audited assigned queue, up to 25 support requests",
+    staffSupportQueueSchema,
+    true,
+  )
+  @ApiFailures(400, 401, 403, 429, 500, 503)
+  staffSupportQueue(
+    @CurrentStaff() staff: StaffPrincipal,
+    @Query({ schema: staffSupportQueueQuerySchema }) query: StaffSupportQueueQuery,
+  ) {
+    return this.support.queue(staff, query);
+  }
+
+  @StaffOnly("read_support_queue")
+  @Get(API_ROUTES.staffSupportAccount)
+  @Header("Cache-Control", "no-store")
+  @ApiBearerAuth("staffSession")
+  @ApiResult(
+    200,
+    "Minimal account summary for an assigned support case",
+    staffSupportAccountSchema,
+    true,
+  )
+  @ApiFailures(400, 401, 403, 404, 429, 503)
+  staffSupportAccount(
+    @CurrentStaff() staff: StaffPrincipal,
+    @Param({ schema: supportReferenceSchema }) input: { reference: string },
+  ) {
+    return this.support.accountSummary(staff, input.reference);
+  }
+
+  @StaffOnly("assign_support_case")
+  @Post(API_ROUTES.staffSupportAssignment)
+  @HttpCode(204)
+  @Header("Cache-Control", "no-store")
+  @ApiBearerAuth("staffSession")
+  @ApiRequestBody(supportReferenceSchema)
+  @ApiResult(
+    204,
+    "Audited assignment of an available case to the signed-in staff member",
+    undefined,
+    true,
+  )
+  @ApiFailures(400, 401, 403, 404, 409, 413, 415, 429, 500, 503)
+  staffSupportAssignment(
+    @CurrentStaff() staff: StaffPrincipal,
+    @Body({ schema: supportReferenceSchema }) input: { reference: string },
+  ) {
+    return this.support.assign(staff, input.reference);
+  }
+
   @StaffOnly("verify_support_case")
   @Post(API_ROUTES.staffSupportDecision)
   @HttpCode(204)

@@ -2,11 +2,13 @@ import {
   Injectable,
   SetMetadata,
   createParamDecorator,
+  applyDecorators,
   type CanActivate,
   type ExecutionContext,
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import type { NodeRequest } from "@nestjs/platform-node";
+import { ApiExtension } from "@nestjs/swagger";
 import type { StaffPermission } from "@prisma/client";
 import { API_ROUTES, opaqueTokenSchema, staffTokenSchema } from "@tallylane/contracts";
 import { ApiError } from "../http/api-error.filter.js";
@@ -17,7 +19,11 @@ import { StaffSessions, type StaffPrincipal } from "../staff/staff-sessions.js";
 const anonymous = Symbol("anonymous");
 export const Anonymous = () => SetMetadata(anonymous, true);
 const staffOnly = Symbol("staffOnly");
-export const StaffOnly = (permission?: StaffPermission) => SetMetadata(staffOnly, { permission });
+export const StaffOnly = (permission?: StaffPermission) =>
+  applyDecorators(
+    SetMetadata(staffOnly, { permission }),
+    ...(permission ? [ApiExtension("x-staff-permission", permission)] : []),
+  );
 
 type AuthenticatedRequest = NodeRequest & { session?: SessionPrincipal; staff?: StaffPrincipal };
 
@@ -61,7 +67,15 @@ export class AccessGuard implements CanActivate {
       const mime = request.headers["content-type"]?.split(";", 1)[0]?.trim().toLowerCase();
       if (mime !== "application/json") throw new ApiError("UNSUPPORTED_MEDIA_TYPE");
     }
-    if (path !== API_ROUTES.staffGoogleCallback && new URLSearchParams(query).size > 0) {
+    if (
+      path !== API_ROUTES.staffGoogleCallback &&
+      path !== API_ROUTES.diagnosticsAggregates &&
+      path !== API_ROUTES.staffSupportQueue &&
+      path !== API_ROUTES.adminIncidents &&
+      path !== API_ROUTES.adminAuditEvents &&
+      path !== API_ROUTES.syncFeed &&
+      new URLSearchParams(query).size > 0
+    ) {
       throw new ApiError("INVALID_REQUEST");
     }
     const staff = this.reflector.getAllAndOverride<{ permission?: StaffPermission }>(staffOnly, [
