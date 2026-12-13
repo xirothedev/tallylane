@@ -6,6 +6,7 @@
       "name": "tallylane-identity-emulation",
       "devDependencies": {
         "emulate": "0.15.0",
+        "jose": "6.3.1",
       },
     },
   },
@@ -13,6 +14,8 @@
     "commander": ["commander@14.0.3", "", {}, "sha512-H+y0Jo/T1RZ9qPP4Eh1pkcQcLRglraJaSLoyOtHxu6AapkjWVCy2Sit1QQ4x3Dng8qDlSsZEet7g5Pq06MvTgw=="],
 
     "emulate": ["emulate@0.15.0", "", { "dependencies": { "commander": "^14", "picocolors": "^1.1.1", "yaml": "^2" }, "bin": "dist/index.js" }, "sha512-F1YZ0+TqBqWJMflSN8KHO3XmWD+qu71yyGl6XMHaBzdPTqXEulBYsur2+menvKprEs9QW6trEeXvUt6kQOXmTA=="],
+
+    "jose": ["jose@6.3.1", "", {}, "sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg=="],
 
     "picocolors": ["picocolors@1.1.1", "", {}, "sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA=="],
 

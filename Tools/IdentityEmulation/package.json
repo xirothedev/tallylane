@@ -6,6 +6,7 @@
     "test": "bun test"
   },
   "devDependencies": {
-    "emulate": "0.15.0"
+    "emulate": "0.15.0",
+    "jose": "6.3.1"
   }
 }

@@ -131,7 +131,7 @@ test.skipIf(!process.env.TEST_DATABASE_URL)('Apple emulator completes a Tallylan
 
 test.skipIf(!process.env.TEST_DATABASE_URL)('two clients use encrypted versions, recover a key, and respect a tombstone', async () => {
   const { createApi } = await import('../../apps/api/dist/bootstrap.js')
-  const { SignJWT } = await import('../../apps/api/node_modules/jose/dist/webapi/index.js')
+  const { SignJWT } = await import('jose')
   const bucket = 'tallylane-fixture-ciphertext'
   const emulator = await createEmulator({
     service: 'aws', port: 0, hostname: '127.0.0.1',
