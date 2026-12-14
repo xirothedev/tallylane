@@ -66,6 +66,10 @@ jobs:
               - '.github/workflows/ci.yml'
             web:
               - 'apps/api/**'
+              - 'apps/web/**'
+              - 'docs/handoffs/release-data.v1.json'
+              - 'docs/handoffs/release-data.schema.v1.json'
+              - '.oxlintrc.json'
               - 'Tools/IdentityEmulation/**'
               - 'Tools/DiagnosticsWorker/**'
               - 'Tools/ci-images.env'

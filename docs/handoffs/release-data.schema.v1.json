@@ -61,11 +61,11 @@
       "allOf": [
         {
           "if": { "properties": { "os": { "const": "ios" } } },
-          "then": { "properties": { "deviceFamilies": { "items": { "const": "iphone" } } } }
+          "then": { "properties": { "deviceFamilies": { "type": "array", "items": { "const": "iphone" } } } }
         },
         {
           "if": { "properties": { "os": { "const": "ipados" } } },
-          "then": { "properties": { "deviceFamilies": { "items": { "const": "ipad" } } } }
+          "then": { "properties": { "deviceFamilies": { "type": "array", "items": { "const": "ipad" } } } }
         }
       ]
     },

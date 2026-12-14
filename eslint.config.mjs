@@ -8,6 +8,7 @@ export default tseslint.config(
       "**/dist/**",
       "**/.turbo/**",
       "apps/ios/**",
+      "apps/web/**",
       "apps/api/src/generated/**",
       "references/**",
       "Tools/**",
