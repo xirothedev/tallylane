@@ -131,6 +131,7 @@ struct ProjectLabel: View {
 }
 
 struct ProjectDetail: View {
+  @Environment(\.locale) private var locale
   @Environment(PrototypeStore.self) private var store
   @Environment(\.dismiss) private var dismiss
   let id: UUID
@@ -191,7 +192,7 @@ struct ProjectDetail: View {
         DocumentEditor(request: request) { selectedDocument = $0 }
       }
       .sheet(isPresented: $creatingTask) {
-        TaskEditor(projectID: id) { store.createTask($0) != nil }
+        TaskEditor(projectID: id, locale: locale) { store.createTask($0) != nil }
       }
       .navigationDestination(item: $selectedDocument) { PersonalDocumentDetail(id: $0) }
       .confirmationDialog(

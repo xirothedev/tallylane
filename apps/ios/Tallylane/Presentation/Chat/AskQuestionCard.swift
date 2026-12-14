@@ -2,6 +2,7 @@ import SwiftUI
 import TallylanePrototype
 
 struct AskQuestionCard: View {
+  @Environment(\.locale) private var locale
   let flow: AskQuestionFlow
   let automationID: String?
   @Binding var hasMarkedText: Bool
@@ -84,7 +85,7 @@ struct AskQuestionCard: View {
           .accessibilityHidden(true)
         #if canImport(UIKit)
           ChatComposerTextView(
-            text: customAnswer, prompt: String(localized: "chat.questions.custom"),
+            text: customAnswer, prompt: locale.appString("chat.questions.custom"),
             isFocused: $focused, onSubmit: submit, resetToken: resetToken,
             hasMarkedText: markedText, identifier: "chat.questions.custom"
           )

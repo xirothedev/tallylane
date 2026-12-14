@@ -117,7 +117,7 @@ struct ChatMentionPicker: View {
   }
 
   private func localized(_ key: String) -> String {
-    Bundle.main.localizedString(forKey: key, value: nil, table: nil)
+    locale.appString(String.LocalizationValue(key))
   }
 
   private func workTitle(_ item: PrototypeWorkItem) -> String {

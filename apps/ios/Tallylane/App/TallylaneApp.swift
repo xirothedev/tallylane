@@ -4,6 +4,9 @@ import SwiftUI
 @main
 struct TallylaneApp: App {
   @State private var diagnostics = LocalDiagnostics()
+  @Environment(\.locale) private var systemLocale
+  @AppStorage(AppLanguage.preferenceKey, store: AppLanguage.preferences)
+  private var language: AppLanguage = .system
 
   init() {
     TallylaneShortcuts.updateAppShortcutParameters()
@@ -26,6 +29,8 @@ struct TallylaneApp: App {
         #endif
       }
       .environment(diagnostics)
+      .environment(\.appLanguage, $language)
+      .environment(\.locale, language.locale(following: systemLocale))
     }
   }
 }

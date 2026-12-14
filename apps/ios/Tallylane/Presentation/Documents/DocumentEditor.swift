@@ -22,6 +22,7 @@ struct DocumentEditorRequest: Identifiable {
 }
 
 struct DocumentEditor: View {
+  @Environment(\.locale) private var locale
   @Environment(PrototypeStore.self) private var store
   @Environment(\.dismiss) private var dismiss
   let request: DocumentEditorRequest
@@ -84,7 +85,7 @@ struct DocumentEditor: View {
           Section("document.links") {
             ForEach(draft.linkedDocumentIDs, id: \.self) { id in
               removable(
-                store.document(id)?.title ?? String(localized: "document.unavailable"),
+                store.document(id)?.title ?? locale.appString("document.unavailable"),
                 symbol: "link"
               ) {
                 draft.linkedDocumentIDs.removeAll { $0 == id }

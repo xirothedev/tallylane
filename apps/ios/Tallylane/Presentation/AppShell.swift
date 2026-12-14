@@ -164,7 +164,7 @@ struct AppShell: View {
         manualEntrySheet(request)
       }
       .sheet(isPresented: $creatingTask) {
-        TaskEditor { fields in
+        TaskEditor(locale: locale) { fields in
           guard store.createTask(fields) != nil else { return false }
           workPath = []
           selectDestination(.work)
@@ -675,7 +675,7 @@ struct AppShell: View {
       let review = details.review
       guard review != .sensitive else { return false }
       var draft = SyntheticManualEntry.Draft(convention: .preferred)
-      draft.source = String(localized: "entry.photo.source")
+      draft.source = locale.appString("entry.photo.source")
       if let description = details.description { draft.note = description }
       if let date = details.date {
         draft.date = date

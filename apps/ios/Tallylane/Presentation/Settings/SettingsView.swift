@@ -6,6 +6,7 @@ struct SettingsView: View {
   @Environment(PrototypeStore.self) private var store
   @Environment(LocalDiagnostics.self) private var diagnostics
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.appLanguage) private var language
   @State private var unavailableDeletion = false
   @State private var confirmingHistory = false
   @State private var confirmingPersonalWork = false
@@ -58,6 +59,15 @@ struct SettingsView: View {
         .accessibilityIdentifier("settings.notifications")
         .modifier(SettingsRowInsets())
         appearanceMenu
+        NavigationLink {
+          LanguageSettingsView()
+        } label: {
+          settingsRow("settings.language", symbol: "globe") {
+            Text(language.wrappedValue.settingsTitle).modifier(CompactRowText())
+          }
+        }
+        .accessibilityIdentifier("settings.language")
+        .modifier(SettingsRowInsets())
         NavigationLink {
           InputAccessibilitySettings()
         } label: {
@@ -236,6 +246,50 @@ struct SettingsView: View {
   }
 }
 
+extension AppLanguage {
+  fileprivate var settingsTitle: LocalizedStringKey {
+    switch self {
+    case .system: "settings.language.system"
+    case .vietnamese: "settings.language.vi"
+    case .english: "settings.language.en"
+    }
+  }
+}
+
+private struct LanguageSettingsView: View {
+  @Environment(\.appLanguage) private var language
+  @Environment(\.locale) private var locale
+
+  var body: some View {
+    List {
+      ForEach(AppLanguage.allCases, id: \.self) { option in
+        Button {
+          language.wrappedValue = option
+        } label: {
+          HStack {
+            Text(option.settingsTitle)
+            Spacer()
+            if language.wrappedValue == option {
+              Image(systemName: "checkmark")
+                .accessibilityHidden(true)
+            }
+          }
+          .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(language.wrappedValue == option ? .isSelected : [])
+        .accessibilityIdentifier("settings.language.\(option.rawValue)")
+      }
+    }
+    .listStyle(.insetGrouped)
+    .scrollContentBackground(.hidden)
+    .modifier(CompactDockClearance())
+    .background(PrototypeTheme.canvas)
+    .navigationTitle(locale.appString("settings.language"))
+    .toolbarTitleDisplayMode(.inline)
+  }
+}
+
 private struct PrivacyNoticeView: View {
   var body: some View {
     List {
@@ -293,6 +347,7 @@ private struct SettingsRowInsets: ViewModifier {
 }
 
 private struct AppAccountDetails: View {
+  @Environment(\.locale) private var locale
   @Binding var profile: AppAccountProfile?
   @Binding var offline: Bool
 
@@ -305,10 +360,10 @@ private struct AppAccountDetails: View {
         } else {
           LabeledContent(
             "settings.account.name",
-            value: profile?.displayName ?? String(localized: "settings.account.empty"))
+            value: profile?.displayName ?? locale.appString("settings.account.empty"))
           LabeledContent(
             "settings.account.email",
-            value: profile?.email ?? String(localized: "settings.account.empty")
+            value: profile?.email ?? locale.appString("settings.account.empty")
           )
           .accessibilityIdentifier("settings.account.email")
           LabeledContent("settings.account.signInMethods") {
