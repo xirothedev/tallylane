@@ -53,6 +53,8 @@
 				Prototype/PrototypeFixtures.swift,
 				Prototype/PrototypeModels.swift,
 				Prototype/PrototypeStore.swift,
+				Prototype/PersonalWork.swift,
+				Prototype/PersonalWorkStore.swift,
 				Prototype/InboxOrdering.swift,
 				Prototype/UnifiedChatSession.swift,
 				Prototype/SyntheticBackgroundProbe.swift,
@@ -365,6 +367,10 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = X3H779CJ83;
 				ENABLE_PREVIEWS = YES;
+				EXCLUDED_SOURCE_FILE_NAMES = (
+					"$(inherited)",
+					"*.shortcut",
+				);
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Tallylane;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";

@@ -1,5 +1,6 @@
 export const vi = {
   brand: "Tallylane",
+  home: "Trang chủ",
   metadata: {
     title: "Tallylane — Biết cần chừa bao nhiêu trước khi chi",
     description:
@@ -7,16 +8,74 @@ export const vi = {
   },
   navigation: "Điều hướng chính",
   skip: "Đến nội dung chính",
-  preview: "Bản xem trước",
-  walkthrough: "Cách hoạt động",
+  demoAction: "Xem video",
   forecastAction: "Xem dự báo mẫu",
   hero: {
-    firstLine: "Biết cần chừa bao nhiêu",
+    firstLine: "Biết cần chừa",
+    quantity: "bao nhiêu",
     secondLine: "trước khi chi.",
     description:
-      "Tallylane dự báo các khoản sắp tới, từ tiền nhà, điện nước đến học phí. AI giải thích con số và gợi ý cách chuẩn bị.",
+      "Tallylane dự báo tiền nhà, điện nước và học phí, giải thích từng khoản và gợi ý cách chuẩn bị.",
     previewDescription:
-      "Xem cách Tallylane dự báo tiền nhà, điện nước và học phí. AI giải thích những khoản sắp đến và gợi ý cách chuẩn bị.",
+      "Tallylane giúp bạn tính khoản cần để riêng cho tiền nhà, điện nước và học phí, rồi chỉ rõ từng con số đến từ đâu.",
+    captureAlt:
+      "Tallylane trên iPhone với dữ liệu minh họa. Dự kiến cần chừa 8.500.000 đồng cho tiền nhà, học phí và điện nước. Phí gửi xe đang chờ số tiền kỳ này.",
+  },
+  demo: {
+    title: "Xem Tallylane hoạt động",
+    captions: "Tiếng Việt",
+    fallback: "Tải video MP4",
+    play: "Phát video giới thiệu Tallylane",
+    unavailable: "Chưa phát được video. Bạn có thể tải bản MP4 để xem.",
+  },
+  features: {
+    title: "Tính năng",
+    headline: "Từ ghi giao dịch đến việc cần làm.",
+    description:
+      "Xem các thao tác trên iPhone và iPad trong bản xem trước của Tallylane, với dữ liệu minh họa.",
+    play: "Phát minh họa",
+    stop: "Dừng minh họa",
+    unavailable: "Chưa tải được ảnh động. Bạn có thể thử phát lại.",
+    examples: [
+      {
+        id: "receipt",
+        title: "Ghi giao dịch từ ảnh",
+        description:
+          "Chọn ảnh biên lai rồi kiểm tra số tiền và chiều tiền được gợi ý trước khi lưu.",
+        alt: "Biên lai mẫu được đọc thành giao dịch tiền ra 73.500 đồng.",
+      },
+      {
+        id: "draft",
+        title: "Hoàn tất giao dịch nháp",
+        description: "Mở lại bản nháp từ Công việc, bổ sung mục còn thiếu rồi xác nhận giao dịch.",
+        alt: "Bản nháp 48.200 đồng được phân loại là chi tiêu và xác nhận.",
+      },
+      {
+        id: "search",
+        title: "Tìm lại giao dịch",
+        description: "Tìm theo từ khóa và mở giao dịch gốc để xem số tiền, nguồn nhập và nội dung.",
+        alt: "Kết quả tìm tiền thuê mở giao dịch tháng 10 trị giá 3.200.000 đồng.",
+      },
+      {
+        id: "task",
+        title: "Theo dõi công việc",
+        description: "Tạo việc cần xử lý, theo dõi trạng thái và đánh dấu khi đã xong.",
+        alt: "Công việc đối chiếu tiền thuê tháng này chuyển sang trạng thái đã xong.",
+      },
+      {
+        id: "agent",
+        title: "Yêu cầu Agent chuẩn bị bản nháp",
+        description: "Mô tả việc muốn tự động hóa. Agent chuẩn bị bản nháp để bạn xem lại.",
+        alt: "Agent nhận yêu cầu xem lại chi tiêu đi chợ và hiện bản nháp để duyệt.",
+      },
+      {
+        id: "automation",
+        title: "Duyệt và chạy thử tự động hóa",
+        description:
+          "Duyệt bản nháp, chạy thử trên dữ liệu mẫu và mở các giao dịch tham chiếu trong Hộp thư.",
+        alt: "Tự động hóa theo dõi tiền thuê được duyệt, sau đó kết quả trong Hộp thư hiện ba nguồn tham chiếu.",
+      },
+    ],
   },
   forecast: {
     title: "Dự báo mẫu",
@@ -118,6 +177,29 @@ export const vi = {
     storeAction: "Xem trên App Store",
   },
   backToTop: "Về đầu trang",
+  privacy: {
+    title: "Dữ liệu và quyền riêng tư",
+    scope: "Thông tin này áp dụng cho bản thử nghiệm nội bộ của ứng dụng Tallylane.",
+    sections: [
+      {
+        title: "Dữ liệu trên thiết bị",
+        body: "Tallylane lưu công việc, dự án, tài liệu và tùy chọn trên thiết bị. Khi bạn lưu tài liệu có tệp đính kèm, ứng dụng giữ một bản sao để bạn có thể mở lại. Nội dung Agent được giữ trong phiên sử dụng.",
+      },
+      {
+        title: "Soạn Automation",
+        body: "Mô hình Apple trên thiết bị có thể xử lý nội dung bạn gửi để soạn Automation khi thiết bị và ngôn ngữ hỗ trợ. Bản thử dùng dữ liệu mẫu cho giao dịch và dự báo.",
+      },
+      {
+        title: "Chẩn đoán tùy chọn",
+        body: "Khi bạn bật chẩn đoán, Tallylane đếm một số sự kiện kỹ thuật trong phiên. Ứng dụng giữ số đếm trên thiết bị và xóa số đếm khi bạn tắt tùy chọn hoặc đóng ứng dụng.",
+      },
+      {
+        title: "Xóa dữ liệu",
+        body: "Trong mục Quyền riêng tư của Cài đặt, bạn có thể xóa công việc và tài liệu cá nhân, lịch sử Agent chính và dữ liệu Phím tắt đã lưu. Các thao tác này áp dụng cho dữ liệu của ứng dụng trên thiết bị. Tệp gốc và bản sao lưu đã có được quản lý ở nơi bạn lưu chúng.",
+      },
+    ],
+    home: "Về trang Tallylane",
+  },
   notFound: {
     title: "Trang này không có ở đây.",
     description: "Bạn có thể quay lại trang chủ để xem dự báo mẫu.",

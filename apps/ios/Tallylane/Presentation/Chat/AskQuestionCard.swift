@@ -6,6 +6,7 @@ struct AskQuestionCard: View {
   let automationID: String?
   @Binding var hasMarkedText: Bool
   @Environment(PrototypeStore.self) private var store
+  @Environment(\.locale) private var locale
   @FocusState private var focused: Bool
   @State private var resetToken = UUID()
 
@@ -66,20 +67,9 @@ struct AskQuestionCard: View {
           // Single choice clears the custom answer, so the composer must show that.
           if selected, flow.currentQuestion.mode == .single { resetToken = UUID() }
         } label: {
-          HStack(alignment: .top, spacing: 12) {
-            Text("\(index + 1)")
-              .font(.subheadline.weight(.medium))
-              .frame(width: 32, height: 32)
-              .background(PrototypeTheme.raised, in: Circle())
-            VStack(alignment: .leading, spacing: 3) {
-              Text(verbatim: option.label).foregroundStyle(.primary)
-              Text(verbatim: option.note).font(.caption).foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if selected { Image(systemName: "checkmark").accessibilityHidden(true) }
-          }
-          .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-          .contentShape(Rectangle())
+          AgentQuestionOptionLabel(
+            number: index + 1, title: Text(verbatim: option.label),
+            note: Text(verbatim: option.note), selected: selected)
         }
         .buttonStyle(.plain)
         .disabled(hasMarkedText)
@@ -88,15 +78,18 @@ struct AskQuestionCard: View {
         Divider()
       }
 
-      HStack(alignment: .bottom, spacing: 12) {
-        Image(systemName: "pencil").foregroundStyle(.secondary).accessibilityHidden(true)
+      HStack(spacing: 6) {
+        Image(systemName: "pencil")
+          .frame(width: 36, height: 44)
+          .foregroundStyle(.secondary)
+          .accessibilityHidden(true)
         #if canImport(UIKit)
           ChatComposerTextView(
-            text: customAnswer, prompt: String(localized: "chat.questions.custom"),
+            text: customAnswer, prompt: locale.appString("chat.questions.custom"),
             isFocused: $focused, onSubmit: submit, resetToken: resetToken,
             hasMarkedText: markedText, identifier: "chat.questions.custom"
           )
-          .frame(minHeight: 44, maxHeight: 96)
+          .frame(minHeight: 44)
         #else
           TextField("chat.questions.custom", text: customAnswer, axis: .vertical)
             .focused($focused)
@@ -111,13 +104,9 @@ struct AskQuestionCard: View {
           .accessibilityIdentifier("chat.questions.send")
       }
     }
-    .padding(18)
-    .frame(maxWidth: 660)
-    .background(PrototypeTheme.surface, in: RoundedRectangle(cornerRadius: 24))
-    .overlay(RoundedRectangle(cornerRadius: 24).stroke(PrototypeTheme.separator))
-    .padding(.horizontal, 16)
-    .padding(.bottom, 8)
-    .frame(maxWidth: .infinity)
+    .modifier(ChatComposerExtensionContent())
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("chat.composer.questions")
   }
 
   private func submit() {
@@ -126,5 +115,38 @@ struct AskQuestionCard: View {
       focused = false
       resetToken = UUID()
     }
+  }
+}
+
+struct AgentQuestionOptionLabel: View {
+  let number: Int
+  let title: Text
+  let note: Text
+  var selected = false
+
+  var body: some View {
+    HStack(alignment: .top, spacing: 12) {
+      AgentQuestionOptionNumber(number: number)
+      VStack(alignment: .leading, spacing: 3) {
+        title.foregroundStyle(.primary)
+        note.font(.caption).foregroundStyle(.secondary)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      if selected { Image(systemName: "checkmark").accessibilityHidden(true) }
+    }
+    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+    .contentShape(Rectangle())
+  }
+}
+
+struct AgentQuestionOptionNumber: View {
+  let number: Int
+
+  var body: some View {
+    Text("\(number)")
+      .font(.subheadline.weight(.medium))
+      .frame(minWidth: 32, minHeight: 32)
+      .background(PrototypeTheme.raised, in: Circle())
+      .accessibilityHidden(true)
   }
 }

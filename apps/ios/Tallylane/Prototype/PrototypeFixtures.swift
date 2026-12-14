@@ -5,16 +5,23 @@ import Foundation
   static let sources: [PrototypeSource] = [
     .init(
       id: "rent-oct", titleKey: "source.rent.oct", noteKey: "source.rent.note",
-      amountVND: 3_200_000, date: Date(timeIntervalSince1970: 1_790_838_000)),
+      amountVND: 3_200_000, date: Date(timeIntervalSince1970: 1_790_838_000),
+      importSourceKey: "source.import.sample.bank", accountKey: "source.account.sample",
+      categoryKey: "source.category.rent"),
     .init(
       id: "rent-nov", titleKey: "source.rent.nov", noteKey: "source.rent.note",
-      amountVND: 3_200_000, date: Date(timeIntervalSince1970: 1_793_516_400)),
+      amountVND: 3_200_000, date: Date(timeIntervalSince1970: 1_793_516_400),
+      importSourceKey: "source.import.sample.bank", accountKey: "source.account.sample",
+      categoryKey: "source.category.rent"),
     .init(
       id: "rent-dec", titleKey: "source.rent.dec", noteKey: "source.rent.note",
-      amountVND: 3_200_000, date: Date(timeIntervalSince1970: 1_796_108_400)),
+      amountVND: 3_200_000, date: Date(timeIntervalSince1970: 1_796_108_400),
+      importSourceKey: "source.import.sample.bank", accountKey: "source.account.sample",
+      categoryKey: "source.category.rent"),
     .init(
       id: "uncategorized", titleKey: "source.uncategorized", noteKey: "source.uncategorized.note",
-      amountVND: 120_000, date: Date(timeIntervalSince1970: 1_796_367_600)),
+      amountVND: 120_000, date: Date(timeIntervalSince1970: 1_796_367_600),
+      importSourceKey: "source.import.sample.manual"),
   ]
   static let rentSources = ["rent-oct", "rent-nov", "rent-dec"]
 

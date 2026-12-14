@@ -260,7 +260,7 @@
       var statement: OpaquePointer?
       XCTAssertEqual(sqlite3_prepare_v2(db, "PRAGMA user_version", -1, &statement, nil), SQLITE_OK)
       XCTAssertEqual(sqlite3_step(statement), SQLITE_ROW)
-      XCTAssertEqual(sqlite3_column_int(statement, 0), 3)
+      XCTAssertEqual(sqlite3_column_int(statement, 0), 4)
       sqlite3_finalize(statement)
       sqlite3_close(db)
     }

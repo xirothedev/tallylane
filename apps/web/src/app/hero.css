@@ -1,0 +1,145 @@
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding-block: clamp(2.75rem, 5vw, 4.75rem) var(--space-3);
+  background: radial-gradient(ellipse at 50% 68%, var(--accent-tint), transparent 66%);
+}
+
+.hero-copy {
+  position: relative;
+  text-align: center;
+}
+
+.hero h1 {
+  max-width: 47rem;
+  margin-inline: auto;
+  font-size: clamp(2.125rem, 5.25vw, 4.25rem);
+  font-weight: var(--weight-display);
+  letter-spacing: -0.047em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.hero-description {
+  max-width: 45ch;
+  margin: var(--space-4) auto 0;
+  color: var(--muted);
+  text-wrap: balance;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+.hero-video-link:hover {
+  background: var(--surface-muted);
+}
+
+.play-symbol {
+  width: 0.65em;
+  height: 0.8em;
+  flex: none;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  background: currentColor;
+}
+
+.hero-demo {
+  position: relative;
+  width: min(54rem, calc(100% - 2 * var(--gutter)));
+  margin: clamp(1.75rem, 3.25vw, 2.75rem) auto 0;
+}
+
+.demo-frame {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-stage);
+  background: var(--surface);
+  box-shadow:
+    0 16px 40px -22px rgb(41 65 111 / 36%),
+    0 5px 12px -8px rgb(41 65 111 / 22%);
+  padding: var(--space-2);
+}
+
+.demo-video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: calc(var(--radius-stage) - var(--space-2));
+  background: var(--surface);
+}
+
+.demo-play {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  display: grid;
+  width: clamp(3rem, 6vw, 4.5rem);
+  aspect-ratio: 1;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  border: 1px solid rgb(255 255 255 / 75%);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: 0 6px 20px rgb(13 17 27 / 26%);
+  color: var(--action);
+  cursor: pointer;
+  font-size: clamp(1.125rem, 2.2vw, 1.625rem);
+  transition: background-color var(--duration-control) var(--ease-out);
+}
+
+.demo-play .play-symbol {
+  margin-inline-start: 0.12em;
+}
+
+.demo-play:hover {
+  background: var(--accent-tint);
+}
+
+.demo-play:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.demo-download {
+  margin-top: var(--space-1);
+  text-align: end;
+}
+
+.demo-error {
+  display: block;
+  margin-top: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+@media (min-width: 68.75rem) {
+  .hero::before,
+  .hero::after {
+    position: absolute;
+    z-index: -1;
+    width: clamp(12.5rem, 19vw, 21rem);
+    aspect-ratio: 1;
+    background: center / contain no-repeat;
+    pointer-events: none;
+    content: "";
+  }
+
+  .hero::before {
+    inset-block-start: 8rem;
+    inset-inline-start: max(-3rem, calc((100% - 94rem) / 2));
+    transform: rotate(-8deg);
+    background-image: url("/media/hero-receipt.webp");
+  }
+
+  .hero::after {
+    inset-block-start: 16rem;
+    inset-inline-end: max(-3.5rem, calc((100% - 94rem) / 2));
+    transform: rotate(6deg);
+    background-image: url("/media/hero-cardholder.webp");
+  }
+}

@@ -113,7 +113,7 @@ final class Issue16AcceptanceTests: XCTestCase {
     XCTAssertTrue(work.waitForExistence(timeout: 10))
     XCTAssertEqual(work.label, "Công việc")
     XCTAssertEqual(inbox.label, "Hộp thư")
-    XCTAssertEqual(chat.label, "Trò chuyện")
+    XCTAssertEqual(chat.label, "Agent")
     XCTAssertGreaterThanOrEqual(work.frame.width, 190)
     XCTAssertTrue(inbox.isHittable)
     inbox.tap()
@@ -128,7 +128,7 @@ final class Issue16AcceptanceTests: XCTestCase {
     XCTAssertTrue(chat.isHittable)
     chat.tap()
     XCTAssertTrue(element("chat.content", in: app).waitForExistence(timeout: 5))
-    app.buttons["chat.close"].tap()
+    app.closeAgent()
     XCTAssertTrue(element("inbox.detail.task-check", in: app).waitForExistence(timeout: 5))
   }
 
@@ -147,7 +147,7 @@ final class Issue16AcceptanceTests: XCTestCase {
     XCTAssertTrue(detail.waitForExistence(timeout: 5))
     app.buttons["navigation.chat"].tap()
     XCTAssertTrue(element("chat.content", in: app).waitForExistence(timeout: 5))
-    app.buttons["chat.close"].tap()
+    app.closeAgent()
     XCTAssertTrue(
       detail.waitForExistence(timeout: 5), "Main Chat should return to the same Inbox detail")
   }
@@ -210,12 +210,12 @@ final class Issue16AcceptanceTests: XCTestCase {
     let chat = app.buttons["chat.open"]
     XCTAssertTrue(chat.waitForExistence(timeout: 5))
     XCTAssertTrue(chat.isEnabled)
-    XCTAssertEqual(chat.label, "Trò chuyện")
+    XCTAssertEqual(chat.label, "Agent")
     app.buttons["prototype.menu"].tap()
     app.buttons["Tối"].tap()
     XCTAssertTrue(chat.waitForExistence(timeout: 5))
     XCTAssertTrue(chat.isEnabled)
-    XCTAssertEqual(chat.label, "Trò chuyện")
+    XCTAssertEqual(chat.label, "Agent")
     chat.tap()
     XCTAssertTrue(element("chat.content", in: app).waitForExistence(timeout: 5))
   }
@@ -250,6 +250,15 @@ final class Issue16AcceptanceTests: XCTestCase {
       app.buttons["navigation.inbox"].tap()
       XCTAssertTrue(element("inbox.row.task-check", in: app).waitForExistence(timeout: 5))
       capture(app, name: "phone-inbox-\(appearance)")
+      app.openSearch()
+      XCTAssertTrue(app.textFields["search.field"].waitForExistence(timeout: 5))
+      capture(app, name: "phone-search-\(appearance)")
+      app.openMainAgent()
+      XCTAssertTrue(element("chat.composer", in: app).waitForExistence(timeout: 5))
+      capture(app, name: "phone-chat-\(appearance)")
+      app.closeAgent()
+      XCTAssertTrue(app.textFields["search.field"].waitForExistence(timeout: 5))
+      XCTAssertTrue(app.buttons["search.exit"].isHittable)
       app.terminate()
     }
   }
@@ -303,7 +312,7 @@ final class Issue16AcceptanceTests: XCTestCase {
     openContext(in: app)
     send("alpha", in: app)
     typeDraft("draft a", in: app)
-    app.buttons["chat.close"].tap()
+    app.closeAgent()
     XCTAssertTrue(element("inbox.detail.rent-proposal", in: app).waitForExistence(timeout: 5))
     back(in: app)
 
@@ -312,7 +321,7 @@ final class Issue16AcceptanceTests: XCTestCase {
     XCTAssertTrue(app.staticTexts["alpha"].exists)
     XCTAssertEqual(app.descendants(matching: .any)["chat.composer"].value as? String, "draft a")
     XCTAssertTrue(element("chat.attachment", in: app).exists)
-    app.buttons["chat.close"].tap()
+    app.closeAgent()
     back(in: app)
 
     openInbox("rent-proposal", in: app)
@@ -320,18 +329,21 @@ final class Issue16AcceptanceTests: XCTestCase {
     XCTAssertTrue(app.staticTexts["alpha"].waitForExistence(timeout: 5))
     XCTAssertEqual(app.descendants(matching: .any)["chat.composer"].value as? String, "draft a")
     XCTAssertTrue(app.buttons["chat.attachment.keep"].exists)
-    XCTAssertFalse(app.buttons["chat.send"].isEnabled)
+    let composer = app.descendants(matching: .any)["chat.composer"]
+    composer.tap()
+    app.sendAgentDraft()
+    XCTAssertEqual(composer.value as? String, "draft a")
     app.buttons["chat.attachment.keep"].tap()
-    XCTAssertTrue(app.buttons["chat.send"].isEnabled)
-    app.buttons["chat.close"].tap()
+    XCTAssertFalse(app.buttons["chat.attachment.keep"].exists)
+    app.closeAgent()
     back(in: app)
 
-    app.buttons["chat.open"].tap()
+    app.openMainAgent()
     XCTAssertTrue(app.staticTexts["alpha"].waitForExistence(timeout: 5))
     XCTAssertEqual(app.descendants(matching: .any)["chat.composer"].value as? String, "draft a")
     app.buttons["chat.attachment.remove"].tap()
     XCTAssertFalse(element("chat.attachment", in: app).exists)
-    app.buttons["chat.close"].tap()
+    app.closeAgent()
   }
 
   func testPhoneSwipeDismissRestoresInboxDetail() throws {
@@ -370,12 +382,19 @@ final class Issue16AcceptanceTests: XCTestCase {
       "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
     ]
     app.launch()
+    let mainChat = app.revealMainAgent()
+    XCTAssertTrue(mainChat.waitForExistence(timeout: 10))
+    XCTAssertTrue(mainChat.isHittable)
+    mainChat.tap()
+    let composer = element("chat.composer", in: app)
+    XCTAssertTrue(composer.waitForExistence(timeout: 5))
+    XCTAssertTrue(composer.isHittable)
+    app.closeAgent()
     app.buttons["navigation.inbox"].tap()
     openInbox("task-check", in: app)
     openContext(in: app)
     let attachment = element("chat.attachment", in: app)
     let remove = app.buttons["chat.attachment.remove"]
-    let composer = element("chat.composer", in: app)
     XCTAssertTrue(attachment.waitForExistence(timeout: 5))
     XCTAssertTrue(remove.isHittable)
     XCTAssertTrue(composer.isHittable)
@@ -390,29 +409,38 @@ final class Issue16AcceptanceTests: XCTestCase {
     let app = launch()
     app.buttons["navigation.inbox"].tap()
     openInbox("rent-proposal", in: app)
-    app.buttons["chat.open"].tap()
+    app.openMainAgent()
     let chat = element("chat.content", in: app)
     XCTAssertTrue(chat.waitForExistence(timeout: 5))
     let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12))
+    let shortPull = top.withOffset(CGVector(dx: 0, dy: 64))
+    top.press(
+      forDuration: 0.1, thenDragTo: shortPull, withVelocity: .slow, thenHoldForDuration: 0.3)
+    XCTAssertTrue(chat.isHittable, "Releasing a short pull should leave Chat open")
+    XCTAssertTrue(element("chat.composer", in: app).isHittable)
+
     let bottom = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
     top.press(forDuration: 0.1, thenDragTo: bottom)
     XCTAssertTrue(element("inbox.detail.rent-proposal", in: app).waitForExistence(timeout: 5))
     XCTAssertFalse(chat.exists)
+    XCTAssertTrue(app.buttons["navigation.inbox"].isSelected)
+    app.openMainAgent()
+    XCTAssertTrue(chat.waitForExistence(timeout: 5))
   }
 
   func testPhoneVietnameseDraftSurvivesClose() throws {
     guard UIDevice.current.userInterfaceIdiom == .phone else { throw XCTSkip("iPhone flow") }
     XCUIDevice.shared.orientation = .portrait
     let app = launch()
-    app.buttons["chat.open"].tap()
+    app.openMainAgent()
     let composer = app.descendants(matching: .any)["chat.composer"]
     XCTAssertTrue(composer.waitForExistence(timeout: 5))
     composer.tap()
     let text = "Chi tiêu tháng này"
     composer.typeText(text)
     XCTAssertEqual(composer.value as? String, text)
-    app.buttons["chat.close"].tap()
-    app.buttons["chat.open"].tap()
+    app.closeAgent()
+    app.openMainAgent()
     XCTAssertEqual(app.descendants(matching: .any)["chat.composer"].value as? String, text)
   }
 
@@ -432,9 +460,9 @@ final class Issue16AcceptanceTests: XCTestCase {
     before.name = "ipad-selected-detail-before-main-chat"
     before.lifetime = .keepAlways
     add(before)
-    app.buttons["chat.open"].tap()
+    app.openMainAgent()
     XCTAssertTrue(element("chat.content", in: app).waitForExistence(timeout: 5))
-    app.buttons["chat.close"].tap()
+    app.closeAgent()
     XCTAssertTrue(detail.waitForExistence(timeout: 5))
     XCTAssertTrue(
       citation.isHittable, "Scrolled citation should remain reachable without scrolling again")
@@ -460,12 +488,12 @@ final class Issue16AcceptanceTests: XCTestCase {
     capture.lifetime = .keepAlways
     add(capture)
     typeDraft("ipad draft", in: app)
-    app.buttons["chat.close"].tap()
+    app.closeAgent()
     XCTAssertTrue(detail.waitForExistence(timeout: 5))
     for _ in 0..<5 where !context.isHittable { detail.swipeUp() }
     context.tap()
     XCTAssertEqual(app.descendants(matching: .any)["chat.composer"].value as? String, "ipad draft")
-    app.buttons["chat.close"].tap()
+    app.closeAgent()
     XCTAssertTrue(detail.exists)
   }
 
@@ -497,7 +525,7 @@ final class Issue16AcceptanceTests: XCTestCase {
 
   private func send(_ text: String, in app: XCUIApplication) {
     typeDraft(text, in: app)
-    app.buttons["chat.send"].tap()
+    app.sendAgentDraft()
     XCTAssertTrue(app.staticTexts[text].waitForExistence(timeout: 5))
   }
 

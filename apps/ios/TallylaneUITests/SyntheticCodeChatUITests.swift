@@ -9,7 +9,7 @@ final class SyntheticCodeChatUITests: XCTestCase {
       "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN", "-prototype-debug-menu",
     ]
     app.launch()
-    app.buttons["chat.open"].tap()
+    app.openMainAgent()
     let run = app.buttons["chat.codeSample.run"]
     XCTAssertTrue(run.waitForExistence(timeout: 10))
     run.tap()

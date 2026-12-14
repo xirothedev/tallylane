@@ -1,0 +1,75 @@
+import XCTest
+
+@MainActor
+final class TransactionLifecycleUITests: XCTestCase {
+  func testDurableDraftCanBeCompletedAfterRelaunchAndDeletedFromDetail() throws {
+    guard UIDevice.current.userInterfaceIdiom == .phone else {
+      throw XCTSkip("Uses the compact dock.")
+    }
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = [
+      "-prototype-durable-ledger", UUID().uuidString, "-AppleLanguages", "(en)", "-AppleLocale",
+      "en_US",
+    ]
+    app.launch()
+    let add = app.buttons["dock.add"]
+    XCTAssertTrue(add.waitForExistence(timeout: 10))
+    add.tap()
+    app.buttons["dock.transaction"].tap()
+    let amount = app.textFields["entry.amount"]
+    XCTAssertTrue(amount.waitForExistence(timeout: 5))
+    amount.tap()
+    amount.typeText("48200\n")
+    let primary = app.buttons["entry.primaryAction"]
+    reveal(primary, in: app)
+    primary.tap()
+    XCTAssertTrue(app.staticTexts["entry.draft.saved"].waitForExistence(timeout: 5))
+    app.terminate()
+    app.launch()
+    app.buttons["navigation.transactions"].tap()
+    let draft = app.buttons.matching(
+      NSPredicate(
+        format: "identifier BEGINSWITH 'transactions.draft.'")
+    ).firstMatch
+    XCTAssertTrue(draft.waitForExistence(timeout: 5))
+    draft.tap()
+    XCTAssertEqual(amount.value as? String, "48200")
+    let direction = app.buttons["entry.direction"]
+    reveal(direction, in: app)
+    direction.tap()
+    app.buttons["entry.direction.choice.outflow"].tap()
+    let meaning = app.buttons["entry.meaning"]
+    reveal(meaning, in: app)
+    meaning.tap()
+    app.buttons["entry.meaning.choice.expense"].tap()
+    reveal(primary, in: app)
+    primary.tap()
+    let accept = app.buttons["entry.save"]
+    XCTAssertTrue(accept.waitForExistence(timeout: 5))
+    accept.tap()
+    app.buttons["entry.cancel"].tap()
+    XCTAssertFalse(draft.exists)
+    let record = app.buttons.matching(
+      NSPredicate(
+        format: "identifier BEGINSWITH 'transactions.recorded.'")
+    ).firstMatch
+    XCTAssertTrue(record.waitForExistence(timeout: 5))
+    record.tap()
+    let actions = app.buttons["transactions.recorded.actions"]
+    XCTAssertTrue(actions.waitForExistence(timeout: 5))
+    actions.tap()
+    app.buttons["transactions.recorded.delete"].tap()
+    let delete = app.buttons.matching(identifier: "transactions.recorded.delete.confirm").firstMatch
+    XCTAssertTrue(delete.waitForExistence(timeout: 5))
+    delete.tap()
+    XCTAssertTrue(
+      app.descendants(matching: .any)["transactions.content"].waitForExistence(timeout: 5))
+    XCTAssertFalse(record.exists)
+  }
+
+  private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
+    for _ in 0..<6 where !element.isHittable { app.swipeUp() }
+    XCTAssertTrue(element.isHittable, element.identifier)
+  }
+}

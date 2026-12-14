@@ -10,8 +10,8 @@ Use the [Acctual study](../research/acctual-reference/README.md) for pacing and 
 
 | Section | What the reader sees or does |
 | --- | --- |
-| Navigation | Tallylane identity, a link to the walkthrough, and the same primary action used in the hero. |
-| Hero | “Biết cần chừa bao nhiêu trước khi chi.” The supporting line introduces rent, utilities and tuition and explains the role of AI. “Xem dự báo mẫu” jumps to the worked example. |
+| Navigation | Tallylane identity, a link to the Features page, and a jump to the video. |
+| Hero | “Biết cần chừa bao nhiêu trước khi chi.” Center the heading and supporting line above one primary forecast action and a secondary jump to the video. Stage the player on a pale background. On wide screens, place the original receipt and cardholder photographs along the outer edges. |
 | Worked example | “Dự kiến cần chừa đến cuối tháng” with a synthetic total of 8.500.000 ₫. Rent of 6.000.000 ₫ and tuition of 2.000.000 ₫ are known amounts. Electricity of 350.000 ₫ and water of 150.000 ₫ are estimates. A disclosure explains the amounts and their basis. A missing-input state reads “Cần bổ sung” and contributes no invented amount. |
 | One practical suggestion | Show how the user can plan around the 8.000.000 ₫ in confirmed bills and update the utilities estimates when the bills arrive. Present optional motion as user-initiated playback after the static example works. |
 | How it works and FAQ | Connect recurring expenses, the forecast breakdown, and practical suggestions. Answer what goes into the estimate, how uncertainty appears, and where to see the underlying figures. Keep transaction history as an input to this story. |
@@ -32,6 +32,10 @@ The example uses the **Remaining spending estimate**. The **Monthly spending for
 - Review at 320, 390, 768, 1024 and 1440 CSS px and at 200% zoom. Check visible keyboard focus, navigable disclosures, contrast, accessible names, and Reduced Motion. Use Chromium and Safari coverage where available. Preserve legibility of Vietnamese diacritics and aligned amounts on the widest and narrowest layouts.
 - Serve the built output and verify `/`, the real HTTP 404 status on an unknown URL, the preview's indexing metadata, and requests on first load. Keep initial requests same-origin with small optimized assets. Measure initial transfer size on a throttled connection. Set optional media to load on demand.
 - Run the web workspace lint and production build. Check that invalid release data fails before output and the current unverified dataset produces the right availability state. Capture one desktop and one mobile screenshot and record the actual browser checks performed.
+
+## Product demo and feature examples
+
+The homepage plays the full, captioned demo with its soundtrack near the top, at the reader's request. A button over the poster hands playback to the browser's native controls. The `/features` route pairs six short illustrations in equal columns and stacks them on narrow screens. The examples cover photo entry, draft completion, Search, Task completion, an Agent-drafted Automation, and sample approval and results. Each panel begins as a still. Motion starts when the panel is in view, can be stopped, and stays off by default with Reduce Motion. The preview labels the flows as demonstrations using sample data. [Web media workflow](../../apps/web/README.md#product-media)
 
 ## Public release
 

@@ -1,0 +1,23 @@
+{
+  "sourceLanguage" : "vi",
+  "strings" : {
+    "Kiểm tra thông báo mẫu trong ${applicationName}" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test a sample alert in ${applicationName}"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kiểm tra thông báo mẫu trong ${applicationName}"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

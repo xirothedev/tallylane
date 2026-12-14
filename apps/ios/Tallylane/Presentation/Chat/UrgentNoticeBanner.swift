@@ -5,8 +5,10 @@ struct UrgentNoticeBanner: View {
   @Environment(PrototypeStore.self) private var store
   @Environment(\.openMainTriggerInbox) private var openInbox
 
+  @AppStorage(NotificationPreference.urgentInbox) private var urgentInbox = true
+
   var body: some View {
-    if let notice = store.urgentNotice, let item = store.inboxItem(notice.inboxID) {
+    if urgentInbox, let notice = store.urgentNotice, let item = store.inboxItem(notice.inboxID) {
       Button {
         openInbox(notice.id)
       } label: {

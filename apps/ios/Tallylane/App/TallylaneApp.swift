@@ -1,20 +1,38 @@
+import AppIntents
 import SwiftUI
 
 @main
 struct TallylaneApp: App {
+  @Environment(\.locale) private var systemLocale
+  @AppStorage(AppLanguage.preferenceKey, store: AppLanguage.preferences)
+  private var language: AppLanguage = .system
+  @State private var diagnostics = LocalDiagnostics()
+
+  init() {
+    TallylaneShortcuts.updateAppShortcutParameters()
+    DocumentPreviewCache.clearAbandonedPreviews()
+  }
+
   var body: some Scene {
     WindowGroup {
-      #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("--synthetic-manual-entry") {
-          SyntheticManualEntryView()
-        } else if ProcessInfo.processInfo.arguments.contains("--synthetic-forecast") {
-          SyntheticForecastPreviewView()
-        } else {
+      Group {
+        #if DEBUG
+          if ProcessInfo.processInfo.arguments.contains("--synthetic-manual-entry") {
+            SyntheticManualEntryView()
+          } else if ProcessInfo.processInfo.arguments.contains("--synthetic-forecast-landing") {
+            SyntheticForecastLandingView()
+          } else if ProcessInfo.processInfo.arguments.contains("--synthetic-forecast") {
+            SyntheticForecastPreviewView()
+          } else {
+            AppShell()
+          }
+        #else
           AppShell()
-        }
-      #else
-        AppShell()
-      #endif
+        #endif
+      }
+      .environment(diagnostics)
+      .environment(\.appLanguage, $language)
+      .environment(\.locale, language.locale(following: systemLocale))
     }
   }
 }

@@ -33,31 +33,77 @@ final class PrototypeFlowTests: XCTestCase {
     XCTAssertTrue(element("source.detail", in: app).waitForExistence(timeout: 5))
     XCTAssertTrue(element("source.amount", in: app).exists)
     capture("source-light", app: app)
-    app.buttons["source.close"].tap()
+    app.dismissTopSheet()
     let approve = app.buttons["draft.approve.rent-draft"]
     reveal(approve, scrolling: detail)
     approve.tap()
     app.buttons["approval.confirm"].firstMatch.tap()
-    XCTAssertTrue(element("prototype.feedback", in: app).waitForExistence(timeout: 5))
-    XCTAssertFalse(element("prototype.feedback", in: app).label.isEmpty)
+    let status = element("draft.status.rent-draft", in: app)
+    XCTAssertTrue(status.waitForExistence(timeout: 5))
+    XCTAssertTrue(status.label.contains("Đã duyệt"))
+    XCTAssertFalse(element("prototype.feedback", in: app).exists)
     XCTAssertTrue(app.buttons["draft.run.rent-draft"].exists)
     capture("mock-approval-light", app: app)
   }
 
   func testChatCreatesSampleDraftWithoutSeparateHistory() {
     let app = launch(appearance: "dark")
-    app.buttons["chat.open"].tap()
+    app.openMainAgent()
     XCTAssertTrue(element("chat.content", in: app).waitForExistence(timeout: 5))
     XCTAssertTrue(element("chat.prototype.notice", in: app).exists)
     app.buttons["chat.samplePrompt"].tap()
     XCTAssertTrue(element("chat.draft", in: app).waitForExistence(timeout: 5))
     XCTAssertTrue(element("chat.prototype.response", in: app).exists)
-    XCTAssertTrue(app.buttons["draft.approve.chat-draft"].exists)
+    let panel = element("chat.composer.draftReview", in: app)
+    let composer = element("chat.composer", in: app)
+    XCTAssertTrue(panel.waitForExistence(timeout: 5))
+    assertDraftReviewChoices(in: panel)
+    XCTAssertFalse(composer.exists)
     capture("chat-draft-dark", app: app)
+    app.buttons["draft.review.close"].tap()
+    XCTAssertFalse(panel.exists)
+    let reopen = app.buttons["draft.review.open.chat-draft"]
+    reveal(reopen, scrolling: element("chat.content", in: app), above: composer.frame.minY)
+    reopen.tap()
+    XCTAssertTrue(panel.waitForExistence(timeout: 5))
+    panel.buttons["draft.edit.chat-draft"].tap()
+    let titleField = panel.buttons["draft.editor.field.title"]
+    XCTAssertTrue(titleField.waitForExistence(timeout: 5))
+    XCTAssertFalse(composer.exists)
+    XCTAssertFalse(panel.descendants(matching: .any)["draft.revise.prompt"].exists)
+    titleField.tap()
+    let prompt = panel.staticTexts["draft.editor.prompt.title"]
+    XCTAssertTrue(prompt.waitForExistence(timeout: 5))
+    XCTAssertGreaterThanOrEqual(prompt.frame.minY, titleField.frame.maxY)
+    let title = panel.textFields["draft.editor.title"]
+    XCTAssertTrue(title.exists)
+    capture("chat-draft-inline-field", app: app)
+    title.tap()
+    title.typeText(" QA")
+    panel.buttons["draft.editor.save"].tap()
+    XCTAssertTrue(panel.buttons["draft.approve.chat-draft"].waitForExistence(timeout: 5))
+    assertDraftReviewChoices(in: panel)
+    XCTAssertFalse(composer.exists)
+    XCTAssertFalse(panel.buttons["draft.editor.save"].exists)
+    capture("chat-draft-review-after-save", app: app)
     XCTAssertFalse(app.buttons["chat.history"].exists)
     XCTAssertFalse(app.buttons["chat.new"].exists)
-    app.buttons["chat.close"].tap()
+    app.closeAgent()
     XCTAssertTrue(element("work.content", in: app).waitForExistence(timeout: 5))
+  }
+
+  private func assertDraftReviewChoices(
+    in panel: XCUIElement, file: StaticString = #filePath, line: UInt = #line
+  ) {
+    let approve = panel.buttons["draft.approve.chat-draft"]
+    let edit = panel.buttons["draft.edit.chat-draft"]
+    let revision = panel.descendants(matching: .any)["draft.revise.prompt"]
+    XCTAssertTrue(approve.exists && edit.exists && revision.exists, file: file, line: line)
+    XCTAssertEqual(revision.label, "Nhập chỉnh sửa", file: file, line: line)
+    XCTAssertLessThan(approve.frame.midY, edit.frame.midY, file: file, line: line)
+    XCTAssertLessThan(edit.frame.midY, revision.frame.midY, file: file, line: line)
+    XCTAssertTrue(panel.buttons["draft.revise.send"].exists, file: file, line: line)
+    XCTAssertFalse(panel.buttons["draft.revise.chat-draft"].exists, file: file, line: line)
   }
 
   func testEmptyAndSimulatedFailureRecoverThroughOrdinaryControls() {
@@ -91,6 +137,7 @@ final class PrototypeFlowTests: XCTestCase {
     XCTAssertTrue(app.buttons["task.toggle.review-category"].waitForExistence(timeout: 5))
     app.buttons["task.toggle.review-category"].tap()
     XCTAssertTrue(app.staticTexts["Đã xong"].exists)
+    XCTAssertFalse(element("prototype.feedback", in: app).exists)
     capture("accepted-task-light", app: app)
   }
 
@@ -100,10 +147,16 @@ final class PrototypeFlowTests: XCTestCase {
     let detail = element("work.detail.weekly-check", in: app)
     XCTAssertTrue(detail.waitForExistence(timeout: 5))
     let run = app.buttons["draft.run.weekly-check"]
-    reveal(run, scrolling: detail)
+    let dock = app.buttons["navigation.work"]
+    reveal(run, scrolling: detail, above: dock.exists ? dock.frame.minY : .infinity)
     run.tap()
-    XCTAssertTrue(element("prototype.feedback", in: app).label.contains("Hộp thư"))
-    app.buttons["draft.edit.weekly-check"].tap()
+    let runFeedback = element("draft.actionFeedback.weekly-check", in: app)
+    XCTAssertTrue(runFeedback.waitForExistence(timeout: 5))
+    XCTAssertTrue(runFeedback.label.contains("Hộp thư"))
+    XCTAssertFalse(element("prototype.feedback", in: app).exists)
+    let edit = app.buttons["draft.edit.weekly-check"]
+    reveal(edit, scrolling: detail, above: dock.exists ? dock.frame.minY : .infinity)
+    edit.tap()
     let title = app.textFields["draft.editor.title"]
     XCTAssertTrue(title.waitForExistence(timeout: 5))
     title.tap()
@@ -111,6 +164,8 @@ final class PrototypeFlowTests: XCTestCase {
     app.buttons["draft.editor.save"].tap()
     XCTAssertTrue(app.buttons["draft.approve.weekly-check"].waitForExistence(timeout: 5))
     XCTAssertFalse(app.buttons["draft.run.weekly-check"].exists)
+    XCTAssertFalse(runFeedback.exists)
+    XCTAssertFalse(element("prototype.feedback", in: app).exists)
     capture("edited-draft-awaiting-approval-dark", app: app)
   }
   func testWideIPadContextChatAndMainChat() throws {
@@ -127,12 +182,12 @@ final class PrototypeFlowTests: XCTestCase {
     XCTAssertTrue(element("chat.content", in: app).waitForExistence(timeout: 5))
     XCTAssertTrue(element("work.detail.rent-draft", in: app).exists)
     capture("ipad-context-chat-dark", app: app)
-    app.buttons["chat.close"].tap()
-    app.buttons["chat.open"].tap()
+    app.closeAgent()
+    app.openMainAgent()
     XCTAssertTrue(element("chat.content", in: app).waitForExistence(timeout: 5))
     XCTAssertTrue(element("navigation.work", in: app).exists)
     capture("ipad-main-chat-dark", app: app)
-    app.buttons["chat.close"].tap()
+    app.closeAgent()
     XCTAssertTrue(element("work.detail.rent-draft", in: app).waitForExistence(timeout: 5))
   }
 
@@ -150,12 +205,15 @@ final class PrototypeFlowTests: XCTestCase {
     return app
   }
 
-  private func reveal(_ target: XCUIElement, scrolling container: XCUIElement) {
+  private func reveal(
+    _ target: XCUIElement, scrolling container: XCUIElement, above bottomEdge: CGFloat = .infinity
+  ) {
     for _ in 0..<6 {
-      if target.exists && target.isHittable { return }
+      if target.exists && target.isHittable && target.frame.maxY <= bottomEdge { return }
       container.swipeUp()
     }
     XCTAssertTrue(target.isHittable, "Expected control to be reachable by scrolling")
+    XCTAssertLessThanOrEqual(target.frame.maxY, bottomEdge)
   }
 
   private func element(_ identifier: String, in app: XCUIApplication) -> XCUIElement {

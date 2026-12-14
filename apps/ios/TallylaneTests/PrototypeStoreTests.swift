@@ -142,9 +142,11 @@ final class PrototypeStoreTests: XCTestCase {
     XCTAssertTrue(store.work.isEmpty)
     store.load(.samples)
     XCTAssertEqual(store.work.count, PrototypeFixtures.work.count)
+    XCTAssertEqual(store.sources.count, PrototypeFixtures.sources.count)
     store.load(.empty)
     XCTAssertTrue(store.work.isEmpty)
     XCTAssertTrue(store.inbox.isEmpty)
+    XCTAssertTrue(store.sources.isEmpty)
   }
 
   func testFixtureReferencesAreResolvableAndFullSectionsExceedPreviewLimit() async {

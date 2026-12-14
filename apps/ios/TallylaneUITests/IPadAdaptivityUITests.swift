@@ -1,10 +1,57 @@
+import UIKit
 import XCTest
 
 @MainActor
 final class IPadAdaptivityUITests: XCTestCase {
   override func setUpWithError() throws {
     continueAfterFailure = false
-    MainActor.assumeIsolated { XCUIDevice.shared.orientation = .landscapeLeft }
+    try MainActor.assumeIsolated {
+      guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("iPad sidebar") }
+      XCUIDevice.shared.orientation = .landscapeLeft
+    }
+  }
+
+  func testSearchAndSettingsStayAtBottomOfSidebar() {
+    let app = XCUIApplication()
+    app.launchArguments = [
+      "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN",
+      "-prototype-scenario", "samples", "-prototype-appearance", "dark",
+    ]
+    app.launch()
+
+    let search = app.buttons["navigation.search"]
+    let settings = app.buttons["navigation.settings"]
+    XCTAssertTrue(settings.waitForExistence(timeout: 15))
+    XCTAssertTrue(search.isHittable)
+    XCTAssertTrue(settings.isHittable)
+    XCTAssertLessThanOrEqual(search.frame.maxY, settings.frame.minY)
+    XCTAssertGreaterThan(settings.frame.minY, app.frame.minY + app.frame.height * 0.75)
+
+    search.tap()
+    XCTAssertTrue(app.descendants(matching: .any)["search.content"].waitForExistence(timeout: 10))
+    XCTAssertTrue(search.isSelected)
+
+    settings.tap()
+    XCTAssertTrue(app.descendants(matching: .any)["settings.content"].waitForExistence(timeout: 10))
+    XCTAssertTrue(settings.isSelected)
+    XCTAssertLessThanOrEqual(search.frame.maxY, settings.frame.minY)
+
+    let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    screenshot.name = "ipad-sidebar-search-and-settings"
+    screenshot.lifetime = .keepAlways
+    add(screenshot)
+  }
+
+  func testDocumentsLibraryOpensFromSidebar() {
+    let app = XCUIApplication()
+    app.launchArguments = [
+      "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN", "-prototype-scenario", "empty",
+    ]
+    app.launch()
+    let documents = app.descendants(matching: .any)["navigation.documents"].firstMatch
+    XCTAssertTrue(documents.waitForExistence(timeout: 10))
+    documents.tap()
+    XCTAssertTrue(app.buttons["document.library.add"].waitForExistence(timeout: 8))
   }
 
   func testChatDraftSurvivesWideCompactTransitions() {
@@ -65,8 +112,8 @@ final class IPadAdaptivityUITests: XCTestCase {
       sidebarChat.tap()
       return
     }
-    if app.buttons["chat.open"].exists {
-      app.buttons["chat.open"].tap()
+    if app.revealMainAgent().exists {
+      app.openMainAgent()
       return
     }
     for label in ["Toggle Sidebar", "Thanh bên", "Sidebar"] {

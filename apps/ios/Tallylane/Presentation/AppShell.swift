@@ -3,28 +3,43 @@ import TallylanePrototype
 import UIKit
 
 struct AppShell: View {
+  @Environment(LocalDiagnostics.self) private var diagnostics
   @Environment(\.horizontalSizeClass) private var horizontalSizeClass
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.locale) private var locale
+  @Environment(\.scenePhase) private var scenePhase
   @State private var store = AppShell.makeStore()
   @State private var selection: AppDestination? = .work
   @State private var detail: PrototypeDetail? = .work("rent-draft")
   @State private var columns: NavigationSplitViewVisibility = .all
+  @State private var searchQuery = ""
+  @State private var searchPath: [PrototypeRoute] = []
+  @State private var searchReturnDestination: AppDestination = .work
+  @FocusState private var searchFocused: Bool
   @State private var workPath: [PrototypeRoute] = []
   @State private var inboxPath: [PrototypeRoute] = []
-  @State private var activeChat: ChatContext?
-  @State private var automationChat: AutomationChatRoute?
+  @State private var mainChatPresented = false
+  @State private var dockPanel: DockPanel?
+  @State private var detailChat: DetailChatRoute?
   @State private var pendingTriggerInbox: String?
   @State private var previousSelection: AppDestination = .work
   @State private var chatReturnPaths: (work: [PrototypeRoute], inbox: [PrototypeRoute])?
 
   @State private var manualEntryRequest: ManualEntryRequest?
+  @State private var creatingTask = false
+  @State private var choosingDocumentLocation = false
+  @State private var pendingDocument: DocumentEditorRequest?
+  @State private var creatingDocument: DocumentEditorRequest?
+  @State private var documentToOpen: UUID?
+  @State private var startingAutomation = false
+  @State private var automationAvailable = false
 
   #if DEBUG
     @State private var draftStore: SyntheticManualEntry.MemoryStore
     @State private var draftsRevision = 0
 
-    init(draftStore: SyntheticManualEntry.MemoryStore = SyntheticManualEntry.MemoryStore()) {
-      _draftStore = State(initialValue: draftStore)
+    init(draftStore: SyntheticManualEntry.MemoryStore? = nil) {
+      _draftStore = State(initialValue: draftStore ?? .forPrototype())
     }
   #endif
 
@@ -32,8 +47,8 @@ struct AppShell: View {
   private var isRegularWidth: Bool { horizontalSizeClass == .regular }
 
   @MainActor private static func makeStore() -> PrototypeStore {
-    let arguments = ProcessInfo.processInfo.arguments
     #if DEBUG
+      let arguments = ProcessInfo.processInfo.arguments
       let prefix = "dev.xirothedev.tallylane.test.greeting."
       if let index = arguments.firstIndex(of: "-prototype-greeting-suite"),
         arguments.indices.contains(index + 1)
@@ -46,10 +61,29 @@ struct AppShell: View {
             arguments: arguments, preferences: preferences, preferencesDomain: suite)
         }
       }
+      var persistence: (any PersonalWorkPersistence)?
+      if let flag = arguments.firstIndex(of: "-personal-work-test-store"),
+        arguments.indices.contains(flag + 1), let id = UUID(uuidString: arguments[flag + 1])
+      {
+        persistence = openPersonalWork(testID: id)
+      } else if !arguments.contains(where: {
+        $0.hasPrefix("-prototype-") || $0.hasPrefix("-debug-")
+      }) {
+        persistence = openPersonalWork()
+      }
+      return PrototypeStore(
+        arguments: arguments, preferences: .standard,
+        preferencesDomain: Bundle.main.bundleIdentifier, personalPersistence: persistence)
+    #else
+      return PrototypeStore(
+        preferences: .standard, preferencesDomain: Bundle.main.bundleIdentifier,
+        personalPersistence: openPersonalWork())
     #endif
-    return PrototypeStore(
-      arguments: arguments, preferences: .standard,
-      preferencesDomain: Bundle.main.bundleIdentifier)
+  }
+
+  private static func openPersonalWork(testID: UUID? = nil) -> any PersonalWorkPersistence {
+    do { return try PersonalWorkDatabase.forApp(testID: testID) }
+    catch { return UnavailablePersonalWorkDatabase() }
   }
 
   var body: some View {
@@ -57,96 +91,114 @@ struct AppShell: View {
       let wide =
         horizontalSizeClass == .regular && geometry.size.width >= 1_000
         && !dynamicTypeSize.isAccessibilitySize
-      HStack(spacing: 0) {
-        Group {
-          if isRegularWidth && destination == .chat {
-            NavigationSplitView(columnVisibility: $columns) {
-              sidebar
-            } detail: {
-              ChatPlaceholderView(
-                context: .general, onClose: { selectDestination(previousSelection) })
+      VStack(spacing: 0) {
+        #if !DEBUG
+          Text("release.synthetic")
+            .font(.footnote.weight(.medium))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 6)
+            .accessibilityIdentifier("release.synthetic")
+        #endif
+        if !mainChatPresented, detailChat == nil, destination != .chat {
+          UrgentNoticeBanner()
+        }
+        navigationLayout(wide: wide, width: geometry.size.width)
+          .accessibilityHidden(dockPanel != nil)
+      }
+      .overlay(alignment: .bottomTrailing) {
+        if (!isRegularWidth && destination != .chat) || mainChatPresented {
+          ZStack(alignment: .bottomTrailing) {
+            if dockPanel != nil {
+              Color.black.opacity(0.08)
+                .ignoresSafeArea()
+                .onTapGesture { dockPanel = nil }
+                .accessibilityHidden(true)
             }
-          } else if wide {
-            wideLayout
-          } else if horizontalSizeClass == .regular {
-            NavigationSplitView(columnVisibility: $columns) {
-              sidebar
-            } detail: {
-              navigationContent(wide: false)
-                .toolbar { ToolbarItem(placement: .primaryAction) { chatButton } }
-            }
-            .navigationSplitViewStyle(.balanced)
-          } else {
-            navigationContent(wide: false)
-              .safeAreaInset(edge: .bottom, spacing: 0) { compactDock }
+            CompactDock(
+              selection: destination,
+              availableWidth: geometry.size.width,
+              chatPresented: $mainChatPresented,
+              panel: $dockPanel,
+              searchQuery: $searchQuery,
+              searchFocus: $searchFocused,
+              searchActive: destination == .search && searchPath.isEmpty,
+              closeSearch: { selectDestination(searchReturnDestination) },
+              select: selectDestination,
+              createTask: { creatingTask = true },
+              createDocument: { choosingDocumentLocation = true },
+              createTransaction: createTransaction,
+              importTransaction: importTransaction,
+              createAutomation: automationAvailable
+                ? {
+                  startingAutomation = true
+                  mainChatPresented = true
+                } : nil,
+              startingAutomation: $startingAutomation
+            )
           }
         }
-        if isRegularWidth, wide, let context = activeChat, context != .general {
-          Divider()
-          ChatPlaceholderView(context: context, focusOnOpen: true, onClose: { activeChat = nil })
-            .frame(width: min(400, geometry.size.width * 0.36))
-            .accessibilityIdentifier("chat.panel")
-        } else if isRegularWidth, wide, let automationChat {
-          Divider()
-          ChatPlaceholderView(
-            automationID: automationChat.id, focusOnOpen: true,
-            onClose: { self.automationChat = nil }
-          )
-          .frame(width: min(400, geometry.size.width * 0.36))
-          .accessibilityIdentifier("chat.panel")
-        }
       }
-      .environment(
-        \.openContextChat,
-        { context in
-          automationChat = nil
-          activeChat = context
-        }
-      )
-      .environment(
-        \.openAutomationChat,
-        { id in
-          activeChat = nil
-          automationChat = AutomationChatRoute(id: id)
-        }
-      )
-      .overlay(alignment: .top) {
-        VStack(spacing: 4) {
-          if activeChat == nil, automationChat == nil, destination != .chat {
-            UrgentNoticeBanner()
-          }
-          FeedbackBanner()
-        }
-      }
+      .environment(\.usesCompactDock, !isRegularWidth && destination != .chat)
+      .environment(\.detailChat, $detailChat)
+      #if DEBUG
+        .environment(\.saveAgentImageDraft, saveImageDraft)
+      #endif
+      .overlay(alignment: .top) { FeedbackBanner().allowsHitTesting(false) }
       .sheet(
         item: Binding(
-          get: { isRegularWidth && wide ? nil : activeChat },
-          set: { activeChat = $0 }
-        )
-      ) { context in
-        ChatPlaceholderView(context: context, onClose: { activeChat = nil })
-          .presentationDetents([.large])
-          .presentationDragIndicator(.visible)
-      }
-      .sheet(
-        item: Binding(
-          get: { isRegularWidth && wide ? nil : automationChat },
-          set: { automationChat = $0 }
+          get: { isRegularWidth && !wide ? detailChat : nil },
+          set: { detailChat = $0 }
         )
       ) { route in
-        ChatPlaceholderView(automationID: route.id, onClose: { automationChat = nil })
+        route.chatView()
           .presentationDetents([.large])
           .presentationDragIndicator(.visible)
       }
       .sheet(item: $manualEntryRequest) { request in
         manualEntrySheet(request)
       }
+      .sheet(isPresented: $creatingTask) {
+        TaskEditor(locale: locale) { title, note, dueDate, status, properties in
+          guard store.createTask(title: title, note: note, dueDate: dueDate, status: status,
+            properties: properties) != nil
+          else { return false }
+          workPath = []
+          selectDestination(.work)
+          if wide { selectInitialDetail() }
+          return true
+        }
+      }
+      .sheet(isPresented: $choosingDocumentLocation, onDismiss: {
+        creatingDocument = pendingDocument
+        pendingDocument = nil
+      }) {
+        DocumentPicker(mode: .location) { result in
+          if case .location(let projectID) = result {
+            pendingDocument = .init(projectID: projectID)
+          }
+        }
+      }
+      .sheet(item: $creatingDocument) { request in
+        DocumentEditor(request: request) { id in
+          selectDestination(.documents)
+          documentToOpen = id
+        }
+      }
       .onChange(of: selection) { old, new in
+        dockPanel = nil
         if new == .chat {
-          activeChat = nil
-          automationChat = nil
+          mainChatPresented = false
+          detailChat = nil
+        } else if old == .chat {
+          startingAutomation = false
         }
         if old != .chat, let old { previousSelection = old }
+        if new != .search { searchFocused = false }
+        if new != .search && new != .chat {
+          searchQuery = ""
+          searchPath = []
+        }
         if new == .inbox, let id = pendingTriggerInbox {
           detail = .inbox(id)
           pendingTriggerInbox = nil
@@ -156,9 +208,31 @@ struct AppShell: View {
           selectInitialDetail()
         }
       }
+      .onChange(of: destination, initial: true) { _, destination in
+        diagnostics.record(.destinationShown(destination))
+      }
+      .onChange(of: mainChatPresented) { _, presented in
+        if presented { diagnostics.record(.agentOpened) }
+      }
+      .onChange(of: scenePhase, initial: true) { _, phase in
+        if phase == .active { diagnostics.record(.appActive) }
+      }
+      .onChange(of: isRegularWidth) { _, _ in dockPanel = nil }
+      .task(id: scenePhase == .active ? locale.identifier : nil) {
+        guard scenePhase == .active else { return }
+        let language = locale
+        let available = await Task.detached(priority: .utility) {
+          AutomationIntake.isAvailable(in: language)
+        }.value
+        guard !Task.isCancelled else { return }
+        automationAvailable = available
+        diagnostics.record(available ? .automationModelAvailable : .automationModelUnavailable)
+      }
       .onChange(of: store.scenario) { _, _ in
         workPath = []
         inboxPath = []
+        searchPath = []
+        searchQuery = ""
         chatReturnPaths = nil
         selectInitialDetail()
       }
@@ -177,6 +251,42 @@ struct AppShell: View {
     .background(PrototypeTheme.canvas)
   }
 
+  private func navigationLayout(wide: Bool, width: CGFloat) -> some View {
+    HStack(spacing: 0) {
+      Group {
+        if isRegularWidth && destination == .chat {
+          NavigationSplitView(columnVisibility: $columns) {
+            sidebar
+          } detail: {
+            ChatPlaceholderView(
+              context: .general, startAutomation: startingAutomation,
+              onClose: { selectDestination(previousSelection) })
+          }
+        } else if wide, destination == .work || destination == .inbox {
+          wideLayout
+        } else if horizontalSizeClass == .regular {
+          NavigationSplitView(columnVisibility: $columns) {
+            sidebar
+          } detail: {
+            navigationContent(wide: false)
+              .environment(\.prototypeWide, true)
+              .toolbar { ToolbarItem(placement: .primaryAction) { chatButton } }
+          }
+          .navigationSplitViewStyle(.balanced)
+        } else {
+          navigationContent(wide: false)
+        }
+      }
+      if wide, let detailChat {
+        Divider()
+        detailChat.chatView(focusOnOpen: true, onClose: { self.detailChat = nil })
+          .id(detailChat)
+          .frame(width: min(400, width * 0.36))
+          .accessibilityIdentifier("chat.panel")
+      }
+    }
+  }
+
   private var wideLayout: some View {
     NavigationSplitView(columnVisibility: $columns) {
       sidebar
@@ -188,7 +298,7 @@ struct AppShell: View {
       NavigationStack {
         Group {
           switch detail {
-          case .work(let id): WorkDetailView(itemID: id)
+          case .work(let id): WorkDetailView(itemID: id, onDelete: selectInitialDetail)
           case .inbox(let id): InboxDetailView(itemID: id)
           case nil:
             ContentUnavailableView(
@@ -208,19 +318,60 @@ struct AppShell: View {
   }
 
   private var sidebar: some View {
-    List(selection: Binding(get: { selection }, set: { selectDestination($0) })) {
+    let pinsSearchAndSettings = UIDevice.current.userInterfaceIdiom == .pad
+    return List(selection: Binding(get: { selection }, set: { selectDestination($0) })) {
       Section {
-        ForEach(AppDestination.primary) { destination in
+        ForEach([AppDestination.work, .inbox, .transactions, .documents, .chat]) { destination in
           sidebarLink(destination)
         }
       }
       Section {
-        ForEach(AppDestination.secondary) { destination in
-          sidebarLink(destination)
+        sidebarLink(.sync)
+        if !pinsSearchAndSettings {
+          sidebarLink(.settings)
+          sidebarLink(.search)
         }
       }
     }
+    .safeAreaInset(edge: .bottom, spacing: 0) {
+      if pinsSearchAndSettings {
+        VStack(spacing: 2) {
+          sidebarFooterButton(.search)
+          sidebarFooterButton(.settings)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(PrototypeTheme.raised)
+      }
+    }
     .navigationTitle("app.name")
+    .toolbarTitleDisplayMode(.inline)
+    .toolbar {
+      ToolbarItem(placement: .primaryAction) {
+        Menu {
+          if let createTransaction {
+            Button("dock.transaction", systemImage: "square.and.pencil", action: createTransaction)
+          }
+          if let importTransaction {
+            Button("dock.transaction.photo", systemImage: "photo", action: importTransaction)
+          }
+          Button("dock.task.create", systemImage: "checkmark.circle") { creatingTask = true }
+          Button("document.create", systemImage: "doc.badge.plus") { choosingDocumentLocation = true }
+          if automationAvailable {
+            Button("automation.create", systemImage: "bolt.badge.clock") {
+              startingAutomation = true
+              selectDestination(.chat)
+            }
+            .accessibilityIdentifier("dock.automation.create")
+          }
+        } label: {
+          Image(systemName: "plus")
+            .font(.system(size: 16, weight: .semibold))
+            .accessibilityLabel(Text("dock.add"))
+        }
+        .accessibilityIdentifier("dock.add")
+      }
+    }
     .navigationSplitViewColumnWidth(
       min: dynamicTypeSize.isAccessibilitySize ? 250 : 160,
       ideal: dynamicTypeSize.isAccessibilitySize ? 280 : 190,
@@ -228,7 +379,7 @@ struct AppShell: View {
     )
     .tint(PrototypeTheme.sidebarSelection)
     .scrollContentBackground(.hidden)
-    .background(PrototypeTheme.canvas)
+    .background(PrototypeTheme.raised)
   }
 
   @ViewBuilder private func navigationContent(wide: Bool) -> some View {
@@ -263,11 +414,31 @@ struct AppShell: View {
           }
         }
       case .search:
-        NavigationStack {
-          SearchView(onSelectWork: selectWork, onSelectInbox: selectInbox)
-        }
+        #if DEBUG
+          SearchView(
+            query: $searchQuery, path: $searchPath, focus: $searchFocused,
+            detail: { routeContent($0, wide: false) }, recorded: recordedTransactions,
+            drafts: transactionDrafts, editorStore: draftStore,
+            onChange: { draftsRevision += 1 }, onOpenDraft: openDraft)
+        #else
+          SearchView(query: $searchQuery, path: $searchPath, focus: $searchFocused) { route in
+            routeContent(route, wide: false)
+          }
+        #endif
       case .transactions:
-        NavigationStack { TransactionsView() }
+        NavigationStack {
+          #if DEBUG
+            TransactionsView(
+              recorded: recordedTransactions, drafts: transactionDrafts, editorStore: draftStore,
+              onOpenDraft: openDraft, onChange: { draftsRevision += 1 })
+          #else
+            TransactionsView()
+          #endif
+        }
+      case .documents:
+        NavigationStack {
+          DocumentsView(selectedDocument: $documentToOpen)
+        }
       case .sync:
         NavigationStack { SyncStatusView() }
       case .settings:
@@ -279,14 +450,7 @@ struct AppShell: View {
   private func sidebarLink(_ destination: AppDestination) -> some View {
     NavigationLink(value: destination) {
       if dynamicTypeSize.isAccessibilitySize {
-        VStack(alignment: .leading, spacing: 4) {
-          Image(systemName: destination.symbol)
-            .foregroundStyle(selection == destination ? .white : PrototypeTheme.sidebarIcon)
-            .accessibilityHidden(true)
-          Text(destination.title)
-            .foregroundStyle(selection == destination ? .white : .primary)
-            .fixedSize(horizontal: false, vertical: true)
-        }
+        sidebarLabel(destination)
       } else {
         Label(destination.title, systemImage: destination.symbol)
           .listItemTint(PrototypeTheme.sidebarIcon)
@@ -295,7 +459,57 @@ struct AppShell: View {
     .accessibilityIdentifier(destination.accessibilityID)
   }
 
-  @ViewBuilder private func routeContent(_ route: PrototypeRoute, wide: Bool) -> some View {
+  private func sidebarFooterButton(_ destination: AppDestination) -> some View {
+    let selected = selection == destination
+    return Button {
+      selectDestination(destination)
+    } label: {
+      sidebarLabel(destination)
+        .foregroundStyle(selected ? .white : .primary)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .background(
+          selected ? PrototypeTheme.sidebarSelection : .clear, in: .rect(cornerRadius: 12)
+        )
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(selected ? .isSelected : [])
+    .accessibilityIdentifier(destination.accessibilityID)
+  }
+
+  @ViewBuilder private func sidebarLabel(_ destination: AppDestination) -> some View {
+    let icon = Image(systemName: destination.symbol)
+      .foregroundStyle(selection == destination ? .white : PrototypeTheme.sidebarIcon)
+      .accessibilityHidden(true)
+    if dynamicTypeSize.isAccessibilitySize {
+      VStack(alignment: .leading, spacing: 4) {
+        icon
+        Text(destination.title)
+          .foregroundStyle(selection == destination ? .white : .primary)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+    } else {
+      Label {
+        Text(destination.title)
+      } icon: {
+        icon
+      }
+    }
+  }
+
+  private func routeContent(_ route: PrototypeRoute, wide: Bool) -> some View {
+    routeView(route, wide: wide)
+      .toolbar {
+        // A pushed destination replaces the parent toolbar in the two-column layout.
+        if isRegularWidth && !wide {
+          ToolbarItem(placement: .primaryAction) { chatButton }
+        }
+      }
+  }
+
+  @ViewBuilder private func routeView(_ route: PrototypeRoute, wide: Bool) -> some View {
     switch route {
     case .work(let id): WorkDetailView(itemID: id)
     case .section(let section):
@@ -306,57 +520,24 @@ struct AppShell: View {
         },
         selectedID: wide ? selectedWorkID : nil)
     case .inbox(let id): InboxDetailView(itemID: id)
-    }
-  }
-
-  private var compactDock: some View {
-    HStack(spacing: 10) {
-      HStack(spacing: 4) {
-        dockButton(.work)
-        dockButton(.inbox)
-        Button {
-          if isRegularWidth { selectDestination(.chat) } else { activeChat = .general }
-        } label: {
-          Image(systemName: AppDestination.chat.symbol).font(.title3)
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-            .frame(width: 56, height: 48)
-            .contentShape(Capsule())
+    case .document(let id): PersonalDocumentDetail(id: id)
+    case .project(let id): ProjectDetail(id: id)
+    case .source(let id):
+      if let source = store.source(id) { SourceDetailView(source: source) }
+    case .recordedTransaction(let id):
+      #if DEBUG
+        if let record = recordedTransactions.first(where: { $0.id == id }) {
+          RecordedTransactionDetail(record: record, store: draftStore) { draftsRevision += 1 }
         }
-        .accessibilityLabel(Text("navigation.chat"))
-        .accessibilityIdentifier("chat.open")
-      }
-      .padding(6)
-      .modifier(DockSurface())
-      dockButton(.search)
-        .frame(width: 60, height: 60)
-        .modifier(DockSurface())
+      #else
+        EmptyView()
+      #endif
     }
-    .padding(.horizontal, 20)
-    .padding(.vertical, 8)
-  }
-
-  private func dockButton(_ item: AppDestination) -> some View {
-    Button {
-      selection = item
-    } label: {
-      Image(systemName: item.symbol).font(.title3)
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .frame(width: 56, height: 48)
-        .background(
-          destination == item ? PrototypeTheme.accent.opacity(0.13) : .clear,
-          in: Capsule()
-        )
-        .contentShape(Capsule())
-    }
-    .accessibilityLabel(Text(item.title))
-    .tint(destination == item ? PrototypeTheme.accent : .primary)
-    .accessibilityAddTraits(destination == item ? .isSelected : [])
-    .accessibilityIdentifier(item.accessibilityID)
   }
 
   private var chatButton: some View {
     ChatToolbarButton {
-      if isRegularWidth { selectDestination(.chat) } else { activeChat = .general }
+      selectDestination(.chat)
     }
   }
 
@@ -380,10 +561,22 @@ struct AppShell: View {
     switch destination {
     case .work: detail = store.visibleWork.first.map { .work($0.id) }
     case .inbox: detail = store.inbox.first.map { .inbox($0.id) }
-    case .search, .transactions, .sync, .settings: detail = nil
+    case .search, .transactions, .documents, .sync, .settings: detail = nil
     case .chat: break
     }
   }
+
+  #if DEBUG
+    private var recordedTransactions: [SyntheticManualEntry.Record] {
+      _ = draftsRevision
+      return draftStore.records.sorted { $0.value.occurredAt > $1.value.occurredAt }
+    }
+
+    private var transactionDrafts: [SyntheticManualEntry.DraftRecord] {
+      _ = draftsRevision
+      return draftStore.drafts
+    }
+  #endif
 
   private var draftCount: Int {
     #if DEBUG
@@ -419,8 +612,8 @@ struct AppShell: View {
     }
     guard let item = store.inboxForMainTrigger(id: triggerID) else { return }
     store.acknowledgeUrgentNotice(id: triggerID)
-    activeChat = nil
-    automationChat = nil
+    mainChatPresented = false
+    detailChat = nil
     if selection != .inbox { pendingTriggerInbox = item.id }
     selectDestination(.inbox)
     if wide { detail = .inbox(item.id) } else { inboxPath = [.inbox(item.id)] }
@@ -430,21 +623,81 @@ struct AppShell: View {
     manualEntryRequest = ManualEntryRequest(draftID: id, draftsOnly: false)
   }
 
+  private var createTransaction: (() -> Void)? {
+    #if DEBUG
+      draftStore.unavailable
+        ? nil
+        : {
+          manualEntryRequest = ManualEntryRequest(draftID: nil, draftsOnly: false)
+        }
+    #else
+      nil
+    #endif
+  }
+
+  private var importTransaction: (() -> Void)? {
+    #if DEBUG
+      draftStore.unavailable
+        ? nil
+        : {
+          manualEntryRequest = ManualEntryRequest(draftID: nil, draftsOnly: false, fromPhoto: true)
+        }
+    #else
+      nil
+    #endif
+  }
+
   @ViewBuilder private func manualEntrySheet(_ request: ManualEntryRequest) -> some View {
     #if DEBUG
       SyntheticManualEntryView(
         store: draftStore, draftID: request.draftID, draftsOnly: request.draftsOnly,
+        fromPhoto: request.fromPhoto,
         onDraftsChanged: { draftsRevision += 1 },
+        onTransactionSaved: { selectDestination(.transactions) },
         onFinish: { manualEntryRequest = nil })
+        .composerSheetPresentation()
     #else
       EmptyView()
     #endif
   }
 
+  #if DEBUG
+    private func saveImageDraft(_ details: AgentPhotoReview.Details) -> Bool {
+      let review = details.review
+      guard review != .sensitive else { return false }
+      var draft = SyntheticManualEntry.Draft(convention: .preferred)
+      draft.source = locale.appString("entry.photo.source")
+      if let description = details.description { draft.note = description }
+      if let date = details.date {
+        draft.date = date
+        draft.timeZoneID = "Asia/Ho_Chi_Minh"
+      }
+      if case .suggestion(let amount, let inflow) = review {
+        draft.amountText = String(amount)
+        if let inflow { draft.direction = inflow ? .inflow : .outflow }
+      }
+      do {
+        _ = try draftStore.writeDraft(draft, id: nil)
+        draftsRevision += 1
+        return true
+      } catch {
+        return false
+      }
+    }
+  #endif
+
   private func selectDestination(_ next: AppDestination?) {
     if next != selection && store.chatCompositionActive {
       store.notifyChatCompositionBlocksNavigation()
       return
+    }
+    if next == .search {
+      if destination == .search {
+        searchPath = []
+        searchFocused = true
+      } else if destination != .chat {
+        searchReturnDestination = destination
+      }
     }
     if next == .chat && destination != .chat {
       chatReturnPaths = (workPath, inboxPath)
@@ -455,6 +708,7 @@ struct AppShell: View {
     }
     selection = next
   }
+
 }
 
 private struct ChatToolbarButton: View {
@@ -463,8 +717,8 @@ private struct ChatToolbarButton: View {
 
   var body: some View {
     Button(action: action) {
-      Image(systemName: "bubble.left.and.bubble.right")
-        .font(.title3)
+      Image(systemName: AppDestination.chat.symbol)
+        .font(.system(size: 16, weight: .semibold))
         .frame(minWidth: 44, minHeight: 44)
         .contentShape(Rectangle())
     }
@@ -476,10 +730,8 @@ private struct ChatToolbarButton: View {
   }
 }
 
-private enum AppDestination: String, CaseIterable, Identifiable {
-  case work, inbox, chat, search, transactions, sync, settings
-  static let primary: [AppDestination] = [.work, .inbox, .chat, .search]
-  static let secondary: [AppDestination] = [.transactions, .sync, .settings]
+enum AppDestination: String, CaseIterable, Identifiable {
+  case work, inbox, chat, search, transactions, documents, sync, settings
   var id: Self { self }
   var title: LocalizedStringKey {
     switch self {
@@ -488,18 +740,20 @@ private enum AppDestination: String, CaseIterable, Identifiable {
     case .chat: "navigation.chat"
     case .search: "navigation.search"
     case .transactions: "navigation.transactions"
+    case .documents: "navigation.documents"
     case .sync: "navigation.sync"
     case .settings: "navigation.settings"
     }
   }
   var symbol: String {
     switch self {
-    case .work: "list.bullet"
+    case .work: "checklist"
     case .inbox: "tray"
-    case .chat: "bubble.left.and.bubble.right"
+    case .chat: "ellipsis.bubble"
     case .search: "magnifyingglass"
-    case .transactions: "list.bullet"
-    case .sync: "arrow.triangle.2.circlepath"
+    case .transactions: "list.bullet.rectangle"
+    case .documents: "doc.on.doc"
+    case .sync: "arrow.trianglehead.clockwise"
     case .settings: "gearshape"
     }
   }
@@ -516,18 +770,7 @@ private struct ManualEntryRequest: Identifiable {
   let id = UUID()
   let draftID: UUID?
   let draftsOnly: Bool
-}
-
-private struct OpenContextChatKey: EnvironmentKey {
-  static let defaultValue: (ChatContext) -> Void = { _ in }
-}
-
-private struct AutomationChatRoute: Identifiable {
-  let id: String
-}
-
-private struct OpenAutomationChatKey: EnvironmentKey {
-  static let defaultValue: (String) -> Void = { _ in }
+  var fromPhoto = false
 }
 
 private struct OpenMainTriggerInboxKey: EnvironmentKey {
@@ -535,14 +778,6 @@ private struct OpenMainTriggerInboxKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-  var openContextChat: (ChatContext) -> Void {
-    get { self[OpenContextChatKey.self] }
-    set { self[OpenContextChatKey.self] = newValue }
-  }
-  var openAutomationChat: (String) -> Void {
-    get { self[OpenAutomationChatKey.self] }
-    set { self[OpenAutomationChatKey.self] = newValue }
-  }
   var openMainTriggerInbox: (String) -> Void {
     get { self[OpenMainTriggerInboxKey.self] }
     set { self[OpenMainTriggerInboxKey.self] = newValue }

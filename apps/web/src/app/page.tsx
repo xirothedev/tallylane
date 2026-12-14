@@ -1,6 +1,9 @@
 import Image from "next/image";
+import Link from "next/link";
 import { ForecastPreview } from "../landing/forecast-preview";
+import { ProductDemo } from "../landing/product-demo";
 import { publicRelease, shouldLabelForecastPreview } from "../landing/public-release";
+import { ScrollReveal } from "../landing/scroll-reveal";
 import { vi } from "../landing/vi";
 
 function Brand() {
@@ -28,7 +31,7 @@ function Availability() {
   });
 
   return (
-    <section className="availability" aria-labelledby="availability-title">
+    <section className="availability" aria-labelledby="availability-title" data-scroll-reveal>
       <h2 id="availability-title">{vi.release.title}</h2>
       <p>{vi.release.availability[availability]}</p>
       {availability !== "unverified" && platforms.length > 0 && (
@@ -65,43 +68,68 @@ export default function Home() {
       <header id="top" className="site-header shell">
         <Brand />
         <nav aria-label={vi.navigation}>
-          <a className="nav-walkthrough" href="#cach-hoat-dong">
-            {vi.walkthrough}
-          </a>
-          <a className="button button-quiet" href="#du-bao-mau">
-            {vi.forecastAction}
+          <Link className="button" href="/features" prefetch={false}>
+            {vi.features.title}
+          </Link>
+          <a className="button button-quiet" href="#video-demo">
+            {vi.demoAction}
           </a>
         </nav>
       </header>
 
       <main id="main" tabIndex={-1}>
-        <div className="intro">
-          <section className="hero shell" aria-labelledby="hero-title">
-            {isPreview && (
-              <p className="preview-label">
-                <span aria-hidden="true" />
-                {vi.preview}
-              </p>
-            )}
+        <section className="hero" aria-labelledby="hero-title">
+          <div className="hero-copy shell">
             <h1 id="hero-title">
-              {vi.hero.firstLine} <span>{vi.hero.secondLine}</span>
+              {vi.hero.firstLine} <span className="whitespace-nowrap">{vi.hero.quantity}</span>{" "}
+              {vi.hero.secondLine}
             </h1>
             <p className="hero-description">
               {isPreview ? vi.hero.previewDescription : vi.hero.description}
             </p>
-            <a className="button button-primary" href="#du-bao-mau">
-              {vi.forecastAction} <span aria-hidden="true">↓</span>
-            </a>
-          </section>
+            <div className="hero-actions">
+              <a className="button button-primary" href="#du-bao-mau">
+                {vi.forecastAction}
+              </a>
+              <a className="button hero-video-link" href="#video-demo">
+                <span className="play-symbol" aria-hidden="true" /> {vi.demoAction}
+              </a>
+            </div>
+          </div>
+          <ProductDemo />
+        </section>
+
+        <div className="intro shell">
           <ForecastPreview />
+          <div data-scroll-reveal>
+            <div className="native-stage">
+              <picture className="native-device">
+                <source
+                  media="(max-width: 799px)"
+                  srcSet="/media/tallylane-forecast-iphone-600.webp 600w, /media/tallylane-forecast-iphone.webp 900w"
+                  sizes="(max-width: 360px) 230px, 270px"
+                />
+                <Image
+                  src="/media/tallylane-forecast-iphone.webp"
+                  alt={vi.hero.captureAlt}
+                  width={900}
+                  height={1957}
+                  unoptimized
+                  loading="lazy"
+                />
+              </picture>
+            </div>
+          </div>
         </div>
 
         <section id="cach-hoat-dong" className="process shell" aria-labelledby="process-title">
-          <h2 id="process-title">{vi.process.title}</h2>
+          <h2 id="process-title" data-scroll-reveal>
+            {vi.process.title}
+          </h2>
           {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari omits list semantics when markers are removed. */}
           <ol role="list">
             {vi.process.steps.map((step) => (
-              <li key={step.title}>
+              <li key={step.title} data-scroll-reveal>
                 <h3>{step.title}</h3>
                 <p>{step.description}</p>
               </li>
@@ -110,7 +138,7 @@ export default function Home() {
         </section>
 
         <div className="lower-page shell">
-          <section className="faq" aria-labelledby="faq-title">
+          <section className="faq" aria-labelledby="faq-title" data-scroll-reveal>
             <h2 id="faq-title">{vi.faq.title}</h2>
             <div>
               {vi.faq.items.map(({ question, answer }) => (
@@ -123,10 +151,12 @@ export default function Home() {
           </section>
           <Availability />
         </div>
+        <ScrollReveal />
       </main>
 
       <footer className="site-footer shell">
         <Brand />
+        <Link href="/privacy">{vi.privacy.title}</Link>
         <a className="back-to-top" href="#top">
           {vi.backToTop} <span aria-hidden="true">↑</span>
         </a>

@@ -26,6 +26,8 @@ enum NotificationIntake {
     let cleanTitle = NotificationPayload.cleanText(forwarded.title)
     let cleanSubtitle = forwarded.subtitle.map(NotificationPayload.cleanText)
     let cleanBody = NotificationPayload.cleanText(forwarded.body)
+    let bundle = forwarded.bundleIdentifier.map(NotificationPayload.cleanText)
+    let app = forwarded.appName.map(NotificationPayload.cleanText)
     if NotificationInput.containsSensitiveCode(
       [cleanTitle, cleanSubtitle ?? "", cleanBody].joined(separator: " "))
     {
@@ -34,12 +36,31 @@ enum NotificationIntake {
     return .stored(
       PendingCapture(
         id: UUID(), receivedAt: forwarded.receivedAt, channel: forwarded.channel,
-        bank: forwarded.bank,
-        bundleIdentifier: forwarded.bundleIdentifier.map(NotificationPayload.cleanText),
-        appName: forwarded.appName.map(NotificationPayload.cleanText), title: cleanTitle,
+        bank: bankHint(forwarded.bank, bundle: bundle, app: app),
+        bundleIdentifier: bundle,
+        appName: app, title: cleanTitle,
         subtitle: cleanSubtitle, body: cleanBody,
         sender: forwarded.sender.map(NotificationPayload.cleanText),
         recipients: forwarded.recipients.map(NotificationPayload.cleanText)))
+  }
+
+  static func read(_ capture: PendingCapture) throws -> NotificationInput.Draft {
+    let bank = bankHint(capture.bank, bundle: capture.bundleIdentifier, app: capture.appName)
+    let source: NotificationInput.Source =
+      bank == "techcombank" ? .tcb : NotificationInput.Source(rawValue: bank) ?? .other
+    return try NotificationInput.parse(
+      title: capture.title, subtitle: capture.subtitle, body: capture.body, source: source)
+  }
+
+  private static func bankHint(_ preset: String, bundle: String?, app: String?) -> String {
+    let bundle = bundle?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
+    if bundle == "com.mbmobile" { return "mb" }
+    guard preset == "other", bundle.isEmpty else { return preset }
+    // The MB pilot delivered this display name and no bundle identifier.
+    switch app.map(NotificationInput.normalize)?.lowercased() {
+    case "mb bank", "mbbank", "com.mbmobile": return "mb"
+    default: return preset
+    }
   }
 
   /// Stores the capture. A sensitive code is never written.

@@ -1,5 +1,7 @@
 import XCTest
 
+@testable import Tallylane
+
 final class LocalizationTests: XCTestCase {
   func testPrivacyManifestDeclaresAppOwnedDefaultsUse() throws {
     let url = try XCTUnwrap(Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
@@ -16,6 +18,19 @@ final class LocalizationTests: XCTestCase {
 
   func testVietnameseIsTheDevelopmentLanguage() {
     XCTAssertEqual(Bundle.main.developmentLocalization, "vi")
+  }
+
+  @MainActor
+  func testAppLanguageLocalizesStringsForUIKitAndSearch() {
+    let deviceLocale = Locale(identifier: "fr_FR")
+    let vietnamese = AppLanguage.vietnamese.locale(following: deviceLocale)
+    let english = AppLanguage.english.locale(following: deviceLocale)
+
+    XCTAssertEqual(vietnamese.appString("navigation.work"), "Công việc")
+    XCTAssertEqual(english.appString("navigation.work"), "Work")
+    XCTAssertEqual(vietnamese.appString("fixture.rent.title"), "Theo dõi tiền thuê nhà")
+    XCTAssertEqual(english.appString("fixture.rent.title"), "Track rent spending")
+    XCTAssertEqual(AppLanguage.system.locale(following: deviceLocale), deviceLocale)
   }
 
   func testBothLanguagesHaveTheSameCompleteCatalog() throws {
@@ -54,10 +69,20 @@ final class LocalizationTests: XCTestCase {
     XCTAssertEqual(english["entry.toolbar.accept"], "Accept")
   }
 
-  private func catalog(for language: String) throws -> [String: String] {
+  func testAppShortcutPhrasesHaveEnglishAndVietnameseResources() throws {
+    let pattern = "Kiểm tra thông báo mẫu trong ${applicationName}"
+    XCTAssertEqual(try catalog(for: "vi", named: "AppShortcuts")[pattern], pattern)
+    XCTAssertEqual(
+      try catalog(for: "en", named: "AppShortcuts")[pattern],
+      "Test a sample alert in ${applicationName}")
+  }
+
+  private func catalog(for language: String, named name: String = "Localizable") throws
+    -> [String: String]
+  {
     let url = try XCTUnwrap(
       Bundle.main.url(
-        forResource: "Localizable",
+        forResource: name,
         withExtension: "strings",
         subdirectory: nil,
         localization: language

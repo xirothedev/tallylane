@@ -11,7 +11,7 @@ set -euo pipefail
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$root"
 
-project=Tallylane.xcodeproj
+project=apps/ios/Tallylane.xcodeproj
 scheme=Tallylane
 derived=DerivedData/iPhone
 destination='platform=iOS Simulator,name=Tallylane Verify iPhone 20261206'
@@ -31,9 +31,10 @@ usage() {
 usage: Tools/ios.sh <command> [options]
 
 Commands:
-  build [--force] [--jobs N] [--device NAME]
+  build [--force] [--release] [--jobs N] [--device NAME]
       Build tests without running them (build-for-testing). Skips when no
       build-affecting file changed, unless --force.
+      With --release, build the unsigned Release simulator app without tests.
   test (--only-testing ID... | --all) [--jobs N] [--device NAME] [--keep-booted]
       Run already-built tests (test-without-building). Builds first when no
       xctestrun exists. The simulator is shut down afterwards unless it was
@@ -112,18 +113,19 @@ build_inputs() {
     while IFS= read -r path; do
       case "$path" in
         DerivedData/*) continue ;;
-        Tallylane/* | TallylaneTests/* | TallylaneUITests/* | Fixtures/*) printf '%s\n' "$path" ;;
-        Tallylane.xcodeproj/* | Package.swift | Package.resolved) printf '%s\n' "$path" ;;
+        apps/ios/Tallylane/* | apps/ios/TallylaneTests/* | apps/ios/TallylaneUITests/* | apps/ios/Fixtures/*) printf '%s\n' "$path" ;;
+        apps/ios/Tallylane.xcodeproj/* | apps/ios/Package.swift | apps/ios/Package.resolved) printf '%s\n' "$path" ;;
         *.swift) printf '%s\n' "$path" ;;
       esac
     done
 }
 
 cmd_build() {
-  local force=0
+  local force=0 configuration=Debug action=build-for-testing
   while [ $# -gt 0 ]; do
     case "$1" in
       --force) force=1 ;;
+      --release) force=1; configuration=Release; action=build ;;
       --jobs) jobs=${2:?--jobs needs a number}; shift ;;
       --device) destination="platform=iOS Simulator,name=${2:?--device needs a name}"; shift ;;
       *) die "unknown build option: $1" ;;
@@ -137,12 +139,12 @@ cmd_build() {
   fi
 
   acquire_lock
-  printf 'ios.sh: build-for-testing (jobs=%s)\n' "$jobs"
-  xcodebuild -project "$project" -scheme "$scheme" -configuration Debug \
+  printf 'ios.sh: %s (%s, jobs=%s)\n' "$action" "$configuration" "$jobs"
+  xcodebuild -project "$project" -scheme "$scheme" -configuration "$configuration" \
     -destination "$destination" -destination-timeout 60 \
     -derivedDataPath "$derived" -jobs "$jobs" \
     -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO \
-    -quiet build-for-testing
+    -quiet "$action"
 }
 
 finish_test() {

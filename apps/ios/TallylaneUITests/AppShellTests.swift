@@ -10,25 +10,25 @@ final class AppShellTests: XCTestCase {
   }
 
   func testVietnameseNavigationAndChatDismissal() {
-    checkNavigation(language: "vi", workTitle: "Công việc", closeTitle: "Đóng")
+    checkNavigation(language: "vi", workTitle: "Công việc")
   }
 
   func testEnglishNavigationAndChatDismissal() {
-    checkNavigation(language: "en", workTitle: "Work", closeTitle: "Close")
+    checkNavigation(language: "en", workTitle: "Work")
   }
 
   func testGeneralChatDraftSurvivesDismissal() {
     let app = XCUIApplication()
     app.launchArguments = ["-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN"]
     app.launch()
-    app.buttons["chat.open"].tap()
+    app.openMainAgent()
     let composer = element("chat.composer", in: app)
     XCTAssertTrue(composer.waitForExistence(timeout: 10))
     composer.tap()
     composer.typeText("unsent draft 42")
     XCTAssertEqual(composer.value as? String, "unsent draft 42")
-    app.buttons["chat.close"].tap()
-    app.buttons["chat.open"].tap()
+    app.closeAgent()
+    app.openMainAgent()
     let reopened = element("chat.composer", in: app)
     XCTAssertTrue(reopened.waitForExistence(timeout: 10))
     XCTAssertEqual(reopened.value as? String, "unsent draft 42")
@@ -40,14 +40,14 @@ final class AppShellTests: XCTestCase {
       "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN", "-debug-draft-timeline",
     ]
     app.launch()
-    app.buttons["chat.open"].tap()
+    app.openMainAgent()
     let composer = element("chat.composer", in: app)
     XCTAssertTrue(composer.waitForExistence(timeout: 10))
     composer.tap()
     composer.typeText("unsent draft 42")
     XCTAssertEqual(composer.value as? String, "unsent draft 42")
-    app.buttons["chat.close"].tap()
-    app.buttons["chat.open"].tap()
+    app.closeAgent()
+    app.openMainAgent()
     let reopened = element("chat.composer", in: app)
     XCTAssertTrue(reopened.waitForExistence(timeout: 10))
     let observed = reopened.value as? String
@@ -67,7 +67,7 @@ final class AppShellTests: XCTestCase {
       "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN", "-debug-draft-timeline",
     ]
     app.launch()
-    app.buttons["chat.open"].tap()
+    app.openMainAgent()
     let composer = element("chat.composer", in: app)
     XCTAssertTrue(composer.waitForExistence(timeout: 10))
     composer.tap()
@@ -89,8 +89,8 @@ final class AppShellTests: XCTestCase {
     add(preAttachment)
 
     XCTAssertEqual(preDismiss, "unsent draft 42")
-    app.buttons["chat.close"].tap()
-    app.buttons["chat.open"].tap()
+    app.closeAgent()
+    app.openMainAgent()
     let reopened = element("chat.composer", in: app)
     XCTAssertTrue(reopened.waitForExistence(timeout: 10))
     let observed = reopened.value as? String
@@ -107,15 +107,15 @@ final class AppShellTests: XCTestCase {
   func testRapidTypingRetainsExactDraft() {
     let app = XCUIApplication()
     app.launch()
-    app.buttons["chat.open"].tap()
+    app.openMainAgent()
     let composer = element("chat.composer", in: app)
     XCTAssertTrue(composer.waitForExistence(timeout: 10))
     composer.tap()
     let text = "rapid draft 12345"
     composer.typeText(text)
     XCTAssertEqual(composer.value as? String, text)
-    app.buttons["chat.close"].tap()
-    app.buttons["chat.open"].tap()
+    app.closeAgent()
+    app.openMainAgent()
     let reopened = element("chat.composer", in: app)
     XCTAssertTrue(reopened.waitForExistence(timeout: 10))
     XCTAssertEqual(reopened.value as? String, text)
@@ -124,7 +124,7 @@ final class AppShellTests: XCTestCase {
   func testNoNewConversationActionPreservesDraft() {
     let app = XCUIApplication()
     app.launch()
-    app.buttons["chat.open"].tap()
+    app.openMainAgent()
     let composer = element("chat.composer", in: app)
     XCTAssertTrue(composer.waitForExistence(timeout: 10))
     composer.tap()
@@ -132,8 +132,8 @@ final class AppShellTests: XCTestCase {
     XCTAssertEqual(composer.value as? String, "draft before new conversation")
     XCTAssertFalse(app.buttons["chat.history"].exists)
     XCTAssertFalse(app.buttons["chat.new"].exists)
-    app.buttons["chat.close"].tap()
-    app.buttons["chat.open"].tap()
+    app.closeAgent()
+    app.openMainAgent()
     let reopened = element("chat.composer", in: app)
     XCTAssertTrue(reopened.waitForExistence(timeout: 10))
     XCTAssertEqual(reopened.value as? String, "draft before new conversation")
@@ -142,14 +142,14 @@ final class AppShellTests: XCTestCase {
   func testSendDismissesKeyboardAndClearsDraft() {
     let app = XCUIApplication()
     app.launch()
-    app.buttons["chat.open"].tap()
+    app.openMainAgent()
     let composer = element("chat.composer", in: app)
     XCTAssertTrue(composer.waitForExistence(timeout: 10))
     composer.tap()
     composer.typeText("send focus test")
     XCTAssertEqual(composer.value as? String, "send focus test")
     let hadKeyboard = app.keyboards.count > 0
-    app.buttons["chat.send"].tap()
+    app.sendAgentDraft()
     let sent = app.staticTexts["send focus test"].firstMatch
     XCTAssertTrue(sent.waitForExistence(timeout: 10))
     let cleared = element("chat.composer", in: app)
@@ -164,8 +164,8 @@ final class AppShellTests: XCTestCase {
       let result = XCTWaiter.wait(for: [exp], timeout: 5)
       XCTAssertEqual(result, .completed, "Keyboard should dismiss after send")
     }
-    app.buttons["chat.close"].tap()
-    app.buttons["chat.open"].tap()
+    app.closeAgent()
+    app.openMainAgent()
     let reopened = element("chat.composer", in: app)
     XCTAssertTrue(reopened.waitForExistence(timeout: 10))
     let reopenedValue = (reopened.value as? String) ?? ""
@@ -176,13 +176,13 @@ final class AppShellTests: XCTestCase {
   func testSendClearsDraftAndDoesNotResurrectOnReopen() {
     let app = XCUIApplication()
     app.launch()
-    app.buttons["chat.open"].tap()
+    app.openMainAgent()
     let composer = element("chat.composer", in: app)
     XCTAssertTrue(composer.waitForExistence(timeout: 10))
     composer.tap()
     composer.typeText("draft to send")
     XCTAssertEqual(composer.value as? String, "draft to send")
-    app.buttons["chat.send"].tap()
+    app.sendAgentDraft()
     // Composer should be cleared after send.
     let cleared = element("chat.composer", in: app)
     XCTAssertTrue(cleared.waitForExistence(timeout: 10))
@@ -193,8 +193,8 @@ final class AppShellTests: XCTestCase {
     let valueAfterSend = (cleared.value as? String) ?? ""
     XCTAssertTrue(
       valueAfterSend.isEmpty, "Composer should be empty after send, got: \(valueAfterSend)")
-    app.buttons["chat.close"].tap()
-    app.buttons["chat.open"].tap()
+    app.closeAgent()
+    app.openMainAgent()
     let reopened = element("chat.composer", in: app)
     XCTAssertTrue(reopened.waitForExistence(timeout: 10))
     let reopenedValue = (reopened.value as? String) ?? ""
@@ -202,7 +202,7 @@ final class AppShellTests: XCTestCase {
       reopenedValue.isEmpty, "Draft should not resurrect after send+reopen, got: \(reopenedValue)")
   }
 
-  private func checkNavigation(language: String, workTitle: String, closeTitle: String) {
+  private func checkNavigation(language: String, workTitle: String) {
     let app = XCUIApplication()
     app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", language]
     app.launch()
@@ -213,10 +213,10 @@ final class AppShellTests: XCTestCase {
     element("navigation.inbox", in: app).tap()
     XCTAssertTrue(element("inbox.content", in: app).waitForExistence(timeout: 5))
 
-    app.buttons["chat.open"].tap()
+    app.openMainAgent()
     XCTAssertTrue(element("chat.content", in: app).waitForExistence(timeout: 5))
-    XCTAssertEqual(app.buttons["chat.close"].label, closeTitle)
-    app.buttons["chat.close"].tap()
+    XCTAssertTrue(app.navigationBars["Agent"].exists)
+    app.closeAgent()
 
     XCTAssertTrue(element("inbox.content", in: app).waitForExistence(timeout: 5))
     element("navigation.work", in: app).tap()

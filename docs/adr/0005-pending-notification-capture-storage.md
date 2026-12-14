@@ -24,3 +24,5 @@ Store forwarded captures in the Tallylane app, as JSON Lines in an app-owned dir
 The pending store is not the ledger: a capture becomes a transaction only after review and confirmation. iOS Data Protection does not guarantee forensic erasure from backups or snapshots, and the store adds no encryption beyond the platform. The review and deletion UI is tracked separately.
 
 The owner approved this direction on 2026-12-10.
+
+The iOS Settings review now supports inspecting and removing individual captures, and can remove the log after confirmation even when decoding fails. The app and intent coordinate changes to the local log. Release refuses incoming Shortcuts input until the signed-device capture and recovery checks pass. The later draft-creation path must retain raw evidence until a ledger commit can be retried safely. [Production readiness](../plans/production-readiness.md)

@@ -9,7 +9,7 @@ final class ConversationSectionUITests: XCTestCase {
       "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN", "-prototype-section-demo",
     ]
     app.launch()
-    app.buttons["chat.open"].tap()
+    app.openMainAgent()
     let recap = app.staticTexts["chat.section.recap"].firstMatch
     XCTAssertTrue(recap.waitForExistence(timeout: 10))
     XCTAssertEqual(
