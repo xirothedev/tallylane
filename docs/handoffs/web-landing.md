@@ -1,6 +1,6 @@
 # Public landing page best-practice checklist
 
-The repository has no public web app. This checklist gives the future implementer the launch requirements. Platform, layout, brand assets, and hosting are implementation decisions.
+The web starter lives in [apps/web](../../apps/web/README.md). The [landing implementation plan](../plans/web-landing.md) covers the first review build. This checklist governs public launch.
 
 - Verify the production domain, publishing entity, site ownership, HTTPS, and redirect behavior. Keep staging private or excluded from indexing. Keep deployment and rollback reproducible.
 - Lead with a concise Vietnamese explanation of what Tallylane does and who it serves. Supply an English version where maintained. State actual platform and device requirements. Show current screenshots with synthetic data and accessible descriptive text. Document only released features or clearly labeled prerelease information.
