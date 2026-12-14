@@ -14,8 +14,20 @@ Read [PRODUCT.md](../../PRODUCT.md), [COMPLIANCE.md](../../COMPLIANCE.md), and t
 ## 1. Get a signed synthetic build to internal testers
 
 1. Assign an owner for the Apple Developer team, App Store Connect app record, bundle IDs and signing. Verify the archive's configuration, entitlements, version/build number, minimum supported OS, and the runner's accepted SDK. Configure the `ios-internal-testflight` GitHub environment and its `ASC_PRIVATE_KEY`, `ASC_KEY_ID`, and `ASC_ISSUER_ID` secrets. The `xcode-27` runner needs an authorized signing identity and matching provisioning. Keep the repository variable `TESTFLIGHT_ENABLED` disabled until this setup is approved.
-2. Verify that the signed Release build cannot open the real ledger or accept raw Shortcuts input. Its shell identifies itself as a test build with sample data. Keep that scope in tester notes. If Debug-only transaction tests must be available to testers, add an isolated synthetic configuration and sandbox before enabling those flows. Dispatch the internal-only workflow from the default branch with a new build number, then record the processed build and tester access. [Apple's internal TestFlight guidance](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers)
+2. Verify that the signed Release build cannot open the real ledger or accept raw Shortcuts input. Its shell identifies itself as a test build with sample data. Keep that scope in tester notes. If Debug-only transaction tests must be available to testers, add an isolated synthetic configuration and sandbox before enabling those flows. Push a new TestFlight tag as described below, then record the processed build and tester access. [Apple's internal TestFlight guidance](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers)
 3. Smoke test clean install, upgrade, offline launch, iPhone and iPad navigation, Work/Inbox/Agent, VoiceOver and large text. Check unavailable states for manual entry, model, network, sync and Shortcuts. Keep synthetic fixtures out of the real-data configuration. Preserve existing user installations when arranging device checks.
+
+### Trigger an internal TestFlight release
+
+After signing and the environment are configured and `TESTFLIGHT_ENABLED` is enabled, tag an approved commit on the default branch. Use `testflight/<build-number>` with a new positive integer for the current marketing version. If the environment limits deployments to selected refs, allow the tag pattern `testflight/*`.
+
+```sh
+git fetch origin main
+git tag -a testflight/123 origin/main -m "Internal TestFlight build 123"
+git push origin refs/tags/testflight/123
+```
+
+The tag workflow validates ancestry and runs the full CI suite on the tagged commit. The signed Release archive starts only after all required CI jobs pass, including the Swift simulator build and unit tests. Upload follows a successful archive and its resource and privacy checks. The tag number supplies `CURRENT_PROJECT_VERSION`. Rerun a failed workflow to retry the same commit. Use a new tag for code changes and leave existing release tags in place. [Internal TestFlight workflow](../../.github/workflows/release-testflight.yml)
 
 ## 2. Open the real local-data path
 
@@ -43,7 +55,7 @@ A local-first release can keep sign-in and sync unavailable until their acceptan
 - Added a Settings → Privacy destination for existing Shortcuts captures. Inspect the received time and original text, review suggested amount and direction when recognized, or confirm deletion of one or all captures. The Release App Intent returns unavailable before reading or storing forwarded input.
 - Coordinated capture store operations and prevented append from treating an unreadable log as empty. Capture inspection stays separate from ledger writes.
 - Added an optional, default-off local diagnostic counter with fixed event kinds and no network code. The preference survives a relaunch. In-memory counters are cleared on opt-out or process exit.
-- Replaced the TestFlight placeholder with a manually dispatched internal-only workflow. Added `Tools/ios.sh build --release` for unsigned Release Simulator compilation. A signed archive, upload, and device install remain unverified.
+- Replaced the TestFlight placeholder with an internal-only workflow. Added `Tools/ios.sh build --release` for unsigned Release Simulator compilation. A signed archive, upload, and device install remain unverified.
 
 ## Verification on 2026-12-13
 
