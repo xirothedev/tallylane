@@ -1,6 +1,6 @@
 import Foundation
 
-public enum WorkSection: String, CaseIterable, Identifiable {
+public enum WorkSection: String, CaseIterable, Identifiable, Codable, Sendable {
   case automations, suggested, tasks
   public var id: Self { self }
   public var titleKey: String { "work.section.\(rawValue)" }
@@ -13,8 +13,10 @@ public enum WorkSection: String, CaseIterable, Identifiable {
   }
 }
 
-public enum PrototypeStatus: String, CaseIterable {
-  case draft, awaitingApproval, approvedDemo, paused, suggested, todo, inProgress, completed
+public enum PrototypeStatus: String, CaseIterable, Codable, Sendable {
+  public static let taskOptions: [Self] = [.backlog, .todo, .inProgress, .completed]
+  case draft, awaitingApproval, approvedDemo, paused, suggested, backlog, todo, inProgress,
+    completed
   public var titleKey: String { "status.\(rawValue)" }
   public var symbol: String {
     switch self {
@@ -23,6 +25,7 @@ public enum PrototypeStatus: String, CaseIterable {
     case .approvedDemo: "checkmark.seal"
     case .paused: "pause.circle"
     case .suggested: "sparkle"
+    case .backlog: "circle.dotted"
     case .todo: "circle"
     case .inProgress: "circle.lefthalf.filled"
     case .completed: "checkmark.circle.fill"
@@ -30,7 +33,7 @@ public enum PrototypeStatus: String, CaseIterable {
   }
 }
 
-public struct PrototypeWorkItem: Identifiable {
+public struct PrototypeWorkItem: Identifiable, Codable, Equatable, Sendable {
   public let id: String
   public internal(set) var section: WorkSection
   public let titleKey: String
@@ -44,15 +47,20 @@ public struct PrototypeWorkItem: Identifiable {
   public internal(set) var customSchedule: String?
   public internal(set) var dueDate: Date?
   public internal(set) var automation: AutomationConfiguration?
+  public internal(set) var savedTaskProperties: TaskProperties? = nil
+  public internal(set) var savedDocumentIDs: [UUID]? = nil
+
+  public var taskProperties: TaskProperties { savedTaskProperties ?? .init() }
+  public var documentIDs: [UUID] { savedDocumentIDs ?? [] }
 }
 
-public struct AutomationConfiguration: Equatable {
-  public enum Timing: String, CaseIterable {
+public struct AutomationConfiguration: Equatable, Codable, Sendable {
+  public enum Timing: String, CaseIterable, Codable, Sendable {
     case existing, manual, once, weekly
     public var titleKey: String { "automation.timing.\(rawValue)" }
   }
 
-  public enum Action: String, CaseIterable {
+  public enum Action: String, CaseIterable, Codable, Sendable {
     case showInAgent, notifyInbox
     public var titleKey: String { "automation.action.\(rawValue)" }
   }
@@ -115,11 +123,12 @@ public struct PrototypeInboxItem: Identifiable {
 }
 
 public enum PrototypeTaskBadge: Equatable {
-  case notStarted, inProgress, completed
+  case backlog, notStarted, inProgress, completed
 
   public init?(section: WorkSection, status: PrototypeStatus) {
     guard section == .tasks else { return nil }
     switch status {
+    case .backlog: self = .backlog
     case .todo: self = .notStarted
     case .inProgress: self = .inProgress
     case .completed: self = .completed
@@ -129,6 +138,7 @@ public enum PrototypeTaskBadge: Equatable {
 
   public var symbol: String {
     switch self {
+    case .backlog: "circle.dotted"
     case .notStarted: "circle"
     case .inProgress: "circle.lefthalf.filled"
     case .completed: "checkmark.circle.fill"
@@ -137,6 +147,7 @@ public enum PrototypeTaskBadge: Equatable {
 
   public var titleKey: String {
     switch self {
+    case .backlog: "status.backlog"
     case .notStarted: "inbox.task.notStarted"
     case .inProgress: "inbox.task.inProgress"
     case .completed: "inbox.task.completed"
@@ -216,6 +227,10 @@ public enum PrototypeAppearance: String, CaseIterable {
 }
 
 public enum PrototypeRoute: Hashable {
+  case document(UUID)
+  case project(UUID)
+  case recordedTransaction(UUID)
+  case source(String)
   case work(String)
   case section(WorkSection)
   case inbox(String)

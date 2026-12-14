@@ -22,101 +22,102 @@
     }
 
     var body: some View {
-      NavigationStack {
-        List {
-          Section {
-            Text(verbatim: record.signedAmount(locale: locale))
-              .font(.title.weight(.semibold))
-              .monospacedDigit()
-            LabeledContent("entry.date", value: record.draft.dateText(locale: locale))
-            LabeledContent("entry.direction") {
-              Text(LocalizedStringKey("entry.direction." + record.draft.direction.rawValue))
-            }
-            .accessibilityIdentifier("transactions.recorded.direction")
-            LabeledContent("entry.meaning") {
-              Text(LocalizedStringKey("entry.meaning." + record.draft.meaning.rawValue))
-            }
-            .accessibilityIdentifier("transactions.recorded.meaning")
-            LabeledContent("source.category") {
-              if let category = record.value.category {
-                Text(verbatim: category)
-              } else {
-                Text("entry.category.uncategorized")
-              }
-            }
-            if let source = record.value.sourceID {
-              LabeledContent("source.import", value: source)
-            }
-            if let account = record.value.accountID {
-              LabeledContent("source.account", value: account)
+      List {
+        Section {
+          Text(verbatim: record.signedAmount(locale: locale))
+            .font(.title.weight(.semibold))
+            .monospacedDigit()
+          LabeledContent("entry.date", value: record.draft.dateText(locale: locale))
+          LabeledContent("entry.direction") {
+            Text(LocalizedStringKey("entry.direction." + record.draft.direction.rawValue))
+          }
+          .accessibilityIdentifier("transactions.recorded.direction")
+          LabeledContent("entry.meaning") {
+            Text(LocalizedStringKey("entry.meaning." + record.draft.meaning.rawValue))
+          }
+          .accessibilityIdentifier("transactions.recorded.meaning")
+          LabeledContent("source.category") {
+            if let category = record.value.category {
+              Text(verbatim: category)
+            } else {
+              Text("entry.category.uncategorized")
             }
           }
-          if !record.draft.note.isEmpty {
-            Section("entry.note") {
-              Text(verbatim: record.draft.note).textSelection(.enabled)
-            }
+          if let source = record.value.sourceID {
+            LabeledContent("source.import", value: source)
           }
-          if !record.revisions.isEmpty {
-            Section("transaction.history") {
-              ForEach(record.revisions.indices.reversed(), id: \.self) { index in
-                let revision = record.revisions[index]
-                DisclosureGroup {
-                  revisionFields(revision.beforeDraft)
-                } label: {
-                  Text(revision.time, format: .dateTime.day().month().hour().minute())
-                }
-                .accessibilityIdentifier("transactions.recorded.revision")
-              }
-            }
+          if let account = record.value.accountID {
+            LabeledContent("source.account", value: account)
           }
         }
-        .navigationTitle("transactions.recorded.detail")
-        .navigationBarTitleDisplayMode(.inline)
-        .accessibilityAction(.escape) { dismiss() }
-        .toolbar {
-          if store != nil {
-            ToolbarItem(placement: .primaryAction) {
-              Menu {
-                Button("transaction.edit", systemImage: "pencil") { editing = true }
-                  .accessibilityIdentifier("transactions.recorded.edit")
-                Button("transaction.delete", systemImage: "trash", role: .destructive) {
-                  confirmingDelete = true
-                }
-                .accessibilityIdentifier("transactions.recorded.delete")
+        if !record.draft.note.isEmpty {
+          Section("entry.note") {
+            Text(verbatim: record.draft.note).textSelection(.enabled)
+          }
+        }
+        if !record.revisions.isEmpty {
+          Section("transaction.history") {
+            ForEach(record.revisions.indices.reversed(), id: \.self) { index in
+              let revision = record.revisions[index]
+              DisclosureGroup {
+                revisionFields(revision.beforeDraft)
               } label: {
-                Label("navigation.more", systemImage: "ellipsis").labelStyle(.iconOnly)
+                Text(revision.time, format: .dateTime.day().month().hour().minute())
               }
-              .accessibilityIdentifier("transactions.recorded.actions")
+              .accessibilityIdentifier("transactions.recorded.revision")
             }
           }
-        }
-        .confirmationDialog(
-          "transaction.delete.confirm", isPresented: $confirmingDelete,
-          titleVisibility: .visible
-        ) {
-          Button("transaction.delete", role: .destructive, action: removeRecord)
-            .accessibilityIdentifier("transactions.recorded.delete.confirm")
-          Button("action.cancel", role: .cancel) {}
-        } message: {
-          Text("transaction.delete.notice")
-        }
-        .sheet(isPresented: $editing) {
-          if let store {
-            SyntheticManualEntryView(
-              store: store, record: record,
-              onTransactionSaved: {
-                if let changed = store.records.first(where: { $0.id == record.id }) {
-                  record = changed
-                }
-                onChange?()
-              },
-              onFinish: { editing = false })
-          }
-        }
-        .alert("transaction.storage.error", isPresented: $failed) {
-          Button("action.done", role: .cancel) {}
         }
       }
+      .navigationTitle("transactions.recorded.detail")
+      .navigationBarTitleDisplayMode(.inline)
+      .accessibilityAction(.escape) { dismiss() }
+      .toolbar {
+        if store != nil {
+          ToolbarItem(placement: .primaryAction) {
+            Menu {
+              Button("transaction.edit", systemImage: "pencil") { editing = true }
+                .accessibilityIdentifier("transactions.recorded.edit")
+              Button("transaction.delete", systemImage: "trash", role: .destructive) {
+                confirmingDelete = true
+              }
+              .accessibilityIdentifier("transactions.recorded.delete")
+            } label: {
+              Label("navigation.more", systemImage: "ellipsis").labelStyle(.iconOnly)
+            }
+            .accessibilityIdentifier("transactions.recorded.actions")
+          }
+        }
+      }
+      .confirmationDialog(
+        "transaction.delete.confirm", isPresented: $confirmingDelete,
+        titleVisibility: .visible
+      ) {
+        Button("transaction.delete", role: .destructive, action: removeRecord)
+          .accessibilityIdentifier("transactions.recorded.delete.confirm")
+        Button("action.cancel", role: .cancel) {}
+      } message: {
+        Text("transaction.delete.notice")
+      }
+      .sheet(isPresented: $editing) {
+        if let store {
+          SyntheticManualEntryView(
+            store: store, record: record,
+            onTransactionSaved: {
+              if let changed = store.records.first(where: { $0.id == record.id }) {
+                record = changed
+              }
+              onChange?()
+            },
+            onFinish: { editing = false }
+          )
+          .composerSheetPresentation()
+        }
+      }
+      .alert("transaction.storage.error", isPresented: $failed) {
+        Button("action.done", role: .cancel) {}
+      }
+      .modifier(CompactDockClearance())
     }
 
     private func removeRecord() {

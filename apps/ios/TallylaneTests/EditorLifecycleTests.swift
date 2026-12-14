@@ -67,11 +67,12 @@ final class EditorLifecycleTests: XCTestCase {
   func testTaskEditsPreserveOriginAndDeletionRetainsFinding() throws {
     let store = PrototypeStore()
     let id = try XCTUnwrap(store.taskFromInbox("rent-proposal"))
+    let original = try XCTUnwrap(store.item(id))
     let dueDate = Date()
     XCTAssertTrue(
       store.editTask(
-        id, title: "Follow up", note: "",
-        dueDate: dueDate, status: .inProgress))
+        original, fields: .init(title: "Follow up", note: "", dueDate: dueDate, status: .inProgress)
+      ))
     XCTAssertEqual(store.item(id)?.originInboxID, "rent-proposal")
     XCTAssertEqual(store.item(id)?.dueDate, dueDate)
     XCTAssertEqual(store.item(id)?.status, .inProgress)

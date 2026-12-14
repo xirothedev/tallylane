@@ -94,7 +94,7 @@ private struct InboxStateActions: View {
       if item.isRead { store.markUnread(item.id) } else { store.markRead(item.id) }
       diagnostics.record(.inboxStateChanged)
     }
-    .tint(.blue)
+    .tint(PrototypeTheme.accent)
     .accessibilityIdentifier("inbox.toggleRead.\(item.id)")
     let dismissed = item.outcome == .dismissed
     Button(

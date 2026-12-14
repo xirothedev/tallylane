@@ -1,0 +1,283 @@
+import Foundation
+
+extension PrototypeStore {
+  public var projects: [PersonalProject] { personalWork.projects }
+  public var documents: [PersonalDocument] { personalWork.documents }
+
+  public func project(_ id: UUID?) -> PersonalProject? {
+    projects.first { $0.id == id }
+  }
+
+  public func document(_ id: UUID) -> PersonalDocument? {
+    documents.first { $0.id == id }
+  }
+
+  public var taskLabels: [String] {
+    var keys = Set<String>()
+    return work.filter { $0.section == .tasks }.flatMap { $0.taskProperties.labels }
+      .filter { keys.insert($0.lowercased()).inserted }
+      .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+  }
+
+  @discardableResult
+  public func saveProject(_ draft: PersonalProject, replacing original: PersonalProject? = nil)
+    -> Bool
+  {
+    let existing = project(draft.id)
+    guard original == existing else { return personalWorkFailure("personal.error.changed") }
+    var project = draft
+    project.title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard (1...160).contains(project.title.count), project.summary.count <= 2_000,
+      !projects.contains(where: {
+        $0.id != draft.id && $0.title.localizedCaseInsensitiveCompare(project.title) == .orderedSame
+      })
+    else { return personalWorkFailure("project.error.invalid") }
+    var next = personalWork
+    next.projects.removeAll { $0.id == draft.id }
+    next.projects.append(project)
+    return updatePersonalWork(next)
+  }
+
+  @discardableResult
+  public func deleteProject(_ id: UUID) -> Bool {
+    guard project(id) != nil else { return personalWorkFailure("personal.error.changed") }
+    var next = personalWork
+    next.projects.removeAll { $0.id == id }
+    for index in next.tasks.indices where next.tasks[index].taskProperties.projectID == id {
+      next.tasks[index].savedTaskProperties?.projectID = nil
+    }
+    for index in next.documents.indices where next.documents[index].projectID == id {
+      next.documents[index].projectID = nil
+      next.documents[index].updatedAt = .now
+    }
+    guard updatePersonalWork(next) else { return false }
+    for index in work.indices where work[index].taskProperties.projectID == id {
+      work[index].savedTaskProperties?.projectID = nil
+    }
+    return true
+  }
+
+  @discardableResult
+  public func saveDocument(
+    _ draft: PersonalDocument, replacing original: PersonalDocument? = nil,
+    importing attachments: [DocumentAttachmentInput] = [], linkingTaskID: String? = nil
+  ) async -> Bool {
+    let existing = document(draft.id)
+    guard existing == original else { return personalWorkFailure("personal.error.changed") }
+    let oldAttachments = existing?.attachments ?? []
+    let incoming = attachments.map(\.metadata)
+    var document = draft
+    document.title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
+    document.updatedAt = .now
+    let oldLinks = Set(existing?.linkedDocumentIDs ?? [])
+    guard (1...160).contains(document.title.count), document.body.utf8.count <= 250_000,
+      draft.projectID == nil || project(draft.projectID) != nil,
+      Set(draft.linkedDocumentIDs).count == draft.linkedDocumentIDs.count,
+      draft.linkedDocumentIDs.allSatisfy({
+        $0 != draft.id && (oldLinks.contains($0) || self.document($0) != nil)
+      }),
+      Set(document.attachments.map(\.id)).count == document.attachments.count,
+      document.attachments.count <= 30,
+      document.attachments.allSatisfy({ oldAttachments.contains($0) || incoming.contains($0) }),
+      incoming.allSatisfy({ document.attachments.contains($0) && !oldAttachments.contains($0) }),
+      document.attachments.reduce(0, { $0 + $1.byteCount })
+        <= DocumentAttachmentInput.documentByteLimit
+    else { return personalWorkFailure() }
+
+    var next = personalWork
+    next.documents.removeAll { $0.id == draft.id }
+    next.documents.insert(document, at: 0)
+    var linkedTask: PrototypeWorkItem?
+    if let linkingTaskID {
+      guard let index = work.firstIndex(where: { $0.id == linkingTaskID && $0.section == .tasks })
+      else { return personalWorkFailure("personal.error.changed") }
+      var task = work[index]
+      if !task.documentIDs.contains(draft.id) {
+        task.savedDocumentIDs = task.documentIDs + [draft.id]
+        next.upsert(task)
+        linkedTask = task
+      }
+    }
+    let removed = Set(oldAttachments.map(\.id)).subtracting(document.attachments.map(\.id))
+    guard await updatePersonalFiles(next, importing: attachments, removing: removed)
+    else { return false }
+    if let task = linkedTask, let index = work.firstIndex(where: { $0.id == task.id }) {
+      work[index] = task
+    }
+    return true
+  }
+
+  @discardableResult
+  public func deleteDocument(_ id: UUID) async -> Bool {
+    guard let document = document(id) else { return personalWorkFailure("personal.error.changed") }
+    var next = personalWork
+    next.documents.removeAll { $0.id == id }
+    return await updatePersonalFiles(next, removing: Set(document.attachments.map(\.id)))
+  }
+
+  @discardableResult
+  public func setDocumentLink(_ documentID: UUID, onTask id: String, linked: Bool) -> Bool {
+    guard let index = work.firstIndex(where: { $0.id == id && $0.section == .tasks }),
+      !linked || document(documentID) != nil
+    else { return personalWorkFailure("personal.error.changed") }
+    var task = work[index]
+    if task.documentIDs.contains(documentID) == linked { return true }
+    task.savedDocumentIDs =
+      linked
+      ? task.documentIDs + [documentID] : task.documentIDs.filter { $0 != documentID }
+    guard savePersonalTask(task) else { return false }
+    work[index] = task
+    return true
+  }
+
+  public func attachmentData(_ attachmentID: UUID, in documentID: UUID) async throws -> Data {
+    guard document(documentID)?.attachments.contains(where: { $0.id == attachmentID }) == true
+    else { throw PersonalWorkError.unavailable }
+    if let personalPersistence {
+      return try await Task.detached(priority: .userInitiated) {
+        try personalPersistence.data(for: attachmentID)
+      }.value
+    }
+    guard let bytes = transientAttachments[attachmentID] else {
+      throw PersonalWorkError.unavailable
+    }
+    return bytes
+  }
+
+  @discardableResult
+  public func clearPersonalWork() async -> Bool {
+    let attachmentIDs = personalWork.documents.flatMap(\.attachments).map(\.id)
+    guard await updatePersonalFiles(.init(), removing: Set(attachmentIDs)) else { return false }
+    let fixtureTasks = PrototypeFixtures.work.filter { $0.section == .tasks }
+    work.removeAll { $0.section == .tasks }
+    if scenario == .samples { work.append(contentsOf: fixtureTasks) }
+    for index in inbox.indices {
+      if let workID = inbox[index].workID, item(workID) == nil { inbox[index].workID = nil }
+    }
+    return true
+  }
+
+  func validatedTask(_ candidate: PrototypeWorkItem) -> PrototypeWorkItem? {
+    let title = candidate.customTitle?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    let note = candidate.customSummary?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    var properties = candidate.taskProperties
+    var seen = Set<String>()
+    properties.labels = properties.labels.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+      .filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }
+    guard (1...160).contains(title.count), note.count <= 2_000,
+      PrototypeTaskBadge(section: .tasks, status: candidate.status) != nil,
+      candidate.dueDate?.timeIntervalSinceReferenceDate.isFinite != false,
+      properties.labels.count <= 20, properties.labels.allSatisfy({ $0.count <= 40 }),
+      properties.projectID == nil || project(properties.projectID) != nil
+    else { return nil }
+    var task = candidate
+    task.customTitle = title
+    task.customSummary = note
+    task.savedTaskProperties = properties
+    return task
+  }
+
+  @discardableResult
+  func savePersonalTask(_ task: PrototypeWorkItem) -> Bool {
+    var next = personalWork
+    next.upsert(task)
+    return updatePersonalWork(next)
+  }
+
+  @discardableResult
+  func updatePersonalWork(
+    _ snapshot: PersonalWorkSnapshot, importing attachments: [DocumentAttachmentInput] = [],
+    removing attachmentIDs: Set<UUID> = []
+  ) -> Bool {
+    guard !personalWorkUnavailable, !personalWritePending else { return personalWorkFailure() }
+    var next = snapshot
+    next.revision = UUID()
+    do {
+      try personalPersistence?.commit(
+        next, replacing: personalWork, importing: attachments, removing: attachmentIDs)
+    } catch PersonalWorkError.stale {
+      reloadPersonalWork()
+      return personalWorkFailure("personal.error.changed")
+    } catch {
+      return personalWorkFailure()
+    }
+    if personalPersistence == nil {
+      for attachment in attachments {
+        transientAttachments[attachment.metadata.id] = attachment.bytes
+      }
+      for id in attachmentIDs { transientAttachments[id] = nil }
+    }
+    personalWork = next
+    return true
+  }
+
+  private func updatePersonalFiles(
+    _ snapshot: PersonalWorkSnapshot, importing attachments: [DocumentAttachmentInput] = [],
+    removing attachmentIDs: Set<UUID>
+  ) async -> Bool {
+    guard let personalPersistence else {
+      return updatePersonalWork(snapshot, importing: attachments, removing: attachmentIDs)
+    }
+    guard !personalWorkUnavailable, !personalWritePending else { return personalWorkFailure() }
+    personalWritePending = true
+    defer { personalWritePending = false }
+    let previous = personalWork
+    var next = snapshot
+    next.revision = UUID()
+    let committed = next
+    do {
+      try await Task.detached(priority: .userInitiated) {
+        try personalPersistence.commit(
+          committed, replacing: previous, importing: attachments, removing: attachmentIDs)
+      }.value
+      personalWork = committed
+      return true
+    } catch PersonalWorkError.stale {
+      reloadPersonalWork()
+      return personalWorkFailure("personal.error.changed")
+    } catch {
+      return personalWorkFailure()
+    }
+  }
+
+  private func reloadPersonalWork() {
+    guard let latest = try? personalPersistence?.load() else { return }
+    let replacedTaskIDs = Set(personalWork.tasks.map(\.id) + latest.tasks.map(\.id))
+    work.removeAll {
+      replacedTaskIDs.contains($0.id) || latest.removedFixtureTaskIDs.contains($0.id)
+    }
+    if scenario == .samples {
+      let restoredFixtures = PrototypeFixtures.work.filter { fixture in
+        fixture.section == .tasks && !latest.removedFixtureTaskIDs.contains(fixture.id)
+          && !latest.tasks.contains { $0.id == fixture.id }
+          && !work.contains { $0.id == fixture.id }
+      }
+      work.append(contentsOf: restoredFixtures)
+    }
+    work.insert(contentsOf: latest.tasks, at: 0)
+    personalWork = latest
+    for index in inbox.indices {
+      if let task = latest.tasks.first(where: { $0.originInboxID == inbox[index].id }) {
+        inbox[index].workID = task.id
+      } else if let workID = inbox[index].workID, item(workID) == nil {
+        inbox[index].workID = nil
+      }
+    }
+  }
+
+  @discardableResult
+  func personalWorkFailure(_ key: String = "personal.error.save") -> Bool {
+    feedbackKey = key
+    return false
+  }
+}
+
+extension PersonalWorkSnapshot {
+  fileprivate mutating func upsert(_ task: PrototypeWorkItem) {
+    if let index = tasks.firstIndex(where: { $0.id == task.id }) {
+      tasks[index] = task
+    } else {
+      tasks.insert(task, at: 0)
+    }
+  }
+}

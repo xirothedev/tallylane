@@ -9,14 +9,12 @@ struct SearchView<Detail: View>: View {
   @Binding var path: [PrototypeRoute]
   let focus: FocusState<Bool>.Binding
   @ViewBuilder let detail: (PrototypeRoute) -> Detail
-  @Namespace private var transition
   #if DEBUG
     var recorded: [SyntheticManualEntry.Record] = []
     var drafts: [SyntheticManualEntry.DraftRecord] = []
     var editorStore: SyntheticManualEntry.MemoryStore?
     var onChange: (() -> Void)?
     var onOpenDraft: ((UUID) -> Void)?
-    @State private var selectedRecord: SyntheticManualEntry.Record?
   #endif
 
   var body: some View {
@@ -34,22 +32,8 @@ struct SearchView<Detail: View>: View {
           .accessibilityIdentifier("search.content")
       }
       .modifier(MainPageStyle(title: "navigation.search"))
-      .navigationDestination(for: PrototypeRoute.self) { route in
-        if reduceMotion || width == .regular {
-          detail(route)
-        } else {
-          detail(route)
-            .navigationTransition(.zoom(sourceID: route, in: transition))
-        }
-      }
+      .navigationDestination(for: PrototypeRoute.self) { route in detail(route) }
     }
-    #if DEBUG
-      .sheet(item: $selectedRecord) { record in
-        RecordedTransactionDetail(record: record, store: editorStore, onChange: onChange)
-        .presentationSizing(.form)
-        .presentationDragIndicator(.visible)
-      }
-    #endif
   }
 
   private var resultPane: some View {
@@ -100,23 +84,11 @@ struct SearchView<Detail: View>: View {
         path.append(route)
       } label: {
         resultLabel(hit)
-          .matchedTransitionSource(id: route, in: transition)
       }
       .buttonStyle(.plain)
-    } else if case .transaction(let id) = hit.kind, let source = store.source(id) {
-      SourceDetailButton(
-        source: source, willOpen: { focus.wrappedValue = false }, label: { resultLabel(hit) })
     } else {
       #if DEBUG
-        if case .recorded(let record) = hit.kind {
-          Button {
-            focus.wrappedValue = false
-            selectedRecord = record
-          } label: {
-            resultLabel(hit)
-          }
-          .buttonStyle(.plain)
-        } else if case .draft(let id) = hit.kind {
+        if case .draft(let id) = hit.kind {
           Button {
             focus.wrappedValue = false
             onOpenDraft?(id)
@@ -130,7 +102,7 @@ struct SearchView<Detail: View>: View {
   }
 
   private func resultLabel(_ hit: SearchHit) -> some View {
-    CompactRow(symbol: hit.symbol, symbolColor: PrototypeTheme.secondaryText) {
+    CompactRow(symbol: hit.symbol, symbolColor: hit.symbolColor ?? PrototypeTheme.secondaryText) {
       VStack(alignment: .leading, spacing: 3) {
         Group {
           if let title = hit.customTitle {
@@ -161,6 +133,21 @@ struct SearchView<Detail: View>: View {
         SearchHit(
           kind: .work(item.id), titleKey: item.titleKey, symbol: item.status.symbol,
           customTitle: item.customTitle))
+    }
+    for document in store.documents
+    where document.title.localizedStandardContains(needle)
+      || document.body.localizedStandardContains(needle)
+    {
+      hits.append(
+        .init(
+          kind: .document(document.id), titleKey: "", symbol: "doc.text",
+          customTitle: document.title))
+    }
+    for project in store.projects where project.title.localizedStandardContains(needle) {
+      hits.append(
+        .init(
+          kind: .project(project.id), titleKey: "", symbol: project.icon.symbol,
+          customTitle: project.title, symbolColor: project.tint.color))
     }
     for item in store.inbox where matches(item.titleKey, needle) {
       hits.append(
@@ -263,6 +250,8 @@ private struct SearchHit: Identifiable {
     case work(String)
     case inbox(String)
     case transaction(String)
+    case document(UUID)
+    case project(UUID)
     #if DEBUG
       case recorded(SyntheticManualEntry.Record)
       case draft(UUID)
@@ -273,6 +262,8 @@ private struct SearchHit: Identifiable {
       case .work: "search.kind.work"
       case .inbox: "search.kind.inbox"
       case .transaction: "search.kind.transaction"
+      case .document: "document.singular"
+      case .project: "task.project"
       #if DEBUG
         case .recorded: "search.kind.transaction"
         case .draft: "entry.drafts.inbox.item"
@@ -284,9 +275,12 @@ private struct SearchHit: Identifiable {
       switch self {
       case .work(let id): .work(id)
       case .inbox(let id): .inbox(id)
-      case .transaction: nil
+      case .transaction(let id): .source(id)
+      case .document(let id): .document(id)
+      case .project(let id): .project(id)
       #if DEBUG
-        case .recorded, .draft: nil
+        case .recorded(let record): .recordedTransaction(record.id)
+        case .draft: nil
       #endif
       }
     }
@@ -296,6 +290,8 @@ private struct SearchHit: Identifiable {
       case .work(let id): "work.\(id)"
       case .inbox(let id): "inbox.\(id)"
       case .transaction(let id): "transaction.\(id)"
+      case .document(let id): "document.\(id)"
+      case .project(let id): "project.\(id)"
       #if DEBUG
         case .recorded(let record): "recorded.\(record.id)"
         case .draft(let id): "draft.\(id)"
@@ -308,6 +304,7 @@ private struct SearchHit: Identifiable {
   let titleKey: String
   let symbol: String
   var customTitle: String? = nil
+  var symbolColor: Color? = nil
 
   var id: String { kind.id }
   var title: LocalizedStringKey { LocalizedStringKey(titleKey) }

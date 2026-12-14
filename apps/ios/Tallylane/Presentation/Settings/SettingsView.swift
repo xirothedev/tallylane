@@ -8,6 +8,8 @@ struct SettingsView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var unavailableDeletion = false
   @State private var confirmingHistory = false
+  @State private var confirmingPersonalWork = false
+  @State private var personalFailure: String?
   @State private var profile: AppAccountProfile?
   @State private var offline = false
 
@@ -83,6 +85,13 @@ struct SettingsView: View {
         .accessibilityIdentifier("settings.deletion.history")
         .modifier(SettingsRowInsets())
         deletionRow("settings.deletion.memory", symbol: "archivebox", id: "memory")
+        Button {
+          confirmingPersonalWork = true
+        } label: {
+          settingsRow("personal.deleteAll", symbol: "doc.on.doc") { EmptyView() }
+        }
+        .buttonStyle(.plain)
+        .modifier(SettingsRowInsets())
         NavigationLink {
           PendingCapturesView()
         } label: {
@@ -129,6 +138,21 @@ struct SettingsView: View {
     } message: {
       Text("settings.history.scope")
     }
+    .confirmationDialog(
+      "personal.deleteAll", isPresented: $confirmingPersonalWork, titleVisibility: .visible
+    ) {
+      Button("personal.deleteAll", role: .destructive) {
+        Task {
+          if !(await store.clearPersonalWork()) {
+            personalFailure = store.personalWorkFailureMessage
+          }
+        }
+      }
+      Button("action.cancel", role: .cancel) {}
+    } message: {
+      Text("personal.deleteAll.details")
+    }
+    .personalWorkFailureAlert($personalFailure)
     .confirmationDialog(
       "settings.deletion.unavailable", isPresented: $unavailableDeletion, titleVisibility: .visible
     ) {

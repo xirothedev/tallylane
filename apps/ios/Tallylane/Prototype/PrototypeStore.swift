@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-// Conversation and fixture state is session-only. An optional app-owned day marker may persist.
+// Conversations and Automation fixtures are session-only. Personal work has its own local store.
 @MainActor @Observable
 public final class PrototypeStore {
   public enum MainTriggerKind {
@@ -28,8 +28,8 @@ public final class PrototypeStore {
     var questionFlow: AskQuestionFlow?
   }
 
-  public private(set) var work: [PrototypeWorkItem] = []
-  public private(set) var inbox: [PrototypeInboxItem] = []
+  public internal(set) var work: [PrototypeWorkItem] = []
+  public internal(set) var inbox: [PrototypeInboxItem] = []
   public private(set) var chatSession = UnifiedChatSession()
   public private(set) var messages: [PrototypeMessage] = []
   public private(set) var questionFlow: AskQuestionFlow?
@@ -45,6 +45,11 @@ public final class PrototypeStore {
   private let preferences: UserDefaults?
   private let preferencesDomain: String?
   private var visits: ChatVisitPolicy
+  @ObservationIgnored let personalPersistence: (any PersonalWorkPersistence)?
+  var personalWork = PersonalWorkSnapshot()
+  @ObservationIgnored var transientAttachments: [UUID: Data] = [:]
+  @ObservationIgnored var personalWritePending = false
+  public private(set) var personalWorkUnavailable = false
 
   #if DEBUG
     public struct DraftTimelineEvent: Sendable {
@@ -79,15 +84,22 @@ public final class PrototypeStore {
   }
   public private(set) var scenario: PrototypeScenario = .samples
   public var appearance: PrototypeAppearance = .system
-  public private(set) var feedbackKey: String?
+  public internal(set) var feedbackKey: String?
   public let showsDebugMenu: Bool
   #if DEBUG
     public let showsDraftTimelineDebug: Bool
   #endif
 
   public init(
-    arguments: [String] = [], preferences: UserDefaults? = nil, preferencesDomain: String? = nil
+    arguments: [String] = [], preferences: UserDefaults? = nil, preferencesDomain: String? = nil,
+    personalPersistence: (any PersonalWorkPersistence)? = nil
   ) {
+    self.personalPersistence = personalPersistence
+    do {
+      personalWork = try personalPersistence?.load() ?? PersonalWorkSnapshot()
+    } catch {
+      personalWorkUnavailable = true
+    }
     self.preferences = preferences
     self.preferencesDomain = preferencesDomain
     let stored: Date?
@@ -148,7 +160,21 @@ public final class PrototypeStore {
   public func load(_ scenario: PrototypeScenario) {
     self.scenario = scenario
     work = scenario == .samples ? PrototypeFixtures.work : []
+    work.removeAll { fixture in
+      personalWork.removedFixtureTaskIDs.contains(fixture.id)
+        || personalWork.tasks.contains { $0.id == fixture.id }
+    }
+    work.insert(contentsOf: personalWork.tasks, at: 0)
     inbox = scenario == .samples ? PrototypeFixtures.inbox(now: Date()) : []
+    for index in inbox.indices {
+      if let task = personalWork.tasks.first(where: { $0.originInboxID == inbox[index].id }) {
+        inbox[index].workID = task.id
+      } else if let workID = inbox[index].workID,
+        personalWork.removedFixtureTaskIDs.contains(workID)
+      {
+        inbox[index].workID = nil
+      }
+    }
     chatSession = UnifiedChatSession()
     chatCompositionActive = false
     messages = []
@@ -732,11 +758,13 @@ public final class PrototypeStore {
   }
 
   public func acceptSuggestion(_ id: String) {
-    guard let index = work.firstIndex(where: { $0.id == id }),
-      work[index].section == .suggested
+    guard let index = work.firstIndex(where: { $0.id == id && $0.section == .suggested })
     else { return }
-    work[index].section = .tasks
-    work[index].status = .todo
+    var task = work[index]
+    task.section = .tasks
+    task.status = .todo
+    guard savePersonalTask(task) else { return }
+    work[index] = task
     feedbackKey = nil
   }
 
@@ -746,46 +774,52 @@ public final class PrototypeStore {
   }
 
   @discardableResult
-  public func createTask(
-    title: String, note: String, dueDate: Date? = nil, status: PrototypeStatus = .todo
-  ) -> String? {
-    let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
-    let note = note.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !title.isEmpty, title.count <= 160, note.count <= 2_000,
-      PrototypeTaskBadge(section: .tasks, status: status) != nil
-    else { return nil }
-    let id = UUID().uuidString
-    work.insert(
-      .init(
-        id: id, section: .tasks, titleKey: "", summaryKey: "", status: status,
-        customTitle: title, customSummary: note.isEmpty ? nil : note, dueDate: dueDate),
-      at: 0)
+  public func createTask(_ fields: TaskFields) -> String? {
+    let candidate = PrototypeWorkItem(
+      id: UUID().uuidString, section: .tasks, titleKey: "", summaryKey: "", status: fields.status,
+      customTitle: fields.title, customSummary: fields.note, dueDate: fields.dueDate,
+      savedTaskProperties: fields.properties)
+    guard let task = validatedTask(candidate) else {
+      personalWorkFailure()
+      return nil
+    }
+    guard savePersonalTask(task) else { return nil }
+    work.insert(task, at: 0)
     feedbackKey = nil
-    return id
+    return task.id
   }
 
   @discardableResult
   public func editTask(
-    _ id: String, title: String, note: String, dueDate: Date?, status: PrototypeStatus
+    _ original: PrototypeWorkItem, fields: TaskFields
   ) -> Bool {
-    let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
-    let note = note.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !title.isEmpty, title.count <= 160, note.count <= 2_000,
-      PrototypeTaskBadge(section: .tasks, status: status) != nil,
-      let index = work.firstIndex(where: { $0.id == id && $0.section == .tasks })
-    else { return false }
-    work[index].customTitle = title
-    work[index].customSummary = note
-    work[index].dueDate = dueDate
-    work[index].status = status
+    guard let index = work.firstIndex(where: { $0.id == original.id && $0.section == .tasks }),
+      work[index] == original
+    else { return personalWorkFailure("personal.error.changed") }
+    var candidate = work[index]
+    candidate.customTitle = fields.title
+    candidate.customSummary = fields.note
+    candidate.dueDate = fields.dueDate
+    candidate.status = fields.status
+    candidate.savedTaskProperties = fields.properties
+    guard let task = validatedTask(candidate) else { return personalWorkFailure() }
+    guard savePersonalTask(task) else { return false }
+    work[index] = task
+    feedbackKey = nil
     return true
   }
 
   @discardableResult
   public func deleteTask(_ id: String) -> Bool {
     guard let index = work.firstIndex(where: { $0.id == id && $0.section == .tasks }) else {
-      return false
+      return personalWorkFailure("personal.error.changed")
     }
+    var next = personalWork
+    next.tasks.removeAll { $0.id == id }
+    if PrototypeFixtures.work.contains(where: { $0.id == id }) {
+      next.removedFixtureTaskIDs.insert(id)
+    }
+    guard updatePersonalWork(next) else { return false }
     work.remove(at: index)
     for entry in inbox.indices where inbox[entry].workID == id {
       inbox[entry].workID = nil
@@ -793,12 +827,18 @@ public final class PrototypeStore {
     return true
   }
 
-  public func toggleTask(_ id: String) {
-    guard let index = work.firstIndex(where: { $0.id == id }),
-      work[index].section == .tasks
-    else { return }
-    work[index].status = work[index].status == .completed ? .todo : .completed
+  @discardableResult
+  public func toggleTask(_ id: String) -> PrototypeStatus? {
+    guard let index = work.firstIndex(where: { $0.id == id && $0.section == .tasks }) else {
+      feedbackKey = "personal.error.changed"
+      return nil
+    }
+    var task = work[index]
+    task.status = task.status == .completed ? .todo : .completed
+    guard savePersonalTask(task) else { return nil }
+    work[index] = task
     feedbackKey = nil
+    return task.status
   }
 
   public func togglePause(_ id: String) {
@@ -918,11 +958,12 @@ public final class PrototypeStore {
     let existing = work.first { $0.section == .tasks && $0.originInboxID == id }
     let workID = existing?.id ?? UUID().uuidString
     if existing == nil {
-      work.append(
-        .init(
-          id: workID, section: .tasks, titleKey: inbox[index].titleKey,
-          summaryKey: "fixture.inboxTask.summary", status: .todo,
-          sourceIDs: inbox[index].sourceIDs, originInboxID: id))
+      let task = PrototypeWorkItem(
+        id: workID, section: .tasks, titleKey: inbox[index].titleKey,
+        summaryKey: "fixture.inboxTask.summary", status: .todo,
+        sourceIDs: inbox[index].sourceIDs, originInboxID: id)
+      guard savePersonalTask(task) else { return nil }
+      work.append(task)
     }
     inbox[index].workID = workID
     feedbackKey = nil
