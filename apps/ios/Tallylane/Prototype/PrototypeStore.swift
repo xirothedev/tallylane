@@ -774,14 +774,16 @@ public final class PrototypeStore {
   }
 
   @discardableResult
-  public func createTask(
-    title: String, note: String, dueDate: Date? = nil, status: PrototypeStatus = .todo,
-    properties: TaskProperties = .init()
-  ) -> String? {
+  public func createTask(_ fields: TaskFields) -> String? {
     let candidate = PrototypeWorkItem(
-      id: UUID().uuidString, section: .tasks, titleKey: "", summaryKey: "", status: status,
-      customTitle: title, customSummary: note, dueDate: dueDate, savedTaskProperties: properties)
-    guard let task = validatedTask(candidate), savePersonalTask(task) else { return nil }
+      id: UUID().uuidString, section: .tasks, titleKey: "", summaryKey: "", status: fields.status,
+      customTitle: fields.title, customSummary: fields.note, dueDate: fields.dueDate,
+      savedTaskProperties: fields.properties)
+    guard let task = validatedTask(candidate) else {
+      personalWorkFailure()
+      return nil
+    }
+    guard savePersonalTask(task) else { return nil }
     work.insert(task, at: 0)
     feedbackKey = nil
     return task.id
@@ -789,31 +791,34 @@ public final class PrototypeStore {
 
   @discardableResult
   public func editTask(
-    _ id: String, title: String, note: String, dueDate: Date?, status: PrototypeStatus,
-    properties: TaskProperties? = nil
+    _ original: PrototypeWorkItem, fields: TaskFields
   ) -> Bool {
-    guard let index = work.firstIndex(where: { $0.id == id && $0.section == .tasks }) else {
-      return false
-    }
+    guard let index = work.firstIndex(where: { $0.id == original.id && $0.section == .tasks }),
+      work[index] == original
+    else { return personalWorkFailure("personal.error.changed") }
     var candidate = work[index]
-    candidate.customTitle = title
-    candidate.customSummary = note
-    candidate.dueDate = dueDate
-    candidate.status = status
-    if let properties { candidate.savedTaskProperties = properties }
-    guard let task = validatedTask(candidate), savePersonalTask(task) else { return false }
+    candidate.customTitle = fields.title
+    candidate.customSummary = fields.note
+    candidate.dueDate = fields.dueDate
+    candidate.status = fields.status
+    candidate.savedTaskProperties = fields.properties
+    guard let task = validatedTask(candidate) else { return personalWorkFailure() }
+    guard savePersonalTask(task) else { return false }
     work[index] = task
+    feedbackKey = nil
     return true
   }
 
   @discardableResult
   public func deleteTask(_ id: String) -> Bool {
     guard let index = work.firstIndex(where: { $0.id == id && $0.section == .tasks }) else {
-      return false
+      return personalWorkFailure("personal.error.changed")
     }
     var next = personalWork
     next.tasks.removeAll { $0.id == id }
-    if PrototypeFixtures.work.contains(where: { $0.id == id }) { next.removedFixtureTaskIDs.insert(id) }
+    if PrototypeFixtures.work.contains(where: { $0.id == id }) {
+      next.removedFixtureTaskIDs.insert(id)
+    }
     guard updatePersonalWork(next) else { return false }
     work.remove(at: index)
     for entry in inbox.indices where inbox[entry].workID == id {
@@ -822,13 +827,18 @@ public final class PrototypeStore {
     return true
   }
 
-  public func toggleTask(_ id: String) {
-    guard let index = work.firstIndex(where: { $0.id == id && $0.section == .tasks }) else { return }
+  @discardableResult
+  public func toggleTask(_ id: String) -> PrototypeStatus? {
+    guard let index = work.firstIndex(where: { $0.id == id && $0.section == .tasks }) else {
+      feedbackKey = "personal.error.changed"
+      return nil
+    }
     var task = work[index]
     task.status = task.status == .completed ? .todo : .completed
-    guard savePersonalTask(task) else { return }
+    guard savePersonalTask(task) else { return nil }
     work[index] = task
     feedbackKey = nil
+    return task.status
   }
 
   public func togglePause(_ id: String) {

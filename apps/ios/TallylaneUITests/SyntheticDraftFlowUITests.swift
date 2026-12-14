@@ -31,6 +31,12 @@ final class SyntheticDraftFlowUITests: XCTestCase {
     let draftWork = app.buttons["work.row.draftCompletion"]
     XCTAssertTrue(draftWork.waitForExistence(timeout: 10))
 
+    app.buttons["work.filters"].tap()
+    let hasDueDate = app.descendants(matching: .any)["Has Due Date"].firstMatch
+    XCTAssertTrue(hasDueDate.waitForExistence(timeout: 5))
+    hasDueDate.tap()
+    XCTAssertTrue(draftWork.waitForExistence(timeout: 5), "Task filters must keep the draft action")
+
     draftWork.tap()
     let openDraft = draftButton(in: app, prefix: "entry.draft.open.")
     XCTAssertTrue(openDraft.waitForExistence(timeout: 5))

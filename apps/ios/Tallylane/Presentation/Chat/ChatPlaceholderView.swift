@@ -133,6 +133,7 @@ struct ChatPlaceholderView: View {
     return store.chatAttachmentAvailable
   }
   @FocusState private var composing: Bool
+  @State private var nativeComposerFocused = false
 
   var body: some View {
     NavigationStack {
@@ -802,6 +803,36 @@ struct ChatPlaceholderView: View {
     }
   }
 
+  private var showsKeyboardTools: Bool {
+    #if canImport(UIKit)
+      let focused = nativeComposerFocused
+    #else
+      let focused = composing
+    #endif
+    return focused && !showsAttachmentPicker && !automationPending
+  }
+
+  private var attachmentMenu: some View {
+    Menu {
+      Button("chat.attachment.addContext", systemImage: "link", action: toggleContextPicker)
+        .accessibilityIdentifier("chat.attachment.context")
+      Button(photo == nil ? "chat.photo.add" : "chat.photo.replace", systemImage: "photo") {
+        selectingPhoto = true
+      }
+      .accessibilityIdentifier("chat.attachment.photo")
+    } label: {
+      Image(systemName: "paperclip")
+        .font(.system(size: 16, weight: .semibold))
+        .frame(width: 44, height: 44)
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .foregroundStyle(PrototypeTheme.secondaryText)
+    .disabled(composerHasMarkedText)
+    .accessibilityLabel(Text("chat.attachment.menu"))
+    .accessibilityIdentifier("chat.attachment.add")
+  }
+
   private var composerInput: some View {
     VStack(spacing: 0) {
       if let automationError {
@@ -812,18 +843,15 @@ struct ChatPlaceholderView: View {
       }
       attachmentControls
       photoControls
-      if composing && !showsAttachmentPicker && !automationPending {
+      if showsKeyboardTools {
         HStack(spacing: 20) {
-          Button("chat.attachment.addContext", systemImage: "link", action: toggleContextPicker)
-            .accessibilityIdentifier("chat.keyboard.context")
-          Button(photo == nil ? "chat.photo.add" : "chat.photo.replace", systemImage: "photo") {
-            selectingPhoto = true
-          }
-          .accessibilityIdentifier("chat.keyboard.photo")
+          attachmentMenu
           Spacer()
           Button("composer.keyboard.hide", systemImage: "keyboard.chevron.compact.down") {
             composing = false
+            composerResetToken = UUID()
           }
+          .accessibilityIdentifier("chat.keyboard.dismiss")
         }
         .labelStyle(.iconOnly)
         .buttonStyle(ComposerToolButtonStyle())
@@ -832,24 +860,7 @@ struct ChatPlaceholderView: View {
         .disabled(composerHasMarkedText)
       }
       HStack(alignment: .bottom, spacing: 2) {
-        Menu {
-          Button("chat.attachment.addContext", systemImage: "link", action: toggleContextPicker)
-          .accessibilityIdentifier("chat.attachment.context")
-          Button(photo == nil ? "chat.photo.add" : "chat.photo.replace", systemImage: "photo") {
-            selectingPhoto = true
-          }
-          .accessibilityIdentifier("chat.attachment.photo")
-        } label: {
-          Image(systemName: "paperclip")
-            .font(.system(size: 16, weight: .semibold))
-            .frame(width: 44, height: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(PrototypeTheme.secondaryText)
-        .disabled(composerHasMarkedText)
-        .accessibilityLabel(Text("chat.attachment.menu"))
-        .accessibilityIdentifier("chat.attachment.add")
+        if !showsKeyboardTools { attachmentMenu }
 
         #if canImport(UIKit)
           ChatComposerTextView(
@@ -864,7 +875,8 @@ struct ChatPlaceholderView: View {
                 composerHasMarkedText = $0
                 store.setChatCompositionActive($0)
               }
-            )
+            ),
+            onFocusChange: { nativeComposerFocused = $0 }
           )
           .frame(minHeight: 44)
         #else
@@ -1439,6 +1451,7 @@ struct ChatPlaceholderView: View {
     var resetToken: UUID = UUID()
     var hasMarkedText: Binding<Bool> = .constant(false)
     var identifier: String = "chat.composer"
+    var onFocusChange: (Bool) -> Void = { _ in }
 
     private static let placeholderTag = 999
 
@@ -1588,12 +1601,21 @@ struct ChatPlaceholderView: View {
       func textViewDidEndEditing(_ textView: UITextView) {
         ChatComposerTextView.syncComposition(
           from: textView, text: parent.$text, hasMarkedText: parent.hasMarkedText)
+        reportFocus(of: textView)
         guard textView.markedTextRange == nil else { return }
         if parent.isFocused.wrappedValue { parent.isFocused.wrappedValue = false }
       }
 
       func textViewDidBeginEditing(_ textView: UITextView) {
         if !parent.isFocused.wrappedValue { parent.isFocused.wrappedValue = true }
+        reportFocus(of: textView)
+      }
+
+      private func reportFocus(of textView: UITextView) {
+        DispatchQueue.main.async { [weak self, weak textView] in
+          guard let textView else { return }
+          self?.parent.onFocusChange(textView.isFirstResponder)
+        }
       }
 
       func textView(

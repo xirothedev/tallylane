@@ -2,6 +2,7 @@ import SwiftUI
 import TallylanePrototype
 
 struct AskQuestionCard: View {
+  @Environment(\.locale) private var locale
   let flow: AskQuestionFlow
   let automationID: String?
   @Binding var hasMarkedText: Bool

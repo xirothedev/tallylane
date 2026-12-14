@@ -22,8 +22,9 @@ struct DocumentsView: View {
               NavigationLink {
                 ProjectDetail(id: project.id)
               } label: {
-                Label(project.title, systemImage: "folder")
+                ProjectLabel(project: project)
               }
+              .accessibilityIdentifier("project.row.\(project.id)")
             }
           }
         }
@@ -49,12 +50,17 @@ struct DocumentsView: View {
     .listStyle(.insetGrouped)
     .scrollContentBackground(.hidden)
     .modifier(MainPageStyle(title: "navigation.documents"))
-    .searchable(text: $query, prompt: "document.search")
+    .searchable(
+      text: $query, placement: .navigationBarDrawer(displayMode: .always),
+      prompt: "document.search"
+    )
     .toolbar {
       ToolbarItem(placement: .primaryAction) {
         Menu {
           Button("document.create", systemImage: "doc.badge.plus") { choosingLocation = true }
+            .accessibilityIdentifier("document.library.create")
           Button("project.create", systemImage: "folder.badge.plus") { creatingProject = true }
+            .accessibilityIdentifier("project.library.create")
         } label: {
           Label("action.add", systemImage: "plus")
         }
@@ -63,7 +69,7 @@ struct DocumentsView: View {
       }
     }
     .navigationDestination(item: $selectedDocument) { id in PersonalDocumentDetail(id: id) }
-    .sheet(
+    .fullScreenCover(
       isPresented: $choosingLocation,
       onDismiss: {
         editor = pendingLocation
@@ -95,105 +101,52 @@ struct DocumentsView: View {
   }
 }
 
-struct DocumentPicker: View {
-  enum Mode { case location, link }
-  enum Selection {
-    case location(UUID?)
-    case document(UUID)
+extension PersonalProject.Tint {
+  var color: Color {
+    switch self {
+    case .blue: PrototypeTheme.accent
+    case .teal: .teal
+    case .violet: Color(red: 0.51, green: 0.34, blue: 0.80)
+    case .amber: Color(red: 0.72, green: 0.40, blue: 0.12)
+    case .rose: .pink
+    case .slate: PrototypeTheme.secondaryText
+    }
   }
 
-  @Environment(\.dismiss) private var dismiss
-  @Environment(\.locale) private var locale
-  @Environment(PrototypeStore.self) private var store
-  var mode: Mode
-  var excluded: Set<UUID> = []
-  let onSelect: (Selection) -> Void
-  @State private var query = ""
+  var label: LocalizedStringKey { LocalizedStringKey("project.tint.\(rawValue)") }
+}
+
+struct ProjectLabel: View {
+  let project: PersonalProject
 
   var body: some View {
-    NavigationStack {
-      List {
-        switch mode {
-        case .location:
-          if query.isEmpty
-            || storeLocalized("document.list.personal").localizedStandardContains(query)
-          {
-            Section {
-              Button("document.list.personal", systemImage: "person.crop.circle") {
-                select(.location(nil))
-              }
-              .accessibilityIdentifier("document.location.personal")
-            }
-          }
-          let matches = store.projects.filter {
-            query.isEmpty || $0.title.localizedStandardContains(query)
-          }
-          if !matches.isEmpty {
-            Section("project.list") {
-              ForEach(matches) { project in
-                Button(project.title, systemImage: "folder") { select(.location(project.id)) }
-              }
-            }
-          }
-        case .link:
-          let matches = store.documents.filter {
-            !excluded.contains($0.id)
-              && (query.isEmpty || $0.title.localizedStandardContains(query))
-          }
-          if matches.isEmpty {
-            ContentUnavailableView("document.search.empty", systemImage: "doc.text.magnifyingglass")
-          } else {
-            ForEach(matches) { document in
-              Button {
-                select(.document(document.id))
-              } label: {
-                VStack(alignment: .leading, spacing: 3) {
-                  Label(document.title, systemImage: "doc.text")
-                  if let project = store.project(document.projectID) {
-                    Text(project.title).foregroundStyle(.secondary).font(.caption)
-                  }
-                }
-              }
-              .accessibilityIdentifier("document.link.result.\(document.id)")
-            }
-          }
-        }
-      }
-      .searchable(
-        text: $query, prompt: mode == .location ? "document.location.search" : "document.search"
-      )
-      .composerToolbar(mode == .location ? "document.location.title" : "document.link") {
-        dismiss()
-      } confirmation: {
-        EmptyView()
-      }
+    Label {
+      Text(project.title)
+    } icon: {
+      Image(systemName: project.icon.symbol)
+        .foregroundStyle(project.tint.color)
+        .accessibilityHidden(true)
     }
-    .presentationSizing(.form)
-    .presentationDragIndicator(.visible)
-  }
-
-  private func select(_ selection: Selection) {
-    dismiss()
-    onSelect(selection)
-  }
-
-  private func storeLocalized(_ key: String) -> String {
-    locale.appString(String.LocalizationValue(key))
   }
 }
 
 struct ProjectDetail: View {
+  @Environment(\.locale) private var locale
   @Environment(PrototypeStore.self) private var store
   @Environment(\.dismiss) private var dismiss
-  @Environment(\.locale) private var locale
   let id: UUID
   @State private var editing = false
   @State private var confirmingDelete = false
   @State private var editor: DocumentEditorRequest?
   @State private var creatingTask = false
   @State private var selectedDocument: UUID?
+  @State private var personalFailure: String?
 
   var body: some View {
+    content.personalWorkFailureAlert($personalFailure)
+  }
+
+  @ViewBuilder private var content: some View {
     if let project = store.project(id) {
       List {
         if !project.summary.isEmpty { Section { MarkdownProse(project.summary) } }
@@ -216,6 +169,7 @@ struct ProjectDetail: View {
             }
           }
           Button("document.create", systemImage: "plus") { editor = .init(projectID: id) }
+            .accessibilityIdentifier("project.document.create")
         }
       }
       .modifier(CompactDockClearance())
@@ -228,7 +182,9 @@ struct ProjectDetail: View {
             Button("project.delete", systemImage: "trash", role: .destructive) {
               confirmingDelete = true
             }
+            .accessibilityIdentifier("project.delete")
           }
+          .accessibilityIdentifier("project.actions")
         }
       }
       .sheet(isPresented: $editing) { ProjectEditor(original: project) }
@@ -236,17 +192,20 @@ struct ProjectDetail: View {
         DocumentEditor(request: request) { selectedDocument = $0 }
       }
       .sheet(isPresented: $creatingTask) {
-        TaskEditor(projectID: id, locale: locale) { title, note, dueDate, status, properties in
-          store.createTask(
-            title: title, note: note, dueDate: dueDate, status: status,
-            properties: properties) != nil
-        }
+        TaskEditor(projectID: id, locale: locale) { store.createTask($0) != nil }
       }
       .navigationDestination(item: $selectedDocument) { PersonalDocumentDetail(id: $0) }
       .confirmationDialog(
         "project.delete", isPresented: $confirmingDelete, titleVisibility: .visible
       ) {
-        Button("project.delete", role: .destructive) { if store.deleteProject(id) { dismiss() } }
+        Button("project.delete", role: .destructive) {
+          if store.deleteProject(id) {
+            dismiss()
+          } else {
+            personalFailure = store.personalWorkFailureMessage
+          }
+        }
+        .accessibilityIdentifier("project.delete.confirm")
       } message: {
         Text("project.delete.details")
       }
@@ -276,6 +235,29 @@ struct ProjectEditor: View {
       Form {
         TextField("project.name", text: $draft.title)
           .accessibilityIdentifier("project.editor.title")
+        Section("project.icon") {
+          LazyVGrid(columns: appearanceColumns, spacing: 8) {
+            ForEach(PersonalProject.Icon.allCases, id: \.self) { icon in
+              appearanceChoice(
+                icon.symbol, tint: draft.tint.color,
+                label: LocalizedStringKey("project.icon.\(icon.rawValue)"),
+                selected: draft.icon == icon
+              ) { draft.icon = icon }
+              .accessibilityIdentifier("project.icon.\(icon.rawValue)")
+            }
+          }
+        }
+        Section("project.tint") {
+          LazyVGrid(columns: appearanceColumns, spacing: 8) {
+            ForEach(PersonalProject.Tint.allCases, id: \.self) { tint in
+              appearanceChoice(
+                draft.tint == tint ? "checkmark" : "circle.fill", tint: tint.color,
+                label: tint.label, selected: draft.tint == tint
+              ) { draft.tint = tint }
+              .accessibilityIdentifier("project.tint.\(tint.rawValue)")
+            }
+          }
+        }
         TextField("entry.note", text: $draft.summary, axis: .vertical).lineLimit(3...7)
         if saveFailed {
           Text(LocalizedStringKey(store.feedbackKey ?? "personal.error.save")).foregroundStyle(.red)
@@ -299,9 +281,31 @@ struct ProjectEditor: View {
     .composerSheetPresentation()
   }
 
+  private var appearanceColumns: [GridItem] { [GridItem(.adaptive(minimum: 44))] }
+
+  private func appearanceChoice(
+    _ symbol: String, tint: Color, label: LocalizedStringKey, selected: Bool,
+    action: @escaping () -> Void
+  ) -> some View {
+    Button(action: action) {
+      Image(systemName: symbol)
+        .font(.callout.weight(.semibold))
+        .foregroundStyle(tint)
+        .frame(width: 44, height: 44)
+        .background(tint.opacity(selected ? 0.18 : 0.06), in: .rect(cornerRadius: 12))
+        .overlay {
+          RoundedRectangle(cornerRadius: 12).strokeBorder(selected ? tint : .clear)
+        }
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(Text(label))
+    .accessibilityAddTraits(selected ? .isSelected : [])
+  }
+
   private var dirty: Bool {
     if let original { return original != draft }
-    return !draft.title.isEmpty || !draft.summary.isEmpty
+    return draft != PersonalProject(id: draft.id)
   }
 
   private func cancel() {

@@ -2,21 +2,18 @@ import SwiftUI
 import TallylanePrototype
 
 struct TaskEditor: View {
+  @Environment(\.locale) private var locale
   @Environment(\.dismiss) private var dismiss
   @Environment(LocalDiagnostics.self) private var diagnostics
   @Environment(PrototypeStore.self) private var store
   private let heading: LocalizedStringKey
   private let editing: Bool
-  private let save: (String, String, Date?, PrototypeStatus, TaskProperties) -> Bool
-  private let initialTitle: String
-  private let initialNote: String
-  private let initialDate: Date?
-  private let initialStatus: PrototypeStatus
-  private let initialProperties: TaskProperties
+  private let save: (TaskFields) -> Bool
+  private let initial: TaskFields
   @State private var properties: TaskProperties
   @State private var labelInput = ""
   @State private var confirmingDiscard = false
-  @State private var saveFailed = false
+  @State private var saveFailure: String?
   @State private var creatingProject = false
   @FocusState private var field: Field?
   private enum Field { case title, note, label }
@@ -29,24 +26,26 @@ struct TaskEditor: View {
   init(
     item: PrototypeWorkItem? = nil, projectID: UUID? = nil,
     locale: Locale,
-    save: @escaping (String, String, Date?, PrototypeStatus, TaskProperties) -> Bool
+    save: @escaping (TaskFields) -> Bool
   ) {
     heading = item == nil ? "dock.task.create" : "task.edit"
     editing = item != nil
     self.save = save
-    initialTitle =
+    let initialTitle =
       item.map {
         $0.customTitle ?? locale.appString(String.LocalizationValue($0.titleKey))
       } ?? ""
-    initialNote =
+    let initialNote =
       item.map {
         $0.customSummary ?? locale.appString(String.LocalizationValue($0.summaryKey))
       } ?? ""
-    initialDate = item?.dueDate
-    initialStatus = item?.status ?? .todo
+    let initialDate = item?.dueDate
+    let initialStatus = item?.status ?? .todo
     var startingProperties = item?.taskProperties ?? .init()
     if item == nil { startingProperties.projectID = projectID }
-    initialProperties = startingProperties
+    initial = TaskFields(
+      title: initialTitle, note: initialNote, dueDate: initialDate, status: initialStatus,
+      properties: startingProperties)
     _title = State(initialValue: initialTitle)
     _note = State(initialValue: initialNote)
     _hasDueDate = State(initialValue: item?.dueDate != nil)
@@ -109,8 +108,8 @@ struct TaskEditor: View {
             }
           }
         }
-        if saveFailed {
-          Text("personal.error.save").foregroundStyle(.red)
+        if let saveFailure {
+          Text(LocalizedStringKey(saveFailure)).foregroundStyle(.red)
         }
       }
       .scrollDismissesKeyboard(.interactively)
@@ -170,7 +169,7 @@ struct TaskEditor: View {
 
   private var statusPicker: some View {
     Picker("task.status", selection: $status) {
-      ForEach([PrototypeStatus.backlog, .todo, .inProgress, .completed], id: \.self) {
+      ForEach(PrototypeStatus.taskOptions, id: \.self) {
         Label(LocalizedStringKey($0.titleKey), systemImage: $0.symbol).tag($0)
       }
     }
@@ -196,13 +195,15 @@ struct TaskEditor: View {
     Menu {
       Picker("task.project", selection: $properties.projectID) {
         Text("project.none").tag(nil as UUID?)
-        ForEach(store.projects) { Text($0.title).tag(Optional($0.id)) }
+        ForEach(store.projects) { project in
+          ProjectLabel(project: project).tag(Optional(project.id))
+        }
       }
       Button("project.create", systemImage: "plus") { creatingProject = true }
     } label: {
       LabeledContent("task.project") {
         if let project = store.project(properties.projectID) {
-          Text(project.title)
+          ProjectLabel(project: project)
         } else {
           Text("project.none")
         }
@@ -228,9 +229,14 @@ struct TaskEditor: View {
     labelInput = ""
   }
 
+  private var fields: TaskFields {
+    TaskFields(
+      title: title, note: note, dueDate: hasDueDate ? dueDate : nil, status: status,
+      properties: properties)
+  }
+
   private var dirty: Bool {
-    title != initialTitle || note != initialNote || (hasDueDate ? dueDate : nil) != initialDate
-      || status != initialStatus || properties != initialProperties || !labelInput.isEmpty
+    fields != initial || !labelInput.isEmpty
   }
 
   private func requestCancel() {
@@ -242,12 +248,13 @@ struct TaskEditor: View {
       guard validNewLabel(labelInput) else { return }
       addLabel(labelInput)
     }
-    if save(title, note, hasDueDate ? dueDate : nil, status, properties) {
+    if save(fields) {
       diagnostics.record(editing ? .taskEdited : .taskCreated)
       dismiss()
     } else {
       diagnostics.record(.taskSaveFailed)
-      saveFailed = true
+      saveFailure = store.personalWorkFailureMessage
+      announceActionFeedback(store.personalWorkFailureMessage, locale: locale)
     }
   }
 
@@ -265,13 +272,14 @@ struct TaskActions: View {
   @Environment(PrototypeStore.self) private var store
   @Environment(LocalDiagnostics.self) private var diagnostics
   let item: PrototypeWorkItem
+  let onFailure: () -> Void
   let onDelete: () -> Void
-  @State private var editing = false
+  @State private var editingTask: PrototypeWorkItem?
   @State private var confirmingDeletion = false
 
   var body: some View {
     Menu {
-      Button("task.edit", systemImage: "pencil") { editing = true }
+      Button("task.edit", systemImage: "pencil") { editingTask = item }
         .accessibilityIdentifier("task.edit")
       Button("task.delete", systemImage: "trash", role: .destructive) {
         confirmingDeletion = true
@@ -285,11 +293,9 @@ struct TaskActions: View {
         .contentShape(Circle())
     }
     .accessibilityIdentifier("task.actions")
-    .sheet(isPresented: $editing) {
-      TaskEditor(item: item, locale: locale) { title, note, dueDate, status, properties in
-        store.editTask(
-          item.id, title: title, note: note, dueDate: dueDate, status: status,
-          properties: properties)
+    .sheet(item: $editingTask) { original in
+      TaskEditor(item: original, locale: locale) { fields in
+        store.editTask(original, fields: fields)
       }
     }
     .confirmationDialog(
@@ -300,6 +306,8 @@ struct TaskActions: View {
         if store.deleteTask(item.id) {
           diagnostics.record(.taskDeleted)
           onDelete()
+        } else {
+          onFailure()
         }
       }
       .accessibilityIdentifier("task.delete.confirm")

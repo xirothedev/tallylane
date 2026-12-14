@@ -45,6 +45,31 @@ final class ChatQuestionFlowUITests: XCTestCase {
     XCTAssertTrue(app.staticTexts["Nguồn"].exists)
   }
 
+  func testFocusedComposerUsesOneAttachmentControl() {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = ["-prototype-scenario", "samples", "-AppleLanguages", "(en)"]
+    app.launch()
+    app.openMainAgent()
+    let composer = app.descendants(matching: .any)["chat.composer"].firstMatch
+    XCTAssertTrue(composer.waitForExistence(timeout: 10))
+    composer.tap()
+    XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+    XCTAssertTrue(
+      app.buttons["chat.keyboard.dismiss"].waitForExistence(timeout: 5),
+      "The focused Agent must expose the keyboard tools")
+    let attachment = app.buttons["chat.attachment.add"]
+    XCTAssertTrue(attachment.isHittable)
+    XCTAssertFalse(
+      app.buttons["chat.keyboard.context"].exists,
+      "Context was duplicated outside the attachment menu")
+    XCTAssertFalse(
+      app.buttons["chat.keyboard.photo"].exists, "Photo was duplicated outside the attachment menu")
+    attachment.tap()
+    XCTAssertTrue(app.buttons["chat.attachment.context"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["chat.attachment.photo"].exists)
+  }
+
   func testMentionGroupAndItemRemainAccessible() {
     continueAfterFailure = false
     let app = XCUIApplication()

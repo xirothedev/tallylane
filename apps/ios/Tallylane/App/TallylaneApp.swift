@@ -3,10 +3,10 @@ import SwiftUI
 
 @main
 struct TallylaneApp: App {
+  @State private var diagnostics = LocalDiagnostics()
   @Environment(\.locale) private var systemLocale
   @AppStorage(AppLanguage.preferenceKey, store: AppLanguage.preferences)
   private var language: AppLanguage = .system
-  @State private var diagnostics = LocalDiagnostics()
 
   init() {
     TallylaneShortcuts.updateAppShortcutParameters()

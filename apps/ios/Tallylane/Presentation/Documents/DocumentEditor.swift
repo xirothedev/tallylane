@@ -22,9 +22,9 @@ struct DocumentEditorRequest: Identifiable {
 }
 
 struct DocumentEditor: View {
+  @Environment(\.locale) private var locale
   @Environment(PrototypeStore.self) private var store
   @Environment(\.dismiss) private var dismiss
-  @Environment(\.locale) private var locale
   let request: DocumentEditorRequest
   var onSave: ((UUID) -> Void)?
   @State private var draft: PersonalDocument
@@ -61,7 +61,7 @@ struct DocumentEditor: View {
             .overlay(alignment: .topLeading) {
               if draft.body.isEmpty {
                 Text("document.body.placeholder")
-                  .foregroundStyle(.tertiary)
+                  .foregroundStyle(.secondary)
                   .padding(.horizontal, 5)
                   .padding(.vertical, 8)
                   .allowsHitTesting(false)
@@ -128,7 +128,7 @@ struct DocumentEditor: View {
           if !Task.isCancelled { message = "document.import.failed" }
         }
       }
-      .sheet(isPresented: $linkPicker) {
+      .fullScreenCover(isPresented: $linkPicker) {
         DocumentPicker(mode: .link, excluded: Set(draft.linkedDocumentIDs + [draft.id])) {
           if case .document(let id) = $0 { draft.linkedDocumentIDs.append(id) }
         }
@@ -156,11 +156,13 @@ struct DocumentEditor: View {
       PhotosPicker(selection: $selectedPhoto, matching: .images) {
         Label("document.add.photo", systemImage: "photo")
       }
+      .accessibilityIdentifier("document.editor.photo")
       .disabled(openingFiles)
       Button("document.add.file", systemImage: "paperclip") { filePicker = true }
         .disabled(openingFiles)
         .accessibilityIdentifier("document.editor.import")
       Button("document.link", systemImage: "link") { linkPicker = true }
+        .accessibilityIdentifier("document.editor.link")
       if !showingPreview {
         Button("document.format.heading", systemImage: "textformat.size") { format(prefix: "## ") }
         Button("document.format.list", systemImage: "list.bullet") { format(prefix: "- ") }
@@ -173,6 +175,7 @@ struct DocumentEditor: View {
         editingBody = false
         showingPreview.toggle()
       }
+      .accessibilityIdentifier("document.editor.preview")
       if editingBody {
         Button("composer.keyboard.hide", systemImage: "keyboard.chevron.compact.down") {
           editingBody = false

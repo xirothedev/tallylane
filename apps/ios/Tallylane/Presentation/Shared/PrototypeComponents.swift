@@ -27,8 +27,8 @@ extension EnvironmentValues {
 }
 
 struct FeedbackBanner: View {
-  @Environment(PrototypeStore.self) private var store
   @Environment(\.locale) private var locale
+  @Environment(PrototypeStore.self) private var store
 
   private var chatFeedback: String? {
     store.feedbackKey.flatMap { $0.hasPrefix("chat.") ? $0 : nil }
@@ -347,7 +347,8 @@ struct SourceDetailButton<Content: View>: View {
     .buttonStyle(.plain)
     .sheet(isPresented: $showingSource) {
       if width == .compact {
-        let detail = modalDetail
+        let detail =
+          modalDetail
           .presentationDetents([.large])
           .presentationDragIndicator(.visible)
         if reduceMotion {
@@ -378,63 +379,63 @@ struct SourceDetailView: View {
     let memo = locale.appString(String.LocalizationValue(source.noteKey))
     let labels = source.labels(in: memo)
     ScrollView {
-        VStack(alignment: .leading, spacing: 20) {
-          Text(LocalizedStringKey(source.titleKey))
-            .font(.title2.weight(.semibold))
-            .accessibilityAddTraits(.isHeader)
-            .accessibilityIdentifier("source.detail.title.\(source.id)")
-          VStack(alignment: .leading, spacing: 4) {
-            Text("source.amount")
-              .font(.caption.weight(.medium))
-              .foregroundStyle(PrototypeTheme.secondaryText)
-            Text(source.amountVND, format: .currency(code: "VND").precision(.fractionLength(0)))
-              .font(.title.weight(.semibold))
-              .monospacedDigit()
-              .accessibilityIdentifier("source.amount")
+      VStack(alignment: .leading, spacing: 20) {
+        Text(LocalizedStringKey(source.titleKey))
+          .font(.title2.weight(.semibold))
+          .accessibilityAddTraits(.isHeader)
+          .accessibilityIdentifier("source.detail.title.\(source.id)")
+        VStack(alignment: .leading, spacing: 4) {
+          Text("source.amount")
+            .font(.caption.weight(.medium))
+            .foregroundStyle(PrototypeTheme.secondaryText)
+          Text(source.amountVND, format: .currency(code: "VND").precision(.fractionLength(0)))
+            .font(.title.weight(.semibold))
+            .monospacedDigit()
+            .accessibilityIdentifier("source.amount")
+        }
+        VStack(alignment: .leading, spacing: 10) {
+          LabeledContent("source.date") {
+            Text(source.date, format: .dateTime.day().month(.wide).year())
           }
-          VStack(alignment: .leading, spacing: 10) {
-            LabeledContent("source.date") {
-              Text(source.date, format: .dateTime.day().month(.wide).year())
-            }
-            LabeledContent("source.import") {
-              Text(LocalizedStringKey(source.importSourceKey))
-            }
-            .accessibilityIdentifier("source.import")
-            if let account = source.accountKey {
-              LabeledContent("source.account") { Text(LocalizedStringKey(account)) }
-            }
-            LabeledContent("source.category") {
-              Text(LocalizedStringKey(source.categoryKey ?? "entry.category.uncategorized"))
-            }
-            .accessibilityIdentifier("source.category")
+          LabeledContent("source.import") {
+            Text(LocalizedStringKey(source.importSourceKey))
+          }
+          .accessibilityIdentifier("source.import")
+          if let account = source.accountKey {
+            LabeledContent("source.account") { Text(LocalizedStringKey(account)) }
+          }
+          LabeledContent("source.category") {
+            Text(LocalizedStringKey(source.categoryKey ?? "entry.category.uncategorized"))
+          }
+          .accessibilityIdentifier("source.category")
+        }
+        .font(.subheadline)
+        .padding(14)
+        .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: 12))
+        VStack(alignment: .leading, spacing: 6) {
+          Text("source.memo").font(.subheadline.weight(.semibold))
+            .accessibilityAddTraits(.isHeader)
+          Text(verbatim: memo).foregroundStyle(PrototypeTheme.secondaryText)
+        }
+        if !labels.isEmpty {
+          LabeledContent("source.labels") {
+            Text(verbatim: labels.joined(separator: " · "))
           }
           .font(.subheadline)
-          .padding(14)
-          .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: 12))
-          VStack(alignment: .leading, spacing: 6) {
-            Text("source.memo").font(.subheadline.weight(.semibold))
-              .accessibilityAddTraits(.isHeader)
-            Text(verbatim: memo).foregroundStyle(PrototypeTheme.secondaryText)
-          }
-          if !labels.isEmpty {
-            LabeledContent("source.labels") {
-              Text(verbatim: labels.joined(separator: " · "))
-            }
-            .font(.subheadline)
-            .accessibilityIdentifier("source.labels")
-          }
+          .accessibilityIdentifier("source.labels")
         }
-        .padding(24)
-        .frame(maxWidth: 620, alignment: .leading)
-        .frame(maxWidth: .infinity)
       }
-      .background(PrototypeTheme.canvas)
-      .environment(\.timeZone, TimeZone(identifier: "Asia/Ho_Chi_Minh") ?? .gmt)
-      .navigationTitle("source.detail")
-      .navigationBarTitleDisplayMode(.inline)
-      .accessibilityIdentifier("source.detail")
-      .accessibilityAction(.escape) { dismiss() }
-      .modifier(CompactDockClearance())
+      .padding(24)
+      .frame(maxWidth: 620, alignment: .leading)
+      .frame(maxWidth: .infinity)
+    }
+    .background(PrototypeTheme.canvas)
+    .environment(\.timeZone, TimeZone(identifier: "Asia/Ho_Chi_Minh") ?? .gmt)
+    .navigationTitle("source.detail")
+    .navigationBarTitleDisplayMode(.inline)
+    .accessibilityIdentifier("source.detail")
+    .accessibilityAction(.escape) { dismiss() }
+    .modifier(CompactDockClearance())
   }
 }
 

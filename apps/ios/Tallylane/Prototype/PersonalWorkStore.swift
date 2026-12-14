@@ -40,7 +40,7 @@ extension PrototypeStore {
 
   @discardableResult
   public func deleteProject(_ id: UUID) -> Bool {
-    guard project(id) != nil else { return false }
+    guard project(id) != nil else { return personalWorkFailure("personal.error.changed") }
     var next = personalWork
     next.projects.removeAll { $0.id == id }
     for index in next.tasks.indices where next.tasks[index].taskProperties.projectID == id {
@@ -109,7 +109,7 @@ extension PrototypeStore {
 
   @discardableResult
   public func deleteDocument(_ id: UUID) async -> Bool {
-    guard let document = document(id) else { return false }
+    guard let document = document(id) else { return personalWorkFailure("personal.error.changed") }
     var next = personalWork
     next.documents.removeAll { $0.id == id }
     return await updatePersonalFiles(next, removing: Set(document.attachments.map(\.id)))
@@ -172,7 +172,7 @@ extension PrototypeStore {
     else { return nil }
     var task = candidate
     task.customTitle = title
-    task.customSummary = note.isEmpty ? nil : note
+    task.customSummary = note
     task.savedTaskProperties = properties
     return task
   }
@@ -266,7 +266,7 @@ extension PrototypeStore {
   }
 
   @discardableResult
-  private func personalWorkFailure(_ key: String = "personal.error.save") -> Bool {
+  func personalWorkFailure(_ key: String = "personal.error.save") -> Bool {
     feedbackKey = key
     return false
   }

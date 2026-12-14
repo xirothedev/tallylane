@@ -21,6 +21,21 @@ test("the primary action leads to the end-of-month forecast example", () => {
   );
 });
 
+test("the preview keeps media actions and the forecast capture description", () => {
+  render(<Home />);
+  expect(screen.getByRole("link", { name: "Tính năng" }).getAttribute("href")).toBe("/features");
+  expect(
+    screen
+      .getAllByRole("link", { name: "Tải video MP4" })
+      .every((link) => link.hasAttribute("download")),
+  ).toBe(true);
+  expect(
+    screen.getByRole("img", { name: /^Tallylane trên iPhone với dữ liệu minh họa/ }),
+  ).toBeTruthy();
+  expect(screen.queryByText("Bản xem trước")).toBeNull();
+  expect(screen.queryByText("1 phút 15 giây · Bản chạy thử")).toBeNull();
+});
+
 test("the privacy route names the build scope and the deletion controls", () => {
   render(<PrivacyPage />);
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Dữ liệu và quyền riêng tư");

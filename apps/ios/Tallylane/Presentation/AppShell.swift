@@ -49,6 +49,10 @@ struct AppShell: View {
   @MainActor private static func makeStore() -> PrototypeStore {
     #if DEBUG
       let arguments = ProcessInfo.processInfo.arguments
+      if arguments.contains("-prototype-personal-work-unavailable") {
+        return PrototypeStore(
+          arguments: arguments, personalPersistence: UnavailablePersonalWorkDatabase())
+      }
       let prefix = "dev.xirothedev.tallylane.test.greeting."
       if let index = arguments.firstIndex(of: "-prototype-greeting-suite"),
         arguments.indices.contains(index + 1)
@@ -82,8 +86,9 @@ struct AppShell: View {
   }
 
   private static func openPersonalWork(testID: UUID? = nil) -> any PersonalWorkPersistence {
-    do { return try PersonalWorkDatabase.forApp(testID: testID) }
-    catch { return UnavailablePersonalWorkDatabase() }
+    do { return try PersonalWorkDatabase.forApp(testID: testID) } catch {
+      return UnavailablePersonalWorkDatabase()
+    }
   }
 
   var body: some View {
@@ -159,20 +164,21 @@ struct AppShell: View {
         manualEntrySheet(request)
       }
       .sheet(isPresented: $creatingTask) {
-        TaskEditor(locale: locale) { title, note, dueDate, status, properties in
-          guard store.createTask(title: title, note: note, dueDate: dueDate, status: status,
-            properties: properties) != nil
-          else { return false }
+        TaskEditor(locale: locale) { fields in
+          guard store.createTask(fields) != nil else { return false }
           workPath = []
           selectDestination(.work)
           if wide { selectInitialDetail() }
           return true
         }
       }
-      .sheet(isPresented: $choosingDocumentLocation, onDismiss: {
-        creatingDocument = pendingDocument
-        pendingDocument = nil
-      }) {
+      .fullScreenCover(
+        isPresented: $choosingDocumentLocation,
+        onDismiss: {
+          creatingDocument = pendingDocument
+          pendingDocument = nil
+        }
+      ) {
         DocumentPicker(mode: .location) { result in
           if case .location(let projectID) = result {
             pendingDocument = .init(projectID: projectID)
@@ -356,7 +362,9 @@ struct AppShell: View {
             Button("dock.transaction.photo", systemImage: "photo", action: importTransaction)
           }
           Button("dock.task.create", systemImage: "checkmark.circle") { creatingTask = true }
-          Button("document.create", systemImage: "doc.badge.plus") { choosingDocumentLocation = true }
+          Button("document.create", systemImage: "doc.badge.plus") {
+            choosingDocumentLocation = true
+          }
           if automationAvailable {
             Button("automation.create", systemImage: "bolt.badge.clock") {
               startingAutomation = true
@@ -654,8 +662,9 @@ struct AppShell: View {
         fromPhoto: request.fromPhoto,
         onDraftsChanged: { draftsRevision += 1 },
         onTransactionSaved: { selectDestination(.transactions) },
-        onFinish: { manualEntryRequest = nil })
-        .composerSheetPresentation()
+        onFinish: { manualEntryRequest = nil }
+      )
+      .composerSheetPresentation()
     #else
       EmptyView()
     #endif

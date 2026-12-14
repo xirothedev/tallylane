@@ -60,6 +60,4 @@ xcrun simctl status_bar "$LANDING_SIM" clear
 
 The [web feature preview QA](../../docs/qa/web-feature-preview.md) covers the homepage player and six motion previews.
 
-On December 14, 2026, the web static export, lint, typecheck, and five unit tests passed. Chromium verified reflow from 320 to 1980 CSS px at 16 viewport widths, focus movement to both in-page destinations, and opening and closing the forecast evidence with the keyboard. The browser loaded the poster before playback and played the 1080p video with the Vietnamese caption track available. The exported MP4 decoded end to end and retained the original AAC stream.
-
-On the iOS 27.2 iPhone Simulator, the new landing fixture UI test verified the Vietnamese subtotal and opened the underlying rent evidence. Three tests for the existing diagnostic preview passed. Its Vietnamese accessibility-size test failed while looking for the incomplete-state notice. The capture and UI checks used Simulator.
+The static build, lint, typecheck, and six web unit tests pass. The browser matrix records the viewport coverage, playback, motion preferences, and evidence disclosure checks.

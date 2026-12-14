@@ -109,8 +109,9 @@
               }
               onChange?()
             },
-            onFinish: { editing = false })
-            .composerSheetPresentation()
+            onFinish: { editing = false }
+          )
+          .composerSheetPresentation()
         }
       }
       .alert("transaction.storage.error", isPresented: $failed) {

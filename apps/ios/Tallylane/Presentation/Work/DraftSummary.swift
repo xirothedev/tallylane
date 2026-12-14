@@ -46,7 +46,8 @@ struct DraftSummary: View {
         if let actionFeedback {
           Label(
             LocalizedStringKey(actionFeedback.key),
-            systemImage: actionFeedback.succeeded ? "checkmark.circle.fill" : "exclamationmark.circle"
+            systemImage: actionFeedback.succeeded
+              ? "checkmark.circle.fill" : "exclamationmark.circle"
           )
           .font(.footnote)
           .foregroundStyle(actionFeedback.succeeded ? PrototypeTheme.accent : .primary)
@@ -65,7 +66,8 @@ struct DraftSummary: View {
     if item.status == .approvedDemo {
       Button("draft.run", systemImage: "play") {
         if store.mockRun(item.id) {
-          let key = item.automation?.actions == [.showInAgent]
+          let key =
+            item.automation?.actions == [.showInAgent]
             ? "automation.agent.result" : "feedback.ran"
           showFeedback(key, succeeded: true)
         } else if let key = store.feedbackKey {
@@ -427,14 +429,16 @@ struct DraftEditor: View {
   init(item: PrototypeWorkItem, locale: Locale, onInlineClose: (() -> Void)? = nil) {
     self.item = item
     self.onInlineClose = onInlineClose
-    initialTitle = item.customTitle
+    initialTitle =
+      item.customTitle
       ?? locale.appString(String.LocalizationValue(item.titleKey))
     _title = State(initialValue: initialTitle)
     canKeepExistingSchedule =
       item.automation?.timing == .existing
       || (item.automation == nil
         && (item.customSchedule != nil || item.scheduleKey != "draft.schedule.missing"))
-    initialConfiguration = item.automation
+    initialConfiguration =
+      item.automation
       ?? .init(
         instructions: locale.appString("draft.instructions.body"),
         timing: canKeepExistingSchedule ? .existing : .manual,
@@ -490,7 +494,9 @@ struct DraftEditor: View {
                 hideKeyboard()
                 proxy.scrollTo(Field.sources, anchor: .center)
               }
-              Button("composer.keyboard.hide", systemImage: "keyboard.chevron.compact.down", action: hideKeyboard)
+              Button(
+                "composer.keyboard.hide", systemImage: "keyboard.chevron.compact.down",
+                action: hideKeyboard)
             }
             .labelStyle(.iconOnly)
           }

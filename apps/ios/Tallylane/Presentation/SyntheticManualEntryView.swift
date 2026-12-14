@@ -145,7 +145,9 @@
                   Text("entry.synthetic.detail").font(.footnote).foregroundStyle(.secondary)
                 }
               }
-              if fromPhoto || photoPreview != nil || photoNotice != nil || photoLoading { photoSection }
+              if fromPhoto || photoPreview != nil || photoNotice != nil || photoLoading {
+                photoSection
+              }
               Group {
                 amountSection
                 choicesSection
@@ -164,8 +166,10 @@
           .safeAreaInset(edge: .bottom) {
             if !draftsOnly && (amountFocused || detailFocus != nil) {
               ComposerToolStrip {
-                Button("chat.photo.add", systemImage: "photo") { pickingPhoto = true }
-                  .disabled(photoLoading)
+                if fromPhoto {
+                  Button("chat.photo.add", systemImage: "photo") { pickingPhoto = true }
+                    .disabled(photoLoading)
+                }
                 Button("entry.date", systemImage: "calendar") {
                   amountFocused = false
                   detailFocus = nil
@@ -187,9 +191,10 @@
             pickingPhoto = true
           }
           .task(id: photoSelection) { await readSelectedPhoto() }
-          .composerToolbar(editingRecord == nil ? "entry.title" : "transaction.edit",
-            cancellationID: "entry.cancel", onCancel: requestClose)
-          {
+          .composerToolbar(
+            editingRecord == nil ? "entry.title" : "transaction.edit",
+            cancellationID: "entry.cancel", onCancel: requestClose
+          ) {
             if !draftsOnly {
               Button(primaryActionKey, action: primaryAction)
                 .fontWeight(.semibold)
@@ -733,11 +738,11 @@
         .accessibilityIdentifier("entry.date.edit")
         DisclosureGroup(isExpanded: $contextExpanded) {
           TextField("entry.account", text: $draft.account)
-          .focused($detailFocus, equals: .account)
+            .focused($detailFocus, equals: .account)
             .accessibilityLabel(Text("entry.account"))
             .accessibilityIdentifier("entry.account")
           TextField("entry.source", text: $draft.source)
-          .focused($detailFocus, equals: .source)
+            .focused($detailFocus, equals: .source)
             .accessibilityLabel(Text("entry.source"))
             .accessibilityIdentifier("entry.source")
           Text("entry.context.help").font(.footnote).foregroundStyle(.secondary)

@@ -52,6 +52,23 @@ final class IPadAdaptivityUITests: XCTestCase {
     XCTAssertTrue(documents.waitForExistence(timeout: 10))
     documents.tap()
     XCTAssertTrue(app.buttons["document.library.add"].waitForExistence(timeout: 8))
+    let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    attachment.name = "ipad-documents-library"
+    attachment.lifetime = .keepAlways
+    add(attachment)
+
+    app.buttons["document.library.add"].tap()
+    let createDocument = app.buttons["document.library.create"]
+    XCTAssertTrue(createDocument.waitForExistence(timeout: 8))
+    createDocument.tap()
+    let search = app.textFields["document.picker.search"]
+    XCTAssertTrue(search.waitForExistence(timeout: 8))
+    let popup = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    popup.name = "ipad-document-destination-popup"
+    popup.lifetime = .keepAlways
+    add(popup)
+    app.buttons["document.picker.close"].tap()
+    XCTAssertTrue(search.waitForNonExistence(timeout: 8))
   }
 
   func testChatDraftSurvivesWideCompactTransitions() {
@@ -78,9 +95,9 @@ final class IPadAdaptivityUITests: XCTestCase {
     app.launch()
     XCTAssertTrue(app.descendants(matching: .any)["work.content"].waitForExistence(timeout: 15))
 
-    openChat(in: app)
+    openChat(in: app, accessibilityTextSize: accessibilityTextSize)
     var composer = app.descendants(matching: .any)["chat.composer"]
-    XCTAssertTrue(composer.waitForExistence(timeout: 10))
+    XCTAssertTrue(composer.waitForExistence(timeout: 10), app.debugDescription)
     composer.tap()
     composer.typeText(draft)
     XCTAssertEqual(composer.value as? String, draft)
@@ -92,9 +109,13 @@ final class IPadAdaptivityUITests: XCTestCase {
     XCTAssertEqual(composer.value as? String, draft, "Draft lost when crossing to compact width")
 
     // Navigate away and back while narrow.
-    app.buttons["navigation.work"].tap()
+    if accessibilityTextSize {
+      tapVisibleSidebarItem("navigation.work", in: app, scrollingDown: false)
+    } else {
+      app.buttons["navigation.work"].tap()
+    }
     XCTAssertTrue(app.descendants(matching: .any)["work.content"].waitForExistence(timeout: 10))
-    openChat(in: app)
+    openChat(in: app, accessibilityTextSize: accessibilityTextSize)
     composer = app.descendants(matching: .any)["chat.composer"]
     XCTAssertTrue(composer.waitForExistence(timeout: 10))
     XCTAssertEqual(composer.value as? String, draft, "Draft lost after navigating away and back")
@@ -106,7 +127,46 @@ final class IPadAdaptivityUITests: XCTestCase {
     XCTAssertEqual(composer.value as? String, draft, "Draft lost when crossing back to wide width")
   }
 
-  private func openChat(in app: XCUIApplication) {
+  private func tapVisibleSidebarItem(
+    _ identifier: String, in app: XCUIApplication, scrollingDown: Bool
+  ) {
+    let sidebar = app.collectionViews["Thanh bên"]
+    let footer = app.buttons["navigation.search"]
+    let item = sidebar.buttons[identifier]
+    XCTAssertTrue(sidebar.waitForExistence(timeout: 5))
+    XCTAssertTrue(footer.waitForExistence(timeout: 5))
+
+    for _ in 0..<6 {
+      let top = sidebar.frame.minY + 110
+      let bottom = footer.frame.minY - 16
+      // XCTest can report an offscreen row as hittable when the pinned footer covers it.
+      if item.exists, item.frame.midY > top, item.frame.midY < bottom, item.isHittable {
+        item.tap()
+        return
+      }
+
+      let origin = sidebar.coordinate(withNormalizedOffset: .zero)
+      let upper = origin.withOffset(
+        CGVector(
+          dx: sidebar.frame.midX - sidebar.frame.minX,
+          dy: top - sidebar.frame.minY))
+      let lower = origin.withOffset(
+        CGVector(
+          dx: sidebar.frame.midX - sidebar.frame.minX,
+          dy: bottom - sidebar.frame.minY))
+      let start = scrollingDown ? lower : upper
+      let end = scrollingDown ? upper : lower
+      start.press(forDuration: 0.05, thenDragTo: end)
+    }
+
+    XCTFail("Could not scroll the sidebar to \(identifier). \(app.debugDescription)")
+  }
+
+  private func openChat(in app: XCUIApplication, accessibilityTextSize: Bool) {
+    if accessibilityTextSize {
+      tapVisibleSidebarItem("navigation.chat", in: app, scrollingDown: true)
+      return
+    }
     let sidebarChat = app.buttons["navigation.chat"]
     if sidebarChat.waitForExistence(timeout: 3), sidebarChat.isHittable {
       sidebarChat.tap()

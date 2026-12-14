@@ -1,4 +1,5 @@
 import SwiftUI
+import TallylanePrototype
 import UIKit
 
 extension View {
@@ -21,6 +22,20 @@ extension View {
       .accessibilityAction(.escape, onCancel)
   }
 
+  func personalWorkFailureAlert(_ message: Binding<String?>) -> some View {
+    alert(
+      "personal.error.action",
+      isPresented: Binding(
+        get: { message.wrappedValue != nil },
+        set: { if !$0 { message.wrappedValue = nil } }
+      )
+    ) {
+      Button("action.close", role: .cancel) {}
+    } message: {
+      Text(LocalizedStringKey(message.wrappedValue ?? "personal.error.save"))
+    }
+  }
+
   func composerSheetPresentation() -> some View {
     modifier(ComposerSheetPresentation())
   }
@@ -39,6 +54,15 @@ extension View {
   ) -> some View {
     interactiveDismissDisabled(dirty || blocked)
       .background(SheetDismissObserver(dirty: dirty, blocked: blocked, onAttempt: onAttempt))
+  }
+}
+
+extension PrototypeStore {
+  var personalWorkFailureMessage: String {
+    guard let feedbackKey, feedbackKey.hasPrefix("personal.error.") else {
+      return "personal.error.save"
+    }
+    return feedbackKey
   }
 }
 
@@ -63,7 +87,7 @@ struct ComposerToolStrip<Content: View>: View {
 
   var body: some View {
     ScrollView(.horizontal) {
-      HStack(spacing: 12) { content() }
+      HStack(spacing: 6) { content() }
         .padding(.horizontal, 14)
         .padding(.vertical, 3)
         .frame(minHeight: 48)

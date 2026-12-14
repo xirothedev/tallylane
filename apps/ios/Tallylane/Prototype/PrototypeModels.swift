@@ -14,7 +14,9 @@ public enum WorkSection: String, CaseIterable, Identifiable, Codable, Sendable {
 }
 
 public enum PrototypeStatus: String, CaseIterable, Codable, Sendable {
-  case draft, awaitingApproval, approvedDemo, paused, suggested, backlog, todo, inProgress, completed
+  public static let taskOptions: [Self] = [.backlog, .todo, .inProgress, .completed]
+  case draft, awaitingApproval, approvedDemo, paused, suggested, backlog, todo, inProgress,
+    completed
   public var titleKey: String { "status.\(rawValue)" }
   public var symbol: String {
     switch self {
@@ -31,7 +33,7 @@ public enum PrototypeStatus: String, CaseIterable, Codable, Sendable {
   }
 }
 
-public struct PrototypeWorkItem: Identifiable, Codable, Sendable {
+public struct PrototypeWorkItem: Identifiable, Codable, Equatable, Sendable {
   public let id: String
   public internal(set) var section: WorkSection
   public let titleKey: String

@@ -286,7 +286,8 @@ struct GlassControlSurface<S: Shape>: ViewModifier {
 
   func body(content: Content) -> some View {
     if compactControls {
-      surface(content.buttonStyle(.plain).font(.title3).dynamicTypeSize(...DynamicTypeSize.xxxLarge))
+      surface(
+        content.buttonStyle(.plain).font(.title3).dynamicTypeSize(...DynamicTypeSize.xxxLarge))
     } else {
       surface(content)
     }

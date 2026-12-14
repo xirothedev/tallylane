@@ -2,8 +2,6 @@
 
 Tallylane matches Linear's layout, density, and control placement, and matches Claude's conversation chrome, while the words, data, and actions stay Tallylane's. The owner confirmed this on 2026-12-10. A spending app that looks like an issue tracker is deliberate: the structure is borrowed, the product model is not.
 
-The dock order, Settings layout, and Agent controls were refined on 2026-12-12. See the [current design](../design/README.md) for those decisions.
-
 On 2026-12-14 the owner added personal Projects and Documents, with collaboration scoped to a separate design. See [ADR 0020](0020-local-personal-work-and-documents.md).
 
 ## Considered options
