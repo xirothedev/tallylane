@@ -1,19 +1,28 @@
 #!/usr/bin/env bash
-set -eu
+set -euo pipefail
 
 # Vercel skips a build on exit 0 and proceeds on exit 1.
 case "${VERCEL_ENV:-}" in
-  preview)
-    if [[ -z "${VERCEL_GIT_PULL_REQUEST_ID:-}" ]]; then
-      echo 'Skipping API previews outside a pull request.'
-      exit 0
-    fi
-    ;;
-  production) ;;
+  preview|production) ;;
   *) exit 1 ;;
 esac
 
 cd "$(git rev-parse --show-toplevel)" || exit 1
+if [[ "$VERCEL_ENV" == preview && -z "${VERCEL_GIT_PULL_REQUEST_ID:-}" ]]; then
+  # The ignored build step can omit the PR ID even on GitHub PR deployments.
+  head=$(git rev-parse HEAD)
+  if ! curl --fail --silent --show-error --max-time 10 \
+    --header 'Accept: application/vnd.github+json' \
+    "https://api.github.com/repos/xirothedev/tallylane/commits/$head/pulls" |
+    node -e '
+      const pulls = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+      process.exit(pulls.some((pr) => pr.state === "open" && pr.head.sha === process.argv[1]) ? 0 : 1);
+    ' "$head"; then
+    echo 'Skipping API preview because no open pull request could be confirmed.'
+    exit 0
+  fi
+fi
+
 base="${VERCEL_GIT_PREVIOUS_SHA:-}"
 if [[ "$base" =~ ^[0-9a-f]{40}$ ]]; then
   if ! git cat-file -e "$base^{commit}" 2>/dev/null; then
