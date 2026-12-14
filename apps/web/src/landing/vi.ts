@@ -15,6 +15,8 @@ export const vi = {
     secondLine: "trước khi chi.",
     description:
       "Tallylane dự báo các khoản sắp tới, từ tiền nhà, điện nước đến học phí. AI giải thích con số và gợi ý cách chuẩn bị.",
+    previewDescription:
+      "Xem cách Tallylane dự báo tiền nhà, điện nước và học phí. AI giải thích những khoản sắp đến và gợi ý cách chuẩn bị.",
   },
   forecast: {
     title: "Dự báo mẫu",
@@ -56,7 +58,7 @@ export const vi = {
     label: "Gợi ý AI minh họa",
     title: "Chừa tiền nhà và học phí trước.",
     description: (knownTotal: string) =>
-      `Hai khoản này đã có số tiền xác nhận và tổng cộng là ${knownTotal}. Khi có hóa đơn điện nước, cập nhật số thực tế để dự báo phản ánh đúng phần còn phải trả.`,
+      `Các khoản có số tiền xác nhận cộng lại là ${knownTotal}. Khi có hóa đơn điện nước, cập nhật số thực tế để dự báo phản ánh đúng phần còn phải trả.`,
   },
   process: {
     title: "Lên kế hoạch trước khi chi",
@@ -64,7 +66,7 @@ export const vi = {
       {
         title: "Nhận ra khoản sắp đến",
         description:
-          "Tập hợp các khoản đã biết và xem gợi ý về khoản định kỳ từ dữ liệu bạn cung cấp.",
+          "Tập hợp các khoản đã biết và xem gợi ý về khoản định kỳ dựa trên lịch sử giao dịch bạn cung cấp.",
       },
       {
         title: "Hiểu con số dự kiến",
@@ -83,7 +85,7 @@ export const vi = {
       {
         question: "Dự báo mẫu tính những khoản nào?",
         answer:
-          "Ví dụ này cộng các khoản sắp phải trả đến cuối tháng. Mỗi khoản xuất hiện một lần và các khoản đã thanh toán được tính vào phần chi tiêu đã ghi nhận của tháng.",
+          "Ví dụ này cộng những khoản còn phải trả đến cuối tháng. Mở “Xem căn cứ dự báo” trong ví dụ để xem nguồn và cách ước tính từng khoản. Các khoản đã thanh toán thuộc phần chi tiêu đã ghi nhận của tháng.",
       },
       {
         question: "Nếu chưa có hóa đơn thì sao?",

@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { ForecastPreview } from "../landing/forecast-preview";
-import { publicRelease } from "../landing/public-release";
+import { publicRelease, shouldLabelForecastPreview } from "../landing/public-release";
 import { vi } from "../landing/vi";
 
 function Brand() {
@@ -55,6 +55,8 @@ function Availability() {
 }
 
 export default function Home() {
+  const isPreview = shouldLabelForecastPreview(publicRelease);
+
   return (
     <>
       <a className="skip-link" href="#main">
@@ -75,7 +77,7 @@ export default function Home() {
       <main id="main" tabIndex={-1}>
         <div className="intro">
           <section className="hero shell" aria-labelledby="hero-title">
-            {publicRelease.availability !== "available" && (
+            {isPreview && (
               <p className="preview-label">
                 <span aria-hidden="true" />
                 {vi.preview}
@@ -84,7 +86,9 @@ export default function Home() {
             <h1 id="hero-title">
               {vi.hero.firstLine} <span>{vi.hero.secondLine}</span>
             </h1>
-            <p className="hero-description">{vi.hero.description}</p>
+            <p className="hero-description">
+              {isPreview ? vi.hero.previewDescription : vi.hero.description}
+            </p>
             <a className="button button-primary" href="#du-bao-mau">
               {vi.forecastAction} <span aria-hidden="true">↓</span>
             </a>
@@ -94,7 +98,8 @@ export default function Home() {
 
         <section id="cach-hoat-dong" className="process shell" aria-labelledby="process-title">
           <h2 id="process-title">{vi.process.title}</h2>
-          <ol>
+          {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari omits list semantics when markers are removed. */}
+          <ol role="list">
             {vi.process.steps.map((step) => (
               <li key={step.title}>
                 <h3>{step.title}</h3>

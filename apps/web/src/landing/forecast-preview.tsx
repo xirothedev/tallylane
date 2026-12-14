@@ -45,7 +45,8 @@ export function ForecastPreview() {
 
         <div className="forecast-breakdown">
           <h3>{forecast.breakdown}</h3>
-          <ul className="expense-list">
+          {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari omits list semantics when markers are removed. */}
+          <ul className="expense-list" role="list">
             {forecastExpenses.map((expense) => (
               <li className="expense" key={expense.id}>
                 <span className={`expense-mark ${expense.status}`} aria-hidden="true" />
