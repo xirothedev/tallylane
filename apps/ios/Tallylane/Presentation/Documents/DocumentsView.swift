@@ -50,7 +50,10 @@ struct DocumentsView: View {
     .listStyle(.insetGrouped)
     .scrollContentBackground(.hidden)
     .modifier(MainPageStyle(title: "navigation.documents"))
-    .searchable(text: $query, prompt: "document.search")
+    .searchable(
+      text: $query, placement: .navigationBarDrawer(displayMode: .always),
+      prompt: "document.search"
+    )
     .toolbar {
       ToolbarItem(placement: .primaryAction) {
         Menu {

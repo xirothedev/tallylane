@@ -118,8 +118,13 @@ import XCTest
     let search = app.searchFields.firstMatch
     tap(search)
     search.typeText("Statement checklist")
+    let result = app.buttons.containing(.staticText, identifier: "Statement checklist").firstMatch
+    XCTAssertTrue(result.waitForExistence(timeout: 8))
+    XCTAssertLessThan(
+      search.frame.maxY, result.frame.minY,
+      "The Documents search field must stay above the results and clear of the dock.")
     capture("iphone-documents-search")
-    tap(app.buttons.containing(.staticText, identifier: "Statement checklist").firstMatch)
+    tap(result)
     XCTAssertTrue(app.staticTexts["document.detail.title"].waitForExistence(timeout: 8))
   }
 
