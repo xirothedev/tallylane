@@ -19,8 +19,9 @@ import Testing
     let due = Date(timeIntervalSinceReferenceDate: 850_000_000)
     let taskID = try #require(
       first.createTask(
-        title: "Kiểm tra sao kê", note: "Soát hóa đơn", dueDate: due,
-        status: .backlog, properties: properties))
+        .init(
+          title: "Kiểm tra sao kê", note: "Soát hóa đơn", dueDate: due,
+          status: .backlog, properties: properties)))
     let file = try DocumentAttachmentInput(name: "synthetic.txt", bytes: Data("sample".utf8))
     var document = PersonalDocument(projectID: project.id)
     document.title = "Ghi chú tháng mười hai"
@@ -58,8 +59,8 @@ import Testing
     defer { try? FileManager.default.removeItem(at: folder) }
     let first = try open(folder)
     let stale = try open(folder)
-    #expect(first.createTask(title: "First", note: "") != nil)
-    #expect(stale.createTask(title: "Stale", note: "") == nil)
+    #expect(first.createTask(.init(title: "First", note: "")) != nil)
+    #expect(stale.createTask(.init(title: "Stale", note: "")) == nil)
 
     let current = try open(folder)
     let file = try DocumentAttachmentInput(name: "sample.txt", bytes: Data([1, 2, 3]))
@@ -82,7 +83,7 @@ import Testing
     let file = try DocumentAttachmentInput(name: "sample.txt", bytes: Data([1]))
     doc.attachments = [file.metadata]
     #expect(await store.saveDocument(doc, importing: [file]))
-    let id = try #require(store.createTask(title: "Sample", note: ""))
+    let id = try #require(store.createTask(.init(title: "Sample", note: "")))
     #expect(store.setDocumentLink(doc.id, onTask: id, linked: true))
     #expect(await store.clearPersonalWork())
     let reopened = try open(folder)
@@ -91,6 +92,36 @@ import Testing
     #expect(throws: PersonalWorkError.self) {
       try PersonalWorkDatabase(in: folder).data(for: file.metadata.id)
     }
+  }
+
+  @Test func retryingAnOldTaskEditPreservesANewerSave() throws {
+    let folder = temporaryDirectory()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let first = try open(folder)
+    let taskID = try #require(first.createTask(.init(title: "Original", note: "")))
+    let second = try open(folder)
+    let original = try #require(second.item(taskID))
+    #expect(first.editTask(original, fields: .init(title: "Newer edit", note: "")))
+    #expect(
+      !second.editTask(
+        original, fields: .init(title: "Old editor", note: "")))
+    #expect(
+      !second.editTask(
+        original, fields: .init(title: "Old editor", note: "")))
+    #expect(try open(folder).item(taskID)?.customTitle == "Newer edit")
+  }
+
+  @Test func clearingAnInboxTaskNoteSurvivesRelaunch() throws {
+    let folder = temporaryDirectory()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let store = try PrototypeStore(personalPersistence: PersonalWorkDatabase(in: folder))
+    let id = try #require(store.taskFromInbox("spending-finding"))
+    #expect(
+      store.editTask(
+        try #require(store.item(id)), fields: .init(title: "Review spending", note: "")))
+    let reopened = try open(folder)
+    let task = try #require(reopened.item(id))
+    #expect(task.customSummary == "")
   }
 
   private func open(_ folder: URL) throws -> PrototypeStore {

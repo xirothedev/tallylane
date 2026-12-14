@@ -13,6 +13,7 @@ struct PersonalDocumentDetail: View {
   @State private var openingPreview = false
   @State private var previewTask: Task<Void, Never>?
   @State private var attachmentError = false
+  @State private var personalFailure: String?
 
   var body: some View {
     Group {
@@ -89,11 +90,18 @@ struct PersonalDocumentDetail: View {
       "document.delete", isPresented: $confirmingDelete, titleVisibility: .visible
     ) {
       Button("document.delete", role: .destructive) {
-        Task { if await store.deleteDocument(id) { dismiss() } }
+        Task {
+          if await store.deleteDocument(id) {
+            dismiss()
+          } else {
+            personalFailure = store.personalWorkFailureMessage
+          }
+        }
       }
     } message: {
       Text("document.delete.details")
     }
+    .personalWorkFailureAlert($personalFailure)
     .alert("document.attachment.unavailable", isPresented: $attachmentError) {
       Button("action.close", role: .cancel) {}
     }
@@ -148,8 +156,10 @@ struct DocumentReference: View {
 struct TaskDocuments: View {
   @Environment(PrototypeStore.self) private var store
   let task: PrototypeWorkItem
+  let onFailure: () -> Void
   @State private var picker: PickerKind?
   @State private var pendingEditor: DocumentEditorRequest?
+  @State private var pendingLink: UUID?
   @State private var editor: DocumentEditorRequest?
 
   private enum PickerKind: String, Identifiable {
@@ -176,7 +186,7 @@ struct TaskDocuments: View {
           DocumentReference(id: id)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
           Button("document.unlink", systemImage: "minus.circle") {
-            store.setDocumentLink(id, onTask: task.id, linked: false)
+            if !store.setDocumentLink(id, onTask: task.id, linked: false) { onFailure() }
           }
           .labelStyle(.iconOnly)
           .frame(minWidth: 44, minHeight: 44)
@@ -190,6 +200,10 @@ struct TaskDocuments: View {
           editor = pendingEditor
           self.pendingEditor = nil
         }
+        if let pendingLink {
+          self.pendingLink = nil
+          if !store.setDocumentLink(pendingLink, onTask: task.id, linked: true) { onFailure() }
+        }
       }
     ) { kind in
       DocumentPicker(mode: kind == .location ? .location : .link, excluded: Set(task.documentIDs)) {
@@ -197,7 +211,7 @@ struct TaskDocuments: View {
         case .location(let projectID):
           pendingEditor = .init(projectID: projectID, taskID: task.id)
         case .document(let id):
-          store.setDocumentLink(id, onTask: task.id, linked: true)
+          pendingLink = id
         }
       }
     }

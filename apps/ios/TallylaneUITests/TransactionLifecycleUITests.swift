@@ -59,6 +59,15 @@ final class TransactionLifecycleUITests: XCTestCase {
     let actions = app.buttons["transactions.recorded.actions"]
     XCTAssertTrue(actions.waitForExistence(timeout: 5))
     actions.tap()
+    app.buttons["transactions.recorded.edit"].tap()
+    XCTAssertTrue(amount.waitForExistence(timeout: 5))
+    amount.tap()
+    XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+    XCTAssertFalse(
+      app.buttons["Choose photo"].exists, "Recorded corrections must not offer photo OCR")
+    app.buttons["entry.cancel"].tap()
+    XCTAssertTrue(actions.waitForExistence(timeout: 5))
+    actions.tap()
     app.buttons["transactions.recorded.delete"].tap()
     let delete = app.buttons.matching(identifier: "transactions.recorded.delete.confirm").firstMatch
     XCTAssertTrue(delete.waitForExistence(timeout: 5))

@@ -166,8 +166,10 @@
           .safeAreaInset(edge: .bottom) {
             if !draftsOnly && (amountFocused || detailFocus != nil) {
               ComposerToolStrip {
-                Button("chat.photo.add", systemImage: "photo") { pickingPhoto = true }
-                  .disabled(photoLoading)
+                if fromPhoto {
+                  Button("chat.photo.add", systemImage: "photo") { pickingPhoto = true }
+                    .disabled(photoLoading)
+                }
                 Button("entry.date", systemImage: "calendar") {
                   amountFocused = false
                   detailFocus = nil

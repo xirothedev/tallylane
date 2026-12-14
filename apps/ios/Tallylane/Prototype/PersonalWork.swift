@@ -1,5 +1,24 @@
 import Foundation
 
+public struct TaskFields: Equatable, Sendable {
+  public var title: String
+  public var note: String
+  public var dueDate: Date?
+  public var status: PrototypeStatus
+  public var properties: TaskProperties
+
+  public init(
+    title: String, note: String, dueDate: Date? = nil, status: PrototypeStatus = .todo,
+    properties: TaskProperties = .init()
+  ) {
+    self.title = title
+    self.note = note
+    self.dueDate = dueDate
+    self.status = status
+    self.properties = properties
+  }
+}
+
 public struct TaskProperties: Codable, Equatable, Sendable {
   public enum Priority: String, Codable, CaseIterable, Sendable {
     case none, urgent, high, medium, low

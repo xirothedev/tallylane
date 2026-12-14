@@ -9,6 +9,7 @@ struct SettingsView: View {
   @State private var unavailableDeletion = false
   @State private var confirmingHistory = false
   @State private var confirmingPersonalWork = false
+  @State private var personalFailure: String?
   @State private var profile: AppAccountProfile?
   @State private var offline = false
 
@@ -140,11 +141,18 @@ struct SettingsView: View {
     .confirmationDialog(
       "personal.deleteAll", isPresented: $confirmingPersonalWork, titleVisibility: .visible
     ) {
-      Button("personal.deleteAll", role: .destructive) { Task { await store.clearPersonalWork() } }
+      Button("personal.deleteAll", role: .destructive) {
+        Task {
+          if !(await store.clearPersonalWork()) {
+            personalFailure = store.personalWorkFailureMessage
+          }
+        }
+      }
       Button("action.cancel", role: .cancel) {}
     } message: {
       Text("personal.deleteAll.details")
     }
+    .personalWorkFailureAlert($personalFailure)
     .confirmationDialog(
       "settings.deletion.unavailable", isPresented: $unavailableDeletion, titleVisibility: .visible
     ) {

@@ -49,6 +49,10 @@ struct AppShell: View {
   @MainActor private static func makeStore() -> PrototypeStore {
     let arguments = ProcessInfo.processInfo.arguments
     #if DEBUG
+      if arguments.contains("-prototype-personal-work-unavailable") {
+        return PrototypeStore(
+          arguments: arguments, personalPersistence: UnavailablePersonalWorkDatabase())
+      }
       let prefix = "dev.xirothedev.tallylane.test.greeting."
       if let index = arguments.firstIndex(of: "-prototype-greeting-suite"),
         arguments.indices.contains(index + 1)
@@ -155,12 +159,8 @@ struct AppShell: View {
         manualEntrySheet(request)
       }
       .sheet(isPresented: $creatingTask) {
-        TaskEditor { title, note, dueDate, status, properties in
-          guard
-            store.createTask(
-              title: title, note: note, dueDate: dueDate, status: status,
-              properties: properties) != nil
-          else { return false }
+        TaskEditor { fields in
+          guard store.createTask(fields) != nil else { return false }
           workPath = []
           selectDestination(.work)
           if wide { selectInitialDetail() }

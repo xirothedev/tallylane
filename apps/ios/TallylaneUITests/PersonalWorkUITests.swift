@@ -123,6 +123,65 @@ import XCTest
     XCTAssertTrue(app.staticTexts["document.detail.title"].waitForExistence(timeout: 8))
   }
 
+  func testProjectTaskOpensItsOriginalInboxItem() throws {
+    guard UIDevice.current.userInterfaceIdiom == .phone else {
+      throw XCTSkip("Uses the compact dock.")
+    }
+    continueAfterFailure = false
+    let app = launchApp(scenario: "samples")
+    tap(app.buttons["navigation.inbox"])
+    tap(app.buttons["inbox.row.task-check"])
+    tap(app.buttons["inbox.work.task-check"])
+    tap(app.buttons["task.actions"])
+    tap(app.buttons["task.edit"])
+    let projectChoice = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Project"))
+      .firstMatch
+    tap(projectChoice)
+    tap(app.buttons["Create Project"])
+    let name = app.textFields["project.editor.title"]
+    tap(name)
+    name.typeText("QA inbox project")
+    tap(app.buttons["project.editor.save"])
+    tap(app.buttons["task.editor.save"])
+    tap(app.buttons["navigation.more"])
+    tap(app.buttons["menu.documents"])
+    tap(app.buttons.containing(.staticText, identifier: "QA inbox project").firstMatch)
+    tap(
+      app.buttons.containing(.staticText, identifier: "Review an unclear expense source").firstMatch
+    )
+    let original = app.buttons["View the original Inbox item"]
+    for _ in 0..<4 where !original.isHittable { app.swipeUp() }
+    tap(original)
+    XCTAssertTrue(
+      app.descendants(matching: .any)["inbox.detail.task-check"].waitForExistence(timeout: 5),
+      "The original Inbox item should open from a Project Task")
+  }
+
+  func testDeletingTaskReportsWhenLocalStorageCannotSave() throws {
+    guard UIDevice.current.userInterfaceIdiom == .phone else {
+      throw XCTSkip("Uses the compact dock.")
+    }
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = [
+      "-prototype-personal-work-unavailable", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+    ]
+    app.launch()
+    let task = app.buttons["work.row.tasks.check-source"]
+    XCTAssertTrue(task.waitForExistence(timeout: 8))
+    for _ in 0..<4 where !task.isHittable { app.swipeUp() }
+    tap(task)
+    tap(app.buttons["task.actions"])
+    tap(app.buttons["task.delete"])
+    tap(app.buttons.matching(identifier: "task.delete.confirm").firstMatch)
+    let error = app.alerts["Couldn’t Complete Action"]
+    XCTAssertTrue(
+      error.waitForExistence(timeout: 5), "A failed deletion must report a local storage error")
+    XCTAssertTrue(error.staticTexts["Could not save changes. Try again."].exists)
+    tap(error.buttons.firstMatch)
+    XCTAssertTrue(app.descendants(matching: .any)["work.detail.check-source"].exists)
+  }
+
   private func capture(_ name: String) {
     let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
     screenshot.name = name
@@ -150,10 +209,10 @@ import XCTest
     grip.press(forDuration: 0.04, thenDragTo: lower, withVelocity: .fast, thenHoldForDuration: 0)
   }
 
-  private func launchApp() -> XCUIApplication {
+  private func launchApp(scenario: String = "empty") -> XCUIApplication {
     let app = XCUIApplication()
     app.launchArguments = [
-      "-prototype-scenario", "empty", "-personal-work-test-store", UUID().uuidString,
+      "-prototype-scenario", scenario, "-personal-work-test-store", UUID().uuidString,
       "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
     ]
     app.launch()

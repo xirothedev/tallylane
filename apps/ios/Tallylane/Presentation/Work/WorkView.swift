@@ -16,13 +16,13 @@ struct WorkView: View {
 
   var body: some View {
     Group {
-      if filtering && visibleWork.isEmpty {
+      if filtering && visibleWork.isEmpty && draftCount == 0 {
         ContentUnavailableView("task.filter.empty", systemImage: "line.3.horizontal.decrease")
       } else if store.visibleWork.isEmpty && draftCount == 0 {
         PrototypeStateView(scope: "work")
       } else {
         List {
-          if !filtering, draftCount > 0, let onOpenDrafts {
+          if draftCount > 0, let onOpenDrafts {
             Button(action: onOpenDrafts) {
               CompactRow(symbol: "tray.full", symbolColor: PrototypeTheme.accent) {
                 HStack(spacing: 8) {
@@ -56,7 +56,7 @@ struct WorkView: View {
         Menu {
           Picker("task.status", selection: $filterStatus) {
             Text("task.filter.any").tag(nil as PrototypeStatus?)
-            ForEach([PrototypeStatus.backlog, .todo, .inProgress, .completed], id: \.self) {
+            ForEach(PrototypeStatus.taskOptions, id: \.self) {
               Text(LocalizedStringKey($0.titleKey)).tag(Optional($0))
             }
           }
@@ -180,6 +180,7 @@ struct WorkSectionView: View {
 }
 
 struct WorkDetailView: View {
+  @State private var personalFailure: String?
   @Environment(\.prototypeWide) private var wide
   let itemID: String
   var onDelete: (() -> Void)?
@@ -202,7 +203,7 @@ struct WorkDetailView: View {
                   route: .automation(item.id), accessibilityID: "chat.automation.open")
               }
               if item.section == .tasks {
-                TaskActions(item: item) {
+                TaskActions(item: item, onFailure: reportPersonalWorkFailure) {
                   if let onDelete { onDelete() } else { dismiss() }
                 }
               }
@@ -246,7 +247,7 @@ struct WorkDetailView: View {
                   Text(properties.labels, format: .list(type: .and))
                 }
               }
-              TaskDocuments(task: item)
+              TaskDocuments(task: item, onFailure: reportPersonalWorkFailure)
             }
             if let note = item.customSummary {
               if !note.isEmpty { Text(verbatim: note).textSelection(.enabled) }
@@ -266,11 +267,13 @@ struct WorkDetailView: View {
                   LocalizedStringKey(item.status == .completed ? "task.reopen" : "task.complete"),
                   systemImage: item.status == .completed ? "arrow.uturn.backward" : "checkmark"
                 ) {
-                  withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
+                  let status = withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
                     store.toggleTask(item.id)
                   }
-                  if let status = store.item(item.id)?.status {
+                  if let status {
                     announceActionFeedback(status.titleKey)
+                  } else {
+                    reportPersonalWorkFailure()
                   }
                 }
                 .contentTransition(.opacity)
@@ -280,8 +283,10 @@ struct WorkDetailView: View {
             }
             CitationList(sourceIDs: item.sourceIDs, contextID: item.id)
             if let origin = item.originInboxID, store.inboxItem(origin) != nil {
-              NavigationLink("inbox.viewOriginal", value: PrototypeRoute.inbox(origin))
-                .font(.subheadline)
+              NavigationLink("inbox.viewOriginal") {
+                InboxDetailView(itemID: origin)
+              }
+              .font(.subheadline)
             }
           }
           .padding(24)
@@ -296,10 +301,15 @@ struct WorkDetailView: View {
           description: Text("detail.empty.body"))
       }
     }
+    .personalWorkFailureAlert($personalFailure)
     .background(wide ? PrototypeTheme.page : PrototypeTheme.canvas)
     .navigationTitle("work.detail.title")
     .navigationBarTitleDisplayMode(.inline)
     .toolbarTitleDisplayMode(.inline)
+  }
+
+  private func reportPersonalWorkFailure() {
+    personalFailure = store.personalWorkFailureMessage
   }
 
   @ViewBuilder private func suggestionActions(_ item: PrototypeWorkItem) -> some View {

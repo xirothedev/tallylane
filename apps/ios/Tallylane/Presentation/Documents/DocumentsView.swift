@@ -193,8 +193,13 @@ struct ProjectDetail: View {
   @State private var editor: DocumentEditorRequest?
   @State private var creatingTask = false
   @State private var selectedDocument: UUID?
+  @State private var personalFailure: String?
 
   var body: some View {
+    content.personalWorkFailureAlert($personalFailure)
+  }
+
+  @ViewBuilder private var content: some View {
     if let project = store.project(id) {
       List {
         if !project.summary.isEmpty { Section { MarkdownProse(project.summary) } }
@@ -240,18 +245,20 @@ struct ProjectDetail: View {
         DocumentEditor(request: request) { selectedDocument = $0 }
       }
       .sheet(isPresented: $creatingTask) {
-        TaskEditor(projectID: id) { title, note, dueDate, status, properties in
-          store.createTask(
-            title: title, note: note, dueDate: dueDate, status: status,
-            properties: properties) != nil
-        }
+        TaskEditor(projectID: id) { store.createTask($0) != nil }
       }
       .navigationDestination(item: $selectedDocument) { PersonalDocumentDetail(id: $0) }
       .confirmationDialog(
         "project.delete", isPresented: $confirmingDelete, titleVisibility: .visible
       ) {
-        Button("project.delete", role: .destructive) { if store.deleteProject(id) { dismiss() } }
-          .accessibilityIdentifier("project.delete.confirm")
+        Button("project.delete", role: .destructive) {
+          if store.deleteProject(id) {
+            dismiss()
+          } else {
+            personalFailure = store.personalWorkFailureMessage
+          }
+        }
+        .accessibilityIdentifier("project.delete.confirm")
       } message: {
         Text("project.delete.details")
       }

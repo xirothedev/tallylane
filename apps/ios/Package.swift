@@ -1,7 +1,7 @@
 // swift-tools-version: 6.4
 import PackageDescription
 
-// The prototype is synthetic, session-only UI state, not the financial domain layer.
+// The shared package contains prototype state and the personal work model. The app supplies durable storage.
 let package = Package(
   name: "TallylanePrototype",
   platforms: [.iOS("27.0"), .macOS(.v14)],
