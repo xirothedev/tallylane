@@ -106,7 +106,7 @@ extension PersonalProject.Tint {
     switch self {
     case .blue: PrototypeTheme.accent
     case .teal: .teal
-    case .violet: .purple
+    case .violet: Color(red: 0.51, green: 0.34, blue: 0.80)
     case .amber: Color(red: 0.72, green: 0.40, blue: 0.12)
     case .rose: .pink
     case .slate: PrototypeTheme.secondaryText

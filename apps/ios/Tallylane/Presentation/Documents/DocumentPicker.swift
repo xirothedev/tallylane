@@ -16,6 +16,7 @@ struct DocumentPicker: View {
   var excluded: Set<UUID> = []
   let onSelect: (Selection) -> Void
   @State private var query = ""
+  @State private var contentHeight: CGFloat = 300
 
   private var needle: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
   private var title: LocalizedStringKey {
@@ -37,11 +38,16 @@ struct DocumentPicker: View {
           }
         }
         .padding(18)
+        .onGeometryChange(for: CGFloat.self) {
+          $0.size.height
+        } action: {
+          contentHeight = $0
+        }
       }
       .scrollBounceBehavior(.basedOnSize)
       .scrollDismissesKeyboard(.interactively)
       .frame(maxWidth: 464)
-      .frame(height: min(500, max(0, geometry.size.height - 24)))
+      .frame(height: min(contentHeight, 500, max(0, geometry.size.height - 24)))
       .background(PrototypeTheme.raised, in: .rect(cornerRadius: 22))
       .overlay {
         RoundedRectangle(cornerRadius: 22)
