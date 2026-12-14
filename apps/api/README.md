@@ -108,6 +108,8 @@ On 2026-12-13, Vercel installed directly from the workspace lockfile, built Nest
 
 The API rejects an explicit `API_ENV` value that conflicts with its Production or Preview target. The Git build rule skips revisions without the API's Vercel configuration and previews without a pull request ID. PR #62 verified cancellation before the PR opened, isolated Neon Preview migrations and readiness, and authenticated Swagger parity. The PR records the Production rollback checkpoint. A hosted rollback rehearsal and validation of separate runtime, migration and recovery database roles remain production acceptance work. [PR #62](https://github.com/xirothedev/tallylane/pull/62)
 
+The API's [Vercel ignore script](scripts/vercel-ignore-build.sh) skips the build when the API, its shared contracts, and the root dependency and build configuration are unchanged. It compares against the last successful deployment on that branch. A pull request's first Preview uses its merge base with `main`. Preview builds still require a pull request. When Git history cannot be compared safely, the build proceeds. Vercel can record a cancelled deployment for a skipped build. [Ignored Build Step](https://vercel.com/kb/guide/how-do-i-use-the-ignored-build-step-field-on-vercel)
+
 [Vercel monorepos](https://vercel.com/docs/monorepos) · [Pull-request-only previews](https://vercel.com/changelog/pull-request-only-preset-now-available-for-preview-builds) · [Vercel-managed Neon integration](https://neon.com/docs/guides/vercel-managed-integration)
 
 ## Retired free staging verification

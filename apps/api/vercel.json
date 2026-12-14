@@ -3,5 +3,6 @@
   "bunVersion": "1.x",
   "framework": "nestjs",
   "regions": ["sin1"],
+  "ignoreCommand": "bash scripts/vercel-ignore-build.sh",
   "buildCommand": "cd ../.. && bun run build --filter=@tallylane/api... && cd apps/api && bunx --bun prisma migrate deploy"
 }
