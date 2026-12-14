@@ -18,16 +18,43 @@ The production build validates the canonical [release data](../../docs/handoffs/
 
 The sample forecast rows live in [forecast-example.ts](src/landing/forecast-example.ts) and the Vietnamese copy in [vi.ts](src/landing/vi.ts). Release availability is independent of the example. Store and public capability claims follow the [launch handoff](../../docs/handoffs/web-landing.md). The [implementation plan](../../docs/plans/web-landing.md) describes the design and verification targets.
 
-The footer links to `/privacy`, the notice for the internal app build. On static hosts, serve that route from `privacy.html`. App Store submissions require the published privacy policy for the signed public build.
+The footer links to `/privacy`, the notice for the internal app build. On static hosts, serve that route from `privacy.html`. Before using it as the App Store Privacy Policy URL, publish the policy for the signed public build using the publisher, contact, and data-handling details in the [App Store review plan](../../docs/plans/app-store-review.md).
 
 The [web tokens](src/app/tokens.css) control typography, color, spacing, shape, and motion. The [reference mapping](../../docs/research/acctual-reference/design-tokens.md) records the measured choices and the source for the font.
 
 ## Product media
 
 - The desktop hero uses original ImageGen cutouts of a receipt and pencil, and a cardholder and coins. The transparent WebPs are loaded by CSS at 1100 CSS px and wider.
-- The forecast illustration comes from a 1206 × 2622 capture of the Tallylane Debug app on the iOS 27.2 iPhone Simulator. It shows the same synthetic scenario as the [worked web example](src/landing/forecast-example.ts). The 8,500,000 VND subtotal includes four expenses, with two estimated. Parking is unresolved.
+- The forecast illustration is a 1206 × 2622 capture from the Tallylane Debug app on the iOS 27.2 iPhone Simulator with Xcode 27.2. The [capture fixture](../ios/Tallylane/Presentation/SyntheticForecastLandingView.swift) supplies five upcoming expenses to the existing deterministic forecast calculator. Its 8,500,000 VND subtotal counts four expenses, including two estimates. Parking is unresolved. When updating these amounts, update both the native fixture and [worked web example](src/landing/forecast-example.ts).
 - The player uses a 1920 × 1080 H.264/AAC copy of the 74.5-second [4K product demo](../../docs/demo/tallylane-product-demo.mp4), a smaller copy of the [original poster](../../docs/demo/tallylane-product-demo-poster.webp), and Vietnamese captions from the [demo timeline](../../docs/demo/timeline.json). See the [demo package](../../docs/demo/README.md) for the music credit and recording evidence.
 - The six [feature GIFs and stills](public/media/features) are cropped from the approved 4K edit. Each GIF loads when its preview enters the viewport and stops when it leaves. The still remains visible when system Reduce Motion is enabled, and a button lets the reader play or stop each example. To regenerate the crops from the repository root, run `python3 apps/web/scripts/render-feature-gifs.py` with FFmpeg and `cwebp` installed.
+
+### Recapture the iPhone forecast illustration
+
+From the repository root, build on a QA iPhone Simulator, select its UUID from `xcrun simctl list devices available`, and set `LANDING_SIM` to that UUID.
+
+```sh
+Tools/ios.sh build --device "Tallylane QA 27.2" --jobs 1
+xcrun simctl bootstatus "$LANDING_SIM" -b
+xcrun simctl install "$LANDING_SIM" DerivedData/iPhone/Build/Products/Debug-iphonesimulator/Tallylane.app
+xcrun simctl ui "$LANDING_SIM" appearance dark
+xcrun simctl status_bar "$LANDING_SIM" override --time '09:41' --dataNetwork wifi \
+  --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 \
+  --batteryState discharging --batteryLevel 100
+xcrun simctl launch --terminate-running-process "$LANDING_SIM" dev.xirothedev.tallylane \
+  --synthetic-forecast-landing -AppleLanguages '(vi)' -AppleLocale vi_VN
+```
+
+Wait for the five expense rows and the suggestion to appear, then capture and encode the screen.
+
+```sh
+xcrun simctl io "$LANDING_SIM" screenshot /tmp/tallylane-forecast-ios.png
+cwebp -resize 900 0 -q 91 -m 6 -sharp_yuv /tmp/tallylane-forecast-ios.png \
+  -o apps/web/public/media/tallylane-forecast-iphone.webp
+cwebp -resize 600 0 -q 91 -m 6 -sharp_yuv /tmp/tallylane-forecast-ios.png \
+  -o apps/web/public/media/tallylane-forecast-iphone-600.webp
+xcrun simctl status_bar "$LANDING_SIM" clear
+```
 
 ### Verification
 
