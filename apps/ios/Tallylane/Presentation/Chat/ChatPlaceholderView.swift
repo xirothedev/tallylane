@@ -205,14 +205,14 @@ struct ChatPlaceholderView: View {
                 if let automationID {
                   Button("chat.automation.samplePrompt") {
                     _ = store.sendAutomation(
-                      String(localized: "chat.automation.samplePrompt"), id: automationID)
+                      locale.appString("chat.automation.samplePrompt"), id: automationID)
                   }
                   .buttonStyle(.bordered)
                   .disabled(composerHasMarkedText || !editingText.isEmpty || !attachmentIsReady)
                   .accessibilityIdentifier("chat.automation.samplePrompt")
                 } else {
                   Button("chat.sample.try") {
-                    _ = store.send(String(localized: "chat.samplePrompt"))
+                    _ = store.send(locale.appString("chat.samplePrompt"))
                   }
                   .font(.footnote)
                   .disabled(composerHasMarkedText || !editingText.isEmpty || !attachmentIsReady)
@@ -360,7 +360,7 @@ struct ChatPlaceholderView: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("chat.prototype.response")
-                  MarkdownProse(String(localized: "chat.sampleReply"))
+                  MarkdownProse(locale.appString("chat.sampleReply"))
                   responseActions("chat.sampleReply", id: message.id)
                   Button("chat.questions.demo", systemImage: "questionmark.bubble") {
                     presentSampleQuestions()
@@ -430,7 +430,7 @@ struct ChatPlaceholderView: View {
                 presentDraftReview(draft.id)
               }
               AccessibilityNotification.Announcement(
-                MarkdownProse.plainText(String(localized: "chat.sampleReply"))
+                MarkdownProse.plainText(locale.appString("chat.sampleReply"))
               ).post()
             }
           }
@@ -442,7 +442,7 @@ struct ChatPlaceholderView: View {
         .onChange(of: store.scenario) { _, newScenario in
           if newScenario == .failure {
             AccessibilityNotification.Announcement(
-              String(localized: "chat.failed")
+              locale.appString("chat.failed")
             ).post()
           }
         }
@@ -556,7 +556,7 @@ struct ChatPlaceholderView: View {
       .onChange(of: context) { _, newContext in
         if composerHasMarkedText {
           pendingContextSwitch = newContext
-          deferredNotice = String(localized: "chat.composition.pendingContextSwitch")
+          deferredNotice = locale.appString("chat.composition.pendingContextSwitch")
         } else {
           applyContextSwitch(to: newContext)
           if focusOnOpen {
@@ -746,13 +746,13 @@ struct ChatPlaceholderView: View {
       HStack(spacing: 8) {
         ForEach(tips) { tip in
           Button {
-            let prompt = String(localized: tip.key)
+            let prompt = locale.appString(tip.key)
             input.wrappedValue = prompt
             if tip == .recurring, AutomationIntake.isAvailable(in: locale) { beginAutomation() }
             composerResetToken = UUID()
             composing = true
           } label: {
-            Label(String(localized: tip.key), systemImage: tip.symbol)
+            Label(locale.appString(tip.key), systemImage: tip.symbol)
               .font(.footnote.weight(.medium))
               .lineLimit(1)
               .padding(.horizontal, 12)
@@ -865,7 +865,7 @@ struct ChatPlaceholderView: View {
         #if canImport(UIKit)
           ChatComposerTextView(
             text: input,
-            prompt: String(localized: composerPrompt),
+            prompt: locale.appString(composerPrompt),
             isFocused: $composing,
             onSubmit: send,
             resetToken: composerResetToken,
@@ -880,7 +880,7 @@ struct ChatPlaceholderView: View {
           )
           .frame(minHeight: 44)
         #else
-          TextField(String(localized: composerPrompt), text: input, axis: .vertical)
+          TextField(locale.appString(composerPrompt), text: input, axis: .vertical)
             .lineLimit(1...4)
             .focused($composing)
             .submitLabel(.send)
@@ -969,7 +969,8 @@ struct ChatPlaceholderView: View {
   @ViewBuilder private func photoResult(_ details: AgentPhotoReview.Details) -> some View {
     switch details.review {
     case .suggestion(let amount, let inflow):
-      let visibleAmount = amount.formatted(.currency(code: "VND").precision(.fractionLength(0)))
+      let visibleAmount = amount.formatted(
+        .currency(code: "VND").precision(.fractionLength(0)).locale(locale))
       let description: LocalizedStringKey =
         switch inflow {
         case true?: "chat.photo.inflow \(visibleAmount)"
@@ -1076,10 +1077,10 @@ struct ChatPlaceholderView: View {
     HStack(spacing: 0) {
       Button {
         #if canImport(UIKit)
-          UIPasteboard.general.string = MarkdownProse.plainText(String(localized: key))
+          UIPasteboard.general.string = MarkdownProse.plainText(locale.appString(key))
         #endif
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.15)) { copiedMessage = id }
-        AccessibilityNotification.Announcement(String(localized: "chat.copied")).post()
+        AccessibilityNotification.Announcement(locale.appString("chat.copied")).post()
       } label: {
         responseIcon(copiedMessage == id ? "checkmark" : "document.on.document")
       }
@@ -1130,7 +1131,7 @@ struct ChatPlaceholderView: View {
     #endif
     if composerHasMarkedText {
       pendingClose = true
-      deferredNotice = String(localized: "chat.composition.pendingClose")
+      deferredNotice = locale.appString("chat.composition.pendingClose")
     } else if let onClose {
       onClose()
     } else {
@@ -1406,30 +1407,30 @@ struct ChatPlaceholderView: View {
   private func presentSampleQuestions() {
     let frequencyPrompt =
       automationID == nil
-      ? String(localized: "chat.questions.prompt.frequency")
-      : String(localized: "chat.questions.prompt.automation")
+      ? locale.appString("chat.questions.prompt.frequency")
+      : locale.appString("chat.questions.prompt.automation")
     guard !composerHasMarkedText,
       let frequency = ChatQuestion(
         id: "frequency", prompt: frequencyPrompt,
         mode: .single,
         options: [
           .init(
-            id: "weekly", label: String(localized: "chat.questions.frequency.weekly"),
-            note: String(localized: "chat.questions.frequency.weekly.note")),
+            id: "weekly", label: locale.appString("chat.questions.frequency.weekly"),
+            note: locale.appString("chat.questions.frequency.weekly.note")),
           .init(
-            id: "monthly", label: String(localized: "chat.questions.frequency.monthly"),
-            note: String(localized: "chat.questions.frequency.monthly.note")),
+            id: "monthly", label: locale.appString("chat.questions.frequency.monthly"),
+            note: locale.appString("chat.questions.frequency.monthly.note")),
         ]),
       let detail = ChatQuestion(
-        id: "detail", prompt: String(localized: "chat.questions.prompt.detail"),
+        id: "detail", prompt: locale.appString("chat.questions.prompt.detail"),
         mode: .multiple,
         options: [
           .init(
-            id: "amount", label: String(localized: "chat.questions.detail.amount"),
-            note: String(localized: "chat.questions.detail.amount.note")),
+            id: "amount", label: locale.appString("chat.questions.detail.amount"),
+            note: locale.appString("chat.questions.detail.amount.note")),
           .init(
-            id: "sources", label: String(localized: "chat.questions.detail.sources"),
-            note: String(localized: "chat.questions.detail.sources.note")),
+            id: "sources", label: locale.appString("chat.questions.detail.sources"),
+            note: locale.appString("chat.questions.detail.sources.note")),
         ])
     else { return }
     _ = store.startQuestions([frequency, detail], automationID: automationID)

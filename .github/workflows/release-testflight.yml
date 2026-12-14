@@ -1,9 +1,4 @@
-name: Release TestFlight (scaffold)
-
-# BLOCKED: requires Apple Developer Program membership + App Store Connect API key
-# + signing certificate/provisioning profile (or Xcode automatic signing with team).
-# This workflow is a manual scaffold only. Do not enable as an automatic release path
-# until signing and ASC credentials are configured and verified on a real device.
+name: Internal TestFlight
 
 on:
   workflow_dispatch:
@@ -22,32 +17,113 @@ concurrency:
 
 jobs:
   testflight:
-    name: Build and upload to TestFlight (TODO)
-    # Disabled until Apple Developer Program membership, signing, and the App Store
-    # Connect API key are configured. Set the repository variable
-    # TESTFLIGHT_ENABLED=true to allow a manual run.
-    if: vars.TESTFLIGHT_ENABLED == 'true'
+    name: Archive and upload an internal-only build
+    # The runner must already have the authorized distribution identity and profile.
+    if: vars.TESTFLIGHT_ENABLED == 'true' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    environment: ios-internal-testflight
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
-      - name: Select Xcode
+      - name: Archive for iOS with Release settings
         shell: bash
+        env:
+          BUILD_NUMBER: ${{ inputs.build_number }}
         run: |
           set -euo pipefail
-          # TODO(iOS27): Select Xcode with iOS 27 SDK.
+          [[ "$BUILD_NUMBER" =~ ^[1-9][0-9]*$ ]] || {
+            echo 'Build number must be a positive integer.'
+            exit 1
+          }
           xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          temp_dir=$(mktemp -d "$RUNNER_TEMP/tallylane-testflight.XXXXXX")
+          printf 'TALLYLANE_TESTFLIGHT_DIR=%s\n' "$temp_dir" >> "$GITHUB_ENV"
+          build_args=(
+            -project apps/ios/Tallylane.xcodeproj -scheme Tallylane
+            -derivedDataPath "$temp_dir/DerivedData"
+            -clonedSourcePackagesDirPath "$temp_dir/Packages"
+            -disableAutomaticPackageResolution
+          )
+          xcodebuild "${build_args[@]}" -resolvePackageDependencies
+          # GRDB 7.12.1 declares an empty API array. Apple TN3181 requires omitting the
+          # key when unused. Change only the manifest in this job's package checkout.
+          package_manifest="$temp_dir/Packages/checkouts/GRDB.swift/GRDB/PrivacyInfo.xcprivacy"
+          plutil -lint "$package_manifest"
+          if [[ "$(plutil -extract NSPrivacyAccessedAPITypes json -o - "$package_manifest" 2>/dev/null)" == '[]' ]]; then
+            chmod u+w "$(dirname "$package_manifest")" "$package_manifest"
+            plutil -remove NSPrivacyAccessedAPITypes "$package_manifest"
+          fi
+          xcodebuild \
+            "${build_args[@]}" \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$temp_dir/Tallylane.xcarchive" \
+            -jobs 1 "CURRENT_PROJECT_VERSION=$BUILD_NUMBER" archive
+          app="$temp_dir/Tallylane.xcarchive/Products/Applications/Tallylane.app"
+          packaged_manifest="$app/GRDB_GRDB.bundle/PrivacyInfo.xcprivacy"
+          plutil -lint "$app/PrivacyInfo.xcprivacy" "$packaged_manifest"
+          if [[ "$(plutil -extract NSPrivacyAccessedAPITypes json -o - "$packaged_manifest" 2>/dev/null)" == '[]' ]]; then
+            echo 'The archived GRDB privacy manifest contains an empty required-reason API array.'
+            exit 1
+          fi
+          if [[ -e "$app/MB Bank.shortcut" ]]; then
+            echo 'A Debug-only Shortcuts template was packaged in Release.'
+            exit 1
+          fi
 
-      # TODO(signing): Install Apple distribution certificate and provisioning profile
-      # from GitHub Secrets (base64) into a temporary keychain. Never commit secrets.
-      # TODO(asc): Configure App Store Connect API key (issuer/key id/.p8) as secrets.
+      - name: Upload to internal TestFlight
+        shell: bash
+        env:
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          : "${ASC_PRIVATE_KEY:?Missing App Store Connect private key}"
+          : "${ASC_KEY_ID:?Missing App Store Connect key ID}"
+          : "${ASC_ISSUER_ID:?Missing App Store Connect issuer ID}"
+          umask 077
+          key_path="$TALLYLANE_TESTFLIGHT_DIR/AuthKey.p8"
+          trap 'rm -f -- "$key_path"' EXIT
+          printf '%s\n' "$ASC_PRIVATE_KEY" > "$key_path"
+          unset ASC_PRIVATE_KEY
+          options="$TALLYLANE_TESTFLIGHT_DIR/ExportOptions.plist"
+          cat > "$options" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0">
+          <dict>
+              <key>destination</key>
+              <string>upload</string>
+              <key>method</key>
+              <string>app-store-connect</string>
+              <key>testFlightInternalTestingOnly</key>
+              <true/>
+              <key>manageAppVersionAndBuildNumber</key>
+              <false/>
+          </dict>
+          </plist>
+          PLIST
+          plutil -lint "$options"
+          xcodebuild -exportArchive \
+            -archivePath "$TALLYLANE_TESTFLIGHT_DIR/Tallylane.xcarchive" \
+            -exportPath "$TALLYLANE_TESTFLIGHT_DIR/Export" \
+            -exportOptionsPlist "$options" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$key_path" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
 
-      - name: Archive (device, signed) - TODO
+      - name: Remove temporary signing and build files
+        if: always()
         shell: bash
         run: |
           set -euo pipefail
-          echo "TODO: configure signing/team/profile, then run xcodebuild archive for generic/platform=iOS"
-          echo "TODO: export IPA with ExportOptions.plist and upload with xcrun altool or fastlane deliver"
-          exit 1
+          case "${TALLYLANE_TESTFLIGHT_DIR:-}" in
+            '') ;;
+            "$RUNNER_TEMP"/tallylane-testflight.*) rm -rf -- "$TALLYLANE_TESTFLIGHT_DIR" ;;
+            *) echo 'Unexpected temporary signing directory.'; exit 1 ;;
+          esac

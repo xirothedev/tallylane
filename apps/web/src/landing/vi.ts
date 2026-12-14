@@ -177,6 +177,29 @@ export const vi = {
     storeAction: "Xem trên App Store",
   },
   backToTop: "Về đầu trang",
+  privacy: {
+    title: "Dữ liệu và quyền riêng tư",
+    scope: "Thông tin này áp dụng cho bản thử nghiệm nội bộ của ứng dụng Tallylane.",
+    sections: [
+      {
+        title: "Dữ liệu trên thiết bị",
+        body: "Tallylane lưu công việc, dự án, tài liệu và tùy chọn trên thiết bị. Khi bạn lưu tài liệu có tệp đính kèm, ứng dụng giữ một bản sao để bạn có thể mở lại. Nội dung Agent được giữ trong phiên sử dụng.",
+      },
+      {
+        title: "Soạn Automation",
+        body: "Mô hình Apple trên thiết bị có thể xử lý nội dung bạn gửi để soạn Automation khi thiết bị và ngôn ngữ hỗ trợ. Bản thử dùng dữ liệu mẫu cho giao dịch và dự báo.",
+      },
+      {
+        title: "Chẩn đoán tùy chọn",
+        body: "Khi bạn bật chẩn đoán, Tallylane đếm một số sự kiện kỹ thuật trong phiên. Ứng dụng giữ số đếm trên thiết bị và xóa số đếm khi bạn tắt tùy chọn hoặc đóng ứng dụng.",
+      },
+      {
+        title: "Xóa dữ liệu",
+        body: "Trong mục Quyền riêng tư của Cài đặt, bạn có thể xóa công việc và tài liệu cá nhân, lịch sử Agent chính và dữ liệu Phím tắt đã lưu. Các thao tác này áp dụng cho dữ liệu của ứng dụng trên thiết bị. Tệp gốc và bản sao lưu đã có được quản lý ở nơi bạn lưu chúng.",
+      },
+    ],
+    home: "Về trang Tallylane",
+  },
   notFound: {
     title: "Trang này không có ở đây.",
     description: "Bạn có thể quay lại trang chủ để xem dự báo mẫu.",

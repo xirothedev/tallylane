@@ -2,6 +2,7 @@ import SwiftUI
 import TallylanePrototype
 
 struct TaskEditor: View {
+  @Environment(\.locale) private var locale
   @Environment(\.dismiss) private var dismiss
   @Environment(LocalDiagnostics.self) private var diagnostics
   @Environment(PrototypeStore.self) private var store
@@ -24,6 +25,7 @@ struct TaskEditor: View {
 
   init(
     item: PrototypeWorkItem? = nil, projectID: UUID? = nil,
+    locale: Locale,
     save: @escaping (TaskFields) -> Bool
   ) {
     heading = item == nil ? "dock.task.create" : "task.edit"
@@ -31,11 +33,11 @@ struct TaskEditor: View {
     self.save = save
     let initialTitle =
       item.map {
-        $0.customTitle ?? String(localized: String.LocalizationValue($0.titleKey))
+        $0.customTitle ?? locale.appString(String.LocalizationValue($0.titleKey))
       } ?? ""
     let initialNote =
       item.map {
-        $0.customSummary ?? String(localized: String.LocalizationValue($0.summaryKey))
+        $0.customSummary ?? locale.appString(String.LocalizationValue($0.summaryKey))
       } ?? ""
     let initialDate = item?.dueDate
     let initialStatus = item?.status ?? .todo
@@ -252,7 +254,7 @@ struct TaskEditor: View {
     } else {
       diagnostics.record(.taskSaveFailed)
       saveFailure = store.personalWorkFailureMessage
-      announceActionFeedback(store.personalWorkFailureMessage)
+      announceActionFeedback(store.personalWorkFailureMessage, locale: locale)
     }
   }
 
@@ -266,6 +268,7 @@ struct TaskEditor: View {
 }
 
 struct TaskActions: View {
+  @Environment(\.locale) private var locale
   @Environment(PrototypeStore.self) private var store
   @Environment(LocalDiagnostics.self) private var diagnostics
   let item: PrototypeWorkItem
@@ -291,7 +294,7 @@ struct TaskActions: View {
     }
     .accessibilityIdentifier("task.actions")
     .sheet(item: $editingTask) { original in
-      TaskEditor(item: original) { fields in
+      TaskEditor(item: original, locale: locale) { fields in
         store.editTask(original, fields: fields)
       }
     }

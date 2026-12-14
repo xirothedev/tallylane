@@ -104,14 +104,16 @@ nonisolated enum NotificationBank: String, AppEnum {
 
 nonisolated struct TallylaneShortcuts: AppShortcutsProvider {
   static var appShortcuts: [AppShortcut] {
-    AppShortcut(
-      intent: IngestNotificationIntent(),
-      phrases: ["Ghi thông báo ngân hàng trong \(.applicationName)"],
-      shortTitle: "intent.capture.title",
-      systemImageName: "bell.badge")
+    #if DEBUG
+      AppShortcut(
+        intent: IngestNotificationIntent(),
+        phrases: ["Ghi thông báo ngân hàng trong \(.applicationName)"],
+        shortTitle: "intent.capture.title",
+        systemImageName: "bell.badge")
+    #endif
     AppShortcut(
       intent: TestBankShortcutIntent(),
-      phrases: ["Kiểm tra Phím tắt ngân hàng trong \(.applicationName)"],
+      phrases: ["Kiểm tra thông báo mẫu trong \(.applicationName)"],
       shortTitle: "shortcuts.test.title",
       systemImageName: "checkmark.circle")
   }

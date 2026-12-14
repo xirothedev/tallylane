@@ -358,8 +358,7 @@
                   Section {
                     Button("entry.duplicate.overwritePreview") {
                       guard let selected = selectedDuplicateCandidateID else {
-                        let notice = NSLocalizedString(
-                          "entry.duplicate.selectCandidate", comment: "")
+                        let notice = locale.appString("entry.duplicate.selectCandidate")
                         duplicateNotice = notice
                         errorFocus = .duplicateNotice
                         AccessibilityNotification.Announcement(notice).post()
@@ -554,7 +553,7 @@
         }
         var reviewedDraft = draft
         if reviewedDraft.source.isEmpty {
-          reviewedDraft.source = String(localized: "entry.photo.source")
+          reviewedDraft.source = locale.appString("entry.photo.source")
         }
         if let description = details.description, reviewedDraft.note.isEmpty {
           reviewedDraft.note = description
@@ -814,19 +813,19 @@
       .onChange(of: error) { _, newError in
         if let newError {
           announceValidationError(
-            NSLocalizedString(errorKey(newError), comment: ""), focus: .validationError)
+            locale.appString(String.LocalizationValue(errorKey(newError))), focus: .validationError)
         }
       }
       .onChange(of: completionNeedsReview) { _, needsReview in
         if needsReview {
           announceValidationError(
-            NSLocalizedString("entry.preview.incomplete", comment: ""), focus: .incomplete)
+            locale.appString("entry.preview.incomplete"), focus: .incomplete)
         }
       }
       .onChange(of: previewStale) { _, stale in
         if stale {
           announceValidationError(
-            NSLocalizedString("entry.preview.stale", comment: ""), focus: .previewStale)
+            locale.appString("entry.preview.stale"), focus: .previewStale)
         }
       }
       .onChange(of: duplicateStaleMessage) { _, message in
@@ -989,7 +988,7 @@
       overwritePreview = nil
       duplicateState = nil
       duplicateNotice = nil
-      duplicateStaleMessage = NSLocalizedString("entry.duplicate.stale", comment: "")
+      duplicateStaleMessage = locale.appString("entry.duplicate.stale")
     }
 
     private func primaryAction() {
@@ -1079,18 +1078,18 @@
 
     private func draftSummary(_ draft: SyntheticManualEntry.Draft) -> String {
       let amount = draft.amountText.isEmpty ? "—" : "\(draft.amountText) \(draft.currency)"
-      let meaning = NSLocalizedString("entry.meaning.\(draft.meaning.rawValue)", comment: "")
+      let meaning = locale.appString("entry.meaning.\(draft.meaning.rawValue)")
       return "\(amount) · \(meaning)"
     }
 
     private func draftAccessibilityLabel(_ draft: SyntheticManualEntry.Draft) -> String {
-      let itemTitle = NSLocalizedString("entry.drafts.inbox.item", comment: "")
+      let itemTitle = locale.appString("entry.drafts.inbox.item")
       let trimmedAmount = draft.amountText.trimmingCharacters(in: .whitespacesAndNewlines)
       let amount =
         trimmedAmount.isEmpty
-        ? NSLocalizedString("entry.value.notProvided", comment: "")
+        ? locale.appString("entry.value.notProvided")
         : "\(trimmedAmount) \(draft.currency)"
-      let meaning = NSLocalizedString("entry.meaning.\(draft.meaning.rawValue)", comment: "")
+      let meaning = locale.appString("entry.meaning.\(draft.meaning.rawValue)")
       return "\(itemTitle), \(amount), \(meaning)"
     }
 
@@ -1108,8 +1107,8 @@
       LabeledContent(
         "entry.review.amountStatus",
         value: d.amountConfirmed
-          ? NSLocalizedString("entry.status.selected", comment: "")
-          : NSLocalizedString("entry.status.unreviewed", comment: ""))
+          ? locale.appString("entry.status.selected")
+          : locale.appString("entry.status.unreviewed"))
       let dir = directionLabel(d.direction)
       LabeledContent("entry.direction", value: dir)
         .accessibilityIdentifier("entry.overwrite.\(prefix).direction")
@@ -1160,9 +1159,9 @@
 
     private func directionLabel(_ direction: SyntheticManualEntry.Direction) -> String {
       switch direction {
-      case .unresolved: return NSLocalizedString("entry.direction.unresolved", comment: "")
-      case .inflow: return NSLocalizedString("entry.direction.inflow", comment: "")
-      case .outflow: return NSLocalizedString("entry.direction.outflow", comment: "")
+      case .unresolved: return locale.appString("entry.direction.unresolved")
+      case .inflow: return locale.appString("entry.direction.inflow")
+      case .outflow: return locale.appString("entry.direction.outflow")
       }
     }
 
@@ -1175,14 +1174,14 @@
       case .transfer: key = "entry.meaning.transfer"
       case .refund: key = "entry.meaning.refund"
       }
-      return NSLocalizedString(key, comment: "")
+      return locale.appString(String.LocalizationValue(key))
     }
 
     private func confirmationLabel(confirmed: Bool, unresolved: Bool) -> String {
-      if unresolved { return NSLocalizedString("entry.status.unreviewed", comment: "") }
+      if unresolved { return locale.appString("entry.status.unreviewed") }
       return confirmed
-        ? NSLocalizedString("entry.status.selected", comment: "")
-        : NSLocalizedString("entry.status.suggested", comment: "")
+        ? locale.appString("entry.status.selected")
+        : locale.appString("entry.status.suggested")
     }
 
     private func displayOptional(_ value: String) -> String {
@@ -1194,7 +1193,7 @@
     /// "Not provided" for blank values (visual display remains an em dash).
     private func accessibilityOptional(_ value: String) -> String {
       let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-      return trimmed.isEmpty ? NSLocalizedString("entry.value.notProvided", comment: "") : trimmed
+      return trimmed.isEmpty ? locale.appString("entry.value.notProvided") : trimmed
     }
 
     private func candidateSummary(_ match: SyntheticManualEntry.MemoryStore.DuplicateMatch)

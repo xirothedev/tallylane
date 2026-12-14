@@ -44,10 +44,8 @@
                   from: old, to: new, asOf: Self.asOf,
                   result: { fixture(timeZoneIdentifier: $0) })
                 recalculated = result
-                let header = Bundle.main.localizedString(
-                  forKey: "forecast.recalculated", value: nil, table: nil)
-                let detail = Bundle.main.localizedString(
-                  forKey: result.messageKeyString, value: nil, table: nil)
+                let header = locale.appString("forecast.recalculated")
+                let detail = locale.appString(String.LocalizationValue(result.messageKeyString))
                 AccessibilityNotification.Announcement("\(header) \(detail)").post()
               }
             }

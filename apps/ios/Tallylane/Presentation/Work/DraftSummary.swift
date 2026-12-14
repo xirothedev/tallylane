@@ -3,6 +3,7 @@ import SwiftUI
 import TallylanePrototype
 
 struct DraftSummary: View {
+  @Environment(\.locale) private var locale
   let item: PrototypeWorkItem
   var showsProperties = true
   var showsCitations = false
@@ -82,7 +83,7 @@ struct DraftSummary: View {
           store.togglePause(item.id)
         }
         if let status = store.item(item.id)?.status, status != item.status {
-          announceActionFeedback(status.titleKey)
+          announceActionFeedback(status.titleKey, locale: locale)
         } else if let key = store.feedbackKey {
           showFeedback(key, succeeded: false)
         }
@@ -95,7 +96,7 @@ struct DraftSummary: View {
     withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
       actionFeedback = (key, succeeded)
     }
-    announceActionFeedback(key)
+    announceActionFeedback(key, locale: locale)
   }
 
   private func field(_ title: LocalizedStringKey, _ body: Text) -> some View {
@@ -148,6 +149,7 @@ struct DraftProperties: View {
 }
 
 struct AutomationReviewQuestion: View {
+  @Environment(\.locale) private var locale
   let item: PrototypeWorkItem
   var onRevision: ((String) -> Bool)?
   var onClose: (() -> Void)?
@@ -179,7 +181,7 @@ struct AutomationReviewQuestion: View {
   var body: some View {
     Group {
       if editingFields {
-        DraftEditor(item: item) { editingFields = false }
+        DraftEditor(item: item, locale: locale) { editingFields = false }
       } else {
         review
       }
@@ -235,7 +237,8 @@ struct AutomationReviewQuestion: View {
           Button {
             store.approve(item.id)
             approvalBlocked = store.item(item.id)?.status != .approvedDemo
-            announceActionFeedback(approvalBlocked ? "draft.missing" : "feedback.approved")
+            announceActionFeedback(
+              approvalBlocked ? "draft.missing" : "feedback.approved", locale: locale)
           } label: {
             Text("draft.confirm.action")
               .font(.subheadline.weight(.semibold))
@@ -283,7 +286,7 @@ struct AutomationReviewQuestion: View {
       AgentQuestionOptionNumber(number: 3)
       #if canImport(UIKit)
         ChatComposerTextView(
-          text: $change, prompt: String(localized: "automation.review.changePrompt"),
+          text: $change, prompt: locale.appString("automation.review.changePrompt"),
           isFocused: $changeFocused, onSubmit: submitRevision, resetToken: changeResetToken,
           hasMarkedText: Binding(
             get: { hasMarkedText },
@@ -346,6 +349,7 @@ struct AutomationReviewQuestion: View {
 }
 
 private struct DraftEditButton<LabelContent: View>: View {
+  @Environment(\.locale) private var locale
   let item: PrototypeWorkItem
   @ViewBuilder var label: () -> LabelContent
   @Environment(\.horizontalSizeClass) private var width
@@ -364,7 +368,7 @@ private struct DraftEditButton<LabelContent: View>: View {
     }
     .accessibilityIdentifier("draft.edit.\(item.id)")
     .sheet(isPresented: $showingEditor) {
-      let editor = DraftEditor(item: item)
+      let editor = DraftEditor(item: item, locale: locale)
         .composerSheetPresentation()
       if width == .compact && !reduceMotion {
         editor.navigationTransition(.zoom(sourceID: item.id, in: transition))
@@ -376,6 +380,7 @@ private struct DraftEditButton<LabelContent: View>: View {
 }
 
 struct DraftEditor: View {
+  @Environment(\.locale) private var locale
   private enum Field: String, CaseIterable, Identifiable {
     case title, instructions, schedule, sources, actions
 
@@ -421,12 +426,12 @@ struct DraftEditor: View {
   @FocusState private var instructionsFocused: Bool
   @AccessibilityFocusState private var validationFocused: Bool
 
-  init(item: PrototypeWorkItem, onInlineClose: (() -> Void)? = nil) {
+  init(item: PrototypeWorkItem, locale: Locale, onInlineClose: (() -> Void)? = nil) {
     self.item = item
     self.onInlineClose = onInlineClose
     initialTitle =
       item.customTitle
-      ?? Bundle.main.localizedString(forKey: item.titleKey, value: nil, table: nil)
+      ?? locale.appString(String.LocalizationValue(item.titleKey))
     _title = State(initialValue: initialTitle)
     canKeepExistingSchedule =
       item.automation?.timing == .existing
@@ -435,7 +440,7 @@ struct DraftEditor: View {
     initialConfiguration =
       item.automation
       ?? .init(
-        instructions: String(localized: "draft.instructions.body"),
+        instructions: locale.appString("draft.instructions.body"),
         timing: canKeepExistingSchedule ? .existing : .manual,
         date: .now.addingTimeInterval(3600), actions: [.notifyInbox])
     _configuration = State(initialValue: initialConfiguration)
@@ -675,12 +680,12 @@ struct DraftEditor: View {
     else {
       invalid = true
       validationFocused = true
-      AccessibilityNotification.Announcement(String(localized: "draft.validation")).post()
+      AccessibilityNotification.Announcement(locale.appString("draft.validation")).post()
       return
     }
     invalid = false
     titleFocused = false
     withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) { saved = true }
-    AccessibilityNotification.Announcement(String(localized: "action.saved")).post()
+    AccessibilityNotification.Announcement(locale.appString("action.saved")).post()
   }
 }

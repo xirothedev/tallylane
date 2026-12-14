@@ -194,6 +194,7 @@ private struct InboxRow: View {
 }
 
 struct InboxDetailView: View {
+  @Environment(\.locale) private var locale
   let itemID: String
   @Environment(PrototypeStore.self) private var store
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -234,7 +235,7 @@ struct InboxDetailView: View {
               }
             }
             if let draft { DraftProperties(item: draft) }
-            MarkdownProse(String(localized: String.LocalizationValue(item.bodyKey)))
+            MarkdownProse(locale.appString(String.LocalizationValue(item.bodyKey)))
               .textSelection(.enabled)
             CitationList(sourceIDs: item.sourceIDs, contextID: item.id)
             if item.outcome == .dismissed {
@@ -331,7 +332,7 @@ struct InboxDetailView: View {
     withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
       store.rate(id, helpful: helpful)
     }
-    announceActionFeedback("feedback.rated")
+    announceActionFeedback("feedback.rated", locale: locale)
   }
 }
 

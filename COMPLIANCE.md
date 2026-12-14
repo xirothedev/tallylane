@@ -96,12 +96,17 @@ Estimating a bill type is a utility capability for Automations; it does not repl
 
 ## Pre-release worksheet
 
+The [App Store review plan](docs/plans/app-store-review.md) maps these
+boundaries to actual release behavior and acceptance evidence. The
+[Apple source evidence](docs/research/apple-app-review-sources.md) records
+the current primary rules and cross-checks the supplementary checklist.
+
 | Item | Current status | What must be confirmed |
 | --- | --- | --- |
-| App Store 2.5.1 / 2.5.2 | [V-original] rules, [I] application | Public APIs; data-only automation; actual capabilities |
+| App Store 2.5.1 / 2.5.2 / 2.5.19 | [V-doc] rules, [I] application | Public APIs, data-only automation, full disclosure, and removal of unsupported release paths |
 | App Store 3.2.1(viii), 5.1.1(ix) | [V-original]/[I] | Tracking/education positioning, publishing entity and account |
-| Privacy / privacy label | Local app implementation exists (synthetic-only ledger); no network transmission implemented | Actual transmitted data, SDKs, iCloud, lookup, support/export |
-| Privacy manifest | [U] in the research | Required-reason APIs and manifest based on the actual SDK |
+| Privacy policy, Support URL and privacy label | [V-source] Internal privacy notice in the app and on the landing site. [U] Public policy, publisher, support contact, and App Store Connect declarations | Public live URLs and in-app links, actual transmitted data, SDKs, iCloud, lookup, support/export |
+| Privacy manifest | [V-source] App-owned UserDefaults reason is declared. [U] Final signed artifact and App Store Connect validation | Required-reason APIs, included SDK manifests/signatures, and merged archive privacy report |
 | AI classification in Vietnam | [U] no legal counsel opinion yet | Applicable law, classification before use and when functionality changes |
 | Personal and sensitive financial data | [S]/[U] for some original provisions | Grounds for processing, data deletion, impact assessment, cross-border transfers if any |
 | Educational content / advice | Product boundary approved; legal status [U] | Vietnamese wording, refusals, AI labels, sources, and markets |

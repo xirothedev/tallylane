@@ -47,8 +47,8 @@ struct AppShell: View {
   private var isRegularWidth: Bool { horizontalSizeClass == .regular }
 
   @MainActor private static func makeStore() -> PrototypeStore {
-    let arguments = ProcessInfo.processInfo.arguments
     #if DEBUG
+      let arguments = ProcessInfo.processInfo.arguments
       if arguments.contains("-prototype-personal-work-unavailable") {
         return PrototypeStore(
           arguments: arguments, personalPersistence: UnavailablePersonalWorkDatabase())
@@ -65,19 +65,24 @@ struct AppShell: View {
             arguments: arguments, preferences: preferences, preferencesDomain: suite)
         }
       }
+      var persistence: (any PersonalWorkPersistence)?
+      if let flag = arguments.firstIndex(of: "-personal-work-test-store"),
+        arguments.indices.contains(flag + 1), let id = UUID(uuidString: arguments[flag + 1])
+      {
+        persistence = openPersonalWork(testID: id)
+      } else if !arguments.contains(where: {
+        $0.hasPrefix("-prototype-") || $0.hasPrefix("-debug-")
+      }) {
+        persistence = openPersonalWork()
+      }
+      return PrototypeStore(
+        arguments: arguments, preferences: .standard,
+        preferencesDomain: Bundle.main.bundleIdentifier, personalPersistence: persistence)
+    #else
+      return PrototypeStore(
+        preferences: .standard, preferencesDomain: Bundle.main.bundleIdentifier,
+        personalPersistence: openPersonalWork())
     #endif
-    var persistence: (any PersonalWorkPersistence)?
-    if let flag = arguments.firstIndex(of: "-personal-work-test-store"),
-      arguments.indices.contains(flag + 1), let id = UUID(uuidString: arguments[flag + 1])
-    {
-      persistence = openPersonalWork(testID: id)
-    } else if !arguments.contains(where: { $0.hasPrefix("-prototype-") || $0.hasPrefix("-debug-") })
-    {
-      persistence = openPersonalWork()
-    }
-    return PrototypeStore(
-      arguments: arguments, preferences: .standard,
-      preferencesDomain: Bundle.main.bundleIdentifier, personalPersistence: persistence)
   }
 
   private static func openPersonalWork(testID: UUID? = nil) -> any PersonalWorkPersistence {
@@ -159,7 +164,7 @@ struct AppShell: View {
         manualEntrySheet(request)
       }
       .sheet(isPresented: $creatingTask) {
-        TaskEditor { fields in
+        TaskEditor(locale: locale) { fields in
           guard store.createTask(fields) != nil else { return false }
           workPath = []
           selectDestination(.work)
@@ -670,7 +675,7 @@ struct AppShell: View {
       let review = details.review
       guard review != .sensitive else { return false }
       var draft = SyntheticManualEntry.Draft(convention: .preferred)
-      draft.source = String(localized: "entry.photo.source")
+      draft.source = locale.appString("entry.photo.source")
       if let description = details.description { draft.note = description }
       if let date = details.date {
         draft.date = date

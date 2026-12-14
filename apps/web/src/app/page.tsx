@@ -156,6 +156,7 @@ export default function Home() {
 
       <footer className="site-footer shell">
         <Brand />
+        <Link href="/privacy">{vi.privacy.title}</Link>
         <a className="back-to-top" href="#top">
           {vi.backToTop} <span aria-hidden="true">↑</span>
         </a>

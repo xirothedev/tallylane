@@ -47,7 +47,11 @@ struct ShortcutSetupView: View {
       } header: {
         Text("shortcuts.test.title")
       } footer: {
-        Text("shortcuts.setup.testHelp")
+        #if DEBUG
+          Text("shortcuts.setup.testHelp")
+        #else
+          Text("shortcuts.test.summary")
+        #endif
       }
     }
     .listStyle(.insetGrouped)

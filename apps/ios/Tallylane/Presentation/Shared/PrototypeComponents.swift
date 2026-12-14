@@ -27,6 +27,7 @@ extension EnvironmentValues {
 }
 
 struct FeedbackBanner: View {
+  @Environment(\.locale) private var locale
   @Environment(PrototypeStore.self) private var store
 
   private var chatFeedback: String? {
@@ -52,14 +53,14 @@ struct FeedbackBanner: View {
     }
     .onChange(of: chatFeedback) { _, newKey in
       guard let newKey else { return }
-      announceActionFeedback(newKey)
+      announceActionFeedback(newKey, locale: locale)
     }
   }
 }
 
-func announceActionFeedback(_ key: String) {
+func announceActionFeedback(_ key: String, locale: Locale) {
   AccessibilityNotification.Announcement(
-    Bundle.main.localizedString(forKey: key, value: nil, table: nil)
+    locale.appString(String.LocalizationValue(key))
   ).post()
 }
 
@@ -235,6 +236,7 @@ struct CollectionSectionTitle: View {
 }
 
 struct WorkRow: View {
+  @Environment(\.locale) private var locale
   let item: PrototypeWorkItem
 
   var body: some View {
@@ -266,7 +268,7 @@ struct WorkRow: View {
     let status = Text(LocalizedStringKey(item.status.titleKey))
     if summaryText.isEmpty { return Text("\(title), \(status)") }
     // Some summaries already state the status; don't announce it twice.
-    let statusText = String(localized: String.LocalizationValue(item.status.titleKey))
+    let statusText = locale.appString(String.LocalizationValue(item.status.titleKey))
     if summaryText.localizedCaseInsensitiveContains(statusText) {
       return Text("\(title), \(summary)")
     }
@@ -276,7 +278,7 @@ struct WorkRow: View {
   private var summaryText: String {
     item.customSummary
       ?? (item.summaryKey.isEmpty
-        ? "" : String(localized: String.LocalizationValue(item.summaryKey)))
+        ? "" : locale.appString(String.LocalizationValue(item.summaryKey)))
   }
 }
 
@@ -369,11 +371,12 @@ struct SourceDetailButton<Content: View>: View {
 }
 
 struct SourceDetailView: View {
+  @Environment(\.locale) private var locale
   let source: PrototypeSource
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
-    let memo = String(localized: String.LocalizationValue(source.noteKey))
+    let memo = locale.appString(String.LocalizationValue(source.noteKey))
     let labels = source.labels(in: memo)
     ScrollView {
       VStack(alignment: .leading, spacing: 20) {

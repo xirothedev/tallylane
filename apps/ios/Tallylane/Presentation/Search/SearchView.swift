@@ -2,6 +2,7 @@ import SwiftUI
 import TallylanePrototype
 
 struct SearchView<Detail: View>: View {
+  @Environment(\.locale) private var locale
   @Environment(PrototypeStore.self) private var store
   @Environment(\.horizontalSizeClass) private var width
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -189,7 +190,7 @@ struct SearchView<Detail: View>: View {
   }
 
   private func matches(_ key: String, _ needle: String) -> Bool {
-    Bundle.main.localizedString(forKey: key, value: nil, table: nil)
+    locale.appString(String.LocalizationValue(key))
       .localizedStandardContains(needle)
   }
 

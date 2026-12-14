@@ -180,6 +180,7 @@ struct WorkSectionView: View {
 }
 
 struct WorkDetailView: View {
+  @Environment(\.locale) private var locale
   @State private var personalFailure: String?
   @Environment(\.prototypeWide) private var wide
   let itemID: String
@@ -256,7 +257,7 @@ struct WorkDetailView: View {
             if let note = item.customSummary {
               if !note.isEmpty { Text(verbatim: note).textSelection(.enabled) }
             } else if !item.summaryKey.isEmpty {
-              MarkdownProse(String(localized: String.LocalizationValue(item.summaryKey)))
+              MarkdownProse(locale.appString(String.LocalizationValue(item.summaryKey)))
             }
             if item.section == .automations {
               DraftSummary(item: item, showsProperties: false)
@@ -275,7 +276,7 @@ struct WorkDetailView: View {
                     store.toggleTask(item.id)
                   }
                   if let status {
-                    announceActionFeedback(status.titleKey)
+                    announceActionFeedback(status.titleKey, locale: locale)
                   } else {
                     reportPersonalWorkFailure()
                   }

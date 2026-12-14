@@ -6,6 +6,7 @@ struct SettingsView: View {
   @Environment(PrototypeStore.self) private var store
   @Environment(LocalDiagnostics.self) private var diagnostics
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.appLanguage) private var language
   @State private var unavailableDeletion = false
   @State private var confirmingHistory = false
   @State private var confirmingPersonalWork = false
@@ -59,6 +60,15 @@ struct SettingsView: View {
         .modifier(SettingsRowInsets())
         appearanceMenu
         NavigationLink {
+          LanguageSettingsView()
+        } label: {
+          settingsRow("settings.language", symbol: "globe") {
+            Text(language.wrappedValue.settingsTitle).modifier(CompactRowText())
+          }
+        }
+        .accessibilityIdentifier("settings.language")
+        .modifier(SettingsRowInsets())
+        NavigationLink {
           InputAccessibilitySettings()
         } label: {
           settingsRow("settings.accessibility", symbol: "accessibility") { EmptyView() }
@@ -74,6 +84,13 @@ struct SettingsView: View {
         .modifier(SettingsRowInsets())
       }
       Section {
+        NavigationLink {
+          PrivacyNoticeView()
+        } label: {
+          settingsRow("settings.privacy.notice", symbol: "hand.raised") { EmptyView() }
+        }
+        .accessibilityIdentifier("settings.privacy.notice")
+        .modifier(SettingsRowInsets())
         Button {
           confirmingHistory = true
         } label: {
@@ -84,7 +101,9 @@ struct SettingsView: View {
         .buttonStyle(.plain)
         .accessibilityIdentifier("settings.deletion.history")
         .modifier(SettingsRowInsets())
-        deletionRow("settings.deletion.memory", symbol: "archivebox", id: "memory")
+        #if DEBUG
+          deletionRow("settings.deletion.memory", symbol: "archivebox", id: "memory")
+        #endif
         Button {
           confirmingPersonalWork = true
         } label: {
@@ -227,6 +246,78 @@ struct SettingsView: View {
   }
 }
 
+extension AppLanguage {
+  fileprivate var settingsTitle: LocalizedStringKey {
+    switch self {
+    case .system: "settings.language.system"
+    case .vietnamese: "settings.language.vi"
+    case .english: "settings.language.en"
+    }
+  }
+}
+
+private struct LanguageSettingsView: View {
+  @Environment(\.appLanguage) private var language
+  @Environment(\.locale) private var locale
+
+  var body: some View {
+    List {
+      ForEach(AppLanguage.allCases, id: \.self) { option in
+        Button {
+          language.wrappedValue = option
+        } label: {
+          HStack {
+            Text(option.settingsTitle)
+            Spacer()
+            if language.wrappedValue == option {
+              Image(systemName: "checkmark")
+                .accessibilityHidden(true)
+            }
+          }
+          .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(language.wrappedValue == option ? .isSelected : [])
+        .accessibilityIdentifier("settings.language.\(option.rawValue)")
+      }
+    }
+    .listStyle(.insetGrouped)
+    .scrollContentBackground(.hidden)
+    .modifier(CompactDockClearance())
+    .background(PrototypeTheme.canvas)
+    .navigationTitle(locale.appString("settings.language"))
+    .toolbarTitleDisplayMode(.inline)
+  }
+}
+
+private struct PrivacyNoticeView: View {
+  var body: some View {
+    List {
+      Section("settings.privacy.storage.title") {
+        Text("settings.privacy.storage.body")
+        Text("settings.privacy.processing.body")
+        #if DEBUG
+          Text("settings.privacy.debug.body")
+        #endif
+      }
+      Section("settings.privacy.diagnostics.title") {
+        Text("diagnostics.local")
+      }
+      Section("settings.privacy.deletion.title") {
+        Text("settings.privacy.deletion.body")
+        Text("settings.privacy.backups.body")
+      }
+    }
+    .listStyle(.insetGrouped)
+    .scrollContentBackground(.hidden)
+    .modifier(CompactDockClearance())
+    .background(PrototypeTheme.canvas)
+    .navigationTitle("settings.privacy.notice")
+    .toolbarTitleDisplayMode(.inline)
+    .accessibilityIdentifier("settings.privacy.notice.content")
+  }
+}
+
 private struct InputAccessibilitySettings: View {
   @AppStorage(AmountInputConvention.preferenceKey)
   private var convention: AmountInputConvention = .vietnamese
@@ -256,6 +347,7 @@ private struct SettingsRowInsets: ViewModifier {
 }
 
 private struct AppAccountDetails: View {
+  @Environment(\.locale) private var locale
   @Binding var profile: AppAccountProfile?
   @Binding var offline: Bool
 
@@ -268,10 +360,10 @@ private struct AppAccountDetails: View {
         } else {
           LabeledContent(
             "settings.account.name",
-            value: profile?.displayName ?? String(localized: "settings.account.empty"))
+            value: profile?.displayName ?? locale.appString("settings.account.empty"))
           LabeledContent(
             "settings.account.email",
-            value: profile?.email ?? String(localized: "settings.account.empty")
+            value: profile?.email ?? locale.appString("settings.account.empty")
           )
           .accessibilityIdentifier("settings.account.email")
           LabeledContent("settings.account.signInMethods") {

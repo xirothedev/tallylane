@@ -2,6 +2,8 @@
 
 Use this index for the current iPhone and iPad interface. The screenshots and test data are synthetic. Earlier UI galleries are available in Git history. Device, model, and transport results are dated because each describes a specific build and input.
 
+- [Changed iOS and web pages · December 14, 2026](2026-12-14-changed-pages.md)
+
 ## Current interface
 
 | Surface | Review |

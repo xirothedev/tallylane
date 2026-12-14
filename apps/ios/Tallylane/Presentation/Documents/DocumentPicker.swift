@@ -2,6 +2,7 @@ import SwiftUI
 import TallylanePrototype
 
 struct DocumentPicker: View {
+  @Environment(\.locale) private var locale
   enum Mode { case location, link }
   enum Selection {
     case location(UUID?)
@@ -118,7 +119,7 @@ struct DocumentPicker: View {
   }
 
   @ViewBuilder private var locations: some View {
-    let personalTitle = String(localized: "document.list.personal")
+    let personalTitle = locale.appString("document.list.personal")
     let showPersonal = needle.isEmpty || personalTitle.localizedStandardContains(needle)
     let projects = store.projects.filter {
       needle.isEmpty || $0.title.localizedStandardContains(needle)
