@@ -74,6 +74,13 @@ struct SettingsView: View {
         .modifier(SettingsRowInsets())
       }
       Section {
+        NavigationLink {
+          PrivacyNoticeView()
+        } label: {
+          settingsRow("settings.privacy.notice", symbol: "hand.raised") { EmptyView() }
+        }
+        .accessibilityIdentifier("settings.privacy.notice")
+        .modifier(SettingsRowInsets())
         Button {
           confirmingHistory = true
         } label: {
@@ -84,7 +91,9 @@ struct SettingsView: View {
         .buttonStyle(.plain)
         .accessibilityIdentifier("settings.deletion.history")
         .modifier(SettingsRowInsets())
-        deletionRow("settings.deletion.memory", symbol: "archivebox", id: "memory")
+        #if DEBUG
+          deletionRow("settings.deletion.memory", symbol: "archivebox", id: "memory")
+        #endif
         Button {
           confirmingPersonalWork = true
         } label: {
@@ -224,6 +233,34 @@ struct SettingsView: View {
         }
       }
     }
+  }
+}
+
+private struct PrivacyNoticeView: View {
+  var body: some View {
+    List {
+      Section("settings.privacy.storage.title") {
+        Text("settings.privacy.storage.body")
+        Text("settings.privacy.processing.body")
+        #if DEBUG
+          Text("settings.privacy.debug.body")
+        #endif
+      }
+      Section("settings.privacy.diagnostics.title") {
+        Text("diagnostics.local")
+      }
+      Section("settings.privacy.deletion.title") {
+        Text("settings.privacy.deletion.body")
+        Text("settings.privacy.backups.body")
+      }
+    }
+    .listStyle(.insetGrouped)
+    .scrollContentBackground(.hidden)
+    .modifier(CompactDockClearance())
+    .background(PrototypeTheme.canvas)
+    .navigationTitle("settings.privacy.notice")
+    .toolbarTitleDisplayMode(.inline)
+    .accessibilityIdentifier("settings.privacy.notice.content")
   }
 }
 

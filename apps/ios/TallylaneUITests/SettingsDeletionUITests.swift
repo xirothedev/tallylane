@@ -2,6 +2,30 @@ import XCTest
 
 @MainActor
 final class SettingsDeletionUITests: XCTestCase {
+  func testPrivacyNoticeIsReachableFromSettings() {
+    let app = XCUIApplication()
+    app.launchArguments = [
+      "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN",
+      "-prototype-scenario", "samples",
+    ]
+    app.launch()
+    XCTAssertTrue(app.descendants(matching: .any)["work.content"].waitForExistence(timeout: 15))
+
+    openSettings(in: app)
+    let settings = app.descendants(matching: .any)["settings.content"]
+    XCTAssertTrue(settings.waitForExistence(timeout: 8))
+    let notice = app.buttons["settings.privacy.notice"]
+    if !notice.isHittable { settings.swipeUp() }
+    XCTAssertTrue(notice.waitForExistence(timeout: 5))
+    notice.tap()
+
+    XCTAssertTrue(app.navigationBars["Dữ liệu và quyền riêng tư"].waitForExistence(timeout: 5))
+    XCTAssertTrue(
+      app.staticTexts.containing(
+        NSPredicate(format: "label CONTAINS %@", "Tallylane lưu trên thiết bị")
+      ).firstMatch.exists)
+  }
+
   func testMainHistoryRequiresConfirmationAndMemoryShowsUnavailable() throws {
     let app = XCUIApplication()
     app.launchArguments = [
