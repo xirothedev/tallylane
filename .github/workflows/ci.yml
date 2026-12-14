@@ -9,6 +9,12 @@ on:
       - main
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      testflight:
+        description: Run and require the full CI suite for a TestFlight tag
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -32,12 +38,13 @@ jobs:
       web: ${{ steps.filter.outputs.web }}
     steps:
       - name: Checkout
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && !inputs.testflight
         uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 2
 
       - name: Filter paths
+        if: '!inputs.testflight'
         id: filter
         uses: dorny/paths-filter@v4.0.3
         with:
@@ -86,7 +93,7 @@ jobs:
   web:
     name: Web (lint, typecheck, format, build, test)
     needs: changes
-    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.web == 'true'
+    if: inputs.testflight || github.event_name == 'workflow_dispatch' || needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -171,7 +178,7 @@ jobs:
     needs: changes
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.draft != true) &&
-      (github.event_name == 'workflow_dispatch' || needs.changes.outputs.portable == 'true')
+      (inputs.testflight || github.event_name == 'workflow_dispatch' || needs.changes.outputs.portable == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -220,7 +227,7 @@ jobs:
     needs: changes
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.draft != true) &&
-      (github.event_name == 'workflow_dispatch' || needs.changes.outputs.swift == 'true')
+      (inputs.testflight || github.event_name == 'workflow_dispatch' || needs.changes.outputs.swift == 'true')
     runs-on: xcode-27
     timeout-minutes: 20
     steps:
@@ -256,7 +263,7 @@ jobs:
     needs: changes
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.draft != true) &&
-      (github.event_name == 'workflow_dispatch' || needs.changes.outputs.xcode == 'true')
+      (inputs.testflight || github.event_name == 'workflow_dispatch' || needs.changes.outputs.xcode == 'true')
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
@@ -320,7 +327,7 @@ jobs:
     needs: [changes, swift-build]
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.draft != true) &&
-      (github.event_name == 'workflow_dispatch' || needs.changes.outputs.xcode == 'true')
+      (inputs.testflight || github.event_name == 'workflow_dispatch' || needs.changes.outputs.xcode == 'true')
     runs-on: xcode-27
     timeout-minutes: 40
     steps:
@@ -363,3 +370,16 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             test-without-building \
             -only-testing:TallylaneTests
+
+  testflight-gate:
+    name: Require successful TestFlight CI
+    if: ${{ !cancelled() && inputs.testflight }}
+    needs: [web, portable-checks, swift-lint, swift-build, swift-test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check required results
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'skipped') || contains(needs.*.result, 'cancelled')
+        run: |
+          echo 'Every required CI job must finish successfully before releasing to TestFlight.'
+          exit 1

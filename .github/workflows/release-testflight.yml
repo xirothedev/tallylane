@@ -1,25 +1,72 @@
 name: Internal TestFlight
 
 on:
-  workflow_dispatch:
-    inputs:
-      build_number:
-        description: 'Build number (CURRENT_PROJECT_VERSION)'
-        required: true
-        type: string
+  push:
+    tags:
+      - 'testflight/*'
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # The reusable CI workflow uses the caller's github.workflow name.
+  group: testflight-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+  validate-tag:
+    name: Validate TestFlight tag
+    if: vars.TESTFLIGHT_ENABLED == 'true' && github.event.created == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build_number: ${{ steps.tag.outputs.build_number }}
+      commit: ${{ steps.tag.outputs.commit }}
+    steps:
+      - name: Checkout tag and branch history
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify tag and default branch ancestry
+        id: tag
+        shell: bash
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$GITHUB_REF" =~ ^refs/tags/testflight/([1-9][0-9]*)$ ]]; then
+            echo 'Use a tag of the form testflight/<positive-build-number>.'
+            exit 1
+          fi
+          build_number="${BASH_REMATCH[1]}"
+          commit=$(git rev-parse HEAD)
+          if [[ "$(git rev-parse --verify "${GITHUB_REF}^{commit}")" != "$commit" ]]; then
+            echo 'The tag no longer points to the triggering commit.'
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$commit" "refs/remotes/origin/$DEFAULT_BRANCH"; then
+            echo 'The tagged commit must be part of the default branch.'
+            exit 1
+          fi
+          printf 'build_number=%s\ncommit=%s\n' "$build_number" "$commit" >> "$GITHUB_OUTPUT"
+
+  ci:
+    name: CI for the tagged commit
+    needs: validate-tag
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/ci.yml
+    with:
+      testflight: true
+
   testflight:
     name: Archive and upload an internal-only build
+    needs: [validate-tag, ci]
     # The runner must already have the authorized distribution identity and profile.
-    if: vars.TESTFLIGHT_ENABLED == 'true' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    if: needs.ci.result == 'success' && vars.TESTFLIGHT_ENABLED == 'true'
     environment: ios-internal-testflight
     runs-on: xcode-27
     timeout-minutes: 60
@@ -27,18 +74,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7.0.1
         with:
+          ref: ${{ needs.validate-tag.outputs.commit }}
           persist-credentials: false
 
       - name: Archive for iOS with Release settings
         shell: bash
         env:
-          BUILD_NUMBER: ${{ inputs.build_number }}
+          BUILD_NUMBER: ${{ needs.validate-tag.outputs.build_number }}
         run: |
           set -euo pipefail
-          [[ "$BUILD_NUMBER" =~ ^[1-9][0-9]*$ ]] || {
-            echo 'Build number must be a positive integer.'
-            exit 1
-          }
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
           temp_dir=$(mktemp -d "$RUNNER_TEMP/tallylane-testflight.XXXXXX")
