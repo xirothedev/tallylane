@@ -28,7 +28,7 @@ struct PersonalDocumentDetail: View {
               NavigationLink {
                 ProjectDetail(id: project.id)
               } label: {
-                Label(project.title, systemImage: "folder")
+                ProjectLabel(project: project)
               }
             }
             if !document.body.isEmpty {
@@ -193,7 +193,7 @@ struct TaskDocuments: View {
         }
       }
     }
-    .sheet(
+    .fullScreenCover(
       item: $picker,
       onDismiss: {
         if let pendingEditor {

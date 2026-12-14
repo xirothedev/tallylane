@@ -187,6 +187,67 @@ import XCTest
     XCTAssertTrue(app.descendants(matching: .any)["work.detail.check-source"].exists)
   }
 
+  func testCreatesDocumentFromSearchableProjectPopup() throws {
+    guard UIDevice.current.userInterfaceIdiom == .phone else {
+      throw XCTSkip("Uses the compact dock.")
+    }
+    continueAfterFailure = false
+    let app = launchApp()
+    tap(app.buttons["navigation.more"])
+    tap(app.buttons["menu.documents"])
+    tap(app.buttons["document.library.add"])
+    tap(app.buttons["project.library.create"])
+
+    let title = app.textFields["project.editor.title"]
+    tap(title)
+    title.typeText("Quarterly review")
+    tap(app.buttons["project.icon.calendar"])
+    tap(app.buttons["project.tint.violet"])
+    capture("iphone-project-appearance")
+    tap(app.buttons["project.editor.save"])
+
+    tap(app.buttons["document.library.add"])
+    tap(app.buttons["document.library.create"])
+    let search = app.textFields["document.picker.search"]
+    XCTAssertTrue(search.waitForExistence(timeout: 8))
+    tap(app.buttons["document.picker.close"])
+    XCTAssertTrue(search.waitForNonExistence(timeout: 5))
+
+    tap(app.buttons["dock.add"])
+    tap(app.buttons["dock.document.create"])
+    XCTAssertTrue(search.waitForExistence(timeout: 8))
+    capture("iphone-document-destination-popup")
+    search.typeText("Quarterly")
+    XCTAssertTrue(app.buttons["document.location.personal"].waitForNonExistence(timeout: 5))
+    let project = app.buttons.matching(
+      NSPredicate(format: "identifier BEGINSWITH 'document.location.project.'")
+    )
+    .containing(.staticText, identifier: "Quarterly review").firstMatch
+    tap(project)
+    let documentTitle = app.textFields["document.editor.title"]
+    tap(documentTitle)
+    documentTitle.typeText("Planning")
+    tap(app.buttons["document.editor.save"])
+    XCTAssertTrue(app.staticTexts["document.detail.title"].waitForExistence(timeout: 8))
+    XCTAssertTrue(
+      app.buttons.containing(.staticText, identifier: "Quarterly review").firstMatch.exists)
+
+    tap(app.buttons["navigation.work"])
+    try createTask(in: app)
+    try openTask(in: app)
+    tap(app.buttons["task.documents.add"])
+    tap(app.buttons["Link Document"].firstMatch)
+    XCTAssertTrue(search.waitForExistence(timeout: 8))
+    search.typeText("Quarterly")
+    let link = app.buttons.matching(
+      NSPredicate(format: "identifier BEGINSWITH 'document.link.result.'")
+    ).firstMatch
+    tap(link)
+    XCTAssertTrue(
+      app.buttons.containing(.staticText, identifier: "Planning").firstMatch.waitForExistence(
+        timeout: 8))
+  }
+
   private func capture(_ name: String) {
     let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
     screenshot.name = name

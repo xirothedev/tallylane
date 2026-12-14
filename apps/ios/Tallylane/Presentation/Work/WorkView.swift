@@ -239,7 +239,11 @@ struct WorkDetailView: View {
               }
               if let project = store.project(properties.projectID) {
                 LabeledContent("task.project") {
-                  NavigationLink(project.title) { ProjectDetail(id: project.id) }
+                  NavigationLink {
+                    ProjectDetail(id: project.id)
+                  } label: {
+                    ProjectLabel(project: project)
+                  }
                 }
               }
               if !properties.labels.isEmpty {

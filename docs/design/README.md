@@ -82,7 +82,7 @@ Use a blue accent derived from the app icon's blue background, with appearance-s
 
 Use the shared composer toolbar with an accessible Cancel control on the leading side, an inline title, and the action for the current step on the trailing side. A clean sheet can be dismissed by dragging it down. Dirty forms ask before discarding after either a drag or Cancel. Focused fields can surface relevant tools above the keyboard. The editor toolbar and Work filters use Tallylane's task and transaction vocabulary.
 
-Documents shows personal Documents and Projects, with search. Its Create Document action and the equivalent Task action use a searchable destination picker for My Documents and personal Projects. The document editor provides title, body, formatting, preview, links, and system photo and file selection. Keep Task link, unlink, and create-and-link actions together. Use system file previews where available. [Product behavior](../../PRODUCT.md#personal-work-and-documents)
+Documents shows personal Documents and Projects, with search. Its Create Document action and the equivalent Task action open a centered popup that keeps the search field and scrollable results above the keyboard. The popup groups My Documents and personal Projects, and the same layout supports linking existing Documents. Users choose a symbol and color in the Project editor. The document editor provides title, body, formatting, preview, links, and system photo and file selection. Keep Task link, unlink, and create-and-link actions together. Use system file previews where available. [Product behavior](../../PRODUCT.md#personal-work-and-documents)
 
 ## Inbox
 

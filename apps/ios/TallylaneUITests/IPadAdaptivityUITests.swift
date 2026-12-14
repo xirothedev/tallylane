@@ -56,6 +56,19 @@ final class IPadAdaptivityUITests: XCTestCase {
     attachment.name = "ipad-documents-library"
     attachment.lifetime = .keepAlways
     add(attachment)
+
+    app.buttons["document.library.add"].tap()
+    let createDocument = app.buttons["document.library.create"]
+    XCTAssertTrue(createDocument.waitForExistence(timeout: 8))
+    createDocument.tap()
+    let search = app.textFields["document.picker.search"]
+    XCTAssertTrue(search.waitForExistence(timeout: 8))
+    let popup = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    popup.name = "ipad-document-destination-popup"
+    popup.lifetime = .keepAlways
+    add(popup)
+    app.buttons["document.picker.close"].tap()
+    XCTAssertTrue(search.waitForNonExistence(timeout: 8))
   }
 
   func testChatDraftSurvivesWideCompactTransitions() {

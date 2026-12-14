@@ -124,6 +124,25 @@ import Testing
     #expect(task.customSummary == "")
   }
 
+  @Test func legacyProjectUsesDefaultAppearanceAndPersistsNewAppearance() throws {
+    let folder = temporaryDirectory()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let id = UUID()
+    let legacy = try PropertyListSerialization.data(
+      fromPropertyList: ["id": id.uuidString, "title": "Old project", "summary": ""],
+      format: .binary, options: 0)
+    var project = try PropertyListDecoder().decode(PersonalProject.self, from: legacy)
+    #expect(project.icon == .folder)
+    #expect(project.tint == .blue)
+    let store = try open(folder)
+    #expect(store.saveProject(project))
+    let original = project
+    project.icon = .calendar
+    project.tint = .violet
+    #expect(store.saveProject(project, replacing: original))
+    #expect(try open(folder).project(id) == project)
+  }
+
   private func open(_ folder: URL) throws -> PrototypeStore {
     try PrototypeStore(
       arguments: ["-prototype-scenario", "empty"],

@@ -102,7 +102,7 @@ struct SearchView<Detail: View>: View {
   }
 
   private func resultLabel(_ hit: SearchHit) -> some View {
-    CompactRow(symbol: hit.symbol, symbolColor: PrototypeTheme.secondaryText) {
+    CompactRow(symbol: hit.symbol, symbolColor: hit.symbolColor ?? PrototypeTheme.secondaryText) {
       VStack(alignment: .leading, spacing: 3) {
         Group {
           if let title = hit.customTitle {
@@ -146,8 +146,8 @@ struct SearchView<Detail: View>: View {
     for project in store.projects where project.title.localizedStandardContains(needle) {
       hits.append(
         .init(
-          kind: .project(project.id), titleKey: "", symbol: "folder",
-          customTitle: project.title))
+          kind: .project(project.id), titleKey: "", symbol: project.icon.symbol,
+          customTitle: project.title, symbolColor: project.tint.color))
     }
     for item in store.inbox where matches(item.titleKey, needle) {
       hits.append(
@@ -304,6 +304,7 @@ private struct SearchHit: Identifiable {
   let titleKey: String
   let symbol: String
   var customTitle: String? = nil
+  var symbolColor: Color? = nil
 
   var id: String { kind.id }
   var title: LocalizedStringKey { LocalizedStringKey(titleKey) }

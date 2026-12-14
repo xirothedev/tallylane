@@ -127,7 +127,7 @@ struct DocumentEditor: View {
           if !Task.isCancelled { message = "document.import.failed" }
         }
       }
-      .sheet(isPresented: $linkPicker) {
+      .fullScreenCover(isPresented: $linkPicker) {
         DocumentPicker(mode: .link, excluded: Set(draft.linkedDocumentIDs + [draft.id])) {
           if case .document(let id) = $0 { draft.linkedDocumentIDs.append(id) }
         }

@@ -193,13 +193,15 @@ struct TaskEditor: View {
     Menu {
       Picker("task.project", selection: $properties.projectID) {
         Text("project.none").tag(nil as UUID?)
-        ForEach(store.projects) { Text($0.title).tag(Optional($0.id)) }
+        ForEach(store.projects) { project in
+          ProjectLabel(project: project).tag(Optional(project.id))
+        }
       }
       Button("project.create", systemImage: "plus") { creatingProject = true }
     } label: {
       LabeledContent("task.project") {
         if let project = store.project(properties.projectID) {
-          Text(project.title)
+          ProjectLabel(project: project)
         } else {
           Text("project.none")
         }

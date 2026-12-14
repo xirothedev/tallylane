@@ -167,7 +167,7 @@ struct AppShell: View {
           return true
         }
       }
-      .sheet(
+      .fullScreenCover(
         isPresented: $choosingDocumentLocation,
         onDismiss: {
           creatingDocument = pendingDocument
