@@ -73,6 +73,7 @@ export default function FeaturesPage() {
       </main>
 
       <footer className="site-footer shell">
+        <Link href="/privacy">{vi.privacy.title}</Link>
         <a className="back-to-top" href="#top">
           {vi.backToTop} <span aria-hidden="true">↑</span>
         </a>

@@ -18,6 +18,8 @@ The production build validates the canonical [release data](../../docs/handoffs/
 
 The sample forecast rows live in [forecast-example.ts](src/landing/forecast-example.ts) and the Vietnamese copy in [vi.ts](src/landing/vi.ts). Release availability is independent of the example. Store and public capability claims follow the [launch handoff](../../docs/handoffs/web-landing.md). The [implementation plan](../../docs/plans/web-landing.md) describes the design and verification targets.
 
+The footer links to `/privacy`, the notice for the internal app build. On static hosts, serve that route from `privacy.html`. App Store submissions require the published privacy policy for the signed public build.
+
 The [web tokens](src/app/tokens.css) control typography, color, spacing, shape, and motion. The [reference mapping](../../docs/research/acctual-reference/design-tokens.md) records the measured choices and the source for the font.
 
 ## Product media

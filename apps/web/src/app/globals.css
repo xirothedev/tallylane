@@ -547,6 +547,24 @@ body {
   flex-wrap: wrap;
 }
 
+.privacy-page {
+  display: grid;
+  max-width: 70ch;
+  justify-items: start;
+  padding-block: var(--space-12);
+  gap: var(--space-6);
+}
+
+.privacy-page h1 {
+  font-size: var(--hero-size);
+  line-height: var(--hero-leading);
+}
+
+.privacy-page h2 {
+  font-weight: var(--weight-display);
+  margin-bottom: var(--space-2);
+}
+
 .not-found {
   display: grid;
   min-height: 80vh;
