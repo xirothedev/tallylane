@@ -7,7 +7,6 @@ struct AskQuestionCard: View {
   let automationID: String?
   @Binding var hasMarkedText: Bool
   @Environment(PrototypeStore.self) private var store
-  @Environment(\.locale) private var locale
   @FocusState private var focused: Bool
   @State private var resetToken = UUID()
 

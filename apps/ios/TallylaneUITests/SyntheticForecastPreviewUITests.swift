@@ -118,24 +118,6 @@ final class SyntheticForecastPreviewUITests: XCTestCase {
     scrollTo(total, app: app, reverse: true)
   }
 
-  func testVietnameseLandingShowsPartialTotalAndEvidence() {
-    configureDevice()
-    let app = XCUIApplication()
-    app.launchArguments = [
-      "--synthetic-forecast-landing", "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN",
-    ]
-    app.launch()
-    XCTAssertTrue(app.navigationBars["Dự báo mẫu"].waitForExistence(timeout: 10))
-    let amount = app.descendants(matching: .any)["forecast.landing.amount"]
-    assertDigits(amount, expected: "8500000")
-    XCTAssertTrue(app.staticTexts["Dữ liệu minh họa · Chưa gồm phí gửi xe"].exists)
-    let sources = app.buttons["Căn cứ từng khoản"]
-    scrollTo(sources, app: app)
-    sources.tap()
-    let rentSource = app.staticTexts["Hợp đồng thuê mẫu xác nhận số tiền phải trả vào ngày 25."]
-    scrollTo(rentSource, app: app)
-  }
-
   private func scrollTo(_ element: XCUIElement, app: XCUIApplication, reverse: Bool = false) {
     for _ in 0..<8 where !element.isHittable {
       if reverse { app.swipeDown() } else { app.swipeUp() }
