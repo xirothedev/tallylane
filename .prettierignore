@@ -1,6 +1,9 @@
 node_modules
 dist
 .turbo
+.next
+apps/web/out/
+next-env.d.ts
 apps/ios
 references
 Tools

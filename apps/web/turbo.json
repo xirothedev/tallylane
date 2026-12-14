@@ -1,0 +1,14 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/docs/handoffs/release-data.v1.json",
+        "$TURBO_ROOT$/docs/handoffs/release-data.schema.v1.json"
+      ],
+      "outputs": ["out/**"]
+    }
+  }
+}
