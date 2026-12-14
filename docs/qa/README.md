@@ -74,6 +74,16 @@ Tools/ios.sh test --device 'Tallylane QA iPad' --keep-booted --only-testing Tall
 Tools/test-linux.sh
 ```
 
+### Document picker popup and Project appearance
+
+[V] The iOS 27.2 Simulator build of `a31b787056514a298a799be00653e2bf7aefbf9d` passed the iPhone popup and Project appearance flow (`20261214-095823.xcresult`) and the iPad popup presentation and dismissal flow (`20261214-095936.xcresult`). The iPhone test chooses a Project icon and color, opens and cancels the picker from Documents, filters Projects in the picker from Add, creates a Document in the selected Project, and searches for the Project to link its Document from a Task.
+
+[V] The preceding build passed six SQLite personal-work tests and three localization tests, including reading a legacy Project and reopening the saved icon and color. It also passed the existing iPhone create-from-Task, relaunch, and native back flow.
+
+- [iPhone destination popup](2026-12-14/personal-work/iphone-document-destination-popup.png)
+- [iPhone Project icon and palette](2026-12-14/personal-work/iphone-project-appearance.png)
+- [iPad destination popup](2026-12-14/personal-work/ipad-document-destination-popup.png)
+
 ### Verification on December 13, 2026
 
 [V] The Debug Simulator build succeeded. The targeted runs passed 13 iPhone UI tests, four lifecycle unit tests, and seven iPad UI tests. The iPad-only Search test skipped on iPhone and passed on iPad. Two iPhone QA tests passed on rerun after updating Search and Agent dismissal in the test. The local result bundles are `20261213-125935.xcresult`, `20261213-142143.xcresult`, and `20261213-130802.xcresult`.
