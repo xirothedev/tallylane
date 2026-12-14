@@ -190,8 +190,6 @@ Personal work has a distinct local GRDB database. Metadata, stable document link
 
 For forecasts, the calculator returns actual/remaining components and the relationships needed to remove double counting. Provenance can combine multiple inputs; do not force a figure derived from several sources into a single label that loses its supporting evidence.
 
-Personal work has a distinct local GRDB database. Metadata, stable document links, and attachment bytes commit together, and the workspace revision prevents a stale scene from overwriting another scene's writes. The financial ledger retains its separate release gate. [ADR 0020](docs/adr/0020-local-personal-work-and-documents.md)
-
 ## Boundaries to isolate and verify
 
 | Capability                   | Proposed boundary                       | Before real use                                                        |
