@@ -2,17 +2,15 @@ import Link from "next/link";
 import { FeatureMotion } from "./feature-motion";
 import { getDictionary, routeHref, type Locale } from "./i18n";
 import { ScrollReveal } from "./scroll-reveal";
-import { BrandLink, landmarkLang, SiteFooter, SiteHeader, SkipLink } from "./site-chrome";
+import { BrandLink, SiteFooter, SiteHeader, SkipLink } from "./site-chrome";
 import { StructuredData } from "./structured-data";
 
 export function FeaturesPage({ locale }: { locale: Locale }) {
   const dict = getDictionary(locale);
   const copy = dict.features;
-  const lang = landmarkLang(locale);
-
   return (
     <>
-      <SkipLink dict={dict} locale={locale} />
+      <SkipLink dict={dict} />
       <SiteHeader
         locale={locale}
         route="features"
@@ -31,7 +29,7 @@ export function FeaturesPage({ locale }: { locale: Locale }) {
         </Link>
       </SiteHeader>
 
-      <main id="main" lang={lang} className="shell pb-(--section-gap)" tabIndex={-1}>
+      <main id="main" className="shell pb-(--section-gap)" tabIndex={-1}>
         <header className="mx-auto max-w-2xl py-(--section-gap) text-center">
           <h1 className="text-(length:--hero-size) leading-(--hero-leading) font-(--weight-display) tracking-(--tracking-display) text-balance">
             {copy.headline}
@@ -69,7 +67,7 @@ export function FeaturesPage({ locale }: { locale: Locale }) {
         brand={<BrandLink href={routeHref("home", locale)} label={dict.brand} />}
       />
 
-      <StructuredData locale={locale} route="features" />
+      <StructuredData page={{ locale, route: "features" }} />
     </>
   );
 }

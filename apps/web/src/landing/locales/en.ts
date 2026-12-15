@@ -25,8 +25,8 @@ export const en: Dictionary = {
       "Tallylane looks ahead at what's coming — rent, utilities, tuition — explains every figure, and suggests what to prepare before you spend.",
     previewDescription:
       "Tallylane works out what to set aside for rent, utilities, and tuition, then shows where every number comes from.",
-    captureAlt:
-      "Tallylane on iPhone with sample data. About 8,500,000 VND expected to set aside for rent, tuition, electricity, and water. Parking is waiting for this period's amount.",
+    captureAlt: (total: string) =>
+      `Tallylane on iPhone with sample data. About ${total} expected to set aside for rent, tuition, electricity, and water. Parking is waiting for this period's amount.`,
   },
   demo: {
     title: "See Tallylane in action",
@@ -55,7 +55,7 @@ export const en: Dictionary = {
         id: "draft",
         title: "Finish a transaction draft",
         description:
-          "An unfinished draft is surfaced at the right time: reopen it from Work, fill in what's missing, and confirm in one pass.",
+          "An unfinished draft is surfaced at the right time: reopen it from the Work list, fill in what's missing, and confirm in one pass.",
         alt: "A 48,200 VND draft is categorized as spending and confirmed.",
       },
       {

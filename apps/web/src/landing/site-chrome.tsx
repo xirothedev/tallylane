@@ -3,14 +3,6 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { alternateLocale, routeHref, type Dictionary, type Locale, type RouteKey } from "./i18n";
 
-/**
- * The document keeps the Vietnamese default; English pages mark their
- * landmarks so assistive technology announces the right language.
- */
-export function landmarkLang(locale: Locale): "en" | undefined {
-  return locale === "en" ? "en" : undefined;
-}
-
 function BrandMark() {
   return <Image src="/tallylane.png" unoptimized alt="" width={34} height={34} />;
 }
@@ -33,9 +25,9 @@ export function BrandLink({ href, label }: { href: string; label: string }) {
   );
 }
 
-export function SkipLink({ dict, locale }: { dict: Dictionary; locale: Locale }) {
+export function SkipLink({ dict }: { dict: Dictionary }) {
   return (
-    <a className="skip-link" href="#main" lang={landmarkLang(locale)}>
+    <a className="skip-link" href="#main">
       {dict.skip}
     </a>
   );
@@ -81,7 +73,7 @@ export function SiteHeader({
   children: ReactNode;
 }) {
   return (
-    <header id="top" className="site-header shell" lang={landmarkLang(locale)}>
+    <header id="top" className="site-header shell">
       {brand}
       <nav aria-label={dict.navigation}>
         {children}
@@ -101,7 +93,7 @@ export function SiteFooter({
   brand: ReactNode;
 }) {
   return (
-    <footer className="site-footer shell" lang={landmarkLang(locale)}>
+    <footer className="site-footer shell">
       {brand}
       <Link href={routeHref("privacy", locale)}>{dict.privacy.title}</Link>
       <a className="back-to-top" href="#top">

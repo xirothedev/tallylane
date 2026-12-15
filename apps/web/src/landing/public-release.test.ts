@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { shouldLabelForecastPreview } from "./public-release";
+import { featureIds } from "./release-features";
 
 test("an available store listing leaves the example labeled preview until its features are verified", () => {
   expect(
@@ -10,7 +11,7 @@ test("an available store listing leaves the example labeled preview until its fe
         platforms: [],
         features: [{ id: "spending-forecast", status: "available" }],
       },
-      ["spending-forecast"],
+      [featureIds[0]],
     ),
   ).toBe(false);
 });
@@ -24,7 +25,7 @@ test("an available store listing keeps the preview label while a feature is unve
         platforms: [],
         features: [{ id: "spending-forecast", status: "available" }],
       },
-      ["spending-forecast", "financial-suggestions"],
+      featureIds,
     ),
   ).toBe(true);
 });

@@ -1,16 +1,19 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ForecastPreview } from "./forecast-preview";
+import { forecastExpenses, formatVnd, summarizeForecast } from "./forecast-example";
 import { getDictionary, routeHref, type Dictionary, type Locale } from "./i18n";
 import { ProductDemo } from "./product-demo";
 import { publicRelease, shouldLabelForecastPreview } from "./public-release";
+import { featureIds } from "./release-features";
 import { ScrollReveal } from "./scroll-reveal";
-import { Brand, landmarkLang, SiteFooter, SiteHeader, SkipLink } from "./site-chrome";
+import { Brand, SiteFooter, SiteHeader, SkipLink } from "./site-chrome";
 import { StructuredData } from "./structured-data";
 
 function Availability({ dict }: { dict: Dictionary }) {
   const { availability, release, platforms, features } = publicRelease;
-  const publishedFeatures = Object.entries(dict.release.feature).flatMap(([id, label]) => {
+  const publishedFeatures = featureIds.flatMap((id) => {
+    const label = dict.release.feature[id];
     const feature = features.find((entry) => entry.id === id);
     if (!feature || availability === "unverified") return [];
     if (feature.status === "available" && availability !== "available") return [];
@@ -53,12 +56,12 @@ function Availability({ dict }: { dict: Dictionary }) {
 
 export function LandingPage({ locale }: { locale: Locale }) {
   const dict = getDictionary(locale);
-  const isPreview = shouldLabelForecastPreview(publicRelease, Object.keys(dict.release.feature));
-  const lang = landmarkLang(locale);
+  const isPreview = shouldLabelForecastPreview(publicRelease, featureIds);
+  const captureTotal = formatVnd(summarizeForecast(forecastExpenses).remaining);
 
   return (
     <>
-      <SkipLink dict={dict} locale={locale} />
+      <SkipLink dict={dict} />
       <SiteHeader
         locale={locale}
         route="home"
@@ -73,7 +76,7 @@ export function LandingPage({ locale }: { locale: Locale }) {
         </a>
       </SiteHeader>
 
-      <main id="main" lang={lang} tabIndex={-1}>
+      <main id="main" tabIndex={-1}>
         <section className="hero" aria-labelledby="hero-title">
           <div className="hero-copy shell">
             <h1 id="hero-title">
@@ -107,7 +110,7 @@ export function LandingPage({ locale }: { locale: Locale }) {
                 />
                 <Image
                   src="/media/tallylane-forecast-iphone.webp"
-                  alt={dict.hero.captureAlt}
+                  alt={dict.hero.captureAlt(captureTotal)}
                   width={900}
                   height={1957}
                   unoptimized
@@ -152,7 +155,7 @@ export function LandingPage({ locale }: { locale: Locale }) {
 
       <SiteFooter locale={locale} dict={dict} brand={<Brand href="#top" label={dict.brand} />} />
 
-      <StructuredData locale={locale} route="home" />
+      <StructuredData page={{ locale, route: "home" }} />
     </>
   );
 }

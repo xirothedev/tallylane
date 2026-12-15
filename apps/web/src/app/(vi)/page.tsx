@@ -1,12 +1,11 @@
-import { LandingPage } from "../landing/landing-page";
-import { getDictionary } from "../landing/i18n";
-import { pageMetadata } from "../landing/seo";
+import { LandingPage } from "../../landing/landing-page";
+import { getDictionary } from "../../landing/i18n";
+import { pageMetadata } from "../../landing/seo";
 
 const dict = getDictionary("vi");
 
 export const metadata = pageMetadata({
-  locale: "vi",
-  route: "home",
+  page: { locale: "vi", route: "home" },
   title: dict.metadata.title,
   description: dict.metadata.description,
   imageAlt: dict.metadata.title,

@@ -23,8 +23,8 @@ export const vi = {
       "Tallylane nhìn trước các khoản sắp tới — tiền nhà, điện nước, học phí — giải thích từng con số và gợi ý bạn nên chuẩn bị gì trước khi tiêu.",
     previewDescription:
       "Tallylane tính khoản bạn cần để riêng cho tiền nhà, điện nước và học phí, rồi chỉ rõ từng con số đến từ đâu.",
-    captureAlt:
-      "Tallylane trên iPhone với dữ liệu minh họa. Dự kiến cần chừa 8.500.000 đồng cho tiền nhà, học phí và điện nước. Phí gửi xe đang chờ số tiền kỳ này.",
+    captureAlt: (total: string) =>
+      `Tallylane trên iPhone với dữ liệu minh họa. Dự kiến cần chừa ${total} cho tiền nhà, học phí và điện nước. Phí gửi xe đang chờ số tiền kỳ này.`,
   },
   demo: {
     title: "Xem Tallylane hoạt động",

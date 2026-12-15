@@ -1,8 +1,9 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 
-import Home from "../page";
-import PrivacyPage from "../privacy/page";
+import { forecastExpenses, formatVnd, summarizeForecast } from "../../landing/forecast-example";
+import Home from "../(vi)/page";
+import PrivacyPage from "../(vi)/privacy/page";
 
 afterEach(cleanup);
 
@@ -29,9 +30,10 @@ test("the preview keeps media actions and the forecast capture description", () 
       .getAllByRole("link", { name: "Tải video MP4" })
       .every((link) => link.hasAttribute("download")),
   ).toBe(true);
-  expect(
-    screen.getByRole("img", { name: /^Tallylane trên iPhone với dữ liệu minh họa/ }),
-  ).toBeTruthy();
+  const capture = screen.getByRole("img", { name: /^Tallylane trên iPhone với dữ liệu minh họa/ });
+  expect(capture.getAttribute("alt")).toContain(
+    formatVnd(summarizeForecast(forecastExpenses).remaining),
+  );
   expect(screen.queryByText("Bản xem trước")).toBeNull();
   expect(screen.queryByText("1 phút 15 giây · Bản chạy thử")).toBeNull();
 });

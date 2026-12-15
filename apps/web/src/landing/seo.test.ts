@@ -1,5 +1,4 @@
 import { expect, test } from "vitest";
-import { forecastExpenses, summarizeForecast } from "./forecast-example";
 import { getDictionary, locales, routeHref, routes, type RouteKey } from "./i18n";
 import { buildLlmsText } from "./llms";
 import { pageMetadata } from "./seo";
@@ -9,8 +8,7 @@ test("canonical URLs follow the locale route table", () => {
   for (const route of Object.keys(routes) as Array<keyof typeof routes>) {
     for (const locale of ["vi", "en"] as const) {
       const metadata = pageMetadata({
-        locale,
-        route,
+        page: { locale, route },
         title: "Title",
         description: "Description",
         imageAlt: "Alt",
@@ -28,8 +26,7 @@ test("canonical URLs follow the locale route table", () => {
 
 test("the privacy notice stays out of search results", () => {
   const metadata = pageMetadata({
-    locale: "vi",
-    route: "privacy",
+    page: { locale: "vi", route: "privacy" },
     title: "Title",
     description: "Description",
     index: false,
@@ -41,7 +38,7 @@ test("the privacy notice stays out of search results", () => {
 
 test("structured data only claims what the release bundle verifies", () => {
   const dict = getDictionary("vi");
-  const data = buildStructuredData({ locale: "vi", route: "home", dict });
+  const data = buildStructuredData({ page: { locale: "vi", route: "home" }, dict });
   const graph = data["@graph"] as Array<Record<string, unknown>>;
   const app = graph.find((node) => node["@type"] === "SoftwareApplication");
   const faq = graph.find((node) => node["@type"] === "FAQPage") as {
@@ -53,17 +50,6 @@ test("structured data only claims what the release bundle verifies", () => {
   expect(app).not.toHaveProperty("aggregateRating");
   expect(app).not.toHaveProperty("downloadUrl");
   expect(faq.mainEntity).toHaveLength(dict.faq.items.length);
-});
-
-test("the hero capture description quotes the worked forecast total", () => {
-  const total = summarizeForecast(forecastExpenses).remaining;
-
-  expect(getDictionary("vi").hero.captureAlt).toContain(
-    new Intl.NumberFormat("vi-VN").format(total),
-  );
-  expect(getDictionary("en").hero.captureAlt).toContain(
-    new Intl.NumberFormat("en-US").format(total),
-  );
 });
 
 test("llms.txt lists every localized route from the route table", () => {

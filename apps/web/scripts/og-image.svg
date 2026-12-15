@@ -14,7 +14,7 @@
 
   <rect x="80" y="470" width="450" height="72" rx="36" fill="#e8eefc"/>
   <text x="112" y="502" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="20" fill="#5c5d61">Dự kiến cần chừa</text>
-  <text x="112" y="528" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="26" font-weight="600" fill="#1755c3">8.500.000 ₫</text>
+  <text x="112" y="528" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="26" font-weight="600" fill="#1755c3">8.500.000 ₫</text>
 
   <text x="1120" y="548" text-anchor="end" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="22" fill="#5c5d61">tallylane.resonance.io.vn</text>
 </svg>

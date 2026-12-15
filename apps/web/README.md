@@ -27,9 +27,9 @@ The `tallylane-web` Vercel project serves this workspace at [tallylane.resonance
 
 ## Languages and discovery
 
-Vietnamese is the default at `/`; English mirrors every page under `/en` (`/en`, `/en/features`, `/en/privacy`) from the dictionaries in [src/landing/locales](src/landing/locales). Every page declares a canonical URL and `vi`/`en`/`x-default` alternates. English routes set `lang="en"` on their landmarks while the document keeps the Vietnamese default language.
+Vietnamese is the default at `/`; English mirrors every page under `/en` (`/en`, `/en/features`, `/en/privacy`) from the dictionaries in [src/landing/locales](src/landing/locales). Every page declares a canonical URL and `vi`/`en`/`x-default` alternates. Each locale has its own root layout under a route group, so English pages render `<html lang="en">`.
 
-Discovery artifacts are generated at build time: `robots.txt` and `sitemap.xml` from [robots.ts](src/app/robots.ts) and [sitemap.ts](src/app/sitemap.ts), plus [llms.txt](public/llms.txt) for AI answer engines. JSON-LD describes only what the release bundle verifies: Organization, WebSite, SoftwareApplication without offers, FAQPage, VideoObject, and breadcrumbs. [og.png](public/og.png) is the 1200×630 social card, rendered from [og-image.svg](scripts/og-image.svg) with `rsvg-convert`.
+Discovery artifacts are generated at build time: `robots.txt` and `sitemap.xml` from [robots.ts](src/app/robots.ts) and [sitemap.ts](src/app/sitemap.ts), plus [llms.txt](public/llms.txt) for AI answer engines. JSON-LD describes only what the release bundle verifies: Organization, WebSite, SoftwareApplication without offers, FAQPage, VideoObject, and breadcrumbs. [og.png](public/og.png) is the 1200×630 social card. Regenerate it with `bun run og:render` (needs `rsvg-convert`); the script reads the worked example total and writes [og-image.svg](scripts/og-image.svg).
 
 The sample forecast rows live in [forecast-example.ts](src/landing/forecast-example.ts) and the copy in [vi.ts](src/landing/locales/vi.ts) and [en.ts](src/landing/locales/en.ts). Release availability is independent of the example. Store and public capability claims follow the [launch handoff](../../docs/handoffs/web-landing.md). The [implementation plan](../../docs/plans/web-landing.md) describes the design and verification targets.
 

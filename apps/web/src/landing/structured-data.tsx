@@ -1,5 +1,5 @@
-import { getDictionary, routeHref, type Dictionary, type Locale, type RouteKey } from "./i18n";
-import { absoluteUrl, siteUrl } from "./seo";
+import { getDictionary, type Dictionary } from "./i18n";
+import { absoluteUrl, pageUrl, siteUrl, type PageRef } from "./seo";
 
 type JsonLdNode = Record<string, unknown>;
 
@@ -38,12 +38,12 @@ function softwareApplication(dict: Dictionary): JsonLdNode {
   };
 }
 
-function faqPage(dict: Dictionary, locale: Locale, pageUrl: string): JsonLdNode {
+function faqPage(dict: Dictionary, page: PageRef, url: string): JsonLdNode {
   return {
     "@type": "FAQPage",
-    "@id": `${pageUrl}#faq`,
-    url: pageUrl,
-    inLanguage: locale,
+    "@id": `${url}#faq`,
+    url,
+    inLanguage: page.locale,
     mainEntity: dict.faq.items.map(({ question, answer }) => ({
       "@type": "Question",
       name: question,
@@ -52,10 +52,10 @@ function faqPage(dict: Dictionary, locale: Locale, pageUrl: string): JsonLdNode 
   };
 }
 
-function videoObject(dict: Dictionary, pageUrl: string): JsonLdNode {
+function videoObject(dict: Dictionary, url: string): JsonLdNode {
   return {
     "@type": "VideoObject",
-    "@id": `${pageUrl}#demo-video`,
+    "@id": `${url}#demo-video`,
     name: dict.demo.title,
     description: dict.hero.description,
     thumbnailUrl: absoluteUrl("/media/tallylane-product-demo-poster.webp"),
@@ -67,52 +67,50 @@ function videoObject(dict: Dictionary, pageUrl: string): JsonLdNode {
   };
 }
 
-function breadcrumb(route: RouteKey, locale: Locale, dict: Dictionary): JsonLdNode {
-  const pageUrl = absoluteUrl(routeHref(route, locale));
+function breadcrumb(page: PageRef, dict: Dictionary): JsonLdNode {
+  const url = pageUrl(page);
   return {
     "@type": "BreadcrumbList",
-    "@id": `${pageUrl}#breadcrumb`,
+    "@id": `${url}#breadcrumb`,
     itemListElement: [
       {
         "@type": "ListItem",
         position: 1,
         name: dict.home,
-        item: absoluteUrl(routeHref("home", locale)),
+        item: pageUrl({ locale: page.locale, route: "home" }),
       },
       {
         "@type": "ListItem",
         position: 2,
-        name: route === "features" ? dict.features.title : dict.privacy.title,
-        item: pageUrl,
+        name: page.route === "features" ? dict.features.title : dict.privacy.title,
+        item: url,
       },
     ],
   };
 }
 
 export function buildStructuredData({
-  locale,
-  route,
+  page,
   dict,
 }: {
-  locale: Locale;
-  route: RouteKey;
+  page: PageRef;
   dict: Dictionary;
 }): JsonLdNode {
-  const pageUrl = absoluteUrl(routeHref(route, locale));
+  const url = pageUrl(page);
   const graph: JsonLdNode[] = [organization(dict), webSite(dict), softwareApplication(dict)];
 
-  if (route === "home") {
-    graph.push(faqPage(dict, locale, pageUrl), videoObject(dict, pageUrl));
+  if (page.route === "home") {
+    graph.push(faqPage(dict, page, url), videoObject(dict, url));
   } else {
-    graph.push(breadcrumb(route, locale, dict));
+    graph.push(breadcrumb(page, dict));
   }
 
   return { "@context": "https://schema.org", "@graph": graph };
 }
 
-export function StructuredData({ locale, route }: { locale: Locale; route: RouteKey }) {
-  const dict = getDictionary(locale);
-  const data = buildStructuredData({ locale, route, dict });
+export function StructuredData({ page }: { page: PageRef }) {
+  const dict = getDictionary(page.locale);
+  const data = buildStructuredData({ page, dict });
 
   return (
     <script
