@@ -37,7 +37,7 @@ export function LanguageSwitch({
       href={routeHref(route, target)}
       hrefLang={target}
       lang={target}
-      aria-label={dict.language.switchLabel}
+      aria-label={`${dict.language.switchLabel}: ${label}`}
       prefetch={false}
     >
       {label}
