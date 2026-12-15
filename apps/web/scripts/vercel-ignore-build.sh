@@ -15,24 +15,31 @@ head=$(git rev-parse HEAD)
 
 # Previews build only for open pull requests that target main.
 if [[ "$VERCEL_ENV" == preview ]]; then
-  if ! curl --fail --silent --show-error --max-time 10 \
+  decision=build
+  if response=$(curl --fail --silent --show-error --max-time 10 \
     --header 'Accept: application/vnd.github+json' \
-    "https://api.github.com/repos/xirothedev/tallylane/commits/$head/pulls" |
-    node -e '
+    "https://api.github.com/repos/xirothedev/tallylane/commits/$head/pulls" 2>/dev/null); then
+    status=0
+    printf '%s' "$response" | node -e '
       const head = process.argv[1];
       let pulls;
       try {
         pulls = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
       } catch {
-        process.exit(1);
+        process.exit(2);
       }
+      if (!Array.isArray(pulls)) process.exit(2);
       process.exit(
-        Array.isArray(pulls) &&
-          pulls.some((pr) => pr.state === "open" && pr.head.sha === head && pr.base.ref === "main")
+        pulls.some((pr) => pr.state === "open" && pr.head.sha === head && pr.base.ref === "main")
           ? 0
           : 1
       );
-    ' "$head"; then
+    ' "$head" || status=$?
+    if [[ "$status" -eq 1 ]]; then
+      decision=skip
+    fi
+  fi
+  if [[ "$decision" == skip ]]; then
     echo 'Skipping landing preview because no open pull request targets main.'
     exit 0
   fi

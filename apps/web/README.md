@@ -31,7 +31,7 @@ Vietnamese is the default at `/`; English mirrors every page under `/en` (`/en`,
 
 Discovery artifacts are generated at build time: `robots.txt` and `sitemap.xml` from [robots.ts](src/app/robots.ts) and [sitemap.ts](src/app/sitemap.ts), plus [llms.txt](public/llms.txt) for AI answer engines. JSON-LD describes only what the release bundle verifies: Organization, WebSite, SoftwareApplication without offers, FAQPage, VideoObject, and breadcrumbs. [og.png](public/og.png) is the 1200×630 social card, rendered from [og-image.svg](scripts/og-image.svg) with `rsvg-convert`.
 
-The sample forecast rows live in [forecast-example.ts](src/landing/forecast-example.ts) and the Vietnamese copy in [vi.ts](src/landing/vi.ts). Release availability is independent of the example. Store and public capability claims follow the [launch handoff](../../docs/handoffs/web-landing.md). The [implementation plan](../../docs/plans/web-landing.md) describes the design and verification targets.
+The sample forecast rows live in [forecast-example.ts](src/landing/forecast-example.ts) and the copy in [vi.ts](src/landing/locales/vi.ts) and [en.ts](src/landing/locales/en.ts). Release availability is independent of the example. Store and public capability claims follow the [launch handoff](../../docs/handoffs/web-landing.md). The [implementation plan](../../docs/plans/web-landing.md) describes the design and verification targets.
 
 The footer links to `/privacy`, the notice for the internal app build. On static hosts, serve that route from `privacy.html`. Before using it as the App Store Privacy Policy URL, publish the policy for the signed public build using the publisher, contact, and data-handling details in the [App Store review plan](../../docs/plans/app-store-review.md).
 
@@ -76,3 +76,11 @@ xcrun simctl status_bar "$LANDING_SIM" clear
 The [web feature preview QA](../../docs/qa/web-feature-preview.md) covers the homepage player and six motion previews.
 
 The static build, lint, typecheck, and web unit tests pass. The browser matrix records the viewport coverage, playback, motion preferences, and evidence disclosure checks.
+
+### Deployment verification (2026-12-15)
+
+- Local: `oxlint`, `tsc --noEmit`, the web unit tests, and the static export build pass.
+- Lighthouse mobile against the exported site: Accessibility 100, Best Practices 100, SEO 100, Agentic Browsing 100.
+- Vercel preview: every route returned 200, an unknown path returned 404, `robots.txt`, `sitemap.xml`, `llms.txt`, and `og.png` were served, canonical and hreflang matched the route table, the JSON-LD parsed, and preview builds carried `noindex`.
+- The Vercel build succeeded with Root Directory `apps/web` and source files outside the root directory enabled, which proves the release-data import from `docs/handoffs` works there.
+- `tallylane.resonance.io.vn` serves the production deployment through the DNS-only Cloudflare CNAME.

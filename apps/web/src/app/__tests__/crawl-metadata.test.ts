@@ -1,8 +1,7 @@
 import { expect, test } from "vitest";
+import { siteUrl } from "../../landing/seo";
 import robots from "../robots";
 import sitemap from "../sitemap";
-
-const siteUrl = "https://tallylane.resonance.io.vn";
 
 test("robots.txt points crawlers at the sitemap and allows the site", () => {
   const result = robots();
@@ -12,7 +11,8 @@ test("robots.txt points crawlers at the sitemap and allows the site", () => {
 
 test("the sitemap lists every locale of every route with absolute alternates", () => {
   const entries = sitemap();
-  expect(entries).toHaveLength(6);
+  expect(entries).toHaveLength(4);
+  expect(entries.some(({ url }) => url.includes("/privacy"))).toBe(false);
 
   for (const entry of entries) {
     expect(entry.url.startsWith(siteUrl)).toBe(true);

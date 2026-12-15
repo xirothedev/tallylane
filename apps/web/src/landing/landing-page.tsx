@@ -5,7 +5,7 @@ import { getDictionary, routeHref, type Dictionary, type Locale } from "./i18n";
 import { ProductDemo } from "./product-demo";
 import { publicRelease, shouldLabelForecastPreview } from "./public-release";
 import { ScrollReveal } from "./scroll-reveal";
-import { Brand, LanguageSwitch, SkipLink } from "./site-chrome";
+import { Brand, landmarkLang, SiteFooter, SiteHeader, SkipLink } from "./site-chrome";
 import { StructuredData } from "./structured-data";
 
 function Availability({ dict }: { dict: Dictionary }) {
@@ -54,23 +54,24 @@ function Availability({ dict }: { dict: Dictionary }) {
 export function LandingPage({ locale }: { locale: Locale }) {
   const dict = getDictionary(locale);
   const isPreview = shouldLabelForecastPreview(publicRelease, Object.keys(dict.release.feature));
-  const lang = locale === "en" ? "en" : undefined;
+  const lang = landmarkLang(locale);
 
   return (
     <>
-      <SkipLink dict={dict} />
-      <header id="top" className="site-header shell" lang={lang}>
-        <Brand href="#top" label={dict.brand} />
-        <nav aria-label={dict.navigation}>
-          <Link className="button" href={routeHref("features", locale)} prefetch={false}>
-            {dict.features.title}
-          </Link>
-          <a className="button button-quiet" href="#video-demo">
-            {dict.demoAction}
-          </a>
-          <LanguageSwitch locale={locale} route="home" dict={dict} />
-        </nav>
-      </header>
+      <SkipLink dict={dict} locale={locale} />
+      <SiteHeader
+        locale={locale}
+        route="home"
+        dict={dict}
+        brand={<Brand href="#top" label={dict.brand} />}
+      >
+        <Link className="button" href={routeHref("features", locale)} prefetch={false}>
+          {dict.features.title}
+        </Link>
+        <a className="button button-quiet" href="#video-demo">
+          {dict.demoAction}
+        </a>
+      </SiteHeader>
 
       <main id="main" lang={lang} tabIndex={-1}>
         <section className="hero" aria-labelledby="hero-title">
@@ -149,13 +150,7 @@ export function LandingPage({ locale }: { locale: Locale }) {
         <ScrollReveal />
       </main>
 
-      <footer className="site-footer shell" lang={lang}>
-        <Brand href="#top" label={dict.brand} />
-        <Link href={routeHref("privacy", locale)}>{dict.privacy.title}</Link>
-        <a className="back-to-top" href="#top">
-          {dict.backToTop} <span aria-hidden="true">↑</span>
-        </a>
-      </footer>
+      <SiteFooter locale={locale} dict={dict} brand={<Brand href="#top" label={dict.brand} />} />
 
       <StructuredData locale={locale} route="home" />
     </>

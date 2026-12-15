@@ -48,7 +48,7 @@ export const en: Dictionary = {
         id: "receipt",
         title: "Log transactions from a photo",
         description:
-          "Take a photo of a receipt and Tallylane reads it for you. Just check the amount and suggested direction before saving.",
+          "Pick a receipt photo and Tallylane reads it for you. Just check the amount and suggested direction before saving.",
         alt: "A sample receipt is read into an outgoing transaction of 73,500 VND.",
       },
       {

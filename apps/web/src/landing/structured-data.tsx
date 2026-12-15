@@ -1,9 +1,9 @@
 import { getDictionary, routeHref, type Dictionary, type Locale, type RouteKey } from "./i18n";
 import { absoluteUrl, siteUrl } from "./seo";
 
-type Graph = Record<string, unknown>;
+type JsonLdNode = Record<string, unknown>;
 
-function organization(dict: Dictionary): Graph {
+function organization(dict: Dictionary): JsonLdNode {
   return {
     "@type": "Organization",
     "@id": `${siteUrl}/#organization`,
@@ -13,7 +13,7 @@ function organization(dict: Dictionary): Graph {
   };
 }
 
-function webSite(dict: Dictionary): Graph {
+function webSite(dict: Dictionary): JsonLdNode {
   return {
     "@type": "WebSite",
     "@id": `${siteUrl}/#website`,
@@ -24,7 +24,7 @@ function webSite(dict: Dictionary): Graph {
   };
 }
 
-function softwareApplication(dict: Dictionary): Graph {
+function softwareApplication(dict: Dictionary): JsonLdNode {
   return {
     "@type": "SoftwareApplication",
     "@id": `${siteUrl}/#app`,
@@ -38,7 +38,7 @@ function softwareApplication(dict: Dictionary): Graph {
   };
 }
 
-function faqPage(dict: Dictionary, locale: Locale, pageUrl: string): Graph {
+function faqPage(dict: Dictionary, locale: Locale, pageUrl: string): JsonLdNode {
   return {
     "@type": "FAQPage",
     "@id": `${pageUrl}#faq`,
@@ -52,7 +52,7 @@ function faqPage(dict: Dictionary, locale: Locale, pageUrl: string): Graph {
   };
 }
 
-function videoObject(dict: Dictionary, pageUrl: string): Graph {
+function videoObject(dict: Dictionary, pageUrl: string): JsonLdNode {
   return {
     "@type": "VideoObject",
     "@id": `${pageUrl}#demo-video`,
@@ -60,12 +60,14 @@ function videoObject(dict: Dictionary, pageUrl: string): Graph {
     description: dict.hero.description,
     thumbnailUrl: absoluteUrl("/media/tallylane-product-demo-poster.webp"),
     contentUrl: absoluteUrl("/media/tallylane-product-demo.mp4"),
+    // The demo video's last change in the repository (docs/demo/README.md).
+    uploadDate: "2026-12-14",
     duration: "PT74.5S",
     inLanguage: "vi",
   };
 }
 
-function breadcrumb(route: RouteKey, locale: Locale, dict: Dictionary): Graph {
+function breadcrumb(route: RouteKey, locale: Locale, dict: Dictionary): JsonLdNode {
   const pageUrl = absoluteUrl(routeHref(route, locale));
   return {
     "@type": "BreadcrumbList",
@@ -95,9 +97,9 @@ export function buildStructuredData({
   locale: Locale;
   route: RouteKey;
   dict: Dictionary;
-}): Graph {
+}): JsonLdNode {
   const pageUrl = absoluteUrl(routeHref(route, locale));
-  const graph: Graph[] = [organization(dict), webSite(dict), softwareApplication(dict)];
+  const graph: JsonLdNode[] = [organization(dict), webSite(dict), softwareApplication(dict)];
 
   if (route === "home") {
     graph.push(faqPage(dict, locale, pageUrl), videoObject(dict, pageUrl));

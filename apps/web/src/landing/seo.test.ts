@@ -1,5 +1,7 @@
 import { expect, test } from "vitest";
-import { getDictionary, routes } from "./i18n";
+import { forecastExpenses, summarizeForecast } from "./forecast-example";
+import { getDictionary, locales, routeHref, routes, type RouteKey } from "./i18n";
+import { buildLlmsText } from "./llms";
 import { pageMetadata } from "./seo";
 import { buildStructuredData } from "./structured-data";
 
@@ -51,6 +53,27 @@ test("structured data only claims what the release bundle verifies", () => {
   expect(app).not.toHaveProperty("aggregateRating");
   expect(app).not.toHaveProperty("downloadUrl");
   expect(faq.mainEntity).toHaveLength(dict.faq.items.length);
+});
+
+test("the hero capture description quotes the worked forecast total", () => {
+  const total = summarizeForecast(forecastExpenses).remaining;
+
+  expect(getDictionary("vi").hero.captureAlt).toContain(
+    new Intl.NumberFormat("vi-VN").format(total),
+  );
+  expect(getDictionary("en").hero.captureAlt).toContain(
+    new Intl.NumberFormat("en-US").format(total),
+  );
+});
+
+test("llms.txt lists every localized route from the route table", () => {
+  const text = buildLlmsText();
+
+  for (const route of Object.keys(routes) as RouteKey[]) {
+    for (const locale of locales) {
+      expect(text).toContain(`https://tallylane.resonance.io.vn${routeHref(route, locale)}`);
+    }
+  }
 });
 
 test("both locales keep the same landing copy shape", () => {

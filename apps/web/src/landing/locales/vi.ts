@@ -46,7 +46,7 @@ export const vi = {
         id: "receipt",
         title: "Ghi giao dịch từ ảnh",
         description:
-          "Chụp ảnh biên lai, Tallylane đọc giúp bạn. Bạn chỉ cần kiểm tra số tiền và chiều tiền được gợi ý trước khi lưu.",
+          "Chọn ảnh biên lai, Tallylane đọc giúp bạn. Bạn chỉ cần kiểm tra số tiền và chiều tiền được gợi ý trước khi lưu.",
         alt: "Biên lai mẫu được đọc thành giao dịch tiền ra 73.500 đồng.",
       },
       {

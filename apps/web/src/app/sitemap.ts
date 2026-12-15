@@ -8,7 +8,8 @@ const priorities: Record<RouteKey, number> = { home: 1, features: 0.8, privacy: 
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date();
-  const routeKeys = Object.keys(routes) as RouteKey[];
+  // The privacy notice is noindex, so it must not be advertised here.
+  const routeKeys = (Object.keys(routes) as RouteKey[]).filter((route) => route !== "privacy");
 
   return routeKeys.flatMap((route) =>
     locales.map((locale) => ({

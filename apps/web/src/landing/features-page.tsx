@@ -1,38 +1,35 @@
-import Image from "next/image";
 import Link from "next/link";
 import { FeatureMotion } from "./feature-motion";
 import { getDictionary, routeHref, type Locale } from "./i18n";
 import { ScrollReveal } from "./scroll-reveal";
-import { Brand, LanguageSwitch, SkipLink } from "./site-chrome";
+import { BrandLink, landmarkLang, SiteFooter, SiteHeader, SkipLink } from "./site-chrome";
 import { StructuredData } from "./structured-data";
 
 export function FeaturesPage({ locale }: { locale: Locale }) {
   const dict = getDictionary(locale);
   const copy = dict.features;
-  const lang = locale === "en" ? "en" : undefined;
+  const lang = landmarkLang(locale);
 
   return (
     <>
-      <SkipLink dict={dict} />
-      <header id="top" className="site-header shell" lang={lang}>
-        <Link className="brand" href={routeHref("home", locale)} prefetch={false}>
-          <Image src="/tallylane.png" unoptimized alt="" width={34} height={34} />
-          <span>{dict.brand}</span>
+      <SkipLink dict={dict} locale={locale} />
+      <SiteHeader
+        locale={locale}
+        route="features"
+        dict={dict}
+        brand={<BrandLink href={routeHref("home", locale)} label={dict.brand} />}
+      >
+        <Link className="button" href={routeHref("home", locale)} prefetch={false}>
+          {dict.home}
         </Link>
-        <nav aria-label={dict.navigation}>
-          <Link className="button" href={routeHref("home", locale)} prefetch={false}>
-            {dict.home}
-          </Link>
-          <Link
-            className="button button-quiet"
-            href={`${routeHref("home", locale)}#video-demo`}
-            prefetch={false}
-          >
-            {dict.demoAction}
-          </Link>
-          <LanguageSwitch locale={locale} route="features" dict={dict} />
-        </nav>
-      </header>
+        <Link
+          className="button button-quiet"
+          href={`${routeHref("home", locale)}#video-demo`}
+          prefetch={false}
+        >
+          {dict.demoAction}
+        </Link>
+      </SiteHeader>
 
       <main id="main" lang={lang} className="shell pb-(--section-gap)" tabIndex={-1}>
         <header className="mx-auto max-w-2xl py-(--section-gap) text-center">
@@ -66,13 +63,11 @@ export function FeaturesPage({ locale }: { locale: Locale }) {
         <ScrollReveal />
       </main>
 
-      <footer className="site-footer shell" lang={lang}>
-        <Brand href={routeHref("home", locale)} label={dict.brand} />
-        <Link href={routeHref("privacy", locale)}>{dict.privacy.title}</Link>
-        <a className="back-to-top" href="#top">
-          {dict.backToTop} <span aria-hidden="true">↑</span>
-        </a>
-      </footer>
+      <SiteFooter
+        locale={locale}
+        dict={dict}
+        brand={<BrandLink href={routeHref("home", locale)} label={dict.brand} />}
+      />
 
       <StructuredData locale={locale} route="features" />
     </>
