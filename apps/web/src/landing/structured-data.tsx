@@ -97,11 +97,7 @@ export function buildStructuredData({
   dict: Dictionary;
 }): Graph {
   const pageUrl = absoluteUrl(routeHref(route, locale));
-  const graph: Graph[] = [
-    organization(dict),
-    webSite(dict),
-    softwareApplication(dict),
-  ];
+  const graph: Graph[] = [organization(dict), webSite(dict), softwareApplication(dict)];
 
   if (route === "home") {
     graph.push(faqPage(dict, locale, pageUrl), videoObject(dict, pageUrl));
