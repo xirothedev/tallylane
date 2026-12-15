@@ -2,6 +2,8 @@
 
 This is a work map for the next step, not a list of GitHub Issues already created. When splitting work into tickets, use the [issue tracker conventions](docs/agents/issue-tracker.md). Interim owner for every item: **TBD**.
 
+For the release sequence, current iOS gates, and handoffs for NestJS, Admin, and the public landing page, see [Production readiness](docs/plans/production-readiness.md).
+
 ## Approved milestones
 
 1. Capture the architecture and evidence, review Swift agent resources, and verify Kiro can load the Foundation Models plugin before assigning Foundation Models code.

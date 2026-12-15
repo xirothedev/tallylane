@@ -22,6 +22,10 @@ _Avoid_: Expense before the movement is identified as spending
 An incomplete record or proposal of a money movement saved for later completion. A **Transaction draft** is excluded from **Actual spending** and forecasts until completed.
 _Avoid_: Completed Transaction, Automation draft
 
+**Transaction revision**:
+A recorded correction to a completed **Transaction** that preserves the previous and new values under the same transaction identity.
+_Avoid_: New transaction, duplicate payment
+
 **Inflow**:
 An increase in money in a **Spending account**; it can be **Income**, an **Internal transfer**, or a **Refund**.
 _Avoid_: Income when only the direction of movement is known
@@ -214,6 +218,40 @@ _Avoid_: Confirmed financial record, permission to act
 The user's one Tallylane data context, including transactions, Work, Inbox, Chat, and memory. The app does not switch it.
 _Avoid_: Spending account, workspace, account switcher
 
+**Linked sign-in method**:
+A verified provider identity the user can use to sign into the same **App account**. An App account may have more than one Linked sign-in method.
+_Avoid_: Spending account, sync destination
+
+**Original sign-in method**:
+The **Linked sign-in method** used to create the **App account**. The user proves control of it to approve linking, unlinking, or self-service **App account deletion**.
+_Avoid_: Most recent sign-in, primary storage provider
+
+**Pending sign-in link**:
+A request to add a verified identity as a **Linked sign-in method** to an **App account**. It awaits approval through that account's **Original sign-in method**, and the candidate has no access to the account while the request is pending.
+_Avoid_: Linked identity, account merge
+
+**App account deletion**:
+The confirmed removal of an **App account**. Access ends on confirmation, and cleanup can continue afterward.
+_Avoid_: Sign-out, unlinking, deleting a Spending account
+
+**Deletion support request**:
+A user's request for help with **App account deletion** after losing access to the **Original sign-in method**. The user opens it by proving control of a previously **Linked sign-in method**.
+_Avoid_: Deletion confirmation, account recovery
+
+**Tallylane-hosted sync**:
+An optional primary destination for synchronizing encrypted **App account** data through Tallylane infrastructure. The user explicitly enables it.
+_Avoid_: Sign-in method, backup, diagnostic telemetry
+
+### Privacy and support
+
+**Privacy policy**:
+Tallylane's official disclosure for a public release that describes its handling of personal data and the choices available to people.
+_Avoid_: Privacy label, privacy manifest, privacy notice
+
+**Privacy notice**:
+A short explanation of the data handling and controls in the Tallylane build the user is using.
+_Avoid_: Privacy policy, legal consent
+
 ### Connections to other apps
 
 **Shortcut setup test**:
@@ -231,3 +269,7 @@ _Avoid_: Notification capture, Shortcuts import
 **Notification capture**:
 An **Import source** that receives another app's notification text through a user-configured Shortcuts automation.
 _Avoid_: Bank connection, reading notifications directly
+
+**Pending capture**:
+A forwarded notification kept as evidence while it awaits review or dismissal.
+_Avoid_: Transaction draft, confirmed Transaction

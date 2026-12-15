@@ -11,6 +11,8 @@
 > alone. See [PRODUCT.md](PRODUCT.md) and
 > [ADR 0004](docs/adr/0004-provider-managed-cloud-protection.md).
 
+The provider-managed decision applies to iCloud and Google Drive. The owner separately selected opt-in, client-encrypted Tallylane-hosted sync for a synthetic-first prototype. Its data boundary and purge requirements require verification before real-data transport. [Hosted sync decision](docs/adr/0016-opt-in-tallylane-hosted-encrypted-sync.md)
+
 This document contains design requirements and a verification register, not legal conclusions. There has been no legal counsel review or App Review result. Sources are distinguished in [references](docs/research/references.md); the legal tables and original quotations remain unchanged in research prompt §3–§5 and §10.
 
 ## Data and connections
@@ -21,9 +23,10 @@ This document contains design requirements and a verification register, not lega
 | AI analysis | Prefer on-device SystemLanguageModel. Apple PCC is a planned cloud path subject to the review gates below; a third-party cloud LLM is a V1.1 direction, with no provider approved |
 | Banking and money | No bank login/scraping, aggregator integration, payment execution, or custody of money; a documented, permitted, user-initiated payment handoff may be offered |
 | iCloud / Google Drive | Requested: sync by default with one user-selected primary provider. Not an approved transmission scope until provider permissions, privacy review, and security gates are satisfied; verify provider-managed protection and never claim end-to-end encryption without verification |
+| Tallylane-hosted sync | Separate opt-in primary destination. Start with synthetic Transactions and Spending accounts. Verify client-side encryption, key recovery, metadata minimization, access isolation, and the 30-calendar-day purge of Tallylane-controlled copies (the hosted storage cleanup step in the deletion worker) before enabling any real-data flow. [Hosted sync decision](docs/adr/0016-opt-in-tallylane-hosted-encrypted-sync.md) |
 | Public lookup | Only for approved requests/configuration, calling the endpoint directly; do not send transactions beyond the permitted scope |
 | Lookup secrets | User-provided if needed; store in Keychain, without embedding shared keys or putting them in logs/CloudKit |
-| Telemetry | No service or SDK yet; keep transmission disabled by default. The original research proposes opt-in counters [I], with no implementation decision yet |
+| Diagnostic telemetry | Opt-in local session counts use fixed event kinds. Remote ingestion remains gated. Future reporting uses aggregate data with no personal identifiers, financial content, or raw logs. [Telemetry decision](docs/adr/0014-aggregate-diagnostic-telemetry.md) |
 | Retained feedback | On device, viewable/editable/deletable; this does not imply consent to send data elsewhere |
 
 Shared screenshots can contain highly sensitive financial information. Ask the user whether to retain the original locally or delete it after review; do not include originals or unredacted derived text in logs, fixtures, tickets, or QA captures. Synthetic data is required for shared development evidence. A deleted image cannot be shown as an available source. Verify the behavior of app-owned temporary files and any operating-system copies before making deletion guarantees. An interrupted review may resume from a protected local temporary original; this is a product requirement, not evidence that the file, its protection, or its deletion has been verified.

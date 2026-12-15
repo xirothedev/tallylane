@@ -106,11 +106,29 @@ Vercel Production tracks `main` and uses the `tallylane-api-db` Neon project. Gi
 
 On 2026-12-13, Vercel installed directly from the workspace lockfile, built NestJS with the Bun runtime and deployed the function in Singapore. Neon Free in Singapore applied all 13 Prisma migrations through the native integration. The Production domain returned HTTP 200 on `/health`, `/ready` and `/v1/capabilities`. All three capabilities were disabled. Unauthenticated Admin service status returned 401 and the Production Swagger document returned 404. The standalone Vercel bundle also served authenticated Swagger UI, CSS, JavaScript, JSON and YAML on loopback.
 
-The API rejects an explicit `API_ENV` value that conflicts with its Production or Preview target. The Git build rule skips revisions without the API's Vercel configuration and previews without a pull request ID. PR #62 verified cancellation before the PR opened, isolated Neon Preview migrations and readiness, and authenticated Swagger parity. The PR records the Production rollback checkpoint. A hosted rollback rehearsal and validation of separate runtime, migration and recovery database roles remain production acceptance work. [PR #62](https://github.com/xirothedev/tallylane/pull/62)
+The API rejects an explicit `API_ENV` value that conflicts with its Production or Preview target. The Git build rule skips revisions without the API's Vercel configuration and previews without a pull request ID. PR #62 verified cancellation before the PR opened, isolated Neon Preview migrations and readiness, and authenticated Swagger parity. [PR #62](https://github.com/xirothedev/tallylane/pull/62)
 
 The API's [Vercel ignore script](scripts/vercel-ignore-build.sh) skips the build when the API, its shared contracts, and the root dependency and build configuration are unchanged. It compares against the last successful deployment on that branch. A pull request's first Preview uses its merge base with `main`. When the build environment omits the pull request ID, the script requires GitHub to report an open pull request for that exact commit. When Git history cannot be compared safely, the build proceeds. Vercel can record a cancelled deployment for a skipped build. [Ignored Build Step](https://vercel.com/kb/guide/how-do-i-use-the-ignored-build-step-field-on-vercel)
 
 [Vercel monorepos](https://vercel.com/docs/monorepos) · [Pull-request-only previews](https://vercel.com/changelog/pull-request-only-preset-now-available-for-preview-builds) · [Vercel-managed Neon integration](https://neon.com/docs/guides/vercel-managed-integration)
+
+### Production rollback rehearsal
+
+On 2026-12-13, Vercel Instant Rollback moved the Production domain from `52228ef` to the previous deployment at `dd92526`. Promoting `52228ef` recovered the original domain mapping in 23 seconds from the start of the rehearsal. The Production dashboard and CLI confirmed the restored deployment. On both versions, `/health`, `/ready`, and `/v1/capabilities` returned 200, with all three capabilities disabled. The unauthenticated Admin service-status endpoint returned 401 and `/docs/openapi.json` returned 404. During the initial preflight the first readiness call returned 503 and a separate capabilities call returned 500. The switching run passed with a successful readiness check before the capabilities call. The rehearsal moved Vercel aliases while the database and migrations stayed in place. [Restored deployment](https://vercel.com/xirothedev/tallylane-api/8AuBuFKGGbGsrCkCAjyYCnaf3JVK) · [Rollback checkpoint](https://vercel.com/xirothedev/tallylane-api/D3Twyc8bXuc6wLGQF6odFxUx2Hms) · [Vercel rollback and promotion](https://vercel.com/docs/instant-rollback)
+
+### Database role acceptance
+
+Three independent logins passed a synthetic PostgreSQL 17 rehearsal on 2026-12-13.
+
+| Role | Verified privileges and behavior |
+| --- | --- |
+| Runtime | Uses the API schema and reads or writes its application tables. Reads the deletion recovery marker. PostgreSQL denied DDL, reads of the Prisma migration ledger, writes to the recovery marker, and switching to either privileged role. |
+| Migration | Owns the API schema and its objects, including the migration ledger. Applied the 12 migrations after bootstrap without database-wide `CREATE`. The ledger showed 13 applied migrations and Prisma reported no schema drift. |
+| Recovery | Can export deletion evidence and reconcile it on a synthetic snapshot with narrowly scoped grants. PostgreSQL denied DDL, reads of staff sessions and the migration ledger, deletion of account rows, and switching to the migration role. |
+
+The first checked-in migration contains `CREATE SCHEMA IF NOT EXISTS public`, which requires database-wide `CREATE` even when `public` already exists. For a fresh database, use the bootstrap owner to apply that migration, record it in Prisma and assign ownership of the API schema objects and migration ledger to the migration role. On the existing Neon Production database, all 13 migrations are already recorded. A separate migration role would need ownership of the existing API schema objects and ledger before it runs future migrations. [PostgreSQL schema privileges](https://www.postgresql.org/docs/17/sql-createschema.html)
+
+The compiled recovery command rejected an invalid digest, accepted the trusted export idempotently, revoked the restored session, fenced the account and its sign-in binding, and queued three cleanup steps. The runtime API returned 503 before reconciliation and 200 afterward. The command is currently restricted to local synthetic databases. The Neon integration supplies pooled and direct URLs through the same native connection. Production acceptance still requires separate authentication for runtime, migration and recovery, with migration and recovery credentials absent from the web function, followed by privilege checks on Neon. [Native integration variables and connection settings](https://neon.com/docs/guides/vercel-managed-integration#environment-variables-set-by-the-integration)
 
 ## Retired free staging verification
 
