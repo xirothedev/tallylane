@@ -1,6 +1,6 @@
-import type { vi } from "./vi";
+import type { Dictionary } from "./i18n";
 
-type ExpenseId = keyof typeof vi.forecast.expenses;
+type ExpenseId = keyof Dictionary["forecast"]["expenses"];
 
 type ExpectedExpense =
   | { id: ExpenseId; status: "known" | "estimated"; amount: number }

@@ -1,19 +1,14 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { vi } from "../landing/vi";
+import { vi } from "../landing/locales/vi";
+import { siteUrl } from "../landing/seo";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: vi.metadata.title,
   description: vi.metadata.description,
-  openGraph: {
-    type: "website",
-    locale: "vi_VN",
-    siteName: vi.brand,
-    title: vi.metadata.title,
-    description: vi.metadata.description,
-  },
-  robots: { index: false, follow: false },
+  applicationName: vi.brand,
   icons: { icon: "/tallylane.png", apple: "/tallylane.png" },
 };
 

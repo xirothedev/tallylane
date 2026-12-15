@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { vi } from "../landing/vi";
+import { vi } from "../landing/locales/vi";
 
 export default function NotFound() {
   return (

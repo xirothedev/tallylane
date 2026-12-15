@@ -1,9 +1,9 @@
 import { ForecastAmount } from "./forecast-amount";
 import { formatVnd, forecastExpenses, summarizeForecast } from "./forecast-example";
-import { vi } from "./vi";
+import type { Dictionary } from "./i18n";
 
-export function ForecastPreview() {
-  const { forecast, suggestion } = vi;
+export function ForecastPreview({ dict }: { dict: Dictionary }) {
+  const { forecast, suggestion } = dict;
   const totals = summarizeForecast(forecastExpenses);
 
   return (

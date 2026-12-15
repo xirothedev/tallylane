@@ -1,0 +1,25 @@
+# Tallylane
+
+> Tallylane is a Vietnamese-first personal finance app for iPhone and iPad. It records transactions, forecasts the rest of the month's spending, explains where every figure comes from, and suggests what to prepare before spending.
+
+## Pages
+
+- [Vietnamese landing](https://tallylane.resonance.io.vn/): product overview, demo video, sample forecast (Vietnamese).
+- [English landing](https://tallylane.resonance.io.vn/en): the same overview in English.
+- [Features](https://tallylane.resonance.io.vn/features): receipt capture, draft completion, search, tasks, Agent drafts, automation approval.
+- [Features (English)](https://tallylane.resonance.io.vn/en/features)
+- [Privacy notice](https://tallylane.resonance.io.vn/privacy): data handling for the internal preview build.
+- [Privacy notice (English)](https://tallylane.resonance.io.vn/en/privacy)
+
+## Key facts
+
+- Monthly spending forecast = actual spending recorded + remaining spending estimate through the end of the month. Each amount is counted once.
+- Amounts, totals, and forecasts are calculated deterministically from checked inputs. AI proposes expense candidates and explains figures; it does not compute the total.
+- The forecast separates confirmed amounts, estimates, and expenses that still need input. Missing amounts are left blank rather than invented.
+- Users provide data manually, from screenshots or receipt photos, through CSV import, or with Shortcuts they configure.
+- App data is stored on the device.
+
+## Limits
+
+- Release availability, platform requirements, and App Store links are not verified yet, so this site publishes no store link or version claim.
+- The sample forecast uses synthetic data.

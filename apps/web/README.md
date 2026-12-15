@@ -14,7 +14,22 @@ bun run test
 bun run build
 ```
 
-The production build validates the canonical [release data](../../docs/handoffs/release-data.v1.json) against its schema, then writes the static site to `out/`. Serve it at the site root and map unknown paths to `404.html` with HTTP status 404. The preview carries `noindex, nofollow` metadata. For hosted private review, configure access at the hosting layer.
+The production build validates the canonical [release data](../../docs/handoffs/release-data.v1.json) against its schema, then writes the static site to `out/`. Serve it at the site root and map unknown paths to `404.html` with HTTP status 404. The landing and features pages are indexable on the production domain, while preview deployments and the privacy notice stay `noindex, nofollow`.
+
+## Deployment
+
+The `tallylane-web` Vercel project serves this workspace at [tallylane.resonance.io.vn](https://tallylane.resonance.io.vn). The domain is a Cloudflare CNAME set to DNS only, so Vercel answers directly. The project uses this app as its Root Directory, Node.js 26.x, and includes source files outside the root directory because the release validation reads `docs/handoffs`.
+
+- A push to `main` creates a production deployment only when landing inputs changed.
+- A pull request creates a preview deployment only when it targets `main` and landing inputs changed.
+- [vercel-ignore-build.sh](scripts/vercel-ignore-build.sh) decides both cases and [vercel.json](vercel.json) wires it as the Ignored Build Step.
+- The project link lives in `.vercel/` (ignored by Git) and is recreated with `vercel link`.
+
+## Languages and discovery
+
+Vietnamese is the default at `/`; English mirrors every page under `/en` (`/en`, `/en/features`, `/en/privacy`) from the dictionaries in [src/landing/locales](src/landing/locales). Every page declares a canonical URL and `vi`/`en`/`x-default` alternates. English routes set `lang="en"` on their landmarks while the document keeps the Vietnamese default language.
+
+Discovery artifacts are generated at build time: `robots.txt` and `sitemap.xml` from [robots.ts](src/app/robots.ts) and [sitemap.ts](src/app/sitemap.ts), plus [llms.txt](public/llms.txt) for AI answer engines. JSON-LD describes only what the release bundle verifies: Organization, WebSite, SoftwareApplication without offers, FAQPage, VideoObject, and breadcrumbs. [og.png](public/og.png) is the 1200×630 social card, rendered from [og-image.svg](scripts/og-image.svg) with `rsvg-convert`.
 
 The sample forecast rows live in [forecast-example.ts](src/landing/forecast-example.ts) and the Vietnamese copy in [vi.ts](src/landing/vi.ts). Release availability is independent of the example. Store and public capability claims follow the [launch handoff](../../docs/handoffs/web-landing.md). The [implementation plan](../../docs/plans/web-landing.md) describes the design and verification targets.
 
@@ -60,4 +75,4 @@ xcrun simctl status_bar "$LANDING_SIM" clear
 
 The [web feature preview QA](../../docs/qa/web-feature-preview.md) covers the homepage player and six motion previews.
 
-The static build, lint, typecheck, and six web unit tests pass. The browser matrix records the viewport coverage, playback, motion preferences, and evidence disclosure checks.
+The static build, lint, typecheck, and web unit tests pass. The browser matrix records the viewport coverage, playback, motion preferences, and evidence disclosure checks.
