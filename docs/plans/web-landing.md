@@ -40,3 +40,11 @@ The homepage plays the full, captioned demo with its soundtrack near the top, at
 ## Public release
 
 Publication follows approval of the publishing entity, domain, Privacy, Terms and Support destinations, and evidence for each platform claim and App Store destination. Verify HTTPS, redirects, crawl and preview metadata, and host 404 behavior on the approved deployment. Record the build artifact and rollback step. Forms, analytics, and third-party embeds have separate approval in the web handoff. [Launch checklist](../handoffs/web-landing.md)
+
+## Deployment and discovery decisions (2026-12-15)
+
+The landing deploys from the `tallylane-web` Vercel project at `tallylane.resonance.io.vn` (Cloudflare CNAME, DNS only). Production deploys follow `main`; previews require a pull request that targets `main`. Both are skipped when no landing input changed.
+
+Indexing is enabled for `/` and `/features` before the launch checklist in the [web handoff](../handoffs/web-landing.md) is complete, by the owner's decision on 2026-12-15. The privacy notice remains `noindex` until the signed-build policy replaces the internal preview notice. Privacy, Terms, and Support destinations and per-claim evidence are still required before the site is treated as publicly launched.
+
+SEO/GEO coverage: canonical URLs, `vi`/`en`/`x-default` alternates, English mirrors under `/en`, `robots.txt`, `sitemap.xml`, `llms.txt`, a 1200×630 social card, and evidence-based JSON-LD (Organization, WebSite, SoftwareApplication, FAQPage, VideoObject, breadcrumbs). App Store offers and download links are added only after the release bundle is verified.

@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { vi } from "./vi";
+import type { Dictionary } from "./i18n";
 
 const source = "/media/tallylane-product-demo.mp4";
 
-export function ProductDemo() {
+export function ProductDemo({ copy }: { copy: Dictionary["demo"] }) {
   const video = useRef<HTMLVideoElement>(null);
   const [view, setView] = useState<"native" | "poster" | "unavailable">("native");
 
@@ -36,12 +36,12 @@ export function ProductDemo() {
   }
 
   return (
-    <figure id="video-demo" className="demo hero-demo" tabIndex={-1} aria-label={vi.demo.title}>
+    <figure id="video-demo" className="demo hero-demo" tabIndex={-1} aria-label={copy.title}>
       <div className="demo-frame">
         <video
           ref={video}
           className="demo-video"
-          aria-label={vi.demo.title}
+          aria-label={copy.title}
           controls={view !== "poster"}
           tabIndex={view === "poster" ? -1 : undefined}
           playsInline
@@ -56,22 +56,22 @@ export function ProductDemo() {
             kind="captions"
             src="/media/tallylane-product-demo.vi.vtt"
             srcLang="vi"
-            label={vi.demo.captions}
+            label={copy.captions}
           />
           <a href={source} download>
-            {vi.demo.fallback}
+            {copy.fallback}
           </a>
         </video>
         {view === "poster" && (
-          <button type="button" className="demo-play" aria-label={vi.demo.play} onClick={play}>
+          <button type="button" className="demo-play" aria-label={copy.play} onClick={play}>
             <span className="play-symbol" aria-hidden="true" />
           </button>
         )}
       </div>
-      {view === "unavailable" && <output className="demo-error">{vi.demo.unavailable}</output>}
+      {view === "unavailable" && <output className="demo-error">{copy.unavailable}</output>}
       <figcaption className="demo-download">
         <a className="back-to-top" href={source} download>
-          {vi.demo.fallback}
+          {copy.fallback}
         </a>
       </figcaption>
     </figure>

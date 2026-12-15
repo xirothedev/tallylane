@@ -2,9 +2,21 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { vi } from "./vi";
+import type { Dictionary } from "./i18n";
 
-export function FeatureMotion({ id, title, alt }: { id: string; title: string; alt: string }) {
+type FeatureMotionCopy = Pick<Dictionary["features"], "play" | "stop" | "unavailable">;
+
+export function FeatureMotion({
+  id,
+  title,
+  alt,
+  copy,
+}: {
+  id: string;
+  title: string;
+  alt: string;
+  copy: FeatureMotionCopy;
+}) {
   const media = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(false);
   const [allowAutoplay, setAllowAutoplay] = useState<boolean | null>(null);
@@ -34,7 +46,7 @@ export function FeatureMotion({ id, title, alt }: { id: string; title: string; a
     };
   }, []);
 
-  const action = playing ? vi.features.stop : vi.features.play;
+  const action = playing ? copy.stop : copy.play;
 
   return (
     <div ref={media}>
@@ -76,7 +88,7 @@ export function FeatureMotion({ id, title, alt }: { id: string; title: string; a
             {action}
           </button>
         )}
-        {failed && <output className="text-sm text-(--muted)">{vi.features.unavailable}</output>}
+        {failed && <output className="text-sm text-(--muted)">{copy.unavailable}</output>}
       </div>
     </div>
   );

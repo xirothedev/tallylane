@@ -1,23 +1,19 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ForecastPreview } from "../landing/forecast-preview";
-import { ProductDemo } from "../landing/product-demo";
-import { publicRelease, shouldLabelForecastPreview } from "../landing/public-release";
-import { ScrollReveal } from "../landing/scroll-reveal";
-import { vi } from "../landing/vi";
+import { ForecastPreview } from "./forecast-preview";
+import { forecastExpenses, formatVnd, summarizeForecast } from "./forecast-example";
+import { getDictionary, routeHref, type Dictionary, type Locale } from "./i18n";
+import { ProductDemo } from "./product-demo";
+import { publicRelease, shouldLabelForecastPreview } from "./public-release";
+import { featureIds } from "./release-features";
+import { ScrollReveal } from "./scroll-reveal";
+import { Brand, SiteFooter, SiteHeader, SkipLink } from "./site-chrome";
+import { StructuredData } from "./structured-data";
 
-function Brand() {
-  return (
-    <a className="brand" href="#top">
-      <Image src="/tallylane.png" unoptimized alt="" width={34} height={34} />
-      <span>{vi.brand}</span>
-    </a>
-  );
-}
-
-function Availability() {
+function Availability({ dict }: { dict: Dictionary }) {
   const { availability, release, platforms, features } = publicRelease;
-  const publishedFeatures = Object.entries(vi.release.feature).flatMap(([id, label]) => {
+  const publishedFeatures = featureIds.flatMap((id) => {
+    const label = dict.release.feature[id];
     const feature = features.find((entry) => entry.id === id);
     if (!feature || availability === "unverified") return [];
     if (feature.status === "available" && availability !== "available") return [];
@@ -25,19 +21,20 @@ function Availability() {
     return [
       {
         id,
-        label: feature.status === "prerelease" ? `${label} · ${vi.release.featurePreview}` : label,
+        label:
+          feature.status === "prerelease" ? `${label} · ${dict.release.featurePreview}` : label,
       },
     ];
   });
 
   return (
     <section className="availability" aria-labelledby="availability-title" data-scroll-reveal>
-      <h2 id="availability-title">{vi.release.title}</h2>
-      <p>{vi.release.availability[availability]}</p>
+      <h2 id="availability-title">{dict.release.title}</h2>
+      <p>{dict.release.availability[availability]}</p>
       {availability !== "unverified" && platforms.length > 0 && (
         <ul>
           {platforms.map(({ os, minimumVersion }) => (
-            <li key={os}>{vi.release.platform[os](minimumVersion)}</li>
+            <li key={os}>{dict.release.platform[os](minimumVersion)}</li>
           ))}
         </ul>
       )}
@@ -50,57 +47,59 @@ function Availability() {
       )}
       {availability === "available" && release && (
         <a className="button button-primary" href={release.storeUrl}>
-          {vi.release.storeAction} <span aria-hidden="true">↗</span>
+          {dict.release.storeAction} <span aria-hidden="true">↗</span>
         </a>
       )}
     </section>
   );
 }
 
-export default function Home() {
-  const isPreview = shouldLabelForecastPreview(publicRelease);
+export function LandingPage({ locale }: { locale: Locale }) {
+  const dict = getDictionary(locale);
+  const isPreview = shouldLabelForecastPreview(publicRelease, featureIds);
+  const captureTotal = formatVnd(summarizeForecast(forecastExpenses).remaining);
 
   return (
     <>
-      <a className="skip-link" href="#main">
-        {vi.skip}
-      </a>
-      <header id="top" className="site-header shell">
-        <Brand />
-        <nav aria-label={vi.navigation}>
-          <Link className="button" href="/features" prefetch={false}>
-            {vi.features.title}
-          </Link>
-          <a className="button button-quiet" href="#video-demo">
-            {vi.demoAction}
-          </a>
-        </nav>
-      </header>
+      <SkipLink dict={dict} />
+      <SiteHeader
+        locale={locale}
+        route="home"
+        dict={dict}
+        brand={<Brand href="#top" label={dict.brand} />}
+      >
+        <Link className="button" href={routeHref("features", locale)} prefetch={false}>
+          {dict.features.title}
+        </Link>
+        <a className="button button-quiet" href="#video-demo">
+          {dict.demoAction}
+        </a>
+      </SiteHeader>
 
       <main id="main" tabIndex={-1}>
         <section className="hero" aria-labelledby="hero-title">
           <div className="hero-copy shell">
             <h1 id="hero-title">
-              {vi.hero.firstLine} <span className="whitespace-nowrap">{vi.hero.quantity}</span>{" "}
-              {vi.hero.secondLine}
+              {dict.hero.firstLine} <span className="whitespace-nowrap">{dict.hero.quantity}</span>{" "}
+              {dict.hero.secondLine}
             </h1>
             <p className="hero-description">
-              {isPreview ? vi.hero.previewDescription : vi.hero.description}
+              {isPreview ? dict.hero.previewDescription : dict.hero.description}
             </p>
             <div className="hero-actions">
               <a className="button button-primary" href="#du-bao-mau">
-                {vi.forecastAction}
+                {dict.forecastAction}
               </a>
               <a className="button hero-video-link" href="#video-demo">
-                <span className="play-symbol" aria-hidden="true" /> {vi.demoAction}
+                <span className="play-symbol" aria-hidden="true" /> {dict.demoAction}
               </a>
             </div>
           </div>
-          <ProductDemo />
+          <ProductDemo copy={dict.demo} />
         </section>
 
         <div className="intro shell">
-          <ForecastPreview />
+          <ForecastPreview dict={dict} />
           <div data-scroll-reveal>
             <div className="native-stage">
               <picture className="native-device">
@@ -111,7 +110,7 @@ export default function Home() {
                 />
                 <Image
                   src="/media/tallylane-forecast-iphone.webp"
-                  alt={vi.hero.captureAlt}
+                  alt={dict.hero.captureAlt(captureTotal)}
                   width={900}
                   height={1957}
                   unoptimized
@@ -124,11 +123,11 @@ export default function Home() {
 
         <section id="cach-hoat-dong" className="process shell" aria-labelledby="process-title">
           <h2 id="process-title" data-scroll-reveal>
-            {vi.process.title}
+            {dict.process.title}
           </h2>
           {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari omits list semantics when markers are removed. */}
           <ol role="list">
-            {vi.process.steps.map((step) => (
+            {dict.process.steps.map((step) => (
               <li key={step.title} data-scroll-reveal>
                 <h3>{step.title}</h3>
                 <p>{step.description}</p>
@@ -139,9 +138,9 @@ export default function Home() {
 
         <div className="lower-page shell">
           <section className="faq" aria-labelledby="faq-title" data-scroll-reveal>
-            <h2 id="faq-title">{vi.faq.title}</h2>
+            <h2 id="faq-title">{dict.faq.title}</h2>
             <div>
-              {vi.faq.items.map(({ question, answer }) => (
+              {dict.faq.items.map(({ question, answer }) => (
                 <details className="disclosure" key={question}>
                   <summary>{question}</summary>
                   <p>{answer}</p>
@@ -149,18 +148,14 @@ export default function Home() {
               ))}
             </div>
           </section>
-          <Availability />
+          <Availability dict={dict} />
         </div>
         <ScrollReveal />
       </main>
 
-      <footer className="site-footer shell">
-        <Brand />
-        <Link href="/privacy">{vi.privacy.title}</Link>
-        <a className="back-to-top" href="#top">
-          {vi.backToTop} <span aria-hidden="true">↑</span>
-        </a>
-      </footer>
+      <SiteFooter locale={locale} dict={dict} brand={<Brand href="#top" label={dict.brand} />} />
+
+      <StructuredData page={{ locale, route: "home" }} />
     </>
   );
 }

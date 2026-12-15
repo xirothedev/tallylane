@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "bun run validate:release && next dev",
     "build": "bun run validate:release && next build",
+    "og:render": "bun scripts/render-og-image.ts",
     "validate:release": "bun scripts/validate-release.ts",
     "lint": "oxlint",
     "typecheck": "next typegen && tsc --noEmit",

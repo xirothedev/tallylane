@@ -82,6 +82,19 @@ body {
   border-radius: var(--radius-small);
 }
 
+.language-switch {
+  display: inline-flex;
+  min-height: var(--hit-target);
+  align-items: center;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.site-header nav {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
 .back-to-top {
   display: inline-flex;
   min-height: var(--hit-target);
