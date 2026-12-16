@@ -215,7 +215,7 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
         await live.close();
       }
     },
-    20_000,
+    60_000,
   );
 
   it("keeps the account's inference slot until an aborted provider call settles", async () => {

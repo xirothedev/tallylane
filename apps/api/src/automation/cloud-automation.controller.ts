@@ -11,12 +11,12 @@ import { ApiError } from "../http/api-error.filter.js";
 import { ApiFailures, ApiRequestBody, ApiResult } from "../http/openapi-response.js";
 import { CurrentSession } from "../identity/access.guard.js";
 import type { SessionPrincipal } from "../identity/identity.service.js";
-import { AUTOMATION_LLM_TIMEOUT_MS } from "./llm-automation.provider.js";
 
 export const SYNTHETIC_AUTOMATION_MODEL = Symbol("synthetic-automation-model");
 
 export type SyntheticAutomationModel = {
   id: string;
+  timeoutMs?: number;
   generate(input: CloudAutomationInput, signal: AbortSignal): Promise<unknown>;
 };
 
@@ -55,7 +55,7 @@ export class CloudAutomationController {
     if (this.running.has(session.accountId)) throw new ApiError("CONFLICT");
     this.running.add(session.accountId);
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), AUTOMATION_LLM_TIMEOUT_MS);
+    const timer = setTimeout(() => controller.abort(), model.timeoutMs ?? 10_000);
     const inference = Promise.resolve().then(() =>
       model.generate(request.input, controller.signal),
     );

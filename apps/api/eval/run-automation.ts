@@ -7,14 +7,27 @@ import {
 import { automationCases, tiers, type AutomationCase } from "./automation-cases.js";
 
 const { values } = parseArgs({
-  options: { tier: { type: "string" }, limit: { type: "string" }, dry: { type: "boolean" } },
+  options: {
+    tier: { type: "string" },
+    limit: { type: "string" },
+    case: { type: "string" },
+    concurrency: { type: "string" },
+    dry: { type: "boolean" },
+  },
 });
 const tier = tiers.find((candidate) => candidate === values.tier);
 const limit = Number(values.limit ?? automationCases.length);
+const concurrency = Number(values.concurrency ?? 4);
 if ((values.tier && !tier) || !Number.isSafeInteger(limit) || limit < 1) {
   throw new Error("Use a known --tier and a positive integer --limit");
 }
-const cases = automationCases.filter((item) => !tier || item.tier === tier).slice(0, limit);
+if (!Number.isSafeInteger(concurrency) || concurrency < 1 || concurrency > 8) {
+  throw new Error("Use --concurrency between 1 and 8");
+}
+const cases = automationCases
+  .filter((item) => (!tier || item.tier === tier) && (!values.case || item.id === values.case))
+  .slice(0, limit);
+if (!cases.length) throw new Error("No evaluation cases match");
 const model = process.env.LLM_MODEL ?? AUTOMATION_LLM_MODEL;
 
 if (values.dry) {
@@ -27,8 +40,8 @@ if (values.dry) {
   const llm = createAutomationLLM(key, model);
   const results = [];
   // Small batches cap the pressure on the provider and keep output in fixture order.
-  for (let offset = 0; offset < cases.length; offset += 4) {
-    results.push(...(await Promise.all(cases.slice(offset, offset + 4).map(measure))));
+  for (let offset = 0; offset < cases.length; offset += concurrency) {
+    results.push(...(await Promise.all(cases.slice(offset, offset + concurrency).map(measure))));
   }
   const latencies = results.map((result) => result.ms).sort((a, b) => a - b);
   const groups = Object.fromEntries(

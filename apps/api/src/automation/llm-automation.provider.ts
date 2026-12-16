@@ -2,7 +2,7 @@ import { cloudAutomationReplySchema, type CloudAutomationInput } from "@tallylan
 import { z } from "zod";
 
 export const AUTOMATION_LLM_MODEL = "subq-savant-1.4";
-export const AUTOMATION_LLM_TIMEOUT_MS = 10_000;
+export const AUTOMATION_LLM_TIMEOUT_MS = 45_000;
 const endpoint = "https://api.subq.ai/v1/chat/completions";
 const outputKeys = ["kind", "question", "title", "instructions"] as const;
 
@@ -101,6 +101,7 @@ export function createAutomationLLM(
 
   return {
     id: "subq",
+    timeoutMs: AUTOMATION_LLM_TIMEOUT_MS,
     evaluate: generate,
     async generate(input: CloudAutomationInput, signal: AbortSignal) {
       return (await generate(input, signal)).reply;

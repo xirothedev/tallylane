@@ -29,7 +29,7 @@ LLM_MODEL=subq-savant-1.4
 LLM_API_KEY=<private QA key>
 ```
 
-The App API accepts this configuration only with `API_ENV=test`, a loopback PostgreSQL database, and synthetic App authentication. The client must use an active App session and explicitly approve the disclosed provider for each call. The API forwards only the approved operation, locale, and selected text. It asks for a strict structured response and caps completion tokens and request time. Model replies cannot send ledger changes or approve an Automation. [SubQ models](https://docs.subq.ai/using-the-api/models/) · [SubQ Structured Outputs](https://docs.subq.ai/using-the-api/structured-outputs/)
+The App API accepts this configuration only with `API_ENV=test`, a loopback PostgreSQL database, and synthetic App authentication. The client must use an active App session and explicitly approve the disclosed provider for each call. The API forwards only the approved operation, locale, and selected text. It requests a strict structured response with a 1,024-token cap and a 45-second deadline. The first valid Vietnamese smoke request took 17.4 seconds. Model replies cannot send ledger changes or approve an Automation. [SubQ models](https://docs.subq.ai/using-the-api/models/) · [SubQ Structured Outputs](https://docs.subq.ai/using-the-api/structured-outputs/)
 
 Run the 80 synthetic English and Vietnamese cases with the adapter used by the App API.
 
@@ -39,7 +39,7 @@ bun --env-file="$HOME/.config/tallylane/llm.env" eval/run-automation.ts --limit 
 bun --env-file="$HOME/.config/tallylane/llm.env" eval/run-automation.ts
 ```
 
-Use `--tier easy`, `medium`, `hard`, or `very-hard` to focus a run. The report lists shape, anchor and bounded safety checks, transport errors, latency and token use without printing credentials or response text. A passing automatic rubric still requires qualitative review before rollout. The optional HTTP integration smoke runs when `LLM_EVAL_LIVE=1` is supplied with the private settings and a disposable migrated test database. The normal suite uses fake inference and mocked provider responses.
+Use `--tier easy`, `medium`, `hard`, or `very-hard` to focus a run, or `--case friday-groceries-vi-VN` to repeat one fixture. Set `--concurrency` between one and eight to fit the provider quota and concurrent usage. The report lists shape, anchor and bounded safety checks, transport errors, latency and token use without printing credentials or response text. A passing automatic rubric still requires qualitative review before rollout. The optional HTTP integration smoke runs when `LLM_EVAL_LIVE=1` is supplied with the private settings and a disposable migrated test database. The normal suite uses fake inference and mocked provider responses.
 
 ## Local staff and support workflow
 
