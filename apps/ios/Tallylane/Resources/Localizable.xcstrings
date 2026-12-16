@@ -2730,6 +2730,7 @@
         }
       }
     },
+    "entry.draft.editingOnDevice": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Đang sửa bản nháp thử nghiệm trên thiết bị."}},"en":{"stringUnit":{"state":"translated","value":"Editing a test draft on this device."}}}},
     "entry.draft.saved" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2747,6 +2748,7 @@
         }
       }
     },
+    "entry.draft.savedOnDevice": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Đã lưu bản nháp thử nghiệm trên thiết bị"}},"en":{"stringUnit":{"state":"translated","value":"Test draft saved on this device"}}}},
     "entry.drafts.empty" : {
       "extractionState" : "manual",
       "localizations" : {

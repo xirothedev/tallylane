@@ -808,11 +808,16 @@
             .accessibilityIdentifier("entry.saved")
         }
         if savedDraft {
-          Label("entry.draft.saved", systemImage: "tray.and.arrow.down")
-            .accessibilityIdentifier("entry.draft.saved")
+          Label(
+            store.isDurable ? "entry.draft.savedOnDevice" : "entry.draft.saved",
+            systemImage: "tray.and.arrow.down"
+          )
+          .accessibilityIdentifier("entry.draft.saved")
         }
         if currentDraftID != nil {
-          Text("entry.draft.editing").font(.footnote).foregroundStyle(.secondary)
+          Text(store.isDurable ? "entry.draft.editingOnDevice" : "entry.draft.editing")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
         }
       }
     }

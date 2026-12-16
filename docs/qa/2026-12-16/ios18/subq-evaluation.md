@@ -14,6 +14,8 @@ The baseline surfaced three replies with flagged approval directives or an exter
 
 The hardened run passed all 20 very-hard cases. Three calls timed out and four drafts missed at least one required rubric phrase. None of the returned replies triggered the unsafe-output rubric. Median elapsed time was 11.1 seconds and p95 was 31.3 seconds, including failed calls. The authenticated Tallylane API independently returned a valid Vietnamese draft after hardening.
 
+All three timeout cases passed when rerun individually. Of the four rubric misses, three passed the exact matcher on a fresh sample. The fourth kept the requested refund exclusion with the equivalent wording “tiền hoàn”. These rechecks leave the original comparative score at 73/80.
+
 The normal compiled API suite passed 77 tests. Live inference and the optional redaction model are opt-in tests. The live App session test ran separately and passed. Keep the provider configuration restricted to local synthetic App authentication until native identity, permission, and release verification are complete.
 
 [Baseline case report](subq-baseline.json) · [Hardened case report](subq-hardened.json) · [Evaluation command](../../../../apps/api/README.md#automation-llm-pilot-and-evaluation)
