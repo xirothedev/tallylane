@@ -10,6 +10,7 @@
     "db:generate": "bunx --bun prisma generate",
     "openapi": "bun dist/openapi.js",
     "lint": "eslint .",
+    "eval:automation": "bun eval/run-automation.ts",
     "typecheck": "tsc --noEmit",
     "test": "bun --bun vitest run"
   },

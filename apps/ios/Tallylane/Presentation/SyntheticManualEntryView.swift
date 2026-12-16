@@ -288,6 +288,9 @@
                 }
                 preview = nil
                 applyAccepted(accepted)
+              } catch LedgerRepository.RepositoryError.photoAlreadyCaptured {
+                preview = nil
+                photoNotice = "entry.photo.alreadyImported"
               } catch {
                 preview = nil
                 switch PreviewAcceptanceFailure(error) {
@@ -1074,6 +1077,8 @@
         saved = false
         diagnostics.record(.transactionDraftSaved)
         onDraftsChanged?()
+      } catch LedgerRepository.RepositoryError.photoAlreadyCaptured {
+        photoNotice = "entry.photo.alreadyImported"
       } catch {
         storageError = true
         diagnostics.record(.transactionStorageFailed)

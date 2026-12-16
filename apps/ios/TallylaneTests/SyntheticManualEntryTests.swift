@@ -28,9 +28,14 @@
         _ = try store.writeDraft(edited, id: id, expectedRevision: imported.revision)
       }
       let store = try SyntheticManualEntry.MemoryStore(repository: LedgerRepository(url: url))
+      let pending = try XCTUnwrap(store.takeShortcutReview())
+      XCTAssertEqual(pending.id, id)
+      XCTAssertEqual(pending.draft.note, "My corrected note")
+      XCTAssertNil(try store.takeShortcutReview())
       let reopened = try XCTUnwrap(
         store.saveShortcutPhotoDraft(photo, fingerprint: fingerprint, source: "Transaction photo"))
       XCTAssertEqual(reopened.id, id)
+      XCTAssertEqual(try store.takeShortcutReview()?.id, id)
       XCTAssertEqual(reopened.draft.note, "My corrected note")
       XCTAssertEqual(store.drafts.map(\.id), [id])
       var final = reopened.draft
@@ -56,6 +61,34 @@
       try store.accept(retry, currentDraft: reentered, completingDraftID: reimported.id)
       XCTAssertNotEqual(store.records.first?.id, recorded.id)
       XCTAssertEqual(store.records.count, 1)
+    }
+
+    func testPickerCannotSaveOrConfirmAnImageImportedByShortcutAfterScanning() throws {
+      let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+      try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+      defer { try? FileManager.default.removeItem(at: root) }
+      let url = root.appending(path: "ledger.sqlite")
+      let picker = try SyntheticManualEntry.MemoryStore(repository: LedgerRepository(url: url))
+      let shortcut = try SyntheticManualEntry.MemoryStore(repository: LedgerRepository(url: url))
+      let photo = AgentPhotoReview.Details(review: .suggestion(amount: 42_000, inflow: false))
+      let fingerprint = AgentPhotoReview.fingerprint(for: Data("Same photo".utf8))
+      var picked = SyntheticManualEntry.Draft()
+      picked.suggestPhotoFields(photo, source: "Photo picker", includeDate: true)
+      picked.retainPhotoFingerprints([fingerprint])
+      picked.selectDirection(.outflow)
+      picked.selectMeaning(.expense)
+      let preview = try picker.makePreview(picked)
+      let imported = try XCTUnwrap(
+        shortcut.saveShortcutPhotoDraft(photo, fingerprint: fingerprint, source: "Shortcut"))
+      XCTAssertThrowsError(try picker.writeDraft(picked, id: nil)) {
+        XCTAssertEqual($0 as? LedgerRepository.RepositoryError, .photoAlreadyCaptured)
+      }
+      XCTAssertThrowsError(try picker.accept(preview, currentDraft: picked)) {
+        XCTAssertEqual($0 as? LedgerRepository.RepositoryError, .photoAlreadyCaptured)
+      }
+      try picker.refreshFromRepository()
+      XCTAssertEqual(picker.drafts.map(\.id), [imported.id])
+      XCTAssertTrue(picker.records.isEmpty)
     }
 
     func testPhotoOverwriteRetainsFingerprintsFromTheRecordAndCompletingDraft() throws {

@@ -36,7 +36,7 @@ struct LedgerRevision {
 final class LedgerRepository {
   enum RepositoryError: Error, Equatable {
     case missing, deleted, conflict, invalidAmount, invalidDate, incompatibleSchema, invalidReview,
-      storageFailure
+      storageFailure, photoAlreadyCaptured
   }
   enum CitationStatus: Equatable {
     case current, staleRetained, staleUnavailable, deletedRetained, deletedUnavailable, missing
@@ -920,6 +920,8 @@ final class LedgerRepository {
       let bytes = try JSONEncoder().encode(draft)
       try queue.write { db in
         try Self.checkEditorDraft(draft.id, revision: replacing, db: db)
+        try Self.checkPhotoOwnership(
+          draft.draft.photoFingerprints, recordID: draft.id, completing: nil, db: db)
         try db.execute(
           sql: """
             INSERT INTO editor_entries (id, version, payload) VALUES (?, 0, ?)
@@ -933,34 +935,77 @@ final class LedgerRepository {
     {
       let bytes = try JSONEncoder().encode(draft)
       return try queue.write { db in
-        // Keep the fingerprint with editor provenance, never in the random
-        // record identifier or tombstone. Check only current records and drafts.
-        if let match = try Row.fetchOne(
-          db,
-          sql: """
-            SELECT e.id, e.version FROM editor_entries e
-            LEFT JOIN records r ON r.id = e.id AND r.version = e.version
-            WHERE (e.version = 0 OR r.id IS NOT NULL)
-            AND EXISTS (
-              SELECT 1 FROM json_each(CAST(e.payload AS TEXT),
-                CASE WHEN e.version = 0 THEN '$.draft.photoFingerprints'
-                  ELSE '$.photoFingerprints' END)
-              WHERE value = ?
-            )
-            ORDER BY e.version DESC LIMIT 1
-            """, arguments: [fingerprint])
-        {
+        if let match = try Self.editorPhotoMatch(fingerprint, db: db) {
           let version: Int64 = match["version"]
           if version > 0 { return nil }
-          let id: String = match["id"]
-          guard let uuid = UUID(uuidString: id) else { throw RepositoryError.incompatibleSchema }
-          return uuid
+          let payload: Data = match["payload"]
+          var saved = try JSONDecoder().decode(SyntheticManualEntry.DraftRecord.self, from: payload)
+          if saved.shortcutReviewRequested != true {
+            saved.shortcutReviewRequested = true
+            try Self.updateEditorDraft(saved, db: db)
+          }
+          return saved.id
         }
         try db.execute(
           sql: "INSERT INTO editor_entries (id, version, payload) VALUES (?, 0, ?)",
           arguments: [draft.id.uuidString, bytes])
         return draft.id
       }
+    }
+
+    func takeEditorShortcutReview(id: UUID) throws -> SyntheticManualEntry.DraftRecord? {
+      try queue.write { db in
+        guard
+          let payload = try Data.fetchOne(
+            db, sql: "SELECT payload FROM editor_entries WHERE id = ? AND version = 0",
+            arguments: [id.uuidString])
+        else { return nil }
+        var draft = try JSONDecoder().decode(SyntheticManualEntry.DraftRecord.self, from: payload)
+        guard draft.shortcutReviewRequested == true else { return nil }
+        draft.shortcutReviewRequested = nil
+        try Self.updateEditorDraft(draft, db: db)
+        return draft
+      }
+    }
+
+    private static func updateEditorDraft(
+      _ draft: SyntheticManualEntry.DraftRecord, db: Database
+    ) throws {
+      let payload = try JSONEncoder().encode(draft)
+      try db.execute(
+        sql: "UPDATE editor_entries SET payload = ? WHERE id = ? AND version = 0",
+        arguments: [payload, draft.id.uuidString])
+    }
+
+    private static func checkPhotoOwnership(
+      _ fingerprints: [String]?, recordID: UUID, completing: UUID?, db: Database
+    ) throws {
+      for fingerprint in fingerprints ?? [] {
+        guard
+          try editorPhotoMatch(fingerprint, except: recordID, completing: completing, db: db) == nil
+        else { throw RepositoryError.photoAlreadyCaptured }
+      }
+    }
+
+    private static func editorPhotoMatch(
+      _ fingerprint: String, except: UUID? = nil, completing: UUID? = nil, db: Database
+    ) throws -> Row? {
+      // Fingerprints belong to active source provenance. Historical snapshots
+      // and deletion tombstones do not claim a new import.
+      try Row.fetchOne(
+        db,
+        sql: """
+          SELECT e.version, e.payload FROM editor_entries e
+          LEFT JOIN records r ON r.id = e.id AND r.version = e.version
+          WHERE (e.version = 0 OR r.id IS NOT NULL) AND e.id NOT IN (?, ?)
+          AND EXISTS (
+            SELECT 1 FROM json_each(CAST(e.payload AS TEXT),
+              CASE WHEN e.version = 0 THEN '$.draft.photoFingerprints'
+                ELSE '$.photoFingerprints' END)
+            WHERE value = ?
+          )
+          ORDER BY e.version DESC LIMIT 1
+          """, arguments: [except?.uuidString ?? "", completing?.uuidString ?? "", fingerprint])
     }
 
     func deleteEditorDraft(id: UUID, revision: UUID) throws {
@@ -983,6 +1028,8 @@ final class LedgerRepository {
         if let completing {
           try Self.checkEditorDraft(completing.id, revision: completing.revision, db: db)
         }
+        try Self.checkPhotoOwnership(
+          record.draft.photoFingerprints, recordID: record.id, completing: completing?.id, db: db)
         for match in matches {
           let version = try Int64.fetchOne(
             db,

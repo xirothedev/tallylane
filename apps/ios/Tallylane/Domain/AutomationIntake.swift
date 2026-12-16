@@ -17,6 +17,11 @@ enum AutomationIntake {
   }
 
   nonisolated static func isAvailable(in locale: Locale) -> Bool {
+    #if DEBUG
+      if ProcessInfo.processInfo.arguments.contains("-prototype-automation-model-unavailable") {
+        return false
+      }
+    #endif
     guard #available(iOS 26.0, *) else { return false }
     let model = SystemLanguageModel.default
     return model.isAvailable && model.supportsLocale(locale)

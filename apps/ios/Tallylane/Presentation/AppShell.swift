@@ -32,11 +32,11 @@ struct AppShell: View {
   @State private var creatingDocument: DocumentEditorRequest?
   @State private var documentToOpen: UUID?
   @State private var startingAutomation = false
-  @State private var automationAvailable = false
 
   #if DEBUG
     @State private var draftStore: SyntheticManualEntry.MemoryStore
     @State private var draftsRevision = 0
+    @AppStorage(ShortcutPhotoPilot.preferenceKey) private var shortcutPhotoEnabled = false
 
     init(draftStore: SyntheticManualEntry.MemoryStore? = nil) {
       _draftStore = State(initialValue: draftStore ?? .forPrototype())
@@ -134,11 +134,10 @@ struct AppShell: View {
               createDocument: { choosingDocumentLocation = true },
               createTransaction: createTransaction,
               importTransaction: importTransaction,
-              createAutomation: automationAvailable
-                ? {
-                  startingAutomation = true
-                  mainChatPresented = true
-                } : nil,
+              createAutomation: {
+                startingAutomation = true
+                mainChatPresented = true
+              },
               startingAutomation: $startingAutomation
             )
           }
@@ -224,15 +223,18 @@ struct AppShell: View {
         guard phase == .active else { return }
         diagnostics.record(.appActive)
         #if DEBUG
-          if draftStore.isDurable, (try? draftStore.refreshFromRepository()) != nil {
-            draftsRevision += 1
-          }
+          openShortcutPhotoDraft()
         #endif
       }
       #if DEBUG
-        .onReceive(
-          NotificationCenter.default.publisher(for: IngestPhotoIntent.draftAvailable),
-          perform: openShortcutPhotoDraft)
+        .onReceive(NotificationCenter.default.publisher(for: IngestPhotoIntent.didSave)) { _ in
+          openShortcutPhotoDraft()
+        }
+        .onChange(of: shortcutPhotoEnabled) {
+          draftStore = .forPrototype()
+          draftsRevision += 1
+          openShortcutPhotoDraft()
+        }
       #endif
       .onChange(of: isRegularWidth) { _, _ in dockPanel = nil }
       .task(id: scenePhase == .active ? locale.identifier : nil) {
@@ -242,7 +244,6 @@ struct AppShell: View {
           AutomationIntake.isAvailable(in: language)
         }.value
         guard !Task.isCancelled else { return }
-        automationAvailable = available
         diagnostics.record(available ? .automationModelAvailable : .automationModelUnavailable)
       }
       .onChange(of: store.scenario) { _, _ in
@@ -376,13 +377,11 @@ struct AppShell: View {
           Button("document.create", systemImage: "doc.badge.plus") {
             choosingDocumentLocation = true
           }
-          if automationAvailable {
-            Button("automation.create", systemImage: "bolt.badge.clock") {
-              startingAutomation = true
-              selectDestination(.chat)
-            }
-            .accessibilityIdentifier("dock.automation.create")
+          Button("automation.create", systemImage: "bolt.badge.clock") {
+            startingAutomation = true
+            selectDestination(.chat)
           }
+          .accessibilityIdentifier("dock.automation.create")
         } label: {
           Image(systemName: "plus")
             .font(.system(size: 16, weight: .semibold))
@@ -586,18 +585,18 @@ struct AppShell: View {
   }
 
   #if DEBUG
-    private func openShortcutPhotoDraft(_ notification: Notification) {
-      guard let id = notification.object as? UUID else { return }
+    private func openShortcutPhotoDraft() {
+      guard scenePhase == .active, draftStore.isDurable else { return }
       do {
         try draftStore.refreshFromRepository()
         draftsRevision += 1
-        if manualEntryRequest == nil, !mainChatPresented, detailChat == nil,
+        guard manualEntryRequest == nil, !mainChatPresented, detailChat == nil,
           !creatingTask, creatingDocument == nil, !choosingDocumentLocation,
-          draftStore.draft(id: id) != nil
-        {
-          dockPanel = nil
-          manualEntryRequest = ManualEntryRequest(draftID: id, draftsOnly: false)
-        }
+          !startingAutomation,
+          let draft = try draftStore.takeShortcutReview()
+        else { return }
+        dockPanel = nil
+        manualEntryRequest = ManualEntryRequest(draftID: draft.id, draftsOnly: false)
       } catch {
         // Leave the committed draft in storage. The next launch can reopen it.
       }

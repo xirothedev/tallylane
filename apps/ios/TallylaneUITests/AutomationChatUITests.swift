@@ -2,6 +2,34 @@ import XCTest
 
 @MainActor
 final class AutomationChatUITests: XCTestCase {
+  func testManualAutomationDraftRemainsAvailableWithoutAModel() {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = [
+      "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN", "-prototype-automation-model-unavailable",
+    ]
+    app.launch()
+    let dockAdd = app.buttons["dock.add"]
+    XCTAssertTrue(dockAdd.waitForExistence(timeout: 10))
+    dockAdd.tap()
+    app.buttons["dock.automation.create"].tap()
+    let title = app.textFields["automation.manual.title"]
+    XCTAssertTrue(title.waitForExistence(timeout: 5))
+    title.tap()
+    title.typeText("Xem chi tieu")
+    let instructions = app.descendants(matching: .any)
+      .matching(identifier: "automation.manual.instructions").firstMatch
+    instructions.tap()
+    instructions.typeText("Xem tien di cho thu Sau")
+    let evidence = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    evidence.name = "automation-manual-vi"
+    evidence.lifetime = .keepAlways
+    add(evidence)
+    app.buttons["automation.manual.save"].tap()
+    XCTAssertTrue(app.otherElements["chat.composer.draftReview"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.staticTexts["Xem chi tieu"].firstMatch.exists)
+  }
+
   func testAutomationChatReopensWithoutAddingToMainChat() {
     continueAfterFailure = false
     let app = XCUIApplication()

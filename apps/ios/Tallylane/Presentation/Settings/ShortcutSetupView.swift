@@ -3,10 +3,15 @@ import SwiftUI
 
 struct ShortcutSetupView: View {
   @AppStorage(TestBankShortcutIntent.lastRunKey) private var testedAt = 0.0
+  #if DEBUG
+    @AppStorage(ShortcutPhotoPilot.preferenceKey) private var shortcutPhotoEnabled = false
+  #endif
   var body: some View {
     List {
       #if DEBUG
         Section {
+          Toggle("shortcuts.photo.enablePilot", isOn: $shortcutPhotoEnabled)
+            .accessibilityIdentifier("shortcuts.photo.enablePilot")
           Text("shortcuts.photo.setup")
         } header: {
           Text("dock.transaction.photo")

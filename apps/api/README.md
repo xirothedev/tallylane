@@ -19,6 +19,28 @@ The suite uses synthetic Apple and Google proof fixtures. To run the compiled se
 
 The API keeps durable opaque session credentials in PostgreSQL as digests of random tokens. It checks session state at each protected request and rotates both tokens on refresh. The client should serialize refresh calls and sign in again if it loses a successful refresh response. The synthetic proof fixture demonstrates challenge binding and token verification. Live OAuth provider configuration is a later integration.
 
+## Automation LLM pilot and evaluation
+
+The first adapter uses SubQ Savant 1.4 for editable Automation text. Keep the three settings in a private environment file or secret manager.
+
+```dotenv
+LLM_PROVIDER=subq
+LLM_MODEL=subq-savant-1.4
+LLM_API_KEY=<private QA key>
+```
+
+The App API accepts this configuration only with `API_ENV=test`, a loopback PostgreSQL database, and synthetic App authentication. The client must use an active App session and explicitly approve the disclosed provider for each call. The API forwards only the approved operation, locale, and selected text. It asks for a strict structured response and caps completion tokens and request time. Model replies cannot send ledger changes or approve an Automation. [SubQ models](https://docs.subq.ai/using-the-api/models/) · [SubQ Structured Outputs](https://docs.subq.ai/using-the-api/structured-outputs/)
+
+Run the 80 synthetic English and Vietnamese cases with the adapter used by the App API.
+
+```sh
+bun --no-env-file eval/run-automation.ts --dry
+bun --env-file="$HOME/.config/tallylane/llm.env" eval/run-automation.ts --limit 2
+bun --env-file="$HOME/.config/tallylane/llm.env" eval/run-automation.ts
+```
+
+Use `--tier easy`, `medium`, `hard`, or `very-hard` to focus a run. The report lists shape, anchor and bounded safety checks, transport errors, latency and token use without printing credentials or response text. A passing automatic rubric still requires qualitative review before rollout. The optional HTTP integration smoke runs when `LLM_EVAL_LIVE=1` is supplied with the private settings and a disposable migrated test database. The normal suite uses fake inference and mocked provider responses.
+
 ## Local staff and support workflow
 
 The HTTP integration suite seeds individual synthetic staff identities and grants `read_support_case` to selected staff. A standalone local instance uses `SYNTHETIC_STAFF_PROOF_SECRET` with at least 32 characters and a value distinct from `SYNTHETIC_PROOF_SECRET`. Seed only synthetic handles and their explicit grants in the disposable database. The local fixture signs an HS256 proof with the staff issuer `urn:tallylane:synthetic:staff`, audience `tallylane-admin:local`, seeded handle as `sub`, and challenge nonce. Staff sessions last 15 minutes and require fresh sign-in after expiration.

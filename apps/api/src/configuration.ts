@@ -5,6 +5,15 @@ const environmentSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).optional(),
   API_ENV: z.enum(["development", "test", "staging", "production"]).optional(),
   VERCEL_ENV: z.enum(["development", "preview", "production"]).optional(),
+  LLM_PROVIDER: z.enum(["subq"]).optional(),
+  LLM_API_KEY: z
+    .string()
+    .trim()
+    .min(1)
+    .max(512)
+    .regex(/^[!-~]+$/)
+    .optional(),
+  LLM_MODEL: z.literal("subq-savant-1.4").optional(),
   SYNC_S3_ENDPOINT: z.url().optional(),
   SYNC_S3_BUCKET: z
     .string()
@@ -129,6 +138,12 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
     throw new Error("Deletion recovery requires a local synthetic environment");
   }
   const syntheticAuth = !!(config.SYNTHETIC_PROOF_SECRET || config.SYNTHETIC_STAFF_PROOF_SECRET);
+  if (
+    config.LLM_PROVIDER &&
+    (!local || config.API_ENV !== "test" || !config.SYNTHETIC_PROOF_SECRET || !config.LLM_API_KEY)
+  ) {
+    throw new Error("LLM inference requires an explicitly configured local synthetic App session");
+  }
   if (!local && syntheticAuth) {
     throw new Error("Synthetic authentication requires a local environment");
   }

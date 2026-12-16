@@ -3,19 +3,29 @@ import Foundation
 import UniformTypeIdentifiers
 
 #if DEBUG
+  enum ShortcutPhotoPilot {
+    static let preferenceKey = "syntheticPhotoShortcutEnabled"
+    static let durableLedgerArgument = "-prototype-durable-ledger"
+
+    static var isEnabled: Bool {
+      ProcessInfo.processInfo.arguments.contains(durableLedgerArgument)
+        || UserDefaults.standard.bool(forKey: preferenceKey)
+    }
+  }
+
   /// Shortcuts receives an image the user explicitly shared. Only the local OCR
   /// proposal is stored, as a draft in the synthetic editor's ledger.
   struct IngestPhotoIntent: AppIntent {
     static let title: LocalizedStringResource = "dock.transaction.photo"
     static let openAppWhenRun = true
-    static let draftAvailable = Notification.Name("tallylane.shortcutPhotoDraftAvailable")
+    static let didSave = Notification.Name("tallylane.shortcutPhotoDraftAvailable")
 
     @Parameter(title: "chat.photo.add", supportedContentTypes: [.image])
     var image: IntentFile
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-      guard ProcessInfo.processInfo.arguments.contains("-prototype-durable-ledger") else {
+      guard ShortcutPhotoPilot.isEnabled else {
         return .result(dialog: "shortcuts.photo.unavailable")
       }
       if let type = image.type, !type.conforms(to: .image) {
@@ -52,12 +62,11 @@ import UniformTypeIdentifiers
       do {
         let store = SyntheticManualEntry.MemoryStore.forPrototype()
         guard
-          let draft = try store.saveShortcutPhotoDraft(
-            photo, fingerprint: fingerprint, source: source)
+          try store.saveShortcutPhotoDraft(photo, fingerprint: fingerprint, source: source) != nil
         else {
           return .result(dialog: "shortcuts.photo.alreadyReviewed")
         }
-        NotificationCenter.default.post(name: Self.draftAvailable, object: draft.id)
+        NotificationCenter.default.post(name: Self.didSave, object: nil)
         return .result(dialog: "shortcuts.photo.saved")
       } catch {
         return .result(dialog: "shortcuts.photo.unavailable")

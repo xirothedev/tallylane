@@ -15,7 +15,7 @@ import {
   exportDeletionEvidence,
   reconcileDeletionEvidence,
 } from "../src/deletion/deletion-recovery.js";
-import type { SyntheticCleanup } from "../src/deletion/deletion-worker.js";
+import { DeletionWorker, type SyntheticCleanup } from "../src/deletion/deletion-worker.js";
 import { createApi } from "../src/bootstrap.js";
 import { verifyCompiledRuntime } from "./compiled-runtime.js";
 
@@ -138,6 +138,12 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
       (await send({ input, consent: { ...consent, provider: "other-provider" } })).status,
     ).toBe(403);
     expect((await send({ input, consent, ledger: [] })).status).toBe(400);
+    expect(
+      (await send({ input: { ...input, answers: ["x".repeat(17_000)] }, consent })).status,
+    ).toBe(413);
+    expect(
+      (await send({ input: { ...input, answers: ["x".repeat(1_501)] }, consent })).status,
+    ).toBe(400);
     expect(automationCalls).toEqual([]);
 
     const result = await send({ input, consent });
@@ -166,6 +172,51 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     expect((await send({ input, consent })).status).toBe(401);
     expect(automationCalls).toEqual([input, revision, revision, input]);
   });
+
+  it.skipIf(process.env.LLM_EVAL_LIVE !== "1")(
+    "uses the configured LLM through the authenticated App API",
+    async () => {
+      const session = await exchange(await prepare("apple", "register", "live-llm-synthetic"));
+      const live = await createApi(
+        {
+          API_ENV: "test",
+          DATABASE_URL: databaseUrl,
+          SYNTHETIC_PROOF_SECRET: proofSecret,
+          LLM_PROVIDER: process.env.LLM_PROVIDER,
+          LLM_API_KEY: process.env.LLM_API_KEY,
+          LLM_MODEL: process.env.LLM_MODEL,
+          ACCESS_TTL_SECONDS: "30",
+        },
+        () => new Date(start),
+      );
+      try {
+        await live.listen(0, "127.0.0.1");
+        const result = await fetch(
+          new URL("/v1/me/cloud-ai/automation-draft", await live.getUrl()),
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${session.accessToken}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              input: {
+                operation: "draft",
+                locale: "vi-VN",
+                answers: ["Nhắc xem tiền ăn trưa lúc 19:00 mỗi thứ Sáu."],
+              },
+              consent: { provider: "subq", approved: true },
+            }),
+          },
+        );
+        expect(result.status).toBe(200);
+        expect(await result.json()).toMatchObject({ kind: "draft", title: expect.any(String) });
+      } finally {
+        await live.close();
+      }
+    },
+    20_000,
+  );
 
   it("keeps the account's inference slot until an aborted provider call settles", async () => {
     const session = await exchange(await prepare("apple", "register", "slow-cloud-draft-test"));
@@ -345,8 +396,12 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     expect((await protectedRequest(original.accessToken, route)).status).toBe(401);
     await expect
       .poll(
-        async () =>
-          deletionStatusSchema.parse(await (await protectedRequest(receipt, route)).json()).status,
+        async () => {
+          await app.get(DeletionWorker).runOne();
+          return deletionStatusSchema.parse(await (await protectedRequest(receipt, route)).json())
+            .status;
+        },
+        { timeout: 5_000 },
       )
       .toBe("completed");
     seconds += 1;

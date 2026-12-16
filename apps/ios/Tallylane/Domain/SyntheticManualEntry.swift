@@ -216,6 +216,7 @@ enum AmountInputConvention: String, CaseIterable, Codable {
       let id: UUID
       var draft: Draft
       var revision = UUID()
+      var shortcutReviewRequested: Bool? = nil
     }
 
     struct DraftInboxItem: Identifiable, Equatable {
@@ -392,11 +393,11 @@ enum AmountInputConvention: String, CaseIterable, Codable {
 
       static func forPrototype() -> MemoryStore {
         let arguments = ProcessInfo.processInfo.arguments
-        guard let flag = arguments.firstIndex(of: "-prototype-durable-ledger") else {
-          return MemoryStore()
+        guard ShortcutPhotoPilot.isEnabled else { return MemoryStore() }
+        let flag = arguments.firstIndex(of: ShortcutPhotoPilot.durableLedgerArgument)
+        let namespace = flag.flatMap { index in
+          arguments.dropFirst(index + 1).first.flatMap(UUID.init(uuidString:))?.uuidString
         }
-        let namespace = arguments.dropFirst(flag + 1).first.flatMap(UUID.init(uuidString:))?
-          .uuidString
         do {
           let base = try LedgerStorage.applicationSupportRoot()
           let directory = base.appending(path: "SyntheticEditor", directoryHint: .isDirectory)
@@ -442,7 +443,9 @@ enum AmountInputConvention: String, CaseIterable, Codable {
         guard !unavailable else { throw LedgerRepository.RepositoryError.storageFailure }
         let old = id.flatMap { self.draft(id: $0) }
         if id != nil, old?.revision != expectedRevision || old == nil { throw PreviewError.stale }
-        let record = DraftRecord(id: old?.id ?? UUID(), draft: draft)
+        let record = DraftRecord(
+          id: old?.id ?? UUID(), draft: draft, shortcutReviewRequested: old?.shortcutReviewRequested
+        )
         try repository?.saveEditorDraft(record, replacing: old?.revision)
         if let index = drafts.firstIndex(where: { $0.id == record.id }) {
           drafts[index] = record
@@ -461,7 +464,8 @@ enum AmountInputConvention: String, CaseIterable, Codable {
         draft.suggestPhotoFields(photo, source: source, includeDate: true)
         draft.retainPhotoFingerprints([fingerprint])
         let id = try repository.insertShortcutPhotoDraft(
-          DraftRecord(id: UUID(), draft: draft), fingerprint: fingerprint)
+          DraftRecord(id: UUID(), draft: draft, shortcutReviewRequested: true),
+          fingerprint: fingerprint)
         try refreshFromRepository()
         return id.flatMap { self.draft(id: $0) }
       }
@@ -471,6 +475,17 @@ enum AmountInputConvention: String, CaseIterable, Codable {
         let snapshot = try repository.editorSnapshot()
         drafts = snapshot.drafts
         records = snapshot.records
+      }
+
+      func takeShortcutReview() throws -> DraftRecord? {
+        guard let repository,
+          let pending = drafts.last(where: { $0.shortcutReviewRequested == true }),
+          let delivered = try repository.takeEditorShortcutReview(id: pending.id)
+        else { return nil }
+        if let index = drafts.firstIndex(where: { $0.id == delivered.id }) {
+          drafts[index] = delivered
+        }
+        return delivered
       }
 
       func deleteDraft(_ record: DraftRecord) throws {
