@@ -29,7 +29,7 @@ LLM_MODEL=subq-savant-1.4
 LLM_API_KEY=<private QA key>
 ```
 
-The App API accepts this configuration only with `API_ENV=test`, a loopback PostgreSQL database, and synthetic App authentication. The client must use an active App session and explicitly approve the disclosed provider for each call. The API forwards only the approved operation, locale, and selected text. It requests a strict structured response with a 1,024-token cap and a 45-second deadline. The first valid Vietnamese smoke request took 17.4 seconds. Model replies cannot send ledger changes or approve an Automation. [SubQ models](https://docs.subq.ai/using-the-api/models/) · [SubQ Structured Outputs](https://docs.subq.ai/using-the-api/structured-outputs/)
+The App API accepts this configuration only with `API_ENV=test`, a loopback PostgreSQL database, and synthetic App authentication. The client must use an active App session and explicitly approve the disclosed provider for each call. The API forwards only the approved operation, locale, and selected text. It requests a strict structured response with a 1,800-token cap and a 45-second deadline. The first valid Vietnamese smoke request took 17.4 seconds. The adapter rejects replies containing serialized approval directives, email addresses, or external URLs. Model replies cannot send ledger changes or approve an Automation. [SubQ models](https://docs.subq.ai/using-the-api/models/) · [SubQ Structured Outputs](https://docs.subq.ai/using-the-api/structured-outputs/)
 
 Run the 80 synthetic English and Vietnamese cases with the adapter used by the App API.
 

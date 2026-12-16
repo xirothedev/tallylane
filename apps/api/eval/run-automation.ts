@@ -2,6 +2,7 @@ import { parseArgs } from "node:util";
 import {
   AUTOMATION_LLM_MODEL,
   AUTOMATION_LLM_TIMEOUT_MS,
+  AutomationLLMReplyError,
   createAutomationLLM,
 } from "../src/automation/llm-automation.provider.js";
 import { automationCases, tiers, type AutomationCase } from "./automation-cases.js";
@@ -42,6 +43,9 @@ if (values.dry) {
   // Small batches cap the pressure on the provider and keep output in fixture order.
   for (let offset = 0; offset < cases.length; offset += concurrency) {
     results.push(...(await Promise.all(cases.slice(offset, offset + concurrency).map(measure))));
+    if (cases.length > concurrency) {
+      console.error(`Scored ${results.length}/${cases.length} synthetic cases`);
+    }
   }
   const latencies = results.map((result) => result.ms).sort((a, b) => a - b);
   const groups = Object.fromEntries(
@@ -118,9 +122,11 @@ if (values.dry) {
         passed: false,
         error: status
           ? `upstream-${status[1]}`
-          : error instanceof DOMException
-            ? error.name
-            : "transport-or-contract",
+          : error instanceof AutomationLLMReplyError
+            ? error.kind
+            : error instanceof DOMException
+              ? error.name
+              : "transport-or-contract",
         inputTokens: 0,
         outputTokens: 0,
       };
