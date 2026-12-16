@@ -1,5 +1,4 @@
 import AppIntents
-import CryptoKit
 import Foundation
 import UniformTypeIdentifiers
 
@@ -16,6 +15,9 @@ import UniformTypeIdentifiers
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
+      guard ProcessInfo.processInfo.arguments.contains("-prototype-durable-ledger") else {
+        return .result(dialog: "shortcuts.photo.unavailable")
+      }
       if let type = image.type, !type.conforms(to: .image) {
         return .result(dialog: "chat.photo.failure")
       }
@@ -42,23 +44,20 @@ import UniformTypeIdentifiers
       try Task.checkCancellation()
       guard photo.review != .sensitive else { return .result(dialog: "chat.photo.sensitive") }
 
-      let digest = Array(SHA256.hash(data: data).prefix(16))
-      let id = UUID(
-        uuid: (
-          digest[0], digest[1], digest[2], digest[3], digest[4], digest[5], digest[6], digest[7],
-          digest[8], digest[9], digest[10], digest[11], digest[12], digest[13], digest[14],
-          digest[15]
-        ))
+      let fingerprint = AgentPhotoReview.fingerprint(for: data)
       let language =
         AppLanguage.preferences.string(forKey: AppLanguage.preferenceKey)
         .flatMap(AppLanguage.init(rawValue:)) ?? .system
       let source = language.locale(following: .current).appString("entry.photo.source")
       do {
         let store = SyntheticManualEntry.MemoryStore.forPrototype()
-        guard try store.saveShortcutPhotoDraft(photo, id: id, source: source) != nil else {
+        guard
+          let draft = try store.saveShortcutPhotoDraft(
+            photo, fingerprint: fingerprint, source: source)
+        else {
           return .result(dialog: "shortcuts.photo.alreadyReviewed")
         }
-        NotificationCenter.default.post(name: Self.draftAvailable, object: id)
+        NotificationCenter.default.post(name: Self.draftAvailable, object: draft.id)
         return .result(dialog: "shortcuts.photo.saved")
       } catch {
         return .result(dialog: "shortcuts.photo.unavailable")

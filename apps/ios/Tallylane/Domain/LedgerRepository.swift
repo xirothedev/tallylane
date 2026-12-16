@@ -928,15 +928,38 @@ final class LedgerRepository {
       }
     }
 
-    func insertShortcutPhotoDraft(_ draft: SyntheticManualEntry.DraftRecord) throws {
-      let key = draft.id.uuidString
+    func insertShortcutPhotoDraft(_ draft: SyntheticManualEntry.DraftRecord, fingerprint: String)
+      throws -> UUID?
+    {
       let bytes = try JSONEncoder().encode(draft)
-      try queue.write { db in
-        try db.execute(
+      return try queue.write { db in
+        // Keep the fingerprint with editor provenance, never in the random
+        // record identifier or tombstone. Check only current records and drafts.
+        if let match = try Row.fetchOne(
+          db,
           sql: """
-            INSERT INTO editor_entries (id, version, payload)
-            SELECT ?, 0, ? WHERE NOT EXISTS (SELECT 1 FROM editor_entries WHERE id = ?)
-            """, arguments: [key, bytes, key])
+            SELECT e.id, e.version FROM editor_entries e
+            LEFT JOIN records r ON r.id = e.id AND r.version = e.version
+            WHERE (e.version = 0 OR r.id IS NOT NULL)
+            AND EXISTS (
+              SELECT 1 FROM json_each(CAST(e.payload AS TEXT),
+                CASE WHEN e.version = 0 THEN '$.draft.photoFingerprints'
+                  ELSE '$.photoFingerprints' END)
+              WHERE value = ?
+            )
+            ORDER BY e.version DESC LIMIT 1
+            """, arguments: [fingerprint])
+        {
+          let version: Int64 = match["version"]
+          if version > 0 { return nil }
+          let id: String = match["id"]
+          guard let uuid = UUID(uuidString: id) else { throw RepositoryError.incompatibleSchema }
+          return uuid
+        }
+        try db.execute(
+          sql: "INSERT INTO editor_entries (id, version, payload) VALUES (?, 0, ?)",
+          arguments: [draft.id.uuidString, bytes])
+        return draft.id
       }
     }
 

@@ -700,19 +700,10 @@ struct AppShell: View {
 
   #if DEBUG
     private func saveImageDraft(_ details: AgentPhotoReview.Details) -> Bool {
-      let review = details.review
-      guard review != .sensitive else { return false }
+      guard details.review != .sensitive else { return false }
       var draft = SyntheticManualEntry.Draft(convention: .preferred)
-      draft.source = locale.appString("entry.photo.source")
-      if let description = details.description { draft.note = description }
-      if let date = details.date {
-        draft.date = date
-        draft.timeZoneID = "Asia/Ho_Chi_Minh"
-      }
-      if case .suggestion(let amount, let inflow) = review {
-        draft.amountText = String(amount)
-        if let inflow { draft.direction = inflow ? .inflow : .outflow }
-      }
+      draft.suggestPhotoFields(
+        details, source: locale.appString("entry.photo.source"), includeDate: true)
       do {
         _ = try draftStore.writeDraft(draft, id: nil)
         draftsRevision += 1

@@ -46,24 +46,27 @@ export class CloudAutomationController {
     @CurrentSession() session: SessionPrincipal,
     @Body({ schema: cloudAutomationRequestSchema }) request: CloudAutomationRequest,
   ) {
-    if (!this.model) throw new ApiError("UNAVAILABLE");
-    if (!request.consent.approved || request.consent.provider !== this.model.id) {
+    const model = this.model;
+    if (!model) throw new ApiError("UNAVAILABLE");
+    if (!request.consent.approved || request.consent.provider !== model.id) {
       throw new ApiError("FORBIDDEN");
     }
     if (this.running.has(session.accountId)) throw new ApiError("CONFLICT");
     this.running.add(session.accountId);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 10_000);
+    const inference = Promise.resolve().then(() =>
+      model.generate(request.input, controller.signal),
+    );
+    const release = () => this.running.delete(session.accountId);
+    void inference.then(release, release);
     try {
       const timeout = new Promise<never>((_, reject) => {
         controller.signal.addEventListener("abort", () => reject(new ApiError("UNAVAILABLE")), {
           once: true,
         });
       });
-      const modelReply = await Promise.race([
-        this.model.generate(request.input, controller.signal),
-        timeout,
-      ]);
+      const modelReply = await Promise.race([inference, timeout]);
       const result = cloudAutomationReplySchema.safeParse(modelReply);
       if (
         !result.success ||
@@ -76,7 +79,6 @@ export class CloudAutomationController {
       throw new ApiError("UNAVAILABLE");
     } finally {
       clearTimeout(timer);
-      this.running.delete(session.accountId);
     }
   }
 }

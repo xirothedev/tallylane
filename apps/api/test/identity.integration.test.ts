@@ -112,6 +112,17 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     });
   }
 
+  function requestAutomation(token: string | undefined, body: object) {
+    return fetch(new URL("/v1/me/cloud-ai/automation-draft", baseUrl), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(body),
+    });
+  }
+
   it("sends only an explicitly permitted Automation draft request through the App API", async () => {
     const session = await exchange(await prepare("apple", "register", "cloud-draft-test"));
     const input = {
@@ -120,34 +131,62 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
       answers: ["Xem lại tiền đi chợ mỗi tuần"],
     };
     const consent = { provider: "synthetic-model", approved: true };
-    const send = (token: string | undefined, body: object) =>
-      fetch(new URL("/v1/me/cloud-ai/automation-draft", baseUrl), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify(body),
-      });
-    expect((await send(undefined, { input, consent })).status).toBe(401);
+    const send = (body: object) => requestAutomation(session.accessToken, body);
+    expect((await requestAutomation(undefined, { input, consent })).status).toBe(401);
+    expect((await send({ input, consent: { ...consent, approved: false } })).status).toBe(403);
     expect(
-      (await send(session.accessToken, { input, consent: { ...consent, approved: false } })).status,
+      (await send({ input, consent: { ...consent, provider: "other-provider" } })).status,
     ).toBe(403);
-    expect((await send(session.accessToken, { input, consent, ledger: [] })).status).toBe(400);
+    expect((await send({ input, consent, ledger: [] })).status).toBe(400);
     expect(automationCalls).toEqual([]);
 
-    const result = await send(session.accessToken, { input, consent });
+    const result = await send({ input, consent });
     expect(result.status).toBe(200);
     expect(result.headers.get("cache-control")).toBe("no-store");
     expect(await result.json()).toEqual(automationOutput);
     expect(automationCalls).toEqual([input]);
 
+    const revision = {
+      operation: "revise",
+      locale: "vi-VN",
+      title: "Review groceries",
+      instructions: "Review weekly.",
+      request: "Chuyển sang thứ Sáu",
+    };
+    automationOutput = { kind: "draft", title: "Review groceries", instructions: "Review Friday." };
+    const revised = await send({ input: revision, consent });
+    expect(revised.status).toBe(200);
+    expect(await revised.json()).toEqual(automationOutput);
+    automationOutput = { kind: "question", question: "Which day?" };
+    expect((await send({ input: revision, consent })).status).toBe(503);
+
     automationOutput = { ...(automationOutput as object), approved: true };
-    expect((await send(session.accessToken, { input, consent })).status).toBe(503);
+    expect((await send({ input, consent })).status).toBe(503);
     expect((await profile(session.accessToken, "DELETE")).status).toBe(204);
-    expect((await send(session.accessToken, { input, consent })).status).toBe(401);
-    expect(automationCalls).toEqual([input, input]);
+    expect((await send({ input, consent })).status).toBe(401);
+    expect(automationCalls).toEqual([input, revision, revision, input]);
   });
+
+  it("keeps the account's inference slot until an aborted provider call settles", async () => {
+    const session = await exchange(await prepare("apple", "register", "slow-cloud-draft-test"));
+    const body = {
+      input: { operation: "draft", locale: "vi-VN", answers: ["Nhắc xem lại chi tiêu"] },
+      consent: { provider: "synthetic-model", approved: true },
+    };
+    const reply = automationOutput;
+    const slowProvider = Promise.withResolvers<unknown>();
+    automationOutput = slowProvider.promise;
+    try {
+      expect((await requestAutomation(session.accessToken, body)).status).toBe(503);
+      expect((await requestAutomation(session.accessToken, body)).status).toBe(409);
+      expect(automationCalls).toEqual([body.input]);
+    } finally {
+      automationOutput = reply;
+      slowProvider.resolve(reply);
+    }
+    expect((await requestAutomation(session.accessToken, body)).status).toBe(200);
+    expect(automationCalls).toEqual([body.input, body.input]);
+  }, 20_000);
 
   it("requires registration intent and exposes a minimal profile only to its active session", async () => {
     const subject = crypto.randomUUID();

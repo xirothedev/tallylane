@@ -565,27 +565,33 @@
           photoNotice = "entry.photo.review"
           return
         }
-        var reviewedDraft = draft
-        if reviewedDraft.source.isEmpty {
-          reviewedDraft.source = locale.appString("entry.photo.source")
+        let fingerprint = AgentPhotoReview.fingerprint(for: data)
+        try store.refreshFromRepository()
+        if store.records.contains(where: {
+          $0.draft.photoFingerprints?.contains(fingerprint) == true
+        }) {
+          photoPreview = nil
+          photoNotice = "shortcuts.photo.alreadyReviewed"
+          return
         }
-        if let description = details.description, reviewedDraft.note.isEmpty {
-          reviewedDraft.note = description
-        }
-        if let date = details.date, currentDraftID == nil, reviewedDraft.date == unmodifiedPhotoDate
-        {
-          reviewedDraft.date = date
-          reviewedDraft.timeZoneID = "Asia/Ho_Chi_Minh"
-          unmodifiedPhotoDate = date
-        }
-        switch details.review {
-        case .suggestion(let amount, let inflow):
-          if reviewedDraft.amountText.isEmpty, reviewedDraft.currency == "VND" {
-            reviewedDraft.amountText = String(amount)
-            if let inflow, reviewedDraft.direction == .unresolved {
-              reviewedDraft.direction = inflow ? .inflow : .outflow
-            }
+        if let existing = store.drafts.first(where: {
+          $0.id != currentDraftID && $0.draft.photoFingerprints?.contains(fingerprint) == true
+        }) {
+          if draft == lastSavedDraft, currentDraftID == nil, editingRecord == nil {
+            loadDraft(existing)
           }
+          photoPreview = nil
+          photoNotice = "entry.photo.existingDraft"
+          return
+        }
+        var reviewedDraft = draft
+        let includeDate = currentDraftID == nil && draft.date == unmodifiedPhotoDate
+        reviewedDraft.suggestPhotoFields(
+          details, source: locale.appString("entry.photo.source"), includeDate: includeDate)
+        if includeDate { unmodifiedPhotoDate = reviewedDraft.date }
+        reviewedDraft.retainPhotoFingerprints([fingerprint])
+        switch details.review {
+        case .suggestion:
           photoNotice = "entry.photo.review"
         case .needsReview:
           photoNotice = "chat.photo.noAmount"

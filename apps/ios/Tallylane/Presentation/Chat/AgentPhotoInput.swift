@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import ImageIO
 import SwiftUI
@@ -13,6 +14,10 @@ enum AgentPhotoReview: Equatable {
     var review: AgentPhotoReview
     var date: Date?
     var description: String?
+  }
+
+  nonisolated static func fingerprint(for data: Data) -> String {
+    SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
   }
 
   static func read(_ image: CGImage) async throws -> Self {

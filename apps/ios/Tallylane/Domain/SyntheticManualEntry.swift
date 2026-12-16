@@ -35,7 +35,30 @@ enum AmountInputConvention: String, CaseIterable, Codable {
       var source = ""
       var date = Date()
       var timeZoneID = TimeZone.current.identifier
+      var photoFingerprints: [String]? = nil
       var hasCategory: Bool { !category.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+      mutating func suggestPhotoFields(
+        _ photo: AgentPhotoReview.Details, source: String, includeDate: Bool
+      ) {
+        if self.source.isEmpty { self.source = source }
+        if note.isEmpty, let description = photo.description { note = description }
+        if includeDate, let date = photo.date {
+          self.date = date
+          timeZoneID = "Asia/Ho_Chi_Minh"
+        }
+        if case .suggestion(let amount, let inflow) = photo.review,
+          amountText.isEmpty, currency == "VND"
+        {
+          amountText = String(amount)
+          if direction == .unresolved, let inflow { direction = inflow ? .inflow : .outflow }
+        }
+      }
+
+      mutating func retainPhotoFingerprints(_ fingerprints: [String]) {
+        guard !fingerprints.isEmpty else { return }
+        photoFingerprints = Set((photoFingerprints ?? []) + fingerprints).sorted()
+      }
 
       func dateText(locale: Locale) -> String {
         let style = Date.FormatStyle(
@@ -193,7 +216,6 @@ enum AmountInputConvention: String, CaseIterable, Codable {
       let id: UUID
       var draft: Draft
       var revision = UUID()
-      var fromShortcutPhoto: Bool? = nil
     }
 
     struct DraftInboxItem: Identifiable, Equatable {
@@ -369,18 +391,12 @@ enum AmountInputConvention: String, CaseIterable, Codable {
       }
 
       static func forPrototype() -> MemoryStore {
-        let arguments = Array(ProcessInfo.processInfo.arguments.dropFirst())
-        let flag = arguments.firstIndex(of: "-prototype-durable-ledger")
-        if flag == nil,
-          arguments.contains(where: {
-            $0.hasPrefix("-prototype-") || $0.hasPrefix("-debug-") || $0.hasPrefix("--synthetic-")
-          })
-        {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let flag = arguments.firstIndex(of: "-prototype-durable-ledger") else {
           return MemoryStore()
         }
-        let namespace = flag.flatMap { index in
-          arguments.dropFirst(index + 1).first.flatMap(UUID.init(uuidString:))?.uuidString
-        }
+        let namespace = arguments.dropFirst(flag + 1).first.flatMap(UUID.init(uuidString:))?
+          .uuidString
         do {
           let base = try LedgerStorage.applicationSupportRoot()
           let directory = base.appending(path: "SyntheticEditor", directoryHint: .isDirectory)
@@ -426,8 +442,7 @@ enum AmountInputConvention: String, CaseIterable, Codable {
         guard !unavailable else { throw LedgerRepository.RepositoryError.storageFailure }
         let old = id.flatMap { self.draft(id: $0) }
         if id != nil, old?.revision != expectedRevision || old == nil { throw PreviewError.stale }
-        let record = DraftRecord(
-          id: old?.id ?? UUID(), draft: draft, fromShortcutPhoto: old?.fromShortcutPhoto)
+        let record = DraftRecord(id: old?.id ?? UUID(), draft: draft)
         try repository?.saveEditorDraft(record, replacing: old?.revision)
         if let index = drafts.firstIndex(where: { $0.id == record.id }) {
           drafts[index] = record
@@ -437,26 +452,18 @@ enum AmountInputConvention: String, CaseIterable, Codable {
         return record
       }
 
-      func saveShortcutPhotoDraft(_ photo: AgentPhotoReview.Details, id: UUID, source: String)
-        throws -> DraftRecord?
-      {
+      func saveShortcutPhotoDraft(
+        _ photo: AgentPhotoReview.Details, fingerprint: String, source: String
+      ) throws -> DraftRecord? {
         guard photo.review != .sensitive else { return nil }
         guard let repository else { throw LedgerRepository.RepositoryError.storageFailure }
         var draft = Draft(convention: .preferred)
-        draft.source = source
-        draft.note = photo.description ?? ""
-        if let date = photo.date {
-          draft.date = date
-          draft.timeZoneID = "Asia/Ho_Chi_Minh"
-        }
-        if case .suggestion(let amount, let inflow) = photo.review {
-          draft.amountText = String(amount)
-          if let inflow { draft.direction = inflow ? .inflow : .outflow }
-        }
-        try repository.insertShortcutPhotoDraft(
-          DraftRecord(id: id, draft: draft, fromShortcutPhoto: true))
+        draft.suggestPhotoFields(photo, source: source, includeDate: true)
+        draft.retainPhotoFingerprints([fingerprint])
+        let id = try repository.insertShortcutPhotoDraft(
+          DraftRecord(id: UUID(), draft: draft), fingerprint: fingerprint)
         try refreshFromRepository()
-        return self.draft(id: id)
+        return id.flatMap { self.draft(id: $0) }
       }
 
       func refreshFromRepository() throws {
@@ -632,10 +639,14 @@ enum AmountInputConvention: String, CaseIterable, Codable {
         return accepted
       }
 
-      private func replaceRecord(at index: Int, with accepted: Draft, completingDraftID: UUID?)
+      private func replaceRecord(at index: Int, with proposal: Draft, completingDraftID: UUID?)
         throws -> Draft
       {
         let existing = records[index]
+        let completing = completingDraftID.flatMap { self.draft(id: $0) }
+        var accepted = proposal
+        accepted.retainPhotoFingerprints(existing.draft.photoFingerprints ?? [])
+        accepted.retainPhotoFingerprints(completing?.draft.photoFingerprints ?? [])
         let (version, overflow) = existing.version.addingReportingOverflow(1)
         guard !overflow else { throw LedgerRepository.RepositoryError.conflict }
         let value = try accepted.ledgerValue()
@@ -648,7 +659,7 @@ enum AmountInputConvention: String, CaseIterable, Codable {
           possibleDuplicateOf: existing.possibleDuplicateOf)
         try repository?.writeEditorRecord(
           updated, replacing: existing.version,
-          completing: completingDraftID.flatMap { self.draft(id: $0) })
+          completing: completing)
         records[index] = updated
         if let completingDraftID { removeDraft(id: completingDraftID) }
         return accepted
@@ -724,11 +735,8 @@ enum AmountInputConvention: String, CaseIterable, Codable {
         }
         let value = try accepted.ledgerValue()
         let completing = completingDraftID.flatMap { self.draft(id: $0) }
-        // A confirmed photo draft retains its identity so re-sharing the same
-        // image cannot create another draft while the completed record exists.
-        let id = completing.flatMap { $0.fromShortcutPhoto == true ? $0.id : nil } ?? UUID()
         let record = Record(
-          id: id, draft: accepted, reviewed: reviewed, value: value, version: 1,
+          id: UUID(), draft: accepted, reviewed: reviewed, value: value, version: 1,
           revisions: [], possibleDuplicateOf: matching.map(\.id))
         try repository?.writeEditorRecord(
           record, replacing: nil, completing: completing,
