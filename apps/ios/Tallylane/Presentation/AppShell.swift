@@ -221,8 +221,19 @@ struct AppShell: View {
         if presented { diagnostics.record(.agentOpened) }
       }
       .onChange(of: scenePhase, initial: true) { _, phase in
-        if phase == .active { diagnostics.record(.appActive) }
+        guard phase == .active else { return }
+        diagnostics.record(.appActive)
+        #if DEBUG
+          if draftStore.isDurable, (try? draftStore.refreshFromRepository()) != nil {
+            draftsRevision += 1
+          }
+        #endif
       }
+      #if DEBUG
+        .onReceive(
+          NotificationCenter.default.publisher(for: IngestPhotoIntent.draftAvailable),
+          perform: openShortcutPhotoDraft)
+      #endif
       .onChange(of: isRegularWidth) { _, _ in dockPanel = nil }
       .task(id: scenePhase == .active ? locale.identifier : nil) {
         guard scenePhase == .active else { return }
@@ -575,6 +586,23 @@ struct AppShell: View {
   }
 
   #if DEBUG
+    private func openShortcutPhotoDraft(_ notification: Notification) {
+      guard let id = notification.object as? UUID else { return }
+      do {
+        try draftStore.refreshFromRepository()
+        draftsRevision += 1
+        if manualEntryRequest == nil, !mainChatPresented, detailChat == nil,
+          !creatingTask, creatingDocument == nil, !choosingDocumentLocation,
+          draftStore.draft(id: id) != nil
+        {
+          dockPanel = nil
+          manualEntryRequest = ManualEntryRequest(draftID: id, draftsOnly: false)
+        }
+      } catch {
+        // Leave the committed draft in storage. The next launch can reopen it.
+      }
+    }
+
     private var recordedTransactions: [SyntheticManualEntry.Record] {
       _ = draftsRevision
       return draftStore.records.sorted { $0.value.occurredAt > $1.value.occurredAt }
@@ -725,17 +753,21 @@ private struct ChatToolbarButton: View {
   let action: () -> Void
 
   var body: some View {
-    Button(action: action) {
+    let button = Button(action: action) {
       Image(systemName: AppDestination.chat.symbol)
         .font(.system(size: 16, weight: .semibold))
         .frame(minWidth: 44, minHeight: 44)
         .contentShape(Rectangle())
     }
-    .buttonStyle(.glass)
     .tint(colorScheme == .dark ? .white : .black)
     .accessibilityLabel(Text("navigation.chat"))
     .accessibilityIdentifier("chat.open")
     .id(colorScheme)
+    if #available(iOS 26.0, *) {
+      button.buttonStyle(.glass)
+    } else {
+      button.buttonStyle(.bordered)
+    }
   }
 }
 

@@ -143,7 +143,12 @@ final class QAScreenshotTests: XCTestCase {
     XCTAssertTrue(
       app.staticTexts["source.detail.title.\(sourceID)"].waitForExistence(timeout: 8),
       "Opened transaction detail should match the searched row")
-    app.dismissTopSheet()
+    let searchBack = app.navigationBars.buttons["Tìm kiếm"].firstMatch
+    if searchBack.exists {
+      searchBack.tap()
+    } else {
+      goBack(in: app)
+    }
     XCTAssertTrue(field.waitForExistence(timeout: 8))
     XCTAssertTrue(
       (field.value as? String)?.hasPrefix("thue") == true,

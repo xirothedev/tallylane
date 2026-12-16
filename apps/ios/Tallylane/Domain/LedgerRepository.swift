@@ -928,6 +928,18 @@ final class LedgerRepository {
       }
     }
 
+    func insertShortcutPhotoDraft(_ draft: SyntheticManualEntry.DraftRecord) throws {
+      let key = draft.id.uuidString
+      let bytes = try JSONEncoder().encode(draft)
+      try queue.write { db in
+        try db.execute(
+          sql: """
+            INSERT INTO editor_entries (id, version, payload)
+            SELECT ?, 0, ? WHERE NOT EXISTS (SELECT 1 FROM editor_entries WHERE id = ?)
+            """, arguments: [key, bytes, key])
+      }
+    }
+
     func deleteEditorDraft(id: UUID, revision: UUID) throws {
       try queue.write { db in
         try Self.checkEditorDraft(id, revision: revision, db: db)

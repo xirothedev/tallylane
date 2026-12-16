@@ -2,13 +2,11 @@ import Foundation
 import FoundationModels
 
 enum AutomationIntake {
-  @Generable
   enum Reply {
     case question(String)
     case draft(title: String, instructions: String)
   }
 
-  @Generable
   struct Revision {
     let title: String
     let instructions: String
@@ -19,12 +17,13 @@ enum AutomationIntake {
   }
 
   nonisolated static func isAvailable(in locale: Locale) -> Bool {
+    guard #available(iOS 26.0, *) else { return false }
     let model = SystemLanguageModel.default
     return model.isAvailable && model.supportsLocale(locale)
   }
 
   static func review(_ answers: [String], in locale: Locale) async throws -> Reply {
-    guard isAvailable(in: locale) else { throw Failure.unavailable }
+    guard #available(iOS 26.0, *), isAvailable(in: locale) else { throw Failure.unavailable }
     let session = LanguageModelSession(
       instructions: """
         Interview the speaker about an Automation to help them review their recorded finances.
@@ -37,10 +36,14 @@ enum AutomationIntake {
         access, or actions. Never imply that anything is approved, scheduled, or executing.
         """)
     do {
-      return try await session.respond(
-        to: answers.joined(separator: "\n"), generating: Reply.self
-      ).content
-    } catch LanguageModelError.unsupportedLanguageOrLocale {
+      switch try await session.respond(
+        to: answers.joined(separator: "\n"), generating: ModelReply.self
+      ).content {
+      case .question(let text): return .question(text)
+      case .draft(let title, let instructions):
+        return .draft(title: title, instructions: instructions)
+      }
+    } catch  where unsupportedLocale(error) {
       throw Failure.unavailable
     }
   }
@@ -48,7 +51,7 @@ enum AutomationIntake {
   static func revise(
     title: String, instructions: String, request: String, in locale: Locale
   ) async throws -> Revision {
-    guard isAvailable(in: locale) else { throw Failure.unavailable }
+    guard #available(iOS 26.0, *), isAvailable(in: locale) else { throw Failure.unavailable }
     let session = LanguageModelSession(
       instructions: """
         Revise the title and instructions of a financial Automation draft on the device.
@@ -57,16 +60,44 @@ enum AutomationIntake {
         or a change to configured sources, actions or schedule. Those are fields the user edits.
         """)
     do {
-      return try await session.respond(
+      let revision = try await session.respond(
         to: """
           Current title: \(title)
           Current instructions: \(instructions)
           Requested revision: \(request)
           """,
-        generating: Revision.self
+        generating: ModelRevision.self
       ).content
-    } catch LanguageModelError.unsupportedLanguageOrLocale {
+      return Revision(title: revision.title, instructions: revision.instructions)
+    } catch  where unsupportedLocale(error) {
       throw Failure.unavailable
     }
+  }
+
+  @available(iOS 26.0, *)
+  private static func unsupportedLocale(_ error: any Error) -> Bool {
+    if #available(iOS 27.0, *) {
+      guard let error = error as? LanguageModelError else { return false }
+      if case .unsupportedLanguageOrLocale = error { return true }
+    } else if let error = error as? LanguageModelSession.GenerationError,
+      case .unsupportedLanguageOrLocale = error
+    {
+      return true
+    }
+    return false
+  }
+
+  @available(iOS 26.0, *)
+  @Generable
+  fileprivate enum ModelReply {
+    case question(String)
+    case draft(title: String, instructions: String)
+  }
+
+  @available(iOS 26.0, *)
+  @Generable
+  fileprivate struct ModelRevision {
+    let title: String
+    let instructions: String
   }
 }

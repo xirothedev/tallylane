@@ -4,6 +4,7 @@ import SwiftUI
 import Vision
 
 enum AgentPhotoReview: Equatable {
+  nonisolated static let maximumImageBytes = 20_000_000
   case suggestion(amount: Int64, inflow: Bool?)
   case needsReview
   case sensitive
@@ -180,7 +181,7 @@ enum AgentPhotoReview: Equatable {
   }
 
   nonisolated static func image(from data: Data) -> CGImage? {
-    guard data.count <= 20_000_000,
+    guard data.count <= maximumImageBytes,
       let source = CGImageSourceCreateWithData(data as CFData, nil)
     else { return nil }
     let options: [CFString: Any] = [

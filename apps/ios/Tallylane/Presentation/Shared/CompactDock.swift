@@ -32,80 +32,90 @@ struct CompactDock: View {
   }
 
   var body: some View {
-    GlassEffectContainer(spacing: 12) {
-      ZStack(alignment: .bottomTrailing) {
-        if panel == nil {
-          HStack(spacing: 10) {
-            Group {
-              if searchActive {
-                searchControls
-              } else {
-                HStack(spacing: 4) {
-                  destinationButton(.inbox)
-                  destinationButton(.work)
-                  destinationButton(.transactions)
-                  moreButton
-                }
-                .padding(4)
-                .frame(width: navigationWidth)
-                .animation(reduceMotion ? nil : .snappy(duration: 0.24), value: selection)
-                .modifier(GlassControlSurface(shape: Capsule(), interactive: !reduceMotion))
-                .glassEffectID("navigation", in: dockTransition)
+    dockSurface
+      .animation(reduceMotion ? nil : .snappy(duration: 0.30), value: searchActive)
+      .animation(reduceMotion ? nil : .snappy(duration: 0.30), value: panel)
+      .padding(.horizontal, 16)
+      .padding(.vertical, 8)
+      .sheet(
+        isPresented: $chatPresented,
+        onDismiss: { startingAutomation.wrappedValue = false },
+        content: {
+          let chat = ChatPlaceholderView(
+            context: .general, startAutomation: startingAutomation.wrappedValue
+          )
+          .presentationDetents([.large])
+          .presentationDragIndicator(.visible)
+          if reduceMotion {
+            chat
+          } else {
+            chat.navigationTransition(.zoom(sourceID: AppDestination.chat, in: chatTransition))
+          }
+        }
+      )
+  }
+
+  @ViewBuilder private var dockSurface: some View {
+    if #available(iOS 26.0, *) {
+      GlassEffectContainer(spacing: 12) { dockContent }
+    } else {
+      dockContent
+    }
+  }
+
+  private var dockContent: some View {
+    ZStack(alignment: .bottomTrailing) {
+      if panel == nil {
+        HStack(spacing: 10) {
+          Group {
+            if searchActive {
+              searchControls
+            } else {
+              HStack(spacing: 4) {
+                destinationButton(.inbox)
+                destinationButton(.work)
+                destinationButton(.transactions)
+                moreButton
               }
+              .padding(4)
+              .frame(width: navigationWidth)
+              .animation(reduceMotion ? nil : .snappy(duration: 0.24), value: selection)
+              .modifier(GlassControlSurface(shape: Capsule(), interactive: !reduceMotion))
+              .dockGlassID("navigation", in: dockTransition)
             }
-            Color.clear.frame(width: 52, height: 52).allowsHitTesting(false)
           }
-          .transition(.identity)
+          Color.clear.frame(width: 52, height: 52).allowsHitTesting(false)
         }
+        .transition(.identity)
+      }
 
-        Color.clear
-          .frame(width: 52, height: 52)
-          .matchedTransitionSource(id: AppDestination.chat, in: chatTransition) { source in
-            source.clipShape(RoundedRectangle(cornerRadius: 26))
-          }
-          .allowsHitTesting(false)
-
-        if let panel {
-          actionPanel(panel)
-            .padding(.trailing, panel == .destinations ? 62 : 0)
-        } else {
-          Button {
-            searchFocus.wrappedValue = false
-            panel = .create
-          } label: {
-            Image(systemName: "plus")
-              .font(.system(size: 20, weight: .medium))
-              .frame(width: 52, height: 52)
-              .contentShape(Circle())
-          }
-          .foregroundStyle(PrototypeTheme.accent)
-          .modifier(GlassControlSurface(shape: Circle(), interactive: !reduceMotion))
-          .glassEffectID("add", in: dockTransition)
-          .accessibilityLabel(Text("dock.add"))
-          .accessibilityIdentifier("dock.add")
+      Color.clear
+        .frame(width: 52, height: 52)
+        .matchedTransitionSource(id: AppDestination.chat, in: chatTransition) { source in
+          source.clipShape(RoundedRectangle(cornerRadius: 26))
         }
+        .allowsHitTesting(false)
+
+      if let panel {
+        actionPanel(panel)
+          .padding(.trailing, panel == .destinations ? 62 : 0)
+      } else {
+        Button {
+          searchFocus.wrappedValue = false
+          panel = .create
+        } label: {
+          Image(systemName: "plus")
+            .font(.system(size: 20, weight: .medium))
+            .frame(width: 52, height: 52)
+            .contentShape(Circle())
+        }
+        .foregroundStyle(PrototypeTheme.accent)
+        .modifier(GlassControlSurface(shape: Circle(), interactive: !reduceMotion))
+        .dockGlassID("add", in: dockTransition)
+        .accessibilityLabel(Text("dock.add"))
+        .accessibilityIdentifier("dock.add")
       }
     }
-    .animation(reduceMotion ? nil : .snappy(duration: 0.30), value: searchActive)
-    .animation(reduceMotion ? nil : .snappy(duration: 0.30), value: panel)
-    .padding(.horizontal, 16)
-    .padding(.vertical, 8)
-    .sheet(
-      isPresented: $chatPresented,
-      onDismiss: { startingAutomation.wrappedValue = false },
-      content: {
-        let chat = ChatPlaceholderView(
-          context: .general, startAutomation: startingAutomation.wrappedValue
-        )
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
-        if reduceMotion {
-          chat
-        } else {
-          chat.navigationTransition(.zoom(sourceID: AppDestination.chat, in: chatTransition))
-        }
-      }
-    )
   }
 
   private var moreButton: some View {
@@ -201,7 +211,7 @@ struct CompactDock: View {
     .modifier(
       GlassControlSurface(shape: RoundedRectangle(cornerRadius: 24), interactive: false)
     )
-    .glassEffectID(active == .create ? "add" : "navigation", in: dockTransition)
+    .dockGlassID(active == .create ? "add" : "navigation", in: dockTransition)
     .accessibilityElement(children: .contain)
     .accessibilityAddTraits(.isModal)
     .accessibilityAction(.escape) { panel = nil }
@@ -241,7 +251,7 @@ struct CompactDock: View {
       .accessibilityLabel(Text("search.exit"))
       .accessibilityIdentifier("search.exit")
       SearchField(query: $searchQuery, focus: searchFocus)
-        .glassEffectID("navigation", in: dockTransition)
+        .dockGlassID("navigation", in: dockTransition)
     }
   }
 
@@ -295,12 +305,22 @@ struct GlassControlSurface<S: Shape>: ViewModifier {
 
   @ViewBuilder
   private func surface<Controls: View>(_ controls: Controls) -> some View {
-    if reduceTransparency {
+    if #available(iOS 26.0, *), !reduceTransparency {
+      controls.glassEffect(.regular.interactive(interactive), in: shape)
+    } else {
       controls
         .background(PrototypeTheme.raised, in: shape)
         .overlay(shape.stroke(PrototypeTheme.separator))
+    }
+  }
+}
+
+extension View {
+  @ViewBuilder fileprivate func dockGlassID(_ id: String, in namespace: Namespace.ID) -> some View {
+    if #available(iOS 26.0, *) {
+      glassEffectID(id, in: namespace)
     } else {
-      controls.glassEffect(.regular.interactive(interactive), in: shape)
+      self
     }
   }
 }

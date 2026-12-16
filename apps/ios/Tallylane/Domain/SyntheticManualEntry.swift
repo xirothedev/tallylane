@@ -193,6 +193,7 @@ enum AmountInputConvention: String, CaseIterable, Codable {
       let id: UUID
       var draft: Draft
       var revision = UUID()
+      var fromShortcutPhoto: Bool? = nil
     }
 
     struct DraftInboxItem: Identifiable, Equatable {
@@ -368,13 +369,18 @@ enum AmountInputConvention: String, CaseIterable, Codable {
       }
 
       static func forPrototype() -> MemoryStore {
-        let arguments = ProcessInfo.processInfo.arguments
-        guard let flag = arguments.firstIndex(of: "-prototype-durable-ledger") else {
+        let arguments = Array(ProcessInfo.processInfo.arguments.dropFirst())
+        let flag = arguments.firstIndex(of: "-prototype-durable-ledger")
+        if flag == nil,
+          arguments.contains(where: {
+            $0.hasPrefix("-prototype-") || $0.hasPrefix("-debug-") || $0.hasPrefix("--synthetic-")
+          })
+        {
           return MemoryStore()
         }
-        let next = flag + 1
-        let namespace =
-          arguments.indices.contains(next) ? UUID(uuidString: arguments[next])?.uuidString : nil
+        let namespace = flag.flatMap { index in
+          arguments.dropFirst(index + 1).first.flatMap(UUID.init(uuidString:))?.uuidString
+        }
         do {
           let base = try LedgerStorage.applicationSupportRoot()
           let directory = base.appending(path: "SyntheticEditor", directoryHint: .isDirectory)
@@ -420,7 +426,8 @@ enum AmountInputConvention: String, CaseIterable, Codable {
         guard !unavailable else { throw LedgerRepository.RepositoryError.storageFailure }
         let old = id.flatMap { self.draft(id: $0) }
         if id != nil, old?.revision != expectedRevision || old == nil { throw PreviewError.stale }
-        let record = DraftRecord(id: old?.id ?? UUID(), draft: draft)
+        let record = DraftRecord(
+          id: old?.id ?? UUID(), draft: draft, fromShortcutPhoto: old?.fromShortcutPhoto)
         try repository?.saveEditorDraft(record, replacing: old?.revision)
         if let index = drafts.firstIndex(where: { $0.id == record.id }) {
           drafts[index] = record
@@ -428,6 +435,35 @@ enum AmountInputConvention: String, CaseIterable, Codable {
           drafts.append(record)
         }
         return record
+      }
+
+      func saveShortcutPhotoDraft(_ photo: AgentPhotoReview.Details, id: UUID, source: String)
+        throws -> DraftRecord?
+      {
+        guard photo.review != .sensitive else { return nil }
+        guard let repository else { throw LedgerRepository.RepositoryError.storageFailure }
+        var draft = Draft(convention: .preferred)
+        draft.source = source
+        draft.note = photo.description ?? ""
+        if let date = photo.date {
+          draft.date = date
+          draft.timeZoneID = "Asia/Ho_Chi_Minh"
+        }
+        if case .suggestion(let amount, let inflow) = photo.review {
+          draft.amountText = String(amount)
+          if let inflow { draft.direction = inflow ? .inflow : .outflow }
+        }
+        try repository.insertShortcutPhotoDraft(
+          DraftRecord(id: id, draft: draft, fromShortcutPhoto: true))
+        try refreshFromRepository()
+        return self.draft(id: id)
+      }
+
+      func refreshFromRepository() throws {
+        guard let repository else { return }
+        let snapshot = try repository.editorSnapshot()
+        drafts = snapshot.drafts
+        records = snapshot.records
       }
 
       func deleteDraft(_ record: DraftRecord) throws {
@@ -687,11 +723,15 @@ enum AmountInputConvention: String, CaseIterable, Codable {
           throw PreviewError.incompleteForTransaction
         }
         let value = try accepted.ledgerValue()
+        let completing = completingDraftID.flatMap { self.draft(id: $0) }
+        // A confirmed photo draft retains its identity so re-sharing the same
+        // image cannot create another draft while the completed record exists.
+        let id = completing.flatMap { $0.fromShortcutPhoto == true ? $0.id : nil } ?? UUID()
         let record = Record(
-          id: UUID(), draft: accepted, reviewed: reviewed, value: value, version: 1,
+          id: id, draft: accepted, reviewed: reviewed, value: value, version: 1,
           revisions: [], possibleDuplicateOf: matching.map(\.id))
         try repository?.writeEditorRecord(
-          record, replacing: nil, completing: completingDraftID.flatMap { self.draft(id: $0) },
+          record, replacing: nil, completing: completing,
           matches: matching.map { ($0.id, $0.version) })
         records.append(record)
         if let completingDraftID { removeDraft(id: completingDraftID) }

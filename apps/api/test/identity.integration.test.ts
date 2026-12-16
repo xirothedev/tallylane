@@ -29,10 +29,14 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
   let seconds = 0;
   let start: number;
   let cleanup: SyntheticCleanup = async () => {};
+  let automationCalls: object[];
+  let automationOutput: unknown;
 
   beforeEach(async () => {
     seconds = 0;
     start = Date.now();
+    automationCalls = [];
+    automationOutput = { kind: "draft", title: "Review groceries", instructions: "Review weekly." };
     app = await createApi(
       {
         API_ENV: "test",
@@ -45,6 +49,13 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
       },
       () => new Date(start + seconds * 1_000),
       (kind, id, signal) => cleanup(kind, id, signal),
+      {
+        id: "synthetic-model",
+        async generate(input: object) {
+          automationCalls.push(input);
+          return automationOutput;
+        },
+      },
     );
     await app.listen(0, "127.0.0.1");
     baseUrl = await app.getUrl();
@@ -100,6 +111,43 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
       headers: { Authorization: `Bearer ${token}` },
     });
   }
+
+  it("sends only an explicitly permitted Automation draft request through the App API", async () => {
+    const session = await exchange(await prepare("apple", "register", "cloud-draft-test"));
+    const input = {
+      operation: "draft",
+      locale: "vi-VN",
+      answers: ["Xem lại tiền đi chợ mỗi tuần"],
+    };
+    const consent = { provider: "synthetic-model", approved: true };
+    const send = (token: string | undefined, body: object) =>
+      fetch(new URL("/v1/me/cloud-ai/automation-draft", baseUrl), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(body),
+      });
+    expect((await send(undefined, { input, consent })).status).toBe(401);
+    expect(
+      (await send(session.accessToken, { input, consent: { ...consent, approved: false } })).status,
+    ).toBe(403);
+    expect((await send(session.accessToken, { input, consent, ledger: [] })).status).toBe(400);
+    expect(automationCalls).toEqual([]);
+
+    const result = await send(session.accessToken, { input, consent });
+    expect(result.status).toBe(200);
+    expect(result.headers.get("cache-control")).toBe("no-store");
+    expect(await result.json()).toEqual(automationOutput);
+    expect(automationCalls).toEqual([input]);
+
+    automationOutput = { ...(automationOutput as object), approved: true };
+    expect((await send(session.accessToken, { input, consent })).status).toBe(503);
+    expect((await profile(session.accessToken, "DELETE")).status).toBe(204);
+    expect((await send(session.accessToken, { input, consent })).status).toBe(401);
+    expect(automationCalls).toEqual([input, input]);
+  });
 
   it("requires registration intent and exposes a minimal profile only to its active session", async () => {
     const subject = crypto.randomUUID();

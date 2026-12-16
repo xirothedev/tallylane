@@ -4,6 +4,41 @@
 
   @MainActor
   final class SyntheticManualEntryTests: XCTestCase {
+    func testShortcutPhotoCanBeRetriedWithoutOverwritingOrRecreatingDraft() async throws {
+      let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+      try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+      defer { try? FileManager.default.removeItem(at: root) }
+      let url = root.appending(path: "ledger.sqlite")
+      let id = UUID()
+      let photo = AgentPhotoReview.Details(review: .suggestion(amount: 42_000, inflow: false))
+      do {
+        let store = try SyntheticManualEntry.MemoryStore(repository: LedgerRepository(url: url))
+        let imported = try XCTUnwrap(
+          store.saveShortcutPhotoDraft(photo, id: id, source: "Transaction photo"))
+        XCTAssertEqual(imported.draft.amountText, "42000")
+        XCTAssertEqual(imported.draft.direction, .outflow)
+        XCTAssertFalse(imported.draft.directionConfirmed)
+        XCTAssertEqual(imported.draft.meaning, .unresolved)
+        XCTAssertTrue(store.records.isEmpty)
+        var edited = imported.draft
+        edited.note = "My corrected note"
+        _ = try store.writeDraft(edited, id: id, expectedRevision: imported.revision)
+      }
+      let store = try SyntheticManualEntry.MemoryStore(repository: LedgerRepository(url: url))
+      let reopened = try XCTUnwrap(
+        store.saveShortcutPhotoDraft(photo, id: id, source: "Transaction photo"))
+      XCTAssertEqual(reopened.draft.note, "My corrected note")
+      XCTAssertEqual(store.drafts.map(\.id), [id])
+      var final = reopened.draft
+      final.selectDirection(.outflow)
+      final.selectMeaning(.expense)
+      let preview = try store.makePreview(final, completingDraftID: id)
+      try store.accept(preview, currentDraft: final, completingDraftID: id)
+      XCTAssertNil(try store.saveShortcutPhotoDraft(photo, id: id, source: "Transaction photo"))
+      XCTAssertTrue(store.drafts.isEmpty)
+      XCTAssertEqual(store.records.count, 1)
+    }
+
     func testSignIsOnlySuggestedDirectionAndMeaningIsIndependent() async throws {
       var draft = SyntheticManualEntry.Draft()
       draft.amountText = "-120000"

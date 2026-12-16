@@ -16,7 +16,7 @@ The iPhone/iPad UI approval gate does not by itself validate Foundation Models, 
 
 ## 1. Platform verification and scaffolding
 
-- [ ] Record Xcode, Swift, SDK, and device versions; the owner chose iOS/iPadOS 27 as the initial deployment target. Verify actual supported configurations.
+- [ ] Record Xcode, Swift, SDK and device versions. The scaffold uses iOS/iPadOS 27. Verify the owner's updated iPhone target of iOS 18 or later and capture with MB Bank SMS alerts disabled. [Compatibility plan](docs/plans/ios-18-compatibility.md)
 - [ ] Try SystemLanguageModel, the Vietnamese locale, guided generation, and tool calling; measure errors, quality, tokens, speed, and data access while the device is locked.
 - [ ] Run the [DEVICE-FINDINGS](docs/DEVICE-FINDINGS.md) checklist, especially Notification/Message/Wallet fields, App Intent, background execution, iCloud, and permissions.
 - [ ] Run the bank capture pilot (MBBank, Techcombank, Vietcombank, Timo, MoMo): install the capture intent, configure the Shortcuts automations, and record redacted samples in [docs/bank-verification/matrix.md](docs/bank-verification/matrix.md); claim parsed support only after 20 samples per app.

@@ -31,6 +31,11 @@ import { OperationsController } from "../operations/operations.controller.js";
 import { Operations } from "../operations/operations.js";
 import { DiagnosticsController } from "../diagnostics/diagnostics.controller.js";
 import { SupportRetention } from "../support/support-retention.js";
+import {
+  CloudAutomationController,
+  SYNTHETIC_AUTOMATION_MODEL,
+  type SyntheticAutomationModel,
+} from "../automation/cloud-automation.controller.js";
 
 @Module({
   imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 30 }])],
@@ -45,6 +50,7 @@ import { SupportRetention } from "../support/support-retention.js";
     OperationsController,
     MaintenanceController,
     HostedSyncController,
+    CloudAutomationController,
   ],
   providers: [
     IdentityService,
@@ -66,10 +72,18 @@ import { SupportRetention } from "../support/support-retention.js";
   ],
 })
 export class IdentityModule {
-  static configure(cleanup?: SyntheticCleanup): DynamicModule {
+  static configure(
+    cleanup?: SyntheticCleanup,
+    automationModel?: SyntheticAutomationModel,
+  ): DynamicModule {
     return {
       module: IdentityModule,
-      providers: cleanup ? [{ provide: SYNTHETIC_CLEANUP, useValue: cleanup }] : [],
+      providers: [
+        ...(cleanup ? [{ provide: SYNTHETIC_CLEANUP, useValue: cleanup }] : []),
+        ...(automationModel
+          ? [{ provide: SYNTHETIC_AUTOMATION_MODEL, useValue: automationModel }]
+          : []),
+      ],
     };
   }
 }

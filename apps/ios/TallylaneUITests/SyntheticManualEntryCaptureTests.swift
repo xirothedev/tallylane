@@ -54,8 +54,7 @@ final class SyntheticManualEntryCaptureTests: XCTestCase {
     app.swipeUp()
     capture("03-iphone-vi-date-and-note")
     scrollTo(primary, in: app)
-    XCTAssertTrue(
-      primary.label.contains("Lưu giao dịch") || primary.label.contains("Save transaction"))
+    XCTAssertEqual(primary.label, "Xem trước bản thử")
     primary.tap()
     XCTAssertTrue(app.navigationBars["Xem trước"].waitForExistence(timeout: 5))
     XCTAssertTrue(app.navigationBars["Xem trước"].staticTexts["Xem trước"].isHittable)
@@ -89,8 +88,12 @@ final class SyntheticManualEntryCaptureTests: XCTestCase {
     app.swipeUp()
     capture("08b-iphone-vi-accessibility-amount-scrolled")
     XCTAssertEqual(amount.value as? String, "-9223372036854775807")
-    let returnKey = app.buttons["Done"].firstMatch
-    if returnKey.exists && returnKey.isHittable { returnKey.tap() }
+    let hideKeyboard = app.buttons["entry.keyboard.hide"]
+    if app.keyboards.firstMatch.exists {
+      XCTAssertTrue(hideKeyboard.waitForExistence(timeout: 5))
+      hideKeyboard.tap()
+      XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+    }
 
     let direction = app.buttons["entry.direction"]
     scrollTo(direction, in: app)
@@ -100,7 +103,9 @@ final class SyntheticManualEntryCaptureTests: XCTestCase {
     let meaning = app.buttons["entry.meaning"]
     scrollTo(meaning, in: app)
     meaning.tap()
-    app.buttons["entry.meaning.choice.expense"].tap()
+    let expense = app.buttons["entry.meaning.choice.expense"]
+    XCTAssertTrue(expense.waitForExistence(timeout: 5))
+    expense.tap()
 
     let primary = app.buttons["entry.primaryAction"]
     scrollTo(primary, in: app)

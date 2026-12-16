@@ -83,6 +83,7 @@
     @State private var saved = false
     @State private var savedDraft = false
     @State private var editingDate = false
+    @State private var choosingMeaning = false
     @State private var currentDraftID: UUID?
     @State private var currentDraftRevision: UUID?
     @State private var deletingDraft: SyntheticManualEntry.DraftRecord?
@@ -180,11 +181,24 @@
                   amountFocused = false
                   detailFocus = nil
                 }
+                .accessibilityIdentifier("entry.keyboard.hide")
               }
               .labelStyle(.iconOnly)
             }
           }
           .photosPicker(isPresented: $pickingPhoto, selection: $photoSelection, matching: .images)
+          .sheet(isPresented: $choosingMeaning) {
+            NavigationStack {
+              List { meaningOptions }
+                .navigationTitle("entry.meaning")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                  ToolbarItem(placement: .cancellationAction) {
+                    Button("entry.cancel") { choosingMeaning = false }
+                  }
+                }
+            }
+          }
           .task {
             guard fromPhoto, !openedPhotoPicker else { return }
             openedPhotoPicker = true
@@ -663,18 +677,21 @@
               : (draft.direction == .unresolved
                 ? "entry.status.unreviewed" : "entry.status.suggested")))
 
-        Menu {
-          ForEach(SyntheticManualEntry.Meaning.allCases, id: \.self) { value in
+        Group {
+          if dynamicTypeSize.isAccessibilitySize {
             Button {
-              draft.selectMeaning(value)
+              choosingMeaning = true
             } label: {
-              Text(LocalizedStringKey("entry.meaning." + value.rawValue))
+              choiceLabel("entry.meaning", value: "entry.meaning." + draft.meaning.rawValue)
             }
-            .accessibilityAddTraits(draft.meaning == value ? .isSelected : [])
-            .accessibilityIdentifier("entry.meaning.choice.\(value.rawValue)")
+            .buttonStyle(.plain)
+          } else {
+            Menu {
+              meaningOptions
+            } label: {
+              choiceLabel("entry.meaning", value: "entry.meaning." + draft.meaning.rawValue)
+            }
           }
-        } label: {
-          choiceLabel("entry.meaning", value: "entry.meaning." + draft.meaning.rawValue)
         }
         .tint(.primary)
         .accessibilityIdentifier("entry.meaning")
@@ -684,6 +701,19 @@
               ? "entry.status.selected"
               : (draft.meaning == .unresolved
                 ? "entry.status.unreviewed" : "entry.status.suggested")))
+      }
+    }
+
+    private var meaningOptions: some View {
+      ForEach(SyntheticManualEntry.Meaning.allCases, id: \.self) { value in
+        Button {
+          draft.selectMeaning(value)
+          choosingMeaning = false
+        } label: {
+          Text(LocalizedStringKey("entry.meaning." + value.rawValue))
+        }
+        .accessibilityAddTraits(draft.meaning == value ? .isSelected : [])
+        .accessibilityIdentifier("entry.meaning.choice.\(value.rawValue)")
       }
     }
 

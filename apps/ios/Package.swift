@@ -4,7 +4,7 @@ import PackageDescription
 // The shared package contains prototype state and the personal work model. The app supplies durable storage.
 let package = Package(
   name: "TallylanePrototype",
-  platforms: [.iOS("27.0"), .macOS(.v14)],
+  platforms: [.iOS(.v18), .macOS(.v14)],
   products: [
     .library(name: "TallylanePrototype", targets: ["TallylanePrototype"])
   ],

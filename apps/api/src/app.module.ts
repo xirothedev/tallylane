@@ -7,6 +7,7 @@ import { InfrastructureModule } from "./infrastructure.module.js";
 import { IdentityModule } from "./identity/identity.module.js";
 
 import type { SyntheticCleanup } from "./deletion/deletion-worker.js";
+import type { SyntheticAutomationModel } from "./automation/cloud-automation.controller.js";
 
 @Module({})
 export class AppModule {
@@ -14,13 +15,14 @@ export class AppModule {
     config: ApiConfiguration,
     clock: ApiClock,
     cleanup?: SyntheticCleanup,
+    automationModel?: SyntheticAutomationModel,
   ): DynamicModule {
     return {
       module: AppModule,
       imports: [
         InfrastructureModule.configure(config, clock),
         RedactionModule,
-        IdentityModule.configure(cleanup),
+        IdentityModule.configure(cleanup, automationModel),
       ],
       controllers: [AppController],
       providers: [AppService],
