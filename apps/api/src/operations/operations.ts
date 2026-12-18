@@ -124,6 +124,13 @@ export class Operations {
     if (!row || !this.state(row, this.clock()).enabled) throw new ApiError("UNAVAILABLE");
   }
 
+  async clientCapabilities() {
+    return {
+      rollout: await this.rollout(),
+      cloudAutomation: { available: !!this.config.llm },
+    };
+  }
+
   async rollout() {
     const now = this.clock();
     return Promise.all(

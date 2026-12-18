@@ -521,7 +521,12 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
       403,
     );
     const initial = await fetch(new URL("/v1/capabilities", baseUrl));
-    const [capability] = (await initial.json()) as { capability: string; revision: number }[];
+    const capabilities = (await initial.json()) as {
+      rollout: { capability: string; revision: number }[];
+      cloudAutomation: { available: boolean };
+    };
+    expect(capabilities.cloudAutomation).toEqual({ available: false });
+    const [capability] = capabilities.rollout;
     const command = {
       capability: capability.capability,
       revision: capability.revision,

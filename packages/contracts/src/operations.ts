@@ -8,6 +8,11 @@ export const rolloutStateSchema = z.strictObject({
   expiresAt: z.iso.datetime().nullable(),
 });
 export const rolloutStatesSchema = z.array(rolloutStateSchema);
+/** Public capability read: rollout state plus non-identifying AI availability. */
+export const clientCapabilitiesSchema = z.strictObject({
+  rollout: rolloutStatesSchema,
+  cloudAutomation: z.strictObject({ available: z.boolean() }),
+});
 export const rolloutChangeSchema = z.strictObject({
   capability: capabilitySchema,
   revision: z.int().nonnegative(),

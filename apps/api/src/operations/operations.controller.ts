@@ -10,6 +10,7 @@ import {
   incidentsSchema,
   rolloutChangeSchema,
   rolloutStateSchema,
+  clientCapabilitiesSchema,
   rolloutStatesSchema,
   serviceStatusSchema,
   targetIdSchema,
@@ -106,9 +107,9 @@ export class OperationsController {
   @Anonymous()
   @Get(API_ROUTES.clientCapabilities)
   @Header("Cache-Control", "no-store")
-  @ApiResult(200, "Available connected capabilities and expiration", rolloutStatesSchema, true)
+  @ApiResult(200, "Available connected capabilities and expiration", clientCapabilitiesSchema, true)
   @ApiFailures(429, 503)
   clientCapabilities() {
-    return this.operations.rollout();
+    return this.operations.clientCapabilities();
   }
 }
