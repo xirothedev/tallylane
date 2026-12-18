@@ -129,6 +129,47 @@ final class AutomationEventStreamTests: XCTestCase {
     }
   }
 
+  func testURLSessionTransportParsesServerSentEvents() async throws {
+    let session = stubbedSession(
+      status: 200,
+      body: "event: partial\ndata: {\"type\":\"partial\",\"reply\":{\"title\":\"A\"}}\n\nevent: final\ndata: {\"type\":\"final\",\"reply\":{\"kind\":\"question\",\"question\":\"Q?\"}}\n\n"
+    )
+    var events: [AutomationServerEvent] = []
+    for try await event in URLSessionAutomationTransport(session: session).events(
+      for: URLRequest(url: URL(string: "http://127.0.0.1:3000/v1/me/cloud-ai/automation-draft")!)
+    ) {
+      events.append(event)
+    }
+    XCTAssertEqual(events.map(\.name), ["partial", "final"])
+  }
+
+  func testURLSessionTransportRejectsAnUnauthorizedResponse() async {
+    let session = stubbedSession(status: 401, body: "")
+    do {
+      for try await _ in URLSessionAutomationTransport(session: session).events(
+        for: URLRequest(url: URL(string: "http://127.0.0.1:3000/v1/me/cloud-ai/automation-draft")!)
+      ) {}
+      XCTFail("Expected an unauthorized error")
+    } catch {
+      XCTAssertEqual(error as? AutomationStreamError, .unauthorized)
+    }
+  }
+
+  private func stubbedSession(status: Int, body: String) -> URLSession {
+    StubURLProtocol.response = (
+      HTTPURLResponse(
+        url: URL(string: "http://127.0.0.1:3000")!,
+        statusCode: status,
+        httpVersion: nil,
+        headerFields: ["Content-Type": "text/event-stream"]
+      )!,
+      Data(body.utf8)
+    )
+    let configuration = URLSessionConfiguration.ephemeral
+    configuration.protocolClasses = [StubURLProtocol.self]
+    return URLSession(configuration: configuration)
+  }
+
   private func collect(
     _ stream: AsyncThrowingStream<CloudAutomationStreamEvent, Error>
   ) async throws -> [CloudAutomationStreamEvent] {
@@ -147,6 +188,22 @@ private struct StaticTokens: AccessTokenProviding {
 private struct FailingTokens: AccessTokenProviding {
   struct Failure: Error {}
   func accessToken() async throws -> String { throw Failure() }
+}
+
+private class StubURLProtocol: URLProtocol {
+  nonisolated(unsafe) static var response: (HTTPURLResponse, Data)?
+
+  override class func canInit(with request: URLRequest) -> Bool { true }
+  override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+  override func startLoading() {
+    guard let (response, data) = Self.response else { return }
+    client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+    client?.urlProtocol(self, didLoad: data)
+    client?.urlProtocolDidFinishLoading(self)
+  }
+
+  override func stopLoading() {}
 }
 
 private final class RecordingTransport: AutomationEventTransport, @unchecked Sendable {

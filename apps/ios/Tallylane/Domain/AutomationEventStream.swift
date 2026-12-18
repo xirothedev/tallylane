@@ -130,8 +130,21 @@ nonisolated struct URLSessionAutomationTransport: AutomationEventTransport {
               : AutomationStreamError.http(http.statusCode)
           }
           var parser = AutomationEventParser()
-          for try await line in bytes.lines {
-            if let event = parser.consume(line) { continuation.yield(event) }
+          var line: [UInt8] = []
+          for try await byte in bytes {
+            if byte == 0x0A {
+              if let event = parser.consume(String(bytes: line, encoding: .utf8) ?? "") {
+                continuation.yield(event)
+              }
+              line.removeAll(keepingCapacity: true)
+            } else {
+              line.append(byte)
+            }
+          }
+          if !line.isEmpty,
+            let event = parser.consume(String(bytes: line, encoding: .utf8) ?? "")
+          {
+            continuation.yield(event)
           }
           continuation.finish()
         } catch is CancellationError {
