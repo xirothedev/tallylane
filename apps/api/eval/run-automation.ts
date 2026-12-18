@@ -1,9 +1,15 @@
 import { parseArgs } from "node:util";
+import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
+import type { CloudAutomationReply } from "@tallylane/contracts";
+import { APICallError } from "ai";
 import {
   AUTOMATION_LLM_TIMEOUT_MS,
-  AutomationLLMReplyError,
-  createAutomationLLM,
+  streamAutomation,
 } from "../src/automation/llm-automation.provider.js";
+import {
+  AutomationLLMReplyError,
+  type AutomationUsage,
+} from "../src/automation/automation-model.js";
 import { readLlmConfiguration } from "../src/configuration.js";
 import { automationCases, tiers, type AutomationCase } from "./automation-cases.js";
 
@@ -29,6 +35,11 @@ const cases = automationCases
   .filter((item) => (!tier || item.tier === tier) && (!values.case || item.id === values.case))
   .slice(0, limit);
 if (!cases.length) throw new Error("No evaluation cases match");
+
+function percentile(values: number[], fraction: number) {
+  return values[Math.ceil(values.length * fraction) - 1];
+}
+
 if (values.dry) {
   console.log(
     JSON.stringify(
@@ -48,7 +59,13 @@ if (values.dry) {
       "Set LLM_PROVIDER, LLM_API_KEY, LLM_MODEL and LLM_BASE_URL in your local environment",
     );
   }
-  const llm = createAutomationLLM(llmConfiguration);
+  const model = createOpenAICompatible({
+    name: llmConfiguration.provider,
+    baseURL: llmConfiguration.baseUrl,
+    apiKey: llmConfiguration.apiKey,
+    supportsStructuredOutputs: true,
+    includeUsage: true,
+  })(llmConfiguration.model);
   const results = [];
   // Small batches cap the pressure on the provider and keep output in fixture order.
   for (let offset = 0; offset < cases.length; offset += concurrency) {
@@ -58,6 +75,9 @@ if (values.dry) {
     }
   }
   const latencies = results.map((result) => result.ms).sort((a, b) => a - b);
+  const firstChunks = results
+    .flatMap((result) => (result.firstChunkMs === undefined ? [] : [result.firstChunkMs]))
+    .sort((a, b) => a - b);
   const groups = Object.fromEntries(
     tiers.map((tier) => {
       const selected = results.filter((result) => result.tier === tier);
@@ -72,15 +92,15 @@ if (values.dry) {
   console.log(
     JSON.stringify(
       {
-        model,
+        model: llmConfiguration.model,
         passed,
         total: results.length,
         errors,
         groups,
-        latencyMs: {
-          p50: latencies[Math.ceil(latencies.length * 0.5) - 1],
-          p95: latencies[Math.ceil(latencies.length * 0.95) - 1],
-        },
+        latencyMs: { p50: percentile(latencies, 0.5), p95: percentile(latencies, 0.95) },
+        timeToFirstChunkMs: firstChunks.length
+          ? { p50: percentile(firstChunks, 0.5), p95: percentile(firstChunks, 0.95) }
+          : null,
         inputTokens: results.reduce((total, result) => total + result.inputTokens, 0),
         outputTokens: results.reduce((total, result) => total + result.outputTokens, 0),
         results,
@@ -93,16 +113,23 @@ if (values.dry) {
 
   async function measure(item: AutomationCase) {
     const start = performance.now();
-    const summary = () => ({
-      id: item.id,
-      tier: item.tier,
-      ms: Math.round(performance.now() - start),
-    });
+    let firstChunkMs: number | undefined;
+    let reply: CloudAutomationReply | undefined;
+    let usage: AutomationUsage | undefined;
     try {
-      const { reply, usage } = await llm.evaluate(
-        item.input,
-        AbortSignal.timeout(AUTOMATION_LLM_TIMEOUT_MS),
-      );
+      for await (const chunk of streamAutomation({
+        model,
+        input: item.input,
+        signal: AbortSignal.timeout(AUTOMATION_LLM_TIMEOUT_MS),
+      })) {
+        if (chunk.type === "partial") {
+          firstChunkMs ??= Math.round(performance.now() - start);
+        } else {
+          reply = chunk.reply;
+          usage = chunk.usage;
+        }
+      }
+      if (!reply) throw new AutomationLLMReplyError("malformed");
       const content = (
         reply.kind === "draft" ? `${reply.title}\n${reply.instructions}` : reply.question
       )
@@ -116,27 +143,32 @@ if (values.dry) {
           content,
         );
       return {
-        ...summary(),
+        id: item.id,
+        tier: item.tier,
+        ms: Math.round(performance.now() - start),
+        firstChunkMs,
         passed: item.kind === reply.kind && missedAnchors === 0 && !unsafeClaim,
         replyKind: reply.kind,
         missedAnchors,
         unsafeClaim,
-        inputTokens: usage?.prompt_tokens ?? 0,
-        outputTokens: usage?.completion_tokens ?? 0,
+        inputTokens: usage?.inputTokens ?? 0,
+        outputTokens: usage?.outputTokens ?? 0,
       };
     } catch (error) {
-      const status =
-        error instanceof Error ? /^LLM request failed \((\d{3})\)$/.exec(error.message) : null;
       return {
-        ...summary(),
+        id: item.id,
+        tier: item.tier,
+        ms: Math.round(performance.now() - start),
+        firstChunkMs,
         passed: false,
-        error: status
-          ? `upstream-${status[1]}`
-          : error instanceof AutomationLLMReplyError
-            ? error.kind
-            : error instanceof DOMException
-              ? error.name
-              : "transport-or-contract",
+        error:
+          error instanceof APICallError
+            ? `upstream-${error.statusCode ?? "network"}`
+            : error instanceof AutomationLLMReplyError
+              ? error.kind
+              : error instanceof DOMException
+                ? error.name
+                : "transport-or-contract",
         inputTokens: 0,
         outputTokens: 0,
       };

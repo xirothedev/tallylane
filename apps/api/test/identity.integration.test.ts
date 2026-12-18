@@ -1,12 +1,14 @@
 import { execFileSync } from "node:child_process";
 import { ok } from "node:assert/strict";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SignJWT } from "jose";
 import {
   challengeResponseSchema,
   deletionStatusSchema,
   profileSchema,
   sessionSchema,
+  type CloudAutomationPreview,
+  type CloudAutomationReply,
 } from "@tallylane/contracts";
 import { Database } from "../src/database.js";
 import { readConfiguration } from "../src/configuration.js";
@@ -22,6 +24,20 @@ import { verifyCompiledRuntime } from "./compiled-runtime.js";
 const databaseUrl = process.env.TEST_DATABASE_URL;
 const proofSecret = "synthetic-integration-secret-not-used-outside-tests";
 const staffSecret = "synthetic-staff-secret-not-used-outside-tests";
+
+async function automationEvents(response: Response) {
+  const text = await response.text();
+  return text
+    .trim()
+    .split("\n\n")
+    .filter(Boolean)
+    .map((block) => {
+      const lines = block.split("\n");
+      const event = lines.find((line) => line.startsWith("event: "))?.slice(7);
+      const data = lines.find((line) => line.startsWith("data: "))?.slice(6);
+      return { event, data: data ? JSON.parse(data) : undefined };
+    });
+}
 
 describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract", () => {
   let app: Awaited<ReturnType<typeof createApi>>;
@@ -51,9 +67,11 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
       (kind, id, signal) => cleanup(kind, id, signal),
       {
         provider: "synthetic-model",
-        async generate(input: object) {
+        async *stream(input: object) {
           automationCalls.push(input);
-          return automationOutput;
+          const output = await automationOutput;
+          yield { type: "partial", reply: output as CloudAutomationPreview };
+          yield { type: "final", reply: output as CloudAutomationReply };
         },
       },
     );
@@ -149,7 +167,11 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     const result = await send({ input, consent });
     expect(result.status).toBe(200);
     expect(result.headers.get("cache-control")).toBe("no-store");
-    expect(await result.json()).toEqual(automationOutput);
+    expect(result.headers.get("content-type")).toContain("text/event-stream");
+    expect((await automationEvents(result)).at(-1)).toEqual({
+      event: "final",
+      data: { type: "final", reply: automationOutput },
+    });
     expect(automationCalls).toEqual([input]);
 
     const revision = {
@@ -162,12 +184,25 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     automationOutput = { kind: "draft", title: "Review groceries", instructions: "Review Friday." };
     const revised = await send({ input: revision, consent });
     expect(revised.status).toBe(200);
-    expect(await revised.json()).toEqual(automationOutput);
+    expect((await automationEvents(revised)).at(-1)).toEqual({
+      event: "final",
+      data: { type: "final", reply: automationOutput },
+    });
     automationOutput = { kind: "question", question: "Which day?" };
-    expect((await send({ input: revision, consent })).status).toBe(503);
+    const rejectedRevision = await send({ input: revision, consent });
+    expect(rejectedRevision.status).toBe(200);
+    expect((await automationEvents(rejectedRevision)).at(-1)).toEqual({
+      event: "error",
+      data: { type: "error", code: "UNAVAILABLE" },
+    });
 
     automationOutput = { ...(automationOutput as object), approved: true };
-    expect((await send({ input, consent })).status).toBe(503);
+    const rejectedOutput = await send({ input, consent });
+    expect(rejectedOutput.status).toBe(200);
+    expect((await automationEvents(rejectedOutput)).at(-1)).toEqual({
+      event: "error",
+      data: { type: "error", code: "UNAVAILABLE" },
+    });
     expect((await profile(session.accessToken, "DELETE")).status).toBe(204);
     expect((await send({ input, consent })).status).toBe(401);
     expect(automationCalls).toEqual([input, revision, revision, input]);
@@ -211,7 +246,10 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
           },
         );
         expect(result.status).toBe(200);
-        expect(await result.json()).toMatchObject({ kind: "draft", title: expect.any(String) });
+        expect((await automationEvents(result)).at(-1)).toMatchObject({
+          event: "final",
+          data: { reply: { kind: "draft", title: expect.any(String) } },
+        });
       } finally {
         await live.close();
       }
@@ -219,7 +257,7 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     60_000,
   );
 
-  it("keeps the account's inference slot until an aborted provider call settles", async () => {
+  it("keeps the account's inference slot until the provider stream settles", async () => {
     const session = await exchange(await prepare("apple", "register", "slow-cloud-draft-test"));
     const body = {
       input: { operation: "draft", locale: "vi-VN", answers: ["Nhắc xem lại chi tiêu"] },
@@ -228,14 +266,17 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     const reply = automationOutput;
     const slowProvider = Promise.withResolvers<unknown>();
     automationOutput = slowProvider.promise;
+    const first = requestAutomation(session.accessToken, body);
     try {
-      expect((await requestAutomation(session.accessToken, body)).status).toBe(503);
+      await vi.waitFor(() => expect(automationCalls).toEqual([body.input]));
       expect((await requestAutomation(session.accessToken, body)).status).toBe(409);
-      expect(automationCalls).toEqual([body.input]);
     } finally {
       automationOutput = reply;
       slowProvider.resolve(reply);
     }
+    const completed = await first;
+    expect(completed.status).toBe(200);
+    expect((await automationEvents(completed)).at(-1)).toMatchObject({ event: "final" });
     expect((await requestAutomation(session.accessToken, body)).status).toBe(200);
     expect(automationCalls).toEqual([body.input, body.input]);
   }, 20_000);

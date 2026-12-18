@@ -31,11 +31,12 @@ import { OperationsController } from "../operations/operations.controller.js";
 import { Operations } from "../operations/operations.js";
 import { DiagnosticsController } from "../diagnostics/diagnostics.controller.js";
 import { SupportRetention } from "../support/support-retention.js";
+import { CloudAutomationController } from "../automation/cloud-automation.controller.js";
 import {
-  CloudAutomationController,
   SYNTHETIC_AUTOMATION_MODEL,
   type SyntheticAutomationModel,
-} from "../automation/cloud-automation.controller.js";
+} from "../automation/automation-model.js";
+import { SubqAutomationModel } from "../automation/llm-automation.provider.js";
 
 @Module({
   imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 30 }])],
@@ -75,6 +76,7 @@ export class IdentityModule {
   static configure(
     cleanup?: SyntheticCleanup,
     automationModel?: SyntheticAutomationModel,
+    llmEnabled = false,
   ): DynamicModule {
     return {
       module: IdentityModule,
@@ -82,7 +84,12 @@ export class IdentityModule {
         ...(cleanup ? [{ provide: SYNTHETIC_CLEANUP, useValue: cleanup }] : []),
         ...(automationModel
           ? [{ provide: SYNTHETIC_AUTOMATION_MODEL, useValue: automationModel }]
-          : []),
+          : llmEnabled
+            ? [
+                SubqAutomationModel,
+                { provide: SYNTHETIC_AUTOMATION_MODEL, useExisting: SubqAutomationModel },
+              ]
+            : []),
       ],
     };
   }

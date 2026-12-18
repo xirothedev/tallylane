@@ -1,6 +1,11 @@
 import type { ApiErrorCode } from "@tallylane/contracts";
 import { applyDecorators } from "@nestjs/common";
-import { ApiBody, ApiResponse, type ApiBodyOptions } from "@nestjs/swagger";
+import {
+  ApiBody,
+  ApiResponse,
+  type ApiBodyOptions,
+  type ApiResponseOptions,
+} from "@nestjs/swagger";
 import { z } from "zod";
 import { safeErrorCode } from "./api-error.filter.js";
 
@@ -15,6 +20,20 @@ const noStore = { schema: { type: "string", enum: ["no-store"] } };
 export function ApiRequestBody(schema: z.ZodType) {
   type BodySchema = Extract<ApiBodyOptions, { schema: unknown }>["schema"];
   return ApiBody({ schema: openApiSchema(schema) as BodySchema });
+}
+
+type ResponseContent = NonNullable<ApiResponseOptions["content"]>;
+type ResponseSchema = ResponseContent[keyof ResponseContent]["schema"];
+
+/** Documents a server-sent events response with the schema of its event payloads. */
+export function ApiStreamResult(description: string, schema: z.ZodType) {
+  return ApiResponse({
+    status: 200,
+    description,
+    content: {
+      "text/event-stream": { schema: openApiSchema(schema) as ResponseSchema },
+    },
+  });
 }
 
 export function ApiResult(

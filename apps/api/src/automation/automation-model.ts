@@ -1,0 +1,28 @@
+import type {
+  CloudAutomationInput,
+  CloudAutomationPreview,
+  CloudAutomationReply,
+} from "@tallylane/contracts";
+
+export const SYNTHETIC_AUTOMATION_MODEL = Symbol("synthetic-automation-model");
+
+export type AutomationUsage = {
+  inputTokens: number;
+  outputTokens: number;
+};
+
+export type AutomationStreamChunk =
+  | { type: "partial"; reply: CloudAutomationPreview }
+  | { type: "final"; reply: CloudAutomationReply; usage?: AutomationUsage };
+
+export type SyntheticAutomationModel = {
+  provider: string;
+  timeoutMs?: number;
+  stream(input: CloudAutomationInput, signal: AbortSignal): AsyncIterable<AutomationStreamChunk>;
+};
+
+export class AutomationLLMReplyError extends Error {
+  constructor(readonly kind: "truncated" | "malformed" | "unsafe-output") {
+    super("Invalid Automation LLM response");
+  }
+}

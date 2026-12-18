@@ -34,3 +34,20 @@ export const cloudAutomationReplySchema = z.discriminatedUnion("kind", [
 
 export type CloudAutomationRequest = z.infer<typeof cloudAutomationRequestSchema>;
 export type CloudAutomationInput = z.infer<typeof input>;
+
+export const cloudAutomationPreviewSchema = z.strictObject({
+  kind: z.enum(["question", "draft"]).optional(),
+  question: z.string().optional(),
+  title: z.string().optional(),
+  instructions: z.string().optional(),
+});
+
+export const cloudAutomationStreamEventSchema = z.discriminatedUnion("type", [
+  z.strictObject({ type: z.literal("partial"), reply: cloudAutomationPreviewSchema }),
+  z.strictObject({ type: z.literal("final"), reply: cloudAutomationReplySchema }),
+  z.strictObject({ type: z.literal("error"), code: z.literal("UNAVAILABLE") }),
+]);
+
+export type CloudAutomationReply = z.infer<typeof cloudAutomationReplySchema>;
+export type CloudAutomationPreview = z.infer<typeof cloudAutomationPreviewSchema>;
+export type CloudAutomationStreamEvent = z.infer<typeof cloudAutomationStreamEventSchema>;

@@ -8,8 +8,7 @@ import { ApiErrorFilter } from "./http/api-error.filter.js";
 import { configureSwagger } from "./http/swagger.js";
 
 import type { SyntheticCleanup } from "./deletion/deletion-worker.js";
-import type { SyntheticAutomationModel } from "./automation/cloud-automation.controller.js";
-import { createAutomationLLM } from "./automation/llm-automation.provider.js";
+import type { SyntheticAutomationModel } from "./automation/automation-model.js";
 
 export async function createApi(
   environment: NodeJS.ProcessEnv,
@@ -21,7 +20,7 @@ export async function createApi(
   if (automationModel && (config.API_ENV !== "test" || !config.SYNTHETIC_PROOF_SECRET)) {
     throw new Error("Synthetic Automation inference requires local test authentication");
   }
-  const model = automationModel ?? (config.llm ? createAutomationLLM(config.llm) : undefined);
+  const model = automationModel;
   const adapter = new NodeAdapter();
   const app = await NestFactory.create(
     AppModule.configure(config, clock, cleanup, model),
