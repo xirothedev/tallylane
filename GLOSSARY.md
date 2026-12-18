@@ -110,6 +110,10 @@ _Avoid_: Animation, a fixed electricity-bill feature
 A proposal for an **Automation** awaiting user approval before activation.
 _Avoid_: Running Automation
 
+**Cloud Automation intake**:
+The flow of requesting an editable **Automation draft** from the Tallylane API when the device cannot run a supported local model or the user chooses cloud generation.
+_Avoid_: Cloud Automation, Remote Automation (the result is still an Automation draft)
+
 **Automation run**:
 A specific execution of an **Automation**, with a result or a reason it has not completed.
 _Avoid_: Automation, treating successful dispatch as completion

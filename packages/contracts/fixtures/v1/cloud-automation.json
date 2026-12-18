@@ -1,0 +1,37 @@
+{
+  "consent": { "provider": "subq", "approved": true },
+  "draftRequest": {
+    "input": {
+      "operation": "draft",
+      "locale": "vi-VN",
+      "answers": ["Nhắc tôi xem lại tiền đi chợ mỗi tuần"]
+    },
+    "consent": { "provider": "subq", "approved": true }
+  },
+  "revisionRequest": {
+    "input": {
+      "operation": "revise",
+      "locale": "vi-VN",
+      "title": "Xem tiền đi chợ",
+      "instructions": "Xem vào cuối tuần.",
+      "request": "Đổi sang thứ Sáu"
+    },
+    "consent": { "provider": "subq", "approved": true }
+  },
+  "events": {
+    "partial": { "type": "partial", "reply": { "kind": "draft", "title": "Xem tiền đi chợ" } },
+    "finalDraft": {
+      "type": "final",
+      "reply": {
+        "kind": "draft",
+        "title": "Xem tiền đi chợ",
+        "instructions": "Nhắc xem vào cuối mỗi tuần."
+      }
+    },
+    "finalQuestion": {
+      "type": "final",
+      "reply": { "kind": "question", "question": "Bạn muốn xem chi tiêu nào?" }
+    },
+    "error": { "type": "error", "code": "UNAVAILABLE" }
+  }
+}
