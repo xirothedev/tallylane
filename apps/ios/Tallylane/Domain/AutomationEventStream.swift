@@ -89,7 +89,8 @@ nonisolated struct AutomationStreamClient: Sendable {
           )
           urlRequest.httpBody = try JSONEncoder().encode(request)
           for try await event in transport.events(for: urlRequest) {
-            let decoded = try JSONDecoder().decode(CloudAutomationStreamEvent.self, from: event.data)
+            let decoded = try JSONDecoder().decode(
+              CloudAutomationStreamEvent.self, from: event.data)
             continuation.yield(decoded)
             switch decoded {
             case .partial: break
@@ -146,6 +147,7 @@ nonisolated struct URLSessionAutomationTransport: AutomationEventTransport {
           {
             continuation.yield(event)
           }
+          if let event = parser.consume("") { continuation.yield(event) }
           continuation.finish()
         } catch is CancellationError {
           continuation.finish()

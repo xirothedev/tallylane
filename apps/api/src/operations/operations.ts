@@ -127,7 +127,7 @@ export class Operations {
   async clientCapabilities() {
     return {
       rollout: await this.rollout(),
-      cloudAutomation: { available: !!this.config.llm },
+      cloudAutomation: { available: Boolean(this.config.llm) },
     };
   }
 

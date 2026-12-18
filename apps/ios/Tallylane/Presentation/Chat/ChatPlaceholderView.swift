@@ -50,8 +50,13 @@ struct ChatPlaceholderView: View {
   @State private var retryAutomationInput: String?
   @State private var manualAutomation: ManualAutomation?
   @State private var cloudAutomation: CloudAutomationSheet?
+  @State private var cloudAutomationMode = false
+  @AppStorage("automation.localModel") private var localModel = "apple"
   @AppStorage("agent.preferredTip") private var preferredTip = ""
   private var automationPending: Bool { automationRequest != nil }
+  private var localAutomationAvailable: Bool {
+    localModel == "apple" && AutomationIntake.isAvailable(in: locale)
+  }
   @State private var automationError: LocalizedStringKey?
   @AccessibilityFocusState private var panelFocused: Bool
 
@@ -525,7 +530,9 @@ struct ChatPlaceholderView: View {
           input: sheet.input,
           revisionID: sheet.revisionID,
           onQuestion: { acceptCloudQuestion($0, instruction: sheet.instruction) },
-          onDraft: { acceptCloudDraft($0, instructions: $1, revisionID: $2, instruction: sheet.instruction) }
+          onDraft: {
+            acceptCloudDraft($0, instructions: $1, revisionID: $2, instruction: sheet.instruction)
+          }
         )
       }
       .confirmationDialog(
@@ -903,7 +910,7 @@ struct ChatPlaceholderView: View {
             .accessibilityIdentifier("chat.composer")
         #endif
 
-        if automationMode && !automationPending && CloudAutomationConfiguration.isConfigured {
+        if automationMode && !automationPending && CloudAutomationConfiguration.isAvailable {
           Button {
             let instruction = editingText.trimmingCharacters(in: .whitespacesAndNewlines)
             if instruction.isEmpty {
@@ -1272,8 +1279,16 @@ struct ChatPlaceholderView: View {
         automationError = photo == nil ? "automation.prompt" : "automation.textOnly"
         return
       }
-      guard AutomationIntake.isAvailable(in: locale) else {
-        if CloudAutomationConfiguration.isConfigured {
+      if cloudAutomationMode {
+        if CloudAutomationConfiguration.isAvailable {
+          presentCloudDraft(instruction)
+        } else {
+          manualAutomation = ManualAutomation(title: "", instructions: instruction)
+        }
+        return
+      }
+      guard localAutomationAvailable else {
+        if localModel != "manual", CloudAutomationConfiguration.isAvailable {
           automationMode = true
           presentCloudDraft(instruction)
         } else {
@@ -1305,8 +1320,8 @@ struct ChatPlaceholderView: View {
   }
 
   private func beginAutomation() {
-    guard AutomationIntake.isAvailable(in: locale) else {
-      if CloudAutomationConfiguration.isConfigured, !editingText.isEmpty {
+    guard localAutomationAvailable else {
+      if localModel != "manual", CloudAutomationConfiguration.isAvailable, !editingText.isEmpty {
         automationMode = true
         presentCloudDraft(editingText)
       } else {
@@ -1327,6 +1342,7 @@ struct ChatPlaceholderView: View {
   private func cancelAutomationIntake() {
     guard !composerHasMarkedText else { return }
     automationMode = false
+    cloudAutomationMode = false
     automationAnswers = []
     retryAutomationInput = nil
     automationError = nil
@@ -1353,8 +1369,8 @@ struct ChatPlaceholderView: View {
       automationError = "automation.review.sampleRevisionUnavailable"
       return false
     }
-    guard AutomationIntake.isAvailable(in: locale) else {
-      if CloudAutomationConfiguration.isConfigured {
+    guard localAutomationAvailable else {
+      if localModel != "manual", CloudAutomationConfiguration.isAvailable {
         cloudAutomation = CloudAutomationSheet(
           input: .revise(
             locale: locale.identifier, title: title, instructions: instructions, request: request),
@@ -1385,11 +1401,20 @@ struct ChatPlaceholderView: View {
     let instruction: String
   }
 
-  private func presentCloudDraft(_ instruction: String) {
+  private func presentCloudDraft(_ raw: String) {
+    var instruction = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+    if instruction.hasPrefix("/automation") {
+      instruction = String(instruction.dropFirst("/automation".count))
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    guard !instruction.isEmpty, instruction.count <= 1_000 else {
+      automationError = instruction.isEmpty ? "automation.prompt" : "automation.textOnly"
+      return
+    }
     cloudAutomation = CloudAutomationSheet(
       input: .draft(
         locale: locale.identifier,
-        answers: Array(automationAnswers.suffix(4)) + [instruction]
+        answers: Array(automationAnswers.suffix(3)) + [instruction]
       ),
       revisionID: nil,
       instruction: instruction
@@ -1404,6 +1429,7 @@ struct ChatPlaceholderView: View {
       diagnostics.record(.automationIntakeFailed)
       return
     }
+    cloudAutomationMode = true
     store.recordAutomationIntakeQuestion(String(question.prefix(500)))
     automationAnswers.append(contentsOf: [instruction, String(question.prefix(500))])
     diagnostics.record(.automationIntakeQuestion)
@@ -1412,6 +1438,7 @@ struct ChatPlaceholderView: View {
   private func acceptCloudDraft(
     _ title: String, instructions: String, revisionID: String?, instruction: String
   ) {
+    cloudAutomationMode = false
     if let id = revisionID {
       guard let item = store.item(id), [.draft, .awaitingApproval].contains(item.status),
         let previousTitle = item.customTitle,
@@ -1517,8 +1544,12 @@ struct ChatPlaceholderView: View {
       }
     } catch AutomationIntake.Failure.unavailable {
       if !Task.isCancelled {
-        automationError = "automation.unavailable"
-        diagnostics.record(.automationIntakeFailed)
+        if CloudAutomationConfiguration.isAvailable {
+          presentCloudDraft(instruction)
+        } else {
+          automationError = "automation.unavailable"
+          diagnostics.record(.automationIntakeFailed)
+        }
       }
     } catch {
       if !Task.isCancelled {

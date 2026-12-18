@@ -9,6 +9,7 @@ struct CloudAISettingsView: View {
   @State private var importingModel = false
   @State private var importedModel: ImportedModel?
   @State private var importFailed = false
+  @State private var removeFailed = false
   private let modelStore = ImportedModelStore()
 
   private enum LocalAutomationModel: String, CaseIterable {
@@ -31,8 +32,13 @@ struct CloudAISettingsView: View {
       weightsSection
     }
     .navigationTitle("settings.cloud.title")
-    .fileImporter(isPresented: $importingModel, allowedContentTypes: [.data], onCompletion: importModel)
+    .fileImporter(
+      isPresented: $importingModel, allowedContentTypes: [.data], onCompletion: importModel
+    )
     .alert("settings.cloud.weights.failed", isPresented: $importFailed) {
+      Button("action.done", role: .cancel) {}
+    }
+    .alert("settings.cloud.weights.failed", isPresented: $removeFailed) {
       Button("action.done", role: .cancel) {}
     }
     .onAppear {
@@ -102,8 +108,12 @@ struct CloudAISettingsView: View {
           Text(verbatim: weightsDetail(importedModel))
         }
         Button("settings.cloud.weights.remove", role: .destructive) {
-          try? modelStore.remove()
-          self.importedModel = nil
+          do {
+            try modelStore.remove()
+            self.importedModel = nil
+          } catch {
+            removeFailed = true
+          }
         }
       } else {
         Button("settings.cloud.weights.import") { importingModel = true }

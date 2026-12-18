@@ -59,6 +59,7 @@ struct AutomationCloudIntakeSheet: View {
       }
       Section("automation.cloud.onlySelected") {
         Text("automation.cloud.disclosure")
+        NavigationLink("automation.cloud.policy") { PrivacyNoticeView() }
       }
       Section {
         Button("automation.cloud.send") { start() }
@@ -91,7 +92,7 @@ struct AutomationCloudIntakeSheet: View {
       Button("automation.cloud.stop", role: .destructive) {
         task?.cancel()
         intake?.reset()
-        phase = .failed
+        phase = .consent
       }
     }
     .padding()

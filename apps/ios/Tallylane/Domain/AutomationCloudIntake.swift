@@ -33,15 +33,18 @@ final class AutomationCloudIntake {
     state = .sending
     do {
       for try await event in events.events(request) {
+        if Task.isCancelled { return }
         state = state.applying(event)
         switch state {
         case .completed, .failed: return
         case .idle, .sending, .streaming: continue
         }
       }
+      if Task.isCancelled { return }
       state = .failed
     } catch {
-      state = Task.isCancelled ? .idle : .failed
+      if Task.isCancelled { return }
+      state = .failed
     }
   }
 

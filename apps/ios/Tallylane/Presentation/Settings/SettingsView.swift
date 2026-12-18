@@ -297,7 +297,7 @@ private struct LanguageSettingsView: View {
   }
 }
 
-private struct PrivacyNoticeView: View {
+struct PrivacyNoticeView: View {
   var body: some View {
     List {
       Section("settings.privacy.storage.title") {
