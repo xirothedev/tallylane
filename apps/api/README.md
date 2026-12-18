@@ -21,11 +21,12 @@ The API keeps durable opaque session credentials in PostgreSQL as digests of ran
 
 ## Automation LLM pilot and evaluation
 
-The first adapter uses SubQ Savant 1.4 for editable Automation text. Keep the three settings in a private environment file or secret manager.
+The first adapter uses SubQ Savant 1.4 for editable Automation text. Keep the four settings in a private environment file or secret manager; the model and endpoint are environment data, not code.
 
 ```dotenv
 LLM_PROVIDER=subq
 LLM_MODEL=subq-savant-1.4
+LLM_BASE_URL=https://api.subq.ai/v1
 LLM_API_KEY=<private QA key>
 ```
 

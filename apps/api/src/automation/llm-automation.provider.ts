@@ -1,9 +1,7 @@
 import { cloudAutomationReplySchema, type CloudAutomationInput } from "@tallylane/contracts";
 import { z } from "zod";
 
-export const AUTOMATION_LLM_MODEL = "subq-savant-1.4";
 export const AUTOMATION_LLM_TIMEOUT_MS = 45_000;
-const endpoint = "https://api.subq.ai/v1/chat/completions";
 const outputKeys = ["kind", "question", "title", "instructions"] as const;
 
 const prompt = [
@@ -67,11 +65,23 @@ function parseProposal(content: string, operation: CloudAutomationInput["operati
   return parsed.data;
 }
 
-export function createAutomationLLM(
-  apiKey: string,
-  model: string = AUTOMATION_LLM_MODEL,
-  send: (url: string, request: RequestInit) => Promise<Response> = fetch,
-) {
+export type AutomationLLMOptions = {
+  apiKey: string;
+  baseUrl: string;
+  model: string;
+  provider: string;
+  send?: (url: string, request: RequestInit) => Promise<Response>;
+};
+
+export function createAutomationLLM({
+  apiKey,
+  baseUrl,
+  model,
+  provider,
+  send = fetch,
+}: AutomationLLMOptions) {
+  const endpoint = `${baseUrl.replace(/\/+$/, "")}/chat/completions`;
+
   async function generate(input: CloudAutomationInput, signal: AbortSignal) {
     const response = await send(endpoint, {
       method: "POST",
@@ -127,7 +137,7 @@ export function createAutomationLLM(
   }
 
   return {
-    id: "subq",
+    provider,
     timeoutMs: AUTOMATION_LLM_TIMEOUT_MS,
     evaluate: generate,
     async generate(input: CloudAutomationInput, signal: AbortSignal) {

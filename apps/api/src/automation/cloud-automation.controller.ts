@@ -15,7 +15,7 @@ import type { SessionPrincipal } from "../identity/identity.service.js";
 export const SYNTHETIC_AUTOMATION_MODEL = Symbol("synthetic-automation-model");
 
 export type SyntheticAutomationModel = {
-  id: string;
+  provider: string;
   timeoutMs?: number;
   generate(input: CloudAutomationInput, signal: AbortSignal): Promise<unknown>;
 };
@@ -49,7 +49,7 @@ export class CloudAutomationController {
   ) {
     const model = this.model;
     if (!model) throw new ApiError("UNAVAILABLE");
-    if (!request.consent.approved || request.consent.provider !== model.id) {
+    if (!request.consent.approved || request.consent.provider !== model.provider) {
       throw new ApiError("FORBIDDEN");
     }
     if (this.running.has(session.accountId)) throw new ApiError("CONFLICT");

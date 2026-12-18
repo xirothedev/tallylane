@@ -1,10 +1,10 @@
 import { parseArgs } from "node:util";
 import {
-  AUTOMATION_LLM_MODEL,
   AUTOMATION_LLM_TIMEOUT_MS,
   AutomationLLMReplyError,
   createAutomationLLM,
 } from "../src/automation/llm-automation.provider.js";
+import { readLlmConfiguration } from "../src/configuration.js";
 import { automationCases, tiers, type AutomationCase } from "./automation-cases.js";
 
 const { values } = parseArgs({
@@ -29,16 +29,26 @@ const cases = automationCases
   .filter((item) => (!tier || item.tier === tier) && (!values.case || item.id === values.case))
   .slice(0, limit);
 if (!cases.length) throw new Error("No evaluation cases match");
-const model = process.env.LLM_MODEL ?? AUTOMATION_LLM_MODEL;
-
 if (values.dry) {
   console.log(
-    JSON.stringify({ model, cases: cases.map(({ id, tier }) => ({ id, tier })) }, null, 2),
+    JSON.stringify(
+      {
+        model: process.env.LLM_MODEL ?? null,
+        baseUrl: process.env.LLM_BASE_URL ?? null,
+        cases: cases.map(({ id, tier }) => ({ id, tier })),
+      },
+      null,
+      2,
+    ),
   );
 } else {
-  const key = process.env.LLM_API_KEY;
-  if (!key) throw new Error("Set LLM_API_KEY in your local environment");
-  const llm = createAutomationLLM(key, model);
+  const llmConfiguration = readLlmConfiguration(process.env);
+  if (!llmConfiguration) {
+    throw new Error(
+      "Set LLM_PROVIDER, LLM_API_KEY, LLM_MODEL and LLM_BASE_URL in your local environment",
+    );
+  }
+  const llm = createAutomationLLM(llmConfiguration);
   const results = [];
   // Small batches cap the pressure on the provider and keep output in fixture order.
   for (let offset = 0; offset < cases.length; offset += concurrency) {

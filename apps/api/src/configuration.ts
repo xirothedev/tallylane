@@ -1,10 +1,7 @@
 import { X509Certificate } from "node:crypto";
 import { z } from "zod";
 
-const environmentSchema = z.object({
-  NODE_ENV: z.enum(["development", "test", "production"]).optional(),
-  API_ENV: z.enum(["development", "test", "staging", "production"]).optional(),
-  VERCEL_ENV: z.enum(["development", "preview", "production"]).optional(),
+const llmEnvironmentSchema = z.object({
   LLM_PROVIDER: z.enum(["subq"]).optional(),
   LLM_API_KEY: z
     .string()
@@ -13,7 +10,21 @@ const environmentSchema = z.object({
     .max(512)
     .regex(/^[!-~]+$/)
     .optional(),
-  LLM_MODEL: z.literal("subq-savant-1.4").optional(),
+  LLM_MODEL: z
+    .string()
+    .trim()
+    .min(1)
+    .max(120)
+    .regex(/^[a-zA-Z0-9][a-zA-Z0-9._:-]*$/)
+    .optional(),
+  LLM_BASE_URL: z.url().optional(),
+});
+
+const environmentSchema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).optional(),
+  API_ENV: z.enum(["development", "test", "staging", "production"]).optional(),
+  VERCEL_ENV: z.enum(["development", "preview", "production"]).optional(),
+  ...llmEnvironmentSchema.shape,
   SYNC_S3_ENDPOINT: z.url().optional(),
   SYNC_S3_BUCKET: z
     .string()
@@ -95,6 +106,51 @@ export const API_CLOCK = Symbol("API_CLOCK");
 export type ApiClock = () => Date;
 export type ApiConfiguration = ReturnType<typeof readConfiguration>;
 
+export type LlmConfiguration = {
+  provider: "subq";
+  apiKey: string;
+  model: string;
+  baseUrl: string;
+};
+
+function isLoopbackHttpUrl(url: URL) {
+  return (
+    url.protocol === "http:" &&
+    ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname) &&
+    !url.username &&
+    !url.password
+  );
+}
+
+/** Reads the optional LLM settings as one complete group, with a secure endpoint. */
+export function readLlmConfiguration(environment: {
+  LLM_PROVIDER?: string;
+  LLM_API_KEY?: string;
+  LLM_MODEL?: string;
+  LLM_BASE_URL?: string;
+}): LlmConfiguration | undefined {
+  const parsed = llmEnvironmentSchema.safeParse(environment);
+  if (!parsed.success) throw new Error("Invalid LLM configuration");
+  const { LLM_PROVIDER, LLM_API_KEY, LLM_MODEL, LLM_BASE_URL } = parsed.data;
+  if (!LLM_PROVIDER && !LLM_API_KEY && !LLM_MODEL && !LLM_BASE_URL) return undefined;
+  if (!LLM_PROVIDER || !LLM_API_KEY || !LLM_MODEL || !LLM_BASE_URL) {
+    throw new Error(
+      "LLM inference requires LLM_PROVIDER, LLM_API_KEY, LLM_MODEL, and LLM_BASE_URL",
+    );
+  }
+  const url = new URL(LLM_BASE_URL);
+  if (
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash ||
+    (url.protocol !== "https:" && !isLoopbackHttpUrl(url))
+  ) {
+    throw new Error("LLM endpoint requires an HTTPS URL or a loopback test URL");
+  }
+  return { provider: LLM_PROVIDER, apiKey: LLM_API_KEY, model: LLM_MODEL, baseUrl: LLM_BASE_URL };
+}
+
 export function readConfiguration(environment: NodeJS.ProcessEnv) {
   const parsed = environmentSchema.safeParse(environment);
   if (!parsed.success) {
@@ -138,10 +194,8 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
     throw new Error("Deletion recovery requires a local synthetic environment");
   }
   const syntheticAuth = !!(config.SYNTHETIC_PROOF_SECRET || config.SYNTHETIC_STAFF_PROOF_SECRET);
-  if (
-    config.LLM_PROVIDER &&
-    (!local || config.API_ENV !== "test" || !config.SYNTHETIC_PROOF_SECRET || !config.LLM_API_KEY)
-  ) {
+  const llm = readLlmConfiguration(config);
+  if (llm && (!local || config.API_ENV !== "test" || !config.SYNTHETIC_PROOF_SECRET)) {
     throw new Error("LLM inference requires an explicitly configured local synthetic App session");
   }
   if (!local && syntheticAuth) {
@@ -164,17 +218,8 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
     (!config.GOOGLE_CLIENT_ID || config.GOOGLE_IOS_CLIENT_ID === config.STAFF_GOOGLE_CLIENT_ID)
   )
     throw new Error("The Google iOS presenter requires a separate App authentication audience");
-  const loopbackTestUrl = (value: string) => {
-    const url = new URL(value);
-    return (
-      local &&
-      config.API_ENV === "test" &&
-      url.protocol === "http:" &&
-      ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname) &&
-      !url.username &&
-      !url.password
-    );
-  };
+  const loopbackTestUrl = (value: string) =>
+    local && config.API_ENV === "test" && isLoopbackHttpUrl(new URL(value));
   if (
     config.GOOGLE_TEST_JWKS_URL &&
     (!config.GOOGLE_CLIENT_ID || !loopbackTestUrl(config.GOOGLE_TEST_JWKS_URL))
@@ -285,5 +330,5 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
   if (config.ACCESS_TTL_SECONDS > config.REFRESH_TTL_SECONDS) {
     throw new Error("Invalid session lifetimes");
   }
-  return { ...config, local };
+  return { ...config, local, llm };
 }

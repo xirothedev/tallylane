@@ -50,7 +50,7 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
       () => new Date(start + seconds * 1_000),
       (kind, id, signal) => cleanup(kind, id, signal),
       {
-        id: "synthetic-model",
+        provider: "synthetic-model",
         async generate(input: object) {
           automationCalls.push(input);
           return automationOutput;
@@ -185,6 +185,7 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
           LLM_PROVIDER: process.env.LLM_PROVIDER,
           LLM_API_KEY: process.env.LLM_API_KEY,
           LLM_MODEL: process.env.LLM_MODEL,
+          LLM_BASE_URL: process.env.LLM_BASE_URL,
           ACCESS_TTL_SECONDS: "30",
         },
         () => new Date(start),
