@@ -20,10 +20,10 @@ export async function createApi(
   if (automationModel && (config.API_ENV !== "test" || !config.SYNTHETIC_PROOF_SECRET)) {
     throw new Error("Synthetic Automation inference requires local test authentication");
   }
-  const model = automationModel;
+
   const adapter = new NodeAdapter();
   const app = await NestFactory.create(
-    AppModule.configure(config, clock, cleanup, model),
+    AppModule.configure(config, clock, cleanup, automationModel),
     adapter,
     {
       abortOnError: false,

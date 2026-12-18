@@ -1,16 +1,17 @@
+import "reflect-metadata";
 import { parseArgs } from "node:util";
-import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import type { CloudAutomationReply } from "@tallylane/contracts";
 import { APICallError } from "ai";
 import {
   AUTOMATION_LLM_TIMEOUT_MS,
+  createAutomationLanguageModel,
   streamAutomation,
 } from "../src/automation/llm-automation.provider.js";
 import {
   AutomationLLMReplyError,
   type AutomationUsage,
 } from "../src/automation/automation-model.js";
-import { readLlmConfiguration } from "../src/configuration.js";
+import { readLlmConfiguration } from "../src/llm-configuration.js";
 import { automationCases, tiers, type AutomationCase } from "./automation-cases.js";
 
 const { values } = parseArgs({
@@ -59,13 +60,7 @@ if (values.dry) {
       "Set LLM_PROVIDER, LLM_API_KEY, LLM_MODEL and LLM_BASE_URL in your local environment",
     );
   }
-  const model = createOpenAICompatible({
-    name: llmConfiguration.provider,
-    baseURL: llmConfiguration.baseUrl,
-    apiKey: llmConfiguration.apiKey,
-    supportsStructuredOutputs: true,
-    includeUsage: true,
-  })(llmConfiguration.model);
+  const model = createAutomationLanguageModel(llmConfiguration);
   const results = [];
   // Small batches cap the pressure on the provider and keep output in fixture order.
   for (let offset = 0; offset < cases.length; offset += concurrency) {
@@ -114,6 +109,12 @@ if (values.dry) {
   async function measure(item: AutomationCase) {
     const start = performance.now();
     let firstChunkMs: number | undefined;
+    const summary = () => ({
+      id: item.id,
+      tier: item.tier,
+      ms: Math.round(performance.now() - start),
+      firstChunkMs,
+    });
     let reply: CloudAutomationReply | undefined;
     let usage: AutomationUsage | undefined;
     try {
@@ -121,10 +122,11 @@ if (values.dry) {
         model,
         input: item.input,
         signal: AbortSignal.timeout(AUTOMATION_LLM_TIMEOUT_MS),
-      })) {
-        if (chunk.type === "partial") {
+        onFirstChunk: () => {
           firstChunkMs ??= Math.round(performance.now() - start);
-        } else {
+        },
+      })) {
+        if (chunk.type === "final") {
           reply = chunk.reply;
           usage = chunk.usage;
         }
@@ -143,10 +145,7 @@ if (values.dry) {
           content,
         );
       return {
-        id: item.id,
-        tier: item.tier,
-        ms: Math.round(performance.now() - start),
-        firstChunkMs,
+        ...summary(),
         passed: item.kind === reply.kind && missedAnchors === 0 && !unsafeClaim,
         replyKind: reply.kind,
         missedAnchors,
@@ -156,10 +155,7 @@ if (values.dry) {
       };
     } catch (error) {
       return {
-        id: item.id,
-        tier: item.tier,
-        ms: Math.round(performance.now() - start),
-        firstChunkMs,
+        ...summary(),
         passed: false,
         error:
           error instanceof APICallError

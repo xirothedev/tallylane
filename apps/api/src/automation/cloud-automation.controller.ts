@@ -1,4 +1,13 @@
-import { Body, Controller, Inject, Optional, Post, Res } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Inject,
+  Logger,
+  Optional,
+  Post,
+  Res,
+  type OnModuleDestroy,
+} from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import {
   API_ROUTES,
@@ -8,29 +17,36 @@ import {
   cloudAutomationStreamEventSchema,
   type CloudAutomationRequest,
 } from "@tallylane/contracts";
-import type { Response } from "express";
+import type { ServerResponse } from "node:http";
 import { ApiError } from "../http/api-error.filter.js";
 import { ApiFailures, ApiRequestBody, ApiStreamResult } from "../http/openapi-response.js";
 import { CurrentSession } from "../identity/access.guard.js";
 import type { SessionPrincipal } from "../identity/identity.service.js";
 import { SYNTHETIC_AUTOMATION_MODEL, type SyntheticAutomationModel } from "./automation-model.js";
 
-export { SYNTHETIC_AUTOMATION_MODEL };
+type StreamEvent = { type: "partial" | "final" | "error"; [key: string]: unknown };
 
-function event(type: "partial" | "final" | "error", data: unknown) {
-  return `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`;
+function event(data: StreamEvent) {
+  return `event: ${data.type}\ndata: ${JSON.stringify(data)}\n\n`;
 }
 
 @Controller()
 @ApiTags("Cloud Automation")
-export class CloudAutomationController {
+export class CloudAutomationController implements OnModuleDestroy {
+  private readonly logger = new Logger(CloudAutomationController.name);
   private readonly running = new Set<string>();
+  private readonly active = new Set<AbortController>();
 
   constructor(
     @Optional()
     @Inject(SYNTHETIC_AUTOMATION_MODEL)
     private readonly model?: SyntheticAutomationModel,
   ) {}
+
+  onModuleDestroy() {
+    for (const controller of this.active) controller.abort();
+    this.active.clear();
+  }
 
   @Post(API_ROUTES.cloudAutomationDraft)
   @ApiBearerAuth()
@@ -40,7 +56,7 @@ export class CloudAutomationController {
   async generate(
     @CurrentSession() session: SessionPrincipal,
     @Body({ schema: cloudAutomationRequestSchema }) request: CloudAutomationRequest,
-    @Res() response: Response,
+    @Res() response: ServerResponse,
   ) {
     const model = this.model;
     if (!model) throw new ApiError("UNAVAILABLE");
@@ -50,12 +66,20 @@ export class CloudAutomationController {
     if (this.running.has(session.accountId)) throw new ApiError("CONFLICT");
     this.running.add(session.accountId);
     const controller = new AbortController();
+    this.active.add(controller);
     const timer = setTimeout(() => controller.abort(), model.timeoutMs ?? 10_000);
     const release = () => this.running.delete(session.accountId);
+    let closed = false;
     response.once("close", () => {
-      if (!response.writableEnded) controller.abort();
+      closed = true;
+      controller.abort();
     });
-    response.status(200);
+    const unavailable = () => {
+      if (!closed && !response.writableEnded && !response.destroyed) {
+        response.write(event({ type: "error", code: "UNAVAILABLE" }));
+      }
+    };
+    response.statusCode = 200;
     response.setHeader("Content-Type", "text/event-stream");
     response.setHeader("Cache-Control", "no-store");
     response.setHeader("Connection", "keep-alive");
@@ -65,9 +89,7 @@ export class CloudAutomationController {
       for await (const chunk of model.stream(request.input, controller.signal)) {
         if (chunk.type === "partial") {
           const reply = cloudAutomationPreviewSchema.safeParse(chunk.reply);
-          if (reply.success) {
-            response.write(event("partial", { type: "partial", reply: reply.data }));
-          }
+          if (reply.success) response.write(event({ type: "partial", reply: reply.data }));
           continue;
         }
         const reply = cloudAutomationReplySchema.safeParse(chunk.reply);
@@ -76,23 +98,21 @@ export class CloudAutomationController {
           (request.input.operation === "revise" && reply.data.kind !== "draft")
         ) {
           settled = true;
-          response.write(event("error", { type: "error", code: "UNAVAILABLE" }));
+          unavailable();
           break;
         }
         settled = true;
-        response.write(event("final", { type: "final", reply: reply.data }));
+        response.write(event({ type: "final", reply: reply.data }));
       }
-      if (!settled && !response.writableEnded) {
-        response.write(event("error", { type: "error", code: "UNAVAILABLE" }));
-      }
-    } catch {
-      if (!response.writableEnded) {
-        response.write(event("error", { type: "error", code: "UNAVAILABLE" }));
-      }
+      if (!settled) unavailable();
+    } catch (error) {
+      this.logger.warn(error instanceof Error ? error.message : "Automation stream failed");
+      unavailable();
     } finally {
       clearTimeout(timer);
+      this.active.delete(controller);
       release();
-      response.end();
+      if (!response.writableEnded) response.end();
     }
   }
 }

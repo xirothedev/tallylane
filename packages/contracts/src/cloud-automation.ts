@@ -1,7 +1,9 @@
 import { z } from "zod";
 
-const shortText = z.string().trim().min(1).max(160);
-const draftText = z.string().trim().min(1).max(1_500);
+export const AUTOMATION_TITLE_MAX = 160;
+export const AUTOMATION_TEXT_MAX = 1_500;
+const shortText = z.string().trim().min(1).max(AUTOMATION_TITLE_MAX);
+const draftText = z.string().trim().min(1).max(AUTOMATION_TEXT_MAX);
 const locale = z.enum(["vi", "vi-VN", "en", "en-US"]);
 
 const input = z.discriminatedUnion("operation", [

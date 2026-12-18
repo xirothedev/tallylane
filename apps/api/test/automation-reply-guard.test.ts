@@ -26,10 +26,7 @@ describe("Automation reply guard", () => {
     const seen: CloudAutomationPreview[] = [];
     const run = async () => {
       for await (const reply of guardAutomationPreviews(
-        stream([
-          { instructions: "See https://exa" },
-          { instructions: "See https://example.invalid" },
-        ]),
+        stream([{ instructions: "See https:" }, { instructions: "See https://example.invalid" }]),
       )) {
         seen.push(reply);
       }

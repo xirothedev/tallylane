@@ -37,6 +37,7 @@ import {
   type SyntheticAutomationModel,
 } from "../automation/automation-model.js";
 import { SubqAutomationModel } from "../automation/llm-automation.provider.js";
+import type { LlmConfiguration } from "../llm-configuration.js";
 
 @Module({
   imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 30 }])],
@@ -76,7 +77,7 @@ export class IdentityModule {
   static configure(
     cleanup?: SyntheticCleanup,
     automationModel?: SyntheticAutomationModel,
-    llmEnabled = false,
+    llm?: LlmConfiguration,
   ): DynamicModule {
     return {
       module: IdentityModule,
@@ -84,7 +85,7 @@ export class IdentityModule {
         ...(cleanup ? [{ provide: SYNTHETIC_CLEANUP, useValue: cleanup }] : []),
         ...(automationModel
           ? [{ provide: SYNTHETIC_AUTOMATION_MODEL, useValue: automationModel }]
-          : llmEnabled
+          : llm
             ? [
                 SubqAutomationModel,
                 { provide: SYNTHETIC_AUTOMATION_MODEL, useExisting: SubqAutomationModel },

@@ -3,9 +3,10 @@ import { AiModule } from "@nestjs/ai";
 import { FakeModel, providerError } from "@nestjs/ai/testing";
 import { cloudAutomationRequestSchema, type CloudAutomationInput } from "@tallylane/contracts";
 import { describe, expect, it } from "vitest";
-import { readConfiguration, readLlmConfiguration } from "../src/configuration.js";
+import { readConfiguration } from "../src/configuration.js";
+import { readLlmConfiguration } from "../src/llm-configuration.js";
 import {
-  AUTOMATION_MODEL,
+  AUTOMATION_PROVIDER,
   SubqAutomationModel,
   streamAutomation,
 } from "../src/automation/llm-automation.provider.js";
@@ -35,20 +36,23 @@ async function collect(source: AsyncIterable<AutomationStreamChunk>) {
   return chunks;
 }
 
-function stream(model: FakeModel, attempts = 2) {
+function stream(model: FakeModel, attempts = 2, onFirstChunk?: () => void) {
   return streamAutomation({
     model,
     input,
     signal: new AbortController().signal,
     firstChunkMs: 1_000,
     attempts,
+    onFirstChunk,
   });
 }
 
 describe("optional Automation LLM", () => {
   it("streams typed partials and one validated final reply", async () => {
     const model = new FakeModel([JSON.stringify(wireReply)]);
-    const chunks = await collect(stream(model));
+    let firstChunk = false;
+    const chunks = await collect(stream(model, 2, () => (firstChunk = true)));
+    expect(firstChunk).toBe(true);
     expect(chunks.filter((chunk) => chunk.type === "partial").length).toBeGreaterThan(0);
     expect(chunks.at(-1)).toEqual({
       type: "final",
@@ -84,6 +88,21 @@ describe("optional Automation LLM", () => {
   it("stops an attempt that produces no first chunk before the deadline", async () => {
     const model = new FakeModel([{ text: JSON.stringify(wireReply), delay: 10_000 }]);
     await expect(collect(stream(model, 1))).rejects.toThrow();
+  });
+
+  it("stops when the caller's deadline aborts the stream", async () => {
+    const model = new FakeModel([{ text: JSON.stringify(wireReply), chunkDelay: 50 }]);
+    await expect(
+      collect(
+        streamAutomation({
+          model,
+          input,
+          signal: AbortSignal.timeout(10),
+          firstChunkMs: 1_000,
+          attempts: 1,
+        }),
+      ),
+    ).rejects.toThrow();
   });
 
   it("rejects unsafe partial output before it is emitted", async () => {
@@ -126,7 +145,7 @@ describe("optional Automation LLM", () => {
     const moduleRef = await Test.createTestingModule({
       imports: [
         AiModule.forRoot({
-          models: { [AUTOMATION_MODEL]: new FakeModel([JSON.stringify(wireReply)]) },
+          models: { [AUTOMATION_PROVIDER]: new FakeModel([JSON.stringify(wireReply)]) },
         }),
       ],
       providers: [SubqAutomationModel],

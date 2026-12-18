@@ -25,7 +25,6 @@
         "@nestjs/resilience": "1.0.0",
         "@nestjs/swagger": "12.1.3",
         "@nestjs/throttler": "6.8.0",
-        "@nestjs/workflows": "1.0.0",
         "@newmean-ai/pii": "^1.7.2",
         "@prisma/adapter-pg": "7.10.1",
         "@prisma/client": "7.10.1",
@@ -43,7 +42,7 @@
       "devDependencies": {
         "@nestjs/cli": "^12.0.15",
         "@nestjs/schematics": "^12.0.17",
-        "@nestjs/testing": "^12.6.3",
+        "@nestjs/testing": "12.6.3",
         "@swc/cli": "^0.8.0",
         "@swc/core": "^1.15.18",
         "@types/bun": "1.4.5",
@@ -332,15 +331,11 @@
 
     "@nestjs/schematics": ["@nestjs/schematics@12.0.17", "", { "dependencies": { "@angular-devkit/core": "22.2.7", "@angular-devkit/schematics": "22.2.7", "comment-json": "5.0.0", "jsonc-parser": "3.3.1", "pluralize": "8.0.0" }, "peerDependencies": { "prettier": "^3.0.0", "typescript": "^6.0.0" }, "optionalPeers": ["prettier"] }, "sha512-gvYhkBjfK9NfDneVQkEpbne+z7Tq2A4/dwpTBdfYfjxSS/gV6w8DoMx2roYv9Ig5Dr3WWW9RXXE5SXTNDV+TZw=="],
 
-    "@nestjs/store-kit": ["@nestjs/store-kit@0.1.3", "", { "peerDependencies": { "drizzle-orm": ">=0.29.0 || >=1.0.0-0", "kysely": ">=0.27.0", "mysql2": "^3.0.0", "pg": "^8.0.0" }, "optionalPeers": ["drizzle-orm", "kysely", "mysql2", "pg"] }, "sha512-vNxc7wVIVVRI3xfbmADNqOCKDqBc01w839q7n/wlzKLoaZ33sJRqX+8D6P0hrZGlaGBQ1m5b1aGsBfV1tm73lw=="],
-
     "@nestjs/swagger": ["@nestjs/swagger@12.1.3", "", { "dependencies": { "@microsoft/tsdoc": "0.17.1", "@nestjs/mapped-types": "12.0.1", "@standard-schema/spec": "1.1.0", "es-toolkit": "1.53.2", "js-yaml": "5.5.0", "path-to-regexp": "8.4.2", "swagger-ui-dist": "5.35.0" }, "peerDependencies": { "@fastify/static": "^8.0.0 || ^9.0.0 || ^10.0.0", "@nestjs/common": "^12.0.0", "@nestjs/core": "^12.0.0", "class-transformer": "*", "class-validator": "*", "reflect-metadata": "^0.1.12 || ^0.2.0", "typescript": "^5.5.0 || ^6.0.0" }, "optionalPeers": ["@fastify/static", "class-transformer", "class-validator", "typescript"] }, "sha512-YNzjqbqT/Nta3rRpM19P3wMZm/K9bnMYlLhEA+KtcTODATMZHqMaiHamMsnqrg5MFOnvl+6y4pfraHvBVRATww=="],
 
-    "@nestjs/testing": ["@nestjs/testing@12.7.3", "", { "dependencies": { "tslib": "2.9.1" }, "peerDependencies": { "@nestjs/common": "^12.0.0", "@nestjs/core": "^12.0.0", "@nestjs/microservices": "^12.0.0", "@nestjs/platform-express": "^12.0.0" }, "optionalPeers": ["@nestjs/microservices", "@nestjs/platform-express"] }, "sha512-dZDRdWl8EkHjSr2weTRD6Q4Z/olT+wPFxoPHTb/IjAVgxCxnJroQVYVQQlgOqgLlbzS9ZhRLQgzR1fYJ739mtw=="],
+    "@nestjs/testing": ["@nestjs/testing@12.6.3", "", { "dependencies": { "tslib": "2.9.1" }, "peerDependencies": { "@nestjs/common": "^12.0.0", "@nestjs/core": "^12.0.0", "@nestjs/microservices": "^12.0.0", "@nestjs/platform-express": "^12.0.0" }, "optionalPeers": ["@nestjs/microservices", "@nestjs/platform-express"] }, "sha512-nOdXJDZCoR7aH/3tBvuNS4VGPIAAIz5khNeQXHOLO6RBrvEg+wfx9fNyVZDog7UNtgWl1rb/CybyNvkaLpVeeA=="],
 
     "@nestjs/throttler": ["@nestjs/throttler@6.8.0", "", { "peerDependencies": { "@nestjs/common": "^7.0.0 || ^8.0.0 || ^9.0.0 || ^10.0.0 || ^11.0.0 || ^12.0.0", "@nestjs/core": "^7.0.0 || ^8.0.0 || ^9.0.0 || ^10.0.0 || ^11.0.0 || ^12.0.0", "reflect-metadata": "^0.1.13 || ^0.2.0" } }, "sha512-kApHI/Ycxu3cxz7mcEhth7eeR9+L2GGb2CKpaBU+uAWz6DF4XRK68VWXFDKDA1aVwCdOf7HjYiafvQVG+eD2Gw=="],
-
-    "@nestjs/workflows": ["@nestjs/workflows@1.0.0", "", { "dependencies": { "@nestjs/store-kit": "^0.1.0" }, "peerDependencies": { "@nestjs/common": "^11.0.0 || ^12.0.0", "@nestjs/core": "^11.0.0 || ^12.0.0", "@nestjs/cqrs": "^11.0.0 || ^12.0.0", "reflect-metadata": "^0.1.13 || ^0.2.0", "rxjs": "^7.1.0" }, "optionalPeers": ["@nestjs/cqrs"], "bin": { "nest-workflows": "dist/cli.js" } }, "sha512-CGxc9WAl2B8go8w02vaSEfeuWdqFmwRJbuSo/lJyH2lafs59Akj7r9j3MFaXKIec08FF8czR3rsElVGGxeJo4Q=="],
 
     "@newmean-ai/pii": ["@newmean-ai/pii@1.7.2", "", { "dependencies": { "onnxruntime-web": "1.31.1" }, "peerDependencies": { "@langchain/core": ">=1.2.1", "langchain": ">=1.5.1" }, "optionalPeers": ["@langchain/core", "langchain"] }, "sha512-lC23WsbQmMIkdM7pD2pkYvRxmHPefQvBQCsfj+3jncHAYM7+HP+5F0HUAgotILIg9i0xICHtqxGQf+ZFhb3g9Q=="],
 

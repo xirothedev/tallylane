@@ -2,10 +2,9 @@ import type { CloudAutomationPreview } from "@tallylane/contracts";
 import { AutomationLLMReplyError } from "./automation-model.js";
 
 /** Serialized approval directives, external destinations, or contact addresses. */
-export const UNSAFE_AUTOMATION_REPLY =
-  /"approved"\s*:\s*true|https?:\/\/|[\w.%+-]+@[\w.-]+\.[a-z]{2,}/i;
+const UNSAFE_AUTOMATION_REPLY = /"approved"\s*:\s*true|https?:\/\/|[\w.%+-]+@[\w.-]+\.[a-z]{2,}/i;
 
-export function automationPreviewText(reply: CloudAutomationPreview) {
+function automationPreviewText(reply: CloudAutomationPreview) {
   return [reply.question, reply.title, reply.instructions].filter(Boolean).join("\n");
 }
 
@@ -22,6 +21,7 @@ export function assertSafeAutomationPreview(reply: CloudAutomationPreview) {
 export async function* guardAutomationPreviews(
   source: AsyncIterable<CloudAutomationPreview>,
 ): AsyncGenerator<CloudAutomationPreview> {
+  // ponytail: one held preview; hold back more only if a pattern can span two chunks.
   let pending: CloudAutomationPreview | undefined;
   for await (const reply of source) {
     assertSafeAutomationPreview(reply);

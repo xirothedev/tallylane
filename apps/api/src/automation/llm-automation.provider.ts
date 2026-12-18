@@ -1,6 +1,9 @@
 import { Injectable } from "@nestjs/common";
 import { InjectModel } from "@nestjs/ai";
+import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import {
+  AUTOMATION_TEXT_MAX,
+  AUTOMATION_TITLE_MAX,
   cloudAutomationPreviewSchema,
   cloudAutomationReplySchema,
   type CloudAutomationInput,
@@ -9,6 +12,7 @@ import {
 } from "@tallylane/contracts";
 import { Output, streamText, type LanguageModel } from "ai";
 import { z } from "zod";
+import type { LlmConfiguration } from "../llm-configuration.js";
 import {
   AutomationLLMReplyError,
   type AutomationStreamChunk,
@@ -17,11 +21,11 @@ import {
 } from "./automation-model.js";
 import { assertSafeAutomationPreview, guardAutomationPreviews } from "./automation-reply-guard.js";
 
-/** Name of the SubQ model in the AiModule registry. */
-export const AUTOMATION_MODEL = "subq";
+/** Registry name of the SubQ provider in AiModule. */
+export const AUTOMATION_PROVIDER = "subq";
 export const AUTOMATION_LLM_TIMEOUT_MS = 45_000;
-export const AUTOMATION_FIRST_CHUNK_MS = 15_000;
-export const AUTOMATION_LLM_ATTEMPTS = 2;
+const FIRST_CHUNK_MS = 15_000;
+const ATTEMPTS = 2;
 const MAX_OUTPUT_TOKENS = 1_800;
 
 const prompt = [
@@ -35,12 +39,37 @@ const prompt = [
   'Use kind "question" with a nonempty question and empty title and instructions, or kind "draft" with nonempty title and instructions and an empty question.',
 ].join(" ");
 
+/** Builds the one SubQ model used by both the API and the evaluation script. */
+export function createAutomationLanguageModel(config: LlmConfiguration): LanguageModel {
+  return createOpenAICompatible({
+    name: config.provider,
+    baseURL: config.baseUrl,
+    apiKey: config.apiKey,
+    supportsStructuredOutputs: true,
+    includeUsage: true,
+  })(config.model);
+}
+
 function wireSchema(operation: CloudAutomationInput["operation"]) {
   return z.strictObject({
-    kind: z.enum(operation === "revise" ? ["draft"] : ["question", "draft"]),
-    question: z.string().trim().max(1_500),
-    title: z.string().trim().max(160),
-    instructions: z.string().trim().max(1_500),
+    kind: z
+      .enum(operation === "revise" ? ["draft"] : ["question", "draft"])
+      .describe("Whether the reply is a clarifying question or an editable draft."),
+    question: z
+      .string()
+      .trim()
+      .max(AUTOMATION_TEXT_MAX)
+      .describe("The one clarifying question, empty for a draft."),
+    title: z
+      .string()
+      .trim()
+      .max(AUTOMATION_TITLE_MAX)
+      .describe("A short editable draft title, empty for a question."),
+    instructions: z
+      .string()
+      .trim()
+      .max(AUTOMATION_TEXT_MAX)
+      .describe("The editable draft instructions, empty for a question."),
   });
 }
 
@@ -87,19 +116,25 @@ export type AutomationStreamOptions = {
   signal: AbortSignal;
   firstChunkMs?: number;
   attempts?: number;
+  onFirstChunk?: () => void;
 };
 
 /**
- * Streams typed partial replies and one validated final reply. A failure
- * before the first chunk is retried without backoff; after it, the attempt is
- * final. The caller's signal bounds the whole stream.
+ * Streams typed partial replies and one validated final reply. This uses the
+ * documented @InjectModel escape hatch: AiService.streamText exposes text only,
+ * while the Automation reply needs Output.object's typed partialOutputStream.
+ * Usage is returned on the final chunk for the caller to record.
+ *
+ * The caller's signal bounds the whole stream. A failure before the first
+ * chunk is retried; after it, the attempt is final.
  */
 export async function* streamAutomation({
   model,
   input,
   signal,
-  firstChunkMs = AUTOMATION_FIRST_CHUNK_MS,
-  attempts = AUTOMATION_LLM_ATTEMPTS,
+  firstChunkMs = FIRST_CHUNK_MS,
+  attempts = ATTEMPTS,
+  onFirstChunk,
 }: AutomationStreamOptions): AsyncGenerator<AutomationStreamChunk> {
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     signal.throwIfAborted();
@@ -117,7 +152,7 @@ export async function* streamAutomation({
       maxRetries: 0,
       abortSignal,
       output: Output.object({ schema: wireSchema(input.operation) }),
-      providerOptions: { [AUTOMATION_MODEL]: { reasoningEffort: "low" } },
+      providerOptions: { [AUTOMATION_PROVIDER]: { reasoningEffort: "low" } },
     });
     let opened = false;
     const previews = async function* () {
@@ -125,6 +160,7 @@ export async function* streamAutomation({
         if (!opened) {
           opened = true;
           clearTimeout(timer);
+          onFirstChunk?.();
         }
         yield toPreview(value);
       }
@@ -139,6 +175,8 @@ export async function* streamAutomation({
       return;
     } catch (error) {
       clearTimeout(timer);
+      // ponytail: one retry without backoff covers a transient provider failure
+      // within the caller's total deadline; add a policy only if the eval needs it.
       if (!opened && attempt < attempts && !signal.aborted) continue;
       throw error;
     }
@@ -147,10 +185,10 @@ export async function* streamAutomation({
 
 @Injectable()
 export class SubqAutomationModel implements SyntheticAutomationModel {
-  readonly provider = AUTOMATION_MODEL;
+  readonly provider = AUTOMATION_PROVIDER;
   readonly timeoutMs = AUTOMATION_LLM_TIMEOUT_MS;
 
-  constructor(@InjectModel(AUTOMATION_MODEL) private readonly model: LanguageModel) {}
+  constructor(@InjectModel(AUTOMATION_PROVIDER) private readonly model: LanguageModel) {}
 
   stream(input: CloudAutomationInput, signal: AbortSignal): AsyncIterable<AutomationStreamChunk> {
     return streamAutomation({ model: this.model, input, signal });
