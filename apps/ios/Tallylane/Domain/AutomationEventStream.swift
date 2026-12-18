@@ -60,6 +60,12 @@ nonisolated protocol AutomationEventTransport: Sendable {
   func events(for request: URLRequest) -> AsyncThrowingStream<AutomationServerEvent, Error>
 }
 
+nonisolated protocol AutomationEventStreaming: Sendable {
+  func events(_ request: CloudAutomationRequest) -> AsyncThrowingStream<
+    CloudAutomationStreamEvent, Error
+  >
+}
+
 /// Streams the Automation draft endpoint as typed events.
 nonisolated struct AutomationStreamClient: Sendable {
   let baseURL: URL
@@ -103,6 +109,8 @@ nonisolated struct AutomationStreamClient: Sendable {
     }
   }
 }
+
+extension AutomationStreamClient: AutomationEventStreaming {}
 
 /// Reads server-sent events from URLSession byte lines.
 nonisolated struct URLSessionAutomationTransport: AutomationEventTransport {
