@@ -6363,7 +6363,13 @@
     "settings.cloud.status.configured": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Đã cấu hình"}},"en":{"stringUnit":{"state":"translated","value":"Configured"}}}},
     "settings.cloud.status.notConfigured": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Chưa cấu hình"}},"en":{"stringUnit":{"state":"translated","value":"Not configured"}}}},
     "settings.cloud.endpoint": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Địa chỉ API"}},"en":{"stringUnit":{"state":"translated","value":"API base URL"}}}},
-    "settings.cloud.endpoint.footer": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Bản Debug có thể trỏ tới API local. Bản Release bỏ qua giá trị này."}},"en":{"stringUnit":{"state":"translated","value":"Debug builds can point at a local API. Release builds ignore this value."}}}}
+    "settings.cloud.endpoint.footer": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Bản Debug có thể trỏ tới API local. Bản Release bỏ qua giá trị này."}},"en":{"stringUnit":{"state":"translated","value":"Debug builds can point at a local API. Release builds ignore this value."}}}},
+    "settings.cloud.weights": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Trọng số mô hình trên máy"}},"en":{"stringUnit":{"state":"translated","value":"Local model weights"}}}},
+    "settings.cloud.weights.import": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Nhập file GGUF"}},"en":{"stringUnit":{"state":"translated","value":"Import GGUF file"}}}},
+    "settings.cloud.weights.imported": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Đã nhập"}},"en":{"stringUnit":{"state":"translated","value":"Imported"}}}},
+    "settings.cloud.weights.remove": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Xoá mô hình"}},"en":{"stringUnit":{"state":"translated","value":"Remove model"}}}},
+    "settings.cloud.weights.footer": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"File chỉ nằm trên máy này. Runtime Qwen trên máy chưa có trong bản này nên mô hình chưa chạy được."}},"en":{"stringUnit":{"state":"translated","value":"The file stays on this device. The local Qwen runtime is not available in this build, so the model cannot run yet."}}}},
+    "settings.cloud.weights.failed": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Không thể nhập file mô hình."}},"en":{"stringUnit":{"state":"translated","value":"Could not import the model file."}}}}
   },
   "version" : "1.0"
 }
