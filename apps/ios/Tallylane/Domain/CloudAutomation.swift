@@ -45,6 +45,18 @@ nonisolated struct CloudAutomationPreview: Decodable, Equatable, Sendable {
   var title: String?
   var instructions: String?
 
+  init(
+    kind: Kind? = nil,
+    question: String? = nil,
+    title: String? = nil,
+    instructions: String? = nil
+  ) {
+    self.kind = kind
+    self.question = question
+    self.title = title
+    self.instructions = instructions
+  }
+
   /// The text a person can read, in the same order the draft fields arrive.
   var displayText: String {
     switch kind {
