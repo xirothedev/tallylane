@@ -49,6 +49,7 @@ struct ChatPlaceholderView: View {
   @State private var automationStage: LocalizedStringKey?
   @State private var retryAutomationInput: String?
   @State private var manualAutomation: ManualAutomation?
+  @State private var cloudAutomation: CloudAutomationSheet?
   @AppStorage("agent.preferredTip") private var preferredTip = ""
   private var automationPending: Bool { automationRequest != nil }
   @State private var automationError: LocalizedStringKey?
@@ -519,6 +520,14 @@ struct ChatPlaceholderView: View {
           saveManualAutomation(draft, title: $0, instructions: $1)
         }
       }
+      .sheet(item: $cloudAutomation) { sheet in
+        AutomationCloudIntakeSheet(
+          input: sheet.input,
+          revisionID: sheet.revisionID,
+          onQuestion: { acceptCloudQuestion($0, instruction: sheet.instruction) },
+          onDraft: { acceptCloudDraft($0, instructions: $1, revisionID: $2, instruction: sheet.instruction) }
+        )
+      }
       .confirmationDialog(
         "automation.delete.confirm", isPresented: $confirmingDelete, titleVisibility: .visible
       ) {
@@ -894,6 +903,26 @@ struct ChatPlaceholderView: View {
             .accessibilityIdentifier("chat.composer")
         #endif
 
+        if automationMode && !automationPending && CloudAutomationConfiguration.isConfigured {
+          Button {
+            let instruction = editingText.trimmingCharacters(in: .whitespacesAndNewlines)
+            if instruction.isEmpty {
+              automationError = "automation.prompt"
+            } else {
+              presentCloudDraft(instruction)
+            }
+          } label: {
+            Label("automation.cloud.use", systemImage: "cloud")
+              .labelStyle(.iconOnly)
+              .font(.system(size: 14, weight: .semibold))
+              .frame(width: 44, height: 44)
+              .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          .foregroundStyle(PrototypeTheme.secondaryText)
+          .disabled(composerHasMarkedText)
+          .accessibilityIdentifier("chat.automation.cloud")
+        }
         if automationMode && !automationPending {
           Button {
             cancelAutomationIntake()
@@ -1244,7 +1273,12 @@ struct ChatPlaceholderView: View {
         return
       }
       guard AutomationIntake.isAvailable(in: locale) else {
-        manualAutomation = ManualAutomation(title: "", instructions: instruction)
+        if CloudAutomationConfiguration.isConfigured {
+          automationMode = true
+          presentCloudDraft(instruction)
+        } else {
+          manualAutomation = ManualAutomation(title: "", instructions: instruction)
+        }
         return
       }
       automationMode = true
@@ -1272,7 +1306,12 @@ struct ChatPlaceholderView: View {
 
   private func beginAutomation() {
     guard AutomationIntake.isAvailable(in: locale) else {
-      manualAutomation = ManualAutomation(title: "", instructions: editingText)
+      if CloudAutomationConfiguration.isConfigured, !editingText.isEmpty {
+        automationMode = true
+        presentCloudDraft(editingText)
+      } else {
+        manualAutomation = ManualAutomation(title: "", instructions: editingText)
+      }
       return
     }
     automationMode = true
@@ -1315,6 +1354,15 @@ struct ChatPlaceholderView: View {
       return false
     }
     guard AutomationIntake.isAvailable(in: locale) else {
+      if CloudAutomationConfiguration.isConfigured {
+        cloudAutomation = CloudAutomationSheet(
+          input: .revise(
+            locale: locale.identifier, title: title, instructions: instructions, request: request),
+          revisionID: id,
+          instruction: request
+        )
+        return true
+      }
       manualAutomation = ManualAutomation(
         automationID: id, title: title, instructions: instructions)
       return true
@@ -1328,6 +1376,68 @@ struct ChatPlaceholderView: View {
     var automationID: String? = nil
     let title: String
     let instructions: String
+  }
+
+  private struct CloudAutomationSheet: Identifiable {
+    let id = UUID()
+    let input: CloudAutomationInput
+    let revisionID: String?
+    let instruction: String
+  }
+
+  private func presentCloudDraft(_ instruction: String) {
+    cloudAutomation = CloudAutomationSheet(
+      input: .draft(
+        locale: locale.identifier,
+        answers: Array(automationAnswers.suffix(4)) + [instruction]
+      ),
+      revisionID: nil,
+      instruction: instruction
+    )
+  }
+
+  private func acceptCloudQuestion(_ question: String, instruction: String) {
+    let question = question.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !question.isEmpty else {
+      automationError = "automation.intakeError"
+      retryAutomationInput = instruction
+      diagnostics.record(.automationIntakeFailed)
+      return
+    }
+    store.recordAutomationIntakeQuestion(String(question.prefix(500)))
+    automationAnswers.append(contentsOf: [instruction, String(question.prefix(500))])
+    diagnostics.record(.automationIntakeQuestion)
+  }
+
+  private func acceptCloudDraft(
+    _ title: String, instructions: String, revisionID: String?, instruction: String
+  ) {
+    if let id = revisionID {
+      guard let item = store.item(id), [.draft, .awaitingApproval].contains(item.status),
+        let previousTitle = item.customTitle,
+        let previousInstructions = item.automation?.instructions,
+        store.reviseAutomationText(
+          id, previousTitle: previousTitle, previousInstructions: previousInstructions,
+          title: title, instructions: instructions)
+      else {
+        automationError = "automation.review.changed"
+        return
+      }
+      revisingAutomationID = nil
+      presentDraftReview(id)
+      diagnostics.record(.automationIntakeDraft)
+      return
+    }
+    guard let id = store.appendAutomationDraft(title: title, instructions: instructions) else {
+      automationError = "automation.intakeError"
+      retryAutomationInput = instruction
+      diagnostics.record(.automationIntakeFailed)
+      return
+    }
+    automationAnswers = []
+    automationMode = false
+    presentDraftReview(id)
+    diagnostics.record(.automationIntakeDraft)
   }
 
   private func saveManualAutomation(_ draft: ManualAutomation, title: String, instructions: String)
