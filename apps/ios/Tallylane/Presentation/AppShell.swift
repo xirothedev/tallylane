@@ -32,11 +32,11 @@ struct AppShell: View {
   @State private var creatingDocument: DocumentEditorRequest?
   @State private var documentToOpen: UUID?
   @State private var startingAutomation = false
-  @State private var automationAvailable = false
 
   #if DEBUG
     @State private var draftStore: SyntheticManualEntry.MemoryStore
     @State private var draftsRevision = 0
+    @AppStorage(ShortcutPhotoPilot.preferenceKey) private var shortcutPhotoEnabled = false
 
     init(draftStore: SyntheticManualEntry.MemoryStore? = nil) {
       _draftStore = State(initialValue: draftStore ?? .forPrototype())
@@ -134,11 +134,10 @@ struct AppShell: View {
               createDocument: { choosingDocumentLocation = true },
               createTransaction: createTransaction,
               importTransaction: importTransaction,
-              createAutomation: automationAvailable
-                ? {
-                  startingAutomation = true
-                  mainChatPresented = true
-                } : nil,
+              createAutomation: {
+                startingAutomation = true
+                mainChatPresented = true
+              },
               startingAutomation: $startingAutomation
             )
           }
@@ -221,8 +220,22 @@ struct AppShell: View {
         if presented { diagnostics.record(.agentOpened) }
       }
       .onChange(of: scenePhase, initial: true) { _, phase in
-        if phase == .active { diagnostics.record(.appActive) }
+        guard phase == .active else { return }
+        diagnostics.record(.appActive)
+        #if DEBUG
+          openShortcutPhotoDraft()
+        #endif
       }
+      #if DEBUG
+        .onReceive(NotificationCenter.default.publisher(for: IngestPhotoIntent.didSave)) { _ in
+          openShortcutPhotoDraft()
+        }
+        .onChange(of: shortcutPhotoEnabled) {
+          draftStore = .forPrototype()
+          draftsRevision += 1
+          openShortcutPhotoDraft()
+        }
+      #endif
       .onChange(of: isRegularWidth) { _, _ in dockPanel = nil }
       .task(id: scenePhase == .active ? locale.identifier : nil) {
         guard scenePhase == .active else { return }
@@ -231,7 +244,6 @@ struct AppShell: View {
           AutomationIntake.isAvailable(in: language)
         }.value
         guard !Task.isCancelled else { return }
-        automationAvailable = available
         diagnostics.record(available ? .automationModelAvailable : .automationModelUnavailable)
       }
       .onChange(of: store.scenario) { _, _ in
@@ -365,13 +377,11 @@ struct AppShell: View {
           Button("document.create", systemImage: "doc.badge.plus") {
             choosingDocumentLocation = true
           }
-          if automationAvailable {
-            Button("automation.create", systemImage: "bolt.badge.clock") {
-              startingAutomation = true
-              selectDestination(.chat)
-            }
-            .accessibilityIdentifier("dock.automation.create")
+          Button("automation.create", systemImage: "bolt.badge.clock") {
+            startingAutomation = true
+            selectDestination(.chat)
           }
+          .accessibilityIdentifier("dock.automation.create")
         } label: {
           Image(systemName: "plus")
             .font(.system(size: 16, weight: .semibold))
@@ -575,6 +585,23 @@ struct AppShell: View {
   }
 
   #if DEBUG
+    private func openShortcutPhotoDraft() {
+      guard scenePhase == .active, draftStore.isDurable else { return }
+      do {
+        try draftStore.refreshFromRepository()
+        draftsRevision += 1
+        guard manualEntryRequest == nil, !mainChatPresented, detailChat == nil,
+          !creatingTask, creatingDocument == nil, !choosingDocumentLocation,
+          !startingAutomation,
+          let draft = try draftStore.takeShortcutReview()
+        else { return }
+        dockPanel = nil
+        manualEntryRequest = ManualEntryRequest(draftID: draft.id, draftsOnly: false)
+      } catch {
+        // Leave the committed draft in storage. The next launch can reopen it.
+      }
+    }
+
     private var recordedTransactions: [SyntheticManualEntry.Record] {
       _ = draftsRevision
       return draftStore.records.sorted { $0.value.occurredAt > $1.value.occurredAt }
@@ -672,19 +699,10 @@ struct AppShell: View {
 
   #if DEBUG
     private func saveImageDraft(_ details: AgentPhotoReview.Details) -> Bool {
-      let review = details.review
-      guard review != .sensitive else { return false }
+      guard details.review != .sensitive else { return false }
       var draft = SyntheticManualEntry.Draft(convention: .preferred)
-      draft.source = locale.appString("entry.photo.source")
-      if let description = details.description { draft.note = description }
-      if let date = details.date {
-        draft.date = date
-        draft.timeZoneID = "Asia/Ho_Chi_Minh"
-      }
-      if case .suggestion(let amount, let inflow) = review {
-        draft.amountText = String(amount)
-        if let inflow { draft.direction = inflow ? .inflow : .outflow }
-      }
+      draft.suggestPhotoFields(
+        details, source: locale.appString("entry.photo.source"), includeDate: true)
       do {
         _ = try draftStore.writeDraft(draft, id: nil)
         draftsRevision += 1
@@ -725,17 +743,21 @@ private struct ChatToolbarButton: View {
   let action: () -> Void
 
   var body: some View {
-    Button(action: action) {
+    let button = Button(action: action) {
       Image(systemName: AppDestination.chat.symbol)
         .font(.system(size: 16, weight: .semibold))
         .frame(minWidth: 44, minHeight: 44)
         .contentShape(Rectangle())
     }
-    .buttonStyle(.glass)
     .tint(colorScheme == .dark ? .white : .black)
     .accessibilityLabel(Text("navigation.chat"))
     .accessibilityIdentifier("chat.open")
     .id(colorScheme)
+    if #available(iOS 26.0, *) {
+      button.buttonStyle(.glass)
+    } else {
+      button.buttonStyle(.bordered)
+    }
   }
 }
 

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const API_ROUTES = {
+  cloudAutomationDraft: "/v1/me/cloud-ai/automation-draft",
   syncStatus: "/v1/me/sync",
   syncFeed: "/v1/me/sync/changes",
   syncRecord: "/v1/me/sync/records/:kind/:id",
@@ -222,3 +223,4 @@ export type ApiErrorCode = z.infer<typeof errorCodeSchema>;
 export * from "./diagnostics.js";
 export * from "./operations.js";
 export * from "./hosted-sync.js";
+export * from "./cloud-automation.js";

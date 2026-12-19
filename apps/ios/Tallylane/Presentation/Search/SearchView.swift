@@ -199,7 +199,6 @@ struct SearchView<Detail: View>: View {
 struct SearchField: View {
   @Binding var query: String
   let focus: FocusState<Bool>.Binding
-  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
   var body: some View {
     let field = HStack(spacing: 8) {
@@ -237,12 +236,8 @@ struct SearchField: View {
       if query.isEmpty { focus.wrappedValue = true }
     }
 
-    if reduceTransparency {
-      field.background(PrototypeTheme.raised, in: Capsule())
-        .overlay(Capsule().stroke(PrototypeTheme.separator))
-    } else {
-      field.glassEffect(.regular, in: Capsule())
-    }
+    field.modifier(
+      GlassControlSurface(shape: Capsule(), interactive: false, compactControls: false))
   }
 }
 

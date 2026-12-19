@@ -17,7 +17,7 @@ if [ "$actual" != "$expected" ]; then
   echo "The source archive does not match the recorded SHA-256." >&2
   exit 2
 fi
-root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
+root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd -P)
 target="$root/apps/ios/Vendor/QuickJS"
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/tallylane-quickjs-vendor.XXXXXXXX")
 files='quickjs.c quickjs-atom.h quickjs-opcode.h dtoa.c dtoa.h cutils.c cutils.h list.h libunicode.c libunicode.h libunicode-table.h libregexp.c libregexp.h libregexp-opcode.h LICENSE'

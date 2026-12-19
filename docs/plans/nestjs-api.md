@@ -226,7 +226,7 @@ Use the official package index and current documentation as the exhaustive basel
 | `@nestjs/webhooks` | Evaluate when an approved integration requires signed notifications. Verify exact body handling and replay policy. |
 | `@nestjs/terminus` | Trial for health and dependencies. Preserve independent liveness and the account restore readiness fence. |
 | `@nestjs/graphql`, `@nestjs/websockets`, `@nestjs/microservices`, `@nestjs/mcp` | Defer runtime use for this REST surface. Keep OpenAPI as the consumer contract. |
-| `@nestjs/ai` | Defer. API support, operations and analytics have fixed data and action boundaries. |
+| `@nestjs/ai` | Adopt for the Automation drafting model registry and AI SDK calls. Keep the local synthetic App session gate; API support, operations and analytics keep their fixed data and action boundaries. |
 | `@nestjs/observe`, OpenTelemetry, `@nestjs/devtools-integration` | Evaluate redacted telemetry in disposable environments. Allowlist collected fields and omit account linkage, raw request data and tokens. |
 | `@nestjs/mau` | Record deployment capabilities. The approved platform evaluation uses Vercel and Cloudflare. |
 

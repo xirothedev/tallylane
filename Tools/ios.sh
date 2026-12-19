@@ -35,6 +35,8 @@ Commands:
       Build tests without running them (build-for-testing). Skips when no
       build-affecting file changed, unless --force.
       With --release, build the unsigned Release simulator app without tests.
+  build --physical-device ID --bundle-id ID [--jobs N]
+      Build a signed Debug app under an isolated QA bundle ID for a paired device.
   test (--only-testing ID... | --all) [--jobs N] [--device NAME] [--keep-booted]
       Run already-built tests (test-without-building). Builds first when no
       xctestrun exists. The simulator is shut down afterwards unless it was
@@ -121,17 +123,34 @@ build_inputs() {
 }
 
 cmd_build() {
-  local force=0 configuration=Debug action=build-for-testing
+  local force=0 configuration=Debug action=build-for-testing physical_device='' bundle_id=''
+  local -a signing=(CODE_SIGNING_ALLOWED=NO)
   while [ $# -gt 0 ]; do
     case "$1" in
       --force) force=1 ;;
       --release) force=1; configuration=Release; action=build ;;
       --jobs) jobs=${2:?--jobs needs a number}; shift ;;
       --device) destination="platform=iOS Simulator,name=${2:?--device needs a name}"; shift ;;
+      --physical-device) physical_device=${2:?--physical-device needs an identifier}; shift ;;
+      --bundle-id) bundle_id=${2:?--bundle-id needs an identifier}; shift ;;
       *) die "unknown build option: $1" ;;
     esac
     shift
   done
+
+  if [ -n "$physical_device" ]; then
+    [ "$configuration" = Debug ] || die "physical builds use Debug"
+    case "$bundle_id" in
+      dev.xirothedev.tallylane.*) ;;
+      *) die "physical builds require a separate dev.xirothedev.tallylane.* QA bundle ID" ;;
+    esac
+    force=1
+    action=build
+    destination="platform=iOS,id=$physical_device"
+    signing=(-allowProvisioningUpdates "PRODUCT_BUNDLE_IDENTIFIER=$bundle_id")
+  elif [ -n "$bundle_id" ]; then
+    die "--bundle-id requires --physical-device"
+  fi
 
   if [ "$force" -eq 0 ] && has_products && [ -z "$(build_inputs)" ]; then
     printf 'ios.sh: no build-affecting changes; reusing %s (use --force to rebuild)\n' "$derived"
@@ -143,7 +162,7 @@ cmd_build() {
   xcodebuild -project "$project" -scheme "$scheme" -configuration "$configuration" \
     -destination "$destination" -destination-timeout 60 \
     -derivedDataPath "$derived" -jobs "$jobs" \
-    -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO \
+    -parallel-testing-enabled NO "${signing[@]}" \
     -quiet "$action"
 }
 

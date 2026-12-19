@@ -20,11 +20,18 @@ final class TransactionLifecycleUITests: XCTestCase {
     let amount = app.textFields["entry.amount"]
     XCTAssertTrue(amount.waitForExistence(timeout: 5))
     amount.tap()
-    amount.typeText("48200\n")
+    amount.typeText("48200")
+    XCTAssertEqual(amount.value as? String, "48200")
+    let hideKeyboard = app.buttons["entry.keyboard.hide"]
+    XCTAssertTrue(hideKeyboard.waitForExistence(timeout: 5))
+    hideKeyboard.tap()
+    XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
     let primary = app.buttons["entry.primaryAction"]
     reveal(primary, in: app)
     primary.tap()
-    XCTAssertTrue(app.staticTexts["entry.draft.saved"].waitForExistence(timeout: 5))
+    let savedDraft = app.staticTexts["entry.draft.saved"]
+    XCTAssertTrue(savedDraft.waitForExistence(timeout: 5))
+    XCTAssertEqual(savedDraft.label, "Test draft saved on this device")
     app.terminate()
     app.launch()
     app.buttons["navigation.transactions"].tap()

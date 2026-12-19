@@ -44,7 +44,8 @@ jobs:
           fetch-depth: 2
 
       - name: Filter paths
-        if: '!inputs.testflight'
+        # Manual dispatch runs every check and does not check out the repository here.
+        if: ${{ !inputs.testflight && github.event_name != 'workflow_dispatch' }}
         id: filter
         uses: dorny/paths-filter@v4.0.3
         with:
@@ -171,7 +172,7 @@ jobs:
         run: |
           . Tools/ci-images.env
           docker run --rm --network none -v "$PWD:/workspace:ro" -w /workspace "$SWIFT_IMAGE" \
-            swift apps/api/test/verify-consumer-contract.swift packages/contracts/fixtures/v1/identity.json
+            sh -c "swift apps/api/test/verify-consumer-contract.swift packages/contracts/fixtures/v1/identity.json && swift apps/api/test/verify-cloud-automation-contract.swift packages/contracts/fixtures/v1/cloud-automation.json"
 
   portable-checks:
     name: Portable checks (Linux)

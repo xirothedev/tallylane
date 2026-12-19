@@ -1,12 +1,14 @@
 import { execFileSync } from "node:child_process";
 import { ok } from "node:assert/strict";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SignJWT } from "jose";
 import {
   challengeResponseSchema,
   deletionStatusSchema,
   profileSchema,
   sessionSchema,
+  type CloudAutomationPreview,
+  type CloudAutomationReply,
 } from "@tallylane/contracts";
 import { Database } from "../src/database.js";
 import { readConfiguration } from "../src/configuration.js";
@@ -15,7 +17,7 @@ import {
   exportDeletionEvidence,
   reconcileDeletionEvidence,
 } from "../src/deletion/deletion-recovery.js";
-import type { SyntheticCleanup } from "../src/deletion/deletion-worker.js";
+import { DeletionWorker, type SyntheticCleanup } from "../src/deletion/deletion-worker.js";
 import { createApi } from "../src/bootstrap.js";
 import { verifyCompiledRuntime } from "./compiled-runtime.js";
 
@@ -23,16 +25,34 @@ const databaseUrl = process.env.TEST_DATABASE_URL;
 const proofSecret = "synthetic-integration-secret-not-used-outside-tests";
 const staffSecret = "synthetic-staff-secret-not-used-outside-tests";
 
+async function automationEvents(response: Response) {
+  const text = await response.text();
+  return text
+    .trim()
+    .split("\n\n")
+    .filter(Boolean)
+    .map((block) => {
+      const lines = block.split("\n");
+      const event = lines.find((line) => line.startsWith("event: "))?.slice(7);
+      const data = lines.find((line) => line.startsWith("data: "))?.slice(6);
+      return { event, data: data ? JSON.parse(data) : undefined };
+    });
+}
+
 describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract", () => {
   let app: Awaited<ReturnType<typeof createApi>>;
   let baseUrl: string;
   let seconds = 0;
   let start: number;
   let cleanup: SyntheticCleanup = async () => {};
+  let automationCalls: object[];
+  let automationOutput: unknown;
 
   beforeEach(async () => {
     seconds = 0;
     start = Date.now();
+    automationCalls = [];
+    automationOutput = { kind: "draft", title: "Review groceries", instructions: "Review weekly." };
     app = await createApi(
       {
         API_ENV: "test",
@@ -45,6 +65,15 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
       },
       () => new Date(start + seconds * 1_000),
       (kind, id, signal) => cleanup(kind, id, signal),
+      {
+        provider: "synthetic-model",
+        async *stream(input: object) {
+          automationCalls.push(input);
+          const output = await automationOutput;
+          yield { type: "partial", reply: output as CloudAutomationPreview };
+          yield { type: "final", reply: output as CloudAutomationReply };
+        },
+      },
     );
     await app.listen(0, "127.0.0.1");
     baseUrl = await app.getUrl();
@@ -100,6 +129,157 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
       headers: { Authorization: `Bearer ${token}` },
     });
   }
+
+  function requestAutomation(token: string | undefined, body: object) {
+    return fetch(new URL("/v1/me/cloud-ai/automation-draft", baseUrl), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(body),
+    });
+  }
+
+  it("sends only an explicitly permitted Automation draft request through the App API", async () => {
+    const session = await exchange(await prepare("apple", "register", "cloud-draft-test"));
+    const input = {
+      operation: "draft",
+      locale: "vi-VN",
+      answers: ["Xem lại tiền đi chợ mỗi tuần"],
+    };
+    const consent = { provider: "synthetic-model", approved: true };
+    const send = (body: object) => requestAutomation(session.accessToken, body);
+    expect((await requestAutomation(undefined, { input, consent })).status).toBe(401);
+    expect((await send({ input, consent: { ...consent, approved: false } })).status).toBe(403);
+    expect(
+      (await send({ input, consent: { ...consent, provider: "other-provider" } })).status,
+    ).toBe(403);
+    expect((await send({ input, consent, ledger: [] })).status).toBe(400);
+    expect(
+      (await send({ input: { ...input, answers: ["x".repeat(17_000)] }, consent })).status,
+    ).toBe(413);
+    expect(
+      (await send({ input: { ...input, answers: ["x".repeat(1_501)] }, consent })).status,
+    ).toBe(400);
+    expect(automationCalls).toEqual([]);
+
+    const result = await send({ input, consent });
+    expect(result.status).toBe(200);
+    expect(result.headers.get("cache-control")).toBe("no-store");
+    expect(result.headers.get("content-type")).toContain("text/event-stream");
+    expect((await automationEvents(result)).at(-1)).toEqual({
+      event: "final",
+      data: { type: "final", reply: automationOutput },
+    });
+    expect(automationCalls).toEqual([input]);
+
+    const revision = {
+      operation: "revise",
+      locale: "vi-VN",
+      title: "Review groceries",
+      instructions: "Review weekly.",
+      request: "Chuyển sang thứ Sáu",
+    };
+    automationOutput = { kind: "draft", title: "Review groceries", instructions: "Review Friday." };
+    const revised = await send({ input: revision, consent });
+    expect(revised.status).toBe(200);
+    expect((await automationEvents(revised)).at(-1)).toEqual({
+      event: "final",
+      data: { type: "final", reply: automationOutput },
+    });
+    automationOutput = { kind: "question", question: "Which day?" };
+    const rejectedRevision = await send({ input: revision, consent });
+    expect(rejectedRevision.status).toBe(200);
+    expect((await automationEvents(rejectedRevision)).at(-1)).toEqual({
+      event: "error",
+      data: { type: "error", code: "UNAVAILABLE" },
+    });
+
+    automationOutput = { ...(automationOutput as object), approved: true };
+    const rejectedOutput = await send({ input, consent });
+    expect(rejectedOutput.status).toBe(200);
+    expect((await automationEvents(rejectedOutput)).at(-1)).toEqual({
+      event: "error",
+      data: { type: "error", code: "UNAVAILABLE" },
+    });
+    expect((await profile(session.accessToken, "DELETE")).status).toBe(204);
+    expect((await send({ input, consent })).status).toBe(401);
+    expect(automationCalls).toEqual([input, revision, revision, input]);
+  });
+
+  it.skipIf(process.env.LLM_EVAL_LIVE !== "1")(
+    "uses the configured LLM through the authenticated App API",
+    async () => {
+      const session = await exchange(await prepare("apple", "register", "live-llm-synthetic"));
+      const live = await createApi(
+        {
+          API_ENV: "test",
+          DATABASE_URL: databaseUrl,
+          SYNTHETIC_PROOF_SECRET: proofSecret,
+          LLM_PROVIDER: process.env.LLM_PROVIDER,
+          LLM_API_KEY: process.env.LLM_API_KEY,
+          LLM_MODEL: process.env.LLM_MODEL,
+          LLM_BASE_URL: process.env.LLM_BASE_URL,
+          ACCESS_TTL_SECONDS: "30",
+        },
+        () => new Date(start),
+      );
+      try {
+        await live.listen(0, "127.0.0.1");
+        const result = await fetch(
+          new URL("/v1/me/cloud-ai/automation-draft", await live.getUrl()),
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${session.accessToken}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              input: {
+                operation: "draft",
+                locale: "vi-VN",
+                answers: ["Nhắc xem tiền ăn trưa lúc 19:00 mỗi thứ Sáu."],
+              },
+              consent: { provider: "subq", approved: true },
+            }),
+          },
+        );
+        expect(result.status).toBe(200);
+        expect((await automationEvents(result)).at(-1)).toMatchObject({
+          event: "final",
+          data: { reply: { kind: "draft", title: expect.any(String) } },
+        });
+      } finally {
+        await live.close();
+      }
+    },
+    60_000,
+  );
+
+  it("keeps the account's inference slot until the provider stream settles", async () => {
+    const session = await exchange(await prepare("apple", "register", "slow-cloud-draft-test"));
+    const body = {
+      input: { operation: "draft", locale: "vi-VN", answers: ["Nhắc xem lại chi tiêu"] },
+      consent: { provider: "synthetic-model", approved: true },
+    };
+    const reply = automationOutput;
+    const slowProvider = Promise.withResolvers<unknown>();
+    automationOutput = slowProvider.promise;
+    const first = requestAutomation(session.accessToken, body);
+    try {
+      await vi.waitFor(() => expect(automationCalls).toEqual([body.input]));
+      expect((await requestAutomation(session.accessToken, body)).status).toBe(409);
+    } finally {
+      automationOutput = reply;
+      slowProvider.resolve(reply);
+    }
+    const completed = await first;
+    expect(completed.status).toBe(200);
+    expect((await automationEvents(completed)).at(-1)).toMatchObject({ event: "final" });
+    expect((await requestAutomation(session.accessToken, body)).status).toBe(200);
+    expect(automationCalls).toEqual([body.input, body.input]);
+  }, 20_000);
 
   it("requires registration intent and exposes a minimal profile only to its active session", async () => {
     const subject = crypto.randomUUID();
@@ -258,8 +438,12 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     expect((await protectedRequest(original.accessToken, route)).status).toBe(401);
     await expect
       .poll(
-        async () =>
-          deletionStatusSchema.parse(await (await protectedRequest(receipt, route)).json()).status,
+        async () => {
+          await app.get(DeletionWorker).runOne();
+          return deletionStatusSchema.parse(await (await protectedRequest(receipt, route)).json())
+            .status;
+        },
+        { timeout: 5_000 },
       )
       .toBe("completed");
     seconds += 1;
@@ -337,7 +521,12 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
       403,
     );
     const initial = await fetch(new URL("/v1/capabilities", baseUrl));
-    const [capability] = (await initial.json()) as { capability: string; revision: number }[];
+    const capabilities = (await initial.json()) as {
+      rollout: { capability: string; revision: number }[];
+      cloudAutomation: { available: boolean };
+    };
+    expect(capabilities.cloudAutomation).toEqual({ available: false });
+    const [capability] = capabilities.rollout;
     const command = {
       capability: capability.capability,
       revision: capability.revision,

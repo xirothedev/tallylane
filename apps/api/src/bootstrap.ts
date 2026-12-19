@@ -8,19 +8,29 @@ import { ApiErrorFilter } from "./http/api-error.filter.js";
 import { configureSwagger } from "./http/swagger.js";
 
 import type { SyntheticCleanup } from "./deletion/deletion-worker.js";
+import type { SyntheticAutomationModel } from "./automation/automation-model.js";
 
 export async function createApi(
   environment: NodeJS.ProcessEnv,
   clock: ApiClock = () => new Date(),
   cleanup?: SyntheticCleanup,
+  automationModel?: SyntheticAutomationModel,
 ) {
   const config = readConfiguration(environment);
+  if (automationModel && (config.API_ENV !== "test" || !config.SYNTHETIC_PROOF_SECRET)) {
+    throw new Error("Synthetic Automation inference requires local test authentication");
+  }
+
   const adapter = new NodeAdapter();
-  const app = await NestFactory.create(AppModule.configure(config, clock, cleanup), adapter, {
-    abortOnError: false,
-    bodyParser: false,
-    logger: false,
-  });
+  const app = await NestFactory.create(
+    AppModule.configure(config, clock, cleanup, automationModel),
+    adapter,
+    {
+      abortOnError: false,
+      bodyParser: false,
+      logger: false,
+    },
+  );
   app.useBodyParser("json", { limit: "16kb", inflate: false });
   app.useGlobalPipes(new StandardSchemaValidationPipe());
   app.useGlobalFilters(new ApiErrorFilter());

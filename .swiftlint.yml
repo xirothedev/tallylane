@@ -5,6 +5,8 @@ excluded:
   - Tools/PortableChecks/.build
   - LocalExports
   - docs
+  # Upstream submodules have separate lint policies and are read-only here.
+  - references
   # Frozen benchmark evidence: exact files whose SHA-256 is recorded in a benchmark manifest.
   # They are not edited to satisfy lint; Tools/FrozenEvidence/verify-frozen.sh checks their
   # hashes in CI and fails if a path listed here is not checksummed. List only exact files.

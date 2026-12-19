@@ -28,5 +28,12 @@ Tools/check-pinned-images.sh
 
 echo "pre-push: ShellCheck"
 while IFS= read -r -d '' file; do
-  shellcheck "$file" || die "shellcheck failed: $file"
+  interpreter=$(head -n 1 "$file")
+  case "$file:$interpreter" in
+    *.zsh:*|*:'#!/bin/zsh'|*:'#!/usr/bin/env zsh')
+      require zsh "install Zsh"
+      zsh -n -- "$file" || die "Zsh syntax check failed: $file"
+      ;;
+    *) shellcheck "$file" || die "shellcheck failed: $file" ;;
+  esac
 done < <(git ls-files -z -- '*.sh' '*.bash' '*.zsh')

@@ -1,9 +1,11 @@
+import CryptoKit
 import Foundation
 import ImageIO
 import SwiftUI
 import Vision
 
 enum AgentPhotoReview: Equatable {
+  nonisolated static let maximumImageBytes = 20_000_000
   case suggestion(amount: Int64, inflow: Bool?)
   case needsReview
   case sensitive
@@ -12,6 +14,10 @@ enum AgentPhotoReview: Equatable {
     var review: AgentPhotoReview
     var date: Date?
     var description: String?
+  }
+
+  nonisolated static func fingerprint(for data: Data) -> String {
+    SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
   }
 
   static func read(_ image: CGImage) async throws -> Self {
@@ -180,7 +186,7 @@ enum AgentPhotoReview: Equatable {
   }
 
   nonisolated static func image(from data: Data) -> CGImage? {
-    guard data.count <= 20_000_000,
+    guard data.count <= maximumImageBytes,
       let source = CGImageSourceCreateWithData(data as CFData, nil)
     else { return nil }
     let options: [CFString: Any] = [

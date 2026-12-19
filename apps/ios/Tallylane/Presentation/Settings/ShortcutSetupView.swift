@@ -3,26 +3,43 @@ import SwiftUI
 
 struct ShortcutSetupView: View {
   @AppStorage(TestBankShortcutIntent.lastRunKey) private var testedAt = 0.0
+  #if DEBUG
+    @AppStorage(ShortcutPhotoPilot.preferenceKey) private var shortcutPhotoEnabled = false
+  #endif
   var body: some View {
     List {
+      #if DEBUG
+        Section {
+          Toggle("shortcuts.photo.enablePilot", isOn: $shortcutPhotoEnabled)
+            .accessibilityIdentifier("shortcuts.photo.enablePilot")
+          Text("shortcuts.photo.setup")
+        } header: {
+          Text("dock.transaction.photo")
+        }
+      #endif
       Section {
         LabeledContent("shortcuts.setup.bank", value: "MB Bank")
         #if DEBUG
-          if let template = Bundle.main.url(forResource: "MB Bank", withExtension: "shortcut") {
-            ShareLink(item: template) {
-              Label("shortcuts.setup.install", systemImage: "plus.circle")
+          if #available(iOS 27.0, *) {
+            if let template = Bundle.main.url(forResource: "MB Bank", withExtension: "shortcut") {
+              ShareLink(item: template) {
+                Label("shortcuts.setup.install", systemImage: "plus.circle")
+              }
+              .accessibilityIdentifier("shortcuts.setup.install")
+              Text("shortcuts.setup.enable")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            } else {
+              Text("shortcuts.setup.templatePending")
+                .foregroundStyle(.secondary)
             }
-            .accessibilityIdentifier("shortcuts.setup.install")
-            Text("shortcuts.setup.enable")
-              .font(.footnote)
-              .foregroundStyle(.secondary)
+            DisclosureGroup("shortcuts.setup.manual") {
+              Text("shortcuts.setup.map")
+                .font(.subheadline)
+            }
           } else {
-            Text("shortcuts.setup.templatePending")
+            Text("shortcuts.setup.notificationRequires27")
               .foregroundStyle(.secondary)
-          }
-          DisclosureGroup("shortcuts.setup.manual") {
-            Text("shortcuts.setup.map")
-              .font(.subheadline)
           }
         #else
           Text("intent.capture.unavailable")

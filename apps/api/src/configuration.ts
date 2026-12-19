@@ -1,10 +1,16 @@
 import { X509Certificate } from "node:crypto";
 import { z } from "zod";
+import {
+  isLoopbackHttpUrl,
+  llmEnvironmentSchema,
+  readLlmConfiguration,
+} from "./llm-configuration.js";
 
 const environmentSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).optional(),
   API_ENV: z.enum(["development", "test", "staging", "production"]).optional(),
   VERCEL_ENV: z.enum(["development", "preview", "production"]).optional(),
+  ...llmEnvironmentSchema.shape,
   SYNC_S3_ENDPOINT: z.url().optional(),
   SYNC_S3_BUCKET: z
     .string()
@@ -129,6 +135,10 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
     throw new Error("Deletion recovery requires a local synthetic environment");
   }
   const syntheticAuth = !!(config.SYNTHETIC_PROOF_SECRET || config.SYNTHETIC_STAFF_PROOF_SECRET);
+  const llm = readLlmConfiguration(config);
+  if (llm && (!local || config.API_ENV !== "test" || !config.SYNTHETIC_PROOF_SECRET)) {
+    throw new Error("LLM inference requires an explicitly configured local synthetic App session");
+  }
   if (!local && syntheticAuth) {
     throw new Error("Synthetic authentication requires a local environment");
   }
@@ -149,17 +159,8 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
     (!config.GOOGLE_CLIENT_ID || config.GOOGLE_IOS_CLIENT_ID === config.STAFF_GOOGLE_CLIENT_ID)
   )
     throw new Error("The Google iOS presenter requires a separate App authentication audience");
-  const loopbackTestUrl = (value: string) => {
-    const url = new URL(value);
-    return (
-      local &&
-      config.API_ENV === "test" &&
-      url.protocol === "http:" &&
-      ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname) &&
-      !url.username &&
-      !url.password
-    );
-  };
+  const loopbackTestUrl = (value: string) =>
+    local && config.API_ENV === "test" && isLoopbackHttpUrl(new URL(value));
   if (
     config.GOOGLE_TEST_JWKS_URL &&
     (!config.GOOGLE_CLIENT_ID || !loopbackTestUrl(config.GOOGLE_TEST_JWKS_URL))
@@ -270,5 +271,5 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
   if (config.ACCESS_TTL_SECONDS > config.REFRESH_TTL_SECONDS) {
     throw new Error("Invalid session lifetimes");
   }
-  return { ...config, local };
+  return { ...config, local, llm };
 }

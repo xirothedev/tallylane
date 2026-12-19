@@ -1,0 +1,5 @@
+# Route optional cloud AI through the Tallylane API
+
+On 2026-12-16 the owner chose Tallylane's own API as the route for an optional cloud LLM when a device cannot run a supported local model. The app invokes Tallylane, and Tallylane invokes the approved inference provider with server-held credentials. This gives Tallylane one place to check request scope and permission, control exposure and usage, and change providers without updating the app. Local capture, review and deterministic calculations remain available offline. [iOS compatibility plan](../plans/ios-18-compatibility.md#proposed-cloud-ai-option)
+
+The decision selects the service boundary for the planned V1.1 cloud path. The first operation, provider, data fields, authorization and consent design remain under review. Apple PCC retains its separate platform and data-handling gates. The [on-device execution decision](0001-on-device-execution.md) continues to govern background analysis and Automations. [Data and privacy boundaries](../../COMPLIANCE.md#apple-pcc-and-future-cloud-models)

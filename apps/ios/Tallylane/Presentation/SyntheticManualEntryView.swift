@@ -83,6 +83,7 @@
     @State private var saved = false
     @State private var savedDraft = false
     @State private var editingDate = false
+    @State private var choosingMeaning = false
     @State private var currentDraftID: UUID?
     @State private var currentDraftRevision: UUID?
     @State private var deletingDraft: SyntheticManualEntry.DraftRecord?
@@ -180,11 +181,24 @@
                   amountFocused = false
                   detailFocus = nil
                 }
+                .accessibilityIdentifier("entry.keyboard.hide")
               }
               .labelStyle(.iconOnly)
             }
           }
           .photosPicker(isPresented: $pickingPhoto, selection: $photoSelection, matching: .images)
+          .sheet(isPresented: $choosingMeaning) {
+            NavigationStack {
+              List { meaningOptions }
+                .navigationTitle("entry.meaning")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                  ToolbarItem(placement: .cancellationAction) {
+                    Button("entry.cancel") { choosingMeaning = false }
+                  }
+                }
+            }
+          }
           .task {
             guard fromPhoto, !openedPhotoPicker else { return }
             openedPhotoPicker = true
@@ -274,6 +288,9 @@
                 }
                 preview = nil
                 applyAccepted(accepted)
+              } catch LedgerRepository.RepositoryError.photoAlreadyCaptured {
+                preview = nil
+                photoNotice = "entry.photo.alreadyImported"
               } catch {
                 preview = nil
                 switch PreviewAcceptanceFailure(error) {
@@ -551,27 +568,33 @@
           photoNotice = "entry.photo.review"
           return
         }
-        var reviewedDraft = draft
-        if reviewedDraft.source.isEmpty {
-          reviewedDraft.source = locale.appString("entry.photo.source")
+        let fingerprint = AgentPhotoReview.fingerprint(for: data)
+        try store.refreshFromRepository()
+        if store.records.contains(where: {
+          $0.draft.photoFingerprints?.contains(fingerprint) == true
+        }) {
+          photoPreview = nil
+          photoNotice = "shortcuts.photo.alreadyReviewed"
+          return
         }
-        if let description = details.description, reviewedDraft.note.isEmpty {
-          reviewedDraft.note = description
-        }
-        if let date = details.date, currentDraftID == nil, reviewedDraft.date == unmodifiedPhotoDate
-        {
-          reviewedDraft.date = date
-          reviewedDraft.timeZoneID = "Asia/Ho_Chi_Minh"
-          unmodifiedPhotoDate = date
-        }
-        switch details.review {
-        case .suggestion(let amount, let inflow):
-          if reviewedDraft.amountText.isEmpty, reviewedDraft.currency == "VND" {
-            reviewedDraft.amountText = String(amount)
-            if let inflow, reviewedDraft.direction == .unresolved {
-              reviewedDraft.direction = inflow ? .inflow : .outflow
-            }
+        if let existing = store.drafts.first(where: {
+          $0.id != currentDraftID && $0.draft.photoFingerprints?.contains(fingerprint) == true
+        }) {
+          if draft == lastSavedDraft, currentDraftID == nil, editingRecord == nil {
+            loadDraft(existing)
           }
+          photoPreview = nil
+          photoNotice = "entry.photo.existingDraft"
+          return
+        }
+        var reviewedDraft = draft
+        let includeDate = currentDraftID == nil && draft.date == unmodifiedPhotoDate
+        reviewedDraft.suggestPhotoFields(
+          details, source: locale.appString("entry.photo.source"), includeDate: includeDate)
+        if includeDate { unmodifiedPhotoDate = reviewedDraft.date }
+        reviewedDraft.retainPhotoFingerprints([fingerprint])
+        switch details.review {
+        case .suggestion:
           photoNotice = "entry.photo.review"
         case .needsReview:
           photoNotice = "chat.photo.noAmount"
@@ -663,18 +686,21 @@
               : (draft.direction == .unresolved
                 ? "entry.status.unreviewed" : "entry.status.suggested")))
 
-        Menu {
-          ForEach(SyntheticManualEntry.Meaning.allCases, id: \.self) { value in
+        Group {
+          if dynamicTypeSize.isAccessibilitySize {
             Button {
-              draft.selectMeaning(value)
+              choosingMeaning = true
             } label: {
-              Text(LocalizedStringKey("entry.meaning." + value.rawValue))
+              choiceLabel("entry.meaning", value: "entry.meaning." + draft.meaning.rawValue)
             }
-            .accessibilityAddTraits(draft.meaning == value ? .isSelected : [])
-            .accessibilityIdentifier("entry.meaning.choice.\(value.rawValue)")
+            .buttonStyle(.plain)
+          } else {
+            Menu {
+              meaningOptions
+            } label: {
+              choiceLabel("entry.meaning", value: "entry.meaning." + draft.meaning.rawValue)
+            }
           }
-        } label: {
-          choiceLabel("entry.meaning", value: "entry.meaning." + draft.meaning.rawValue)
         }
         .tint(.primary)
         .accessibilityIdentifier("entry.meaning")
@@ -684,6 +710,19 @@
               ? "entry.status.selected"
               : (draft.meaning == .unresolved
                 ? "entry.status.unreviewed" : "entry.status.suggested")))
+      }
+    }
+
+    private var meaningOptions: some View {
+      ForEach(SyntheticManualEntry.Meaning.allCases, id: \.self) { value in
+        Button {
+          draft.selectMeaning(value)
+          choosingMeaning = false
+        } label: {
+          Text(LocalizedStringKey("entry.meaning." + value.rawValue))
+        }
+        .accessibilityAddTraits(draft.meaning == value ? .isSelected : [])
+        .accessibilityIdentifier("entry.meaning.choice.\(value.rawValue)")
       }
     }
 
@@ -769,11 +808,16 @@
             .accessibilityIdentifier("entry.saved")
         }
         if savedDraft {
-          Label("entry.draft.saved", systemImage: "tray.and.arrow.down")
-            .accessibilityIdentifier("entry.draft.saved")
+          Label(
+            store.isDurable ? "entry.draft.savedOnDevice" : "entry.draft.saved",
+            systemImage: "tray.and.arrow.down"
+          )
+          .accessibilityIdentifier("entry.draft.saved")
         }
         if currentDraftID != nil {
-          Text("entry.draft.editing").font(.footnote).foregroundStyle(.secondary)
+          Text(store.isDurable ? "entry.draft.editingOnDevice" : "entry.draft.editing")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
         }
       }
     }
@@ -1038,6 +1082,8 @@
         saved = false
         diagnostics.record(.transactionDraftSaved)
         onDraftsChanged?()
+      } catch LedgerRepository.RepositoryError.photoAlreadyCaptured {
+        photoNotice = "entry.photo.alreadyImported"
       } catch {
         storageError = true
         diagnostics.record(.transactionStorageFailed)

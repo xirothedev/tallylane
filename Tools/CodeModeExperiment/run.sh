@@ -22,10 +22,10 @@ if [ "$(uname -s)" != Darwin ] || ! command -v gtimeout >/dev/null; then
   exit 2
 fi
 
-root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd -P)
-base=$(CDPATH= cd -- "${TMPDIR:-/tmp}" && pwd -P)
+root=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd -P)
+base=$(CDPATH='' cd -- "${TMPDIR:-/tmp}" && pwd -P)
 work=$(mktemp -d "$base/tallylane-code-mode.XXXXXXXX")
-work=$(CDPATH= cd -- "$work" && pwd -P)
+work=$(CDPATH='' cd -- "$work" && pwd -P)
 case "$work" in
   *[!a-zA-Z0-9/._-]*) echo "Unsupported temporary path." >&2; exit 2 ;;
 esac

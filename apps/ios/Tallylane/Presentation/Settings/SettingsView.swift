@@ -82,6 +82,13 @@ struct SettingsView: View {
         }
         .accessibilityIdentifier("settings.shortcuts.setup")
         .modifier(SettingsRowInsets())
+        NavigationLink {
+          CloudAISettingsView()
+        } label: {
+          settingsRow("settings.cloud.title", symbol: "cloud") { EmptyView() }
+        }
+        .accessibilityIdentifier("settings.cloud")
+        .modifier(SettingsRowInsets())
       }
       Section {
         NavigationLink {
@@ -290,7 +297,7 @@ private struct LanguageSettingsView: View {
   }
 }
 
-private struct PrivacyNoticeView: View {
+struct PrivacyNoticeView: View {
   var body: some View {
     List {
       Section("settings.privacy.storage.title") {
