@@ -102,6 +102,7 @@ extension Issue16AcceptanceTests {
     let plural = element("inbox.row.task-draft", in: app)
     XCTAssertTrue(one.waitForExistence(timeout: 10))
     XCTAssertTrue(one.label.contains("1 day ago"), one.label)
+    reveal(plural, in: app)
     XCTAssertTrue(plural.label.contains("3 days ago"), plural.label)
     XCTAssertTrue((one.value as? String ?? "").contains("Task in progress"))
   }

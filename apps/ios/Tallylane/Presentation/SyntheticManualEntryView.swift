@@ -2,6 +2,7 @@
   import Accessibility
   import PhotosUI
   import SwiftUI
+  import UIKit
 
   /// Available only through an explicit DEBUG launch argument; the store is in-memory.
   struct SyntheticManualEntryView: View {
@@ -129,7 +130,7 @@
     enum ErrorFocusField: Hashable {
       case previewStale, validationError, duplicateStale, incomplete, duplicateNotice
     }
-    @FocusState var amountFocused: Bool
+    @State var amountFocused = false
     @AccessibilityFocusState var errorFocus: ErrorFocusField?
 
     var body: some View {
@@ -137,6 +138,78 @@
         AppShell(draftStore: store)
       } else {
         entryScreen
+      }
+    }
+  }
+
+  /// Formats thousands as the user types without letting SwiftUI rewrite the field
+  /// and drop the next keystroke.
+  struct GroupedAmountField: UIViewRepresentable {
+    @Binding var text: String
+    var placeholder: String
+    var isFocused: Binding<Bool>
+    var format: (String) -> String
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIView(context: Context) -> UITextField {
+      let field = UITextField()
+      field.delegate = context.coordinator
+      field.keyboardType = .numbersAndPunctuation
+      field.returnKeyType = .done
+      field.textAlignment = .right
+      field.font = UIFont.preferredFont(forTextStyle: .body)
+      field.adjustsFontForContentSizeCategory = true
+      field.autocorrectionType = .no
+      field.accessibilityIdentifier = "entry.amount"
+      field.setContentHuggingPriority(.defaultLow, for: .horizontal)
+      field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+      field.addTarget(
+        context.coordinator, action: #selector(Coordinator.editingChanged), for: .editingChanged)
+      return field
+    }
+
+    func updateUIView(_ field: UITextField, context: Context) {
+      context.coordinator.parent = self
+      field.placeholder = placeholder
+      if field.text != text { field.text = text }
+      if isFocused.wrappedValue {
+        if !field.isFirstResponder { field.becomeFirstResponder() }
+      } else if context.coordinator.wasFocused && field.isFirstResponder {
+        field.resignFirstResponder()
+      }
+      context.coordinator.wasFocused = isFocused.wrappedValue
+    }
+
+    final class Coordinator: NSObject, UITextFieldDelegate {
+      var parent: GroupedAmountField
+      var wasFocused = false
+      init(_ parent: GroupedAmountField) { self.parent = parent }
+
+      @objc func editingChanged(_ field: UITextField) {
+        apply(field.text ?? "", to: field)
+      }
+
+      func textFieldDidBeginEditing(_ textField: UITextField) {
+        if !parent.isFocused.wrappedValue { parent.isFocused.wrappedValue = true }
+      }
+
+      func textFieldDidEndEditing(_ textField: UITextField) {
+        if parent.isFocused.wrappedValue { parent.isFocused.wrappedValue = false }
+      }
+
+      func textFieldShouldReturn(_ textField: UITextField) -> Bool {
+        parent.isFocused.wrappedValue = false
+        textField.resignFirstResponder()
+        return true
+      }
+
+      private func apply(_ raw: String, to field: UITextField) {
+        let formatted = parent.format(raw)
+        if field.text != formatted { field.text = formatted }
+        if parent.text != formatted { parent.text = formatted }
+        let end = field.endOfDocument
+        field.selectedTextRange = field.textRange(from: end, to: end)
       }
     }
   }

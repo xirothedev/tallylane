@@ -67,6 +67,13 @@ final class Issue16AcceptanceTests: XCTestCase {
     XCTAssertEqual(composer.value as? String, text)
   }
 
+  func reveal(_ element: XCUIElement, in app: XCUIApplication) {
+    for _ in 0..<6 where !element.exists || !element.isHittable {
+      app.swipeUp()
+    }
+    XCTAssertTrue(element.exists)
+  }
+
   func back(in app: XCUIApplication) {
     let backButton = app.navigationBars.buttons.firstMatch
     XCTAssertTrue(backButton.waitForExistence(timeout: 5))

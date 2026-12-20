@@ -69,8 +69,8 @@ extension ChatPlaceholderView {
 
   var emptyConversation: some View {
     VStack(spacing: 18) {
-      Image(systemName: AppDestination.chat.symbol)
-        .font(.largeTitle)
+      PrototypeGlyph(symbol: AppDestination.chat.symbol)
+        .frame(width: 34, height: 34)
         .foregroundStyle(PrototypeTheme.accent)
         .accessibilityHidden(true)
       Text(

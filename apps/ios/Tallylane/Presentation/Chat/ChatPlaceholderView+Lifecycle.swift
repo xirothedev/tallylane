@@ -146,7 +146,11 @@ extension ChatPlaceholderView {
         "automation.delete.confirm", isPresented: $confirmingDelete, titleVisibility: .visible
       ) {
         Button("automation.delete.action", role: .destructive) {
-          guard let automationID, store.deleteAutomation(id: automationID) else { return }
+          guard let automationID, store.deleteAutomation(id: automationID) else {
+            PrototypeHaptics.error()
+            return
+          }
+          PrototypeHaptics.warning()
           if let onClose { onClose() } else { dismiss() }
         }
         Button("action.cancel", role: .cancel) {}
@@ -180,12 +184,10 @@ extension ChatPlaceholderView {
             .accessibilityIdentifier("chat.automation.menu")
           }
         }
-        if onClose != nil {
-          ToolbarItem(placement: .cancellationAction) {
-            Button("action.close", systemImage: "xmark", action: close)
-              .keyboardShortcut(.cancelAction)
-              .accessibilityIdentifier("chat.close")
-          }
+        ToolbarItem(placement: .cancellationAction) {
+          Button("action.close", systemImage: "xmark", action: close)
+            .keyboardShortcut(.cancelAction)
+            .accessibilityIdentifier("chat.close")
         }
       }
       .accessibilityAction(.escape, close)

@@ -21,6 +21,7 @@ struct LanguageSettingsView: View {
       ForEach(AppLanguage.allCases, id: \.self) { option in
         Button {
           language.wrappedValue = option
+          PrototypeHaptics.selection()
         } label: {
           HStack {
             Text(option.settingsTitle)
@@ -85,6 +86,7 @@ struct InputAccessibilitySettings: View {
           Text("entry.format.vi").tag(AmountInputConvention.vietnamese)
           Text("entry.format.en").tag(AmountInputConvention.english)
         }
+        .sensoryFeedback(.selection, trigger: convention)
         .accessibilityIdentifier("entry.format")
       } footer: {
         Text("settings.accessibility.numberHelp")
@@ -111,8 +113,13 @@ struct AppAccountDetails: View {
     List {
       Section {
         if offline {
-          Label("settings.account.offline", systemImage: "wifi.slash")
-            .accessibilityIdentifier("settings.account.offline")
+          Label {
+            Text("settings.account.offline")
+          } icon: {
+            PrototypeGlyph(symbol: "wifi.slash")
+              .frame(width: 14, height: 14)
+          }
+          .accessibilityIdentifier("settings.account.offline")
         } else {
           LabeledContent(
             "settings.account.name",
@@ -143,6 +150,74 @@ struct AppAccountDetails: View {
     .toolbarTitleDisplayMode(.inline)
     .accessibilityIdentifier("settings.account.details")
     .task { await watchAccountConnectivity($offline) }
+  }
+}
+
+extension SettingsView {
+  var appearanceMenu: some View {
+    Menu {
+      ForEach(PrototypeAppearance.allCases, id: \.self) { appearance in
+        Button {
+          store.appearance = appearance
+          PrototypeHaptics.selection()
+        } label: {
+          if store.appearance == appearance {
+            Label(LocalizedStringKey(appearance.titleKey), systemImage: "checkmark")
+          } else {
+            Text(LocalizedStringKey(appearance.titleKey))
+          }
+        }
+        .accessibilityAddTraits(store.appearance == appearance ? .isSelected : [])
+        .accessibilityIdentifier("settings.appearance.\(appearance.rawValue)")
+      }
+    } label: {
+      settingsRow("settings.appearance", symbol: "circle.lefthalf.filled") {
+        HStack(spacing: 6) {
+          Text(LocalizedStringKey(store.appearance.titleKey))
+            .modifier(CompactRowText())
+          Image(systemName: "chevron.up.chevron.down")
+            .font(.caption2.weight(.semibold))
+            .accessibilityHidden(true)
+        }
+      }
+    }
+    .buttonStyle(.plain)
+    .accessibilityIdentifier("settings.appearance.menu")
+    .modifier(SettingsRowInsets())
+  }
+
+  func deletionRow(_ title: LocalizedStringKey, symbol: String, id: String) -> some View {
+    Button {
+      unavailableDeletion = true
+    } label: {
+      settingsRow(title, symbol: symbol, showsDisclosure: true) {
+        EmptyView()
+      }
+    }
+    .buttonStyle(.plain)
+    .accessibilityIdentifier("settings.deletion.\(id)")
+    .modifier(SettingsRowInsets())
+  }
+
+  func settingsRow<Trailing: View>(
+    _ title: LocalizedStringKey, symbol: String, showsDisclosure: Bool = false,
+    @ViewBuilder trailing: () -> Trailing
+  ) -> some View {
+    CompactRow(
+      symbol: symbol, symbolColor: PrototypeTheme.secondaryText, showsDisclosure: showsDisclosure
+    ) {
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: 12) {
+          Text(title).font(.subheadline.weight(.medium))
+          Spacer(minLength: 0)
+          trailing().foregroundStyle(PrototypeTheme.secondaryText)
+        }
+        VStack(alignment: .leading, spacing: 4) {
+          Text(title).font(.subheadline.weight(.medium))
+          trailing().foregroundStyle(PrototypeTheme.secondaryText)
+        }
+      }
+    }
   }
 }
 

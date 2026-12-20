@@ -112,11 +112,14 @@ extension ChatPlaceholderView {
     if details.review != .sensitive, let saveImageDraft {
       Toggle("chat.photo.keepPreview", isOn: $retainedPreview)
         .font(.footnote)
+        .sensoryFeedback(.selection, trigger: retainedPreview)
       Button("chat.photo.save", systemImage: "doc.badge.plus") {
         guard saveImageDraft(details) else {
           photoSaveFailed = true
+          PrototypeHaptics.error()
           return
         }
+        PrototypeHaptics.success()
         if !retainedPreview { clearPhoto() }
         photoReview = nil
         savedImageDraft = true
@@ -192,6 +195,7 @@ extension ChatPlaceholderView {
           UIPasteboard.general.string = MarkdownProse.plainText(locale.appString(key))
         #endif
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.15)) { copiedMessage = id }
+        PrototypeHaptics.selection()
         AccessibilityNotification.Announcement(locale.appString("chat.copied")).post()
       } label: {
         responseIcon(copiedMessage == id ? "checkmark" : "document.on.document")
@@ -219,9 +223,9 @@ extension ChatPlaceholderView {
     let selected = visibleSession?.reactions[id] == helpful
     return Button {
       store.react(helpful, to: id, automationID: automationID)
+      PrototypeHaptics.selection()
     } label: {
-      responseIcon(helpful ? "hand.thumbsup" : "hand.thumbsdown")
-        .symbolVariant(selected ? .fill : .none)
+      responseIcon(helpful ? "hand.thumbsup" : "hand.thumbsdown", filled: selected)
         .foregroundStyle(selected ? PrototypeTheme.accent : PrototypeTheme.secondaryText)
     }
     .accessibilityLabel(Text(helpful ? "inbox.helpful" : "inbox.unhelpful"))
@@ -229,9 +233,9 @@ extension ChatPlaceholderView {
     .accessibilityAddTraits(selected ? .isSelected : [])
   }
 
-  func responseIcon(_ symbol: String) -> some View {
-    Image(systemName: symbol)
-      .font(.system(size: 15, weight: .medium))
+  func responseIcon(_ symbol: String, filled: Bool = false) -> some View {
+    PrototypeGlyph(symbol: symbol, weight: filled ? .fill : .regular)
+      .frame(width: 16, height: 16)
       .frame(width: 44, height: 44)
       .contentShape(Rectangle())
   }
@@ -290,12 +294,18 @@ extension ChatPlaceholderView {
   }
 
   @ViewBuilder var replacementActions: some View {
-    Button("chat.attachment.replace") { resolveAttachment(accept: true) }
-      .disabled(composerHasMarkedText)
-      .accessibilityIdentifier("chat.attachment.replace")
-    Button("chat.attachment.keep") { resolveAttachment(accept: false) }
-      .disabled(composerHasMarkedText)
-      .accessibilityIdentifier("chat.attachment.keep")
+    Button("chat.attachment.replace") {
+      resolveAttachment(accept: true)
+      PrototypeHaptics.selection()
+    }
+    .disabled(composerHasMarkedText)
+    .accessibilityIdentifier("chat.attachment.replace")
+    Button("chat.attachment.keep") {
+      resolveAttachment(accept: false)
+      PrototypeHaptics.selection()
+    }
+    .disabled(composerHasMarkedText)
+    .accessibilityIdentifier("chat.attachment.keep")
   }
 
   @ViewBuilder func attachmentTitle(_ context: ChatContext) -> some View {

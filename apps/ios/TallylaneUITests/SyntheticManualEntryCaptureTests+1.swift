@@ -14,12 +14,12 @@ extension SyntheticManualEntryCaptureTests {
     XCTAssertTrue(app.staticTexts["Chỉ dành cho dữ liệu giả lập"].exists)
     amount.tap()
     amount.typeText("-120000")
-    XCTAssertEqual(amount.value as? String, "-120000")
+    XCTAssertEqual(amount.value as? String, "-120.000")
     XCTAssertEqual(amount.label, "Số tiền, bắt buộc")
     XCTAssertGreaterThan(amount.frame.minX, 60, "Amount field should start after the label")
     let returnKey = app.buttons["Done"].firstMatch
     if returnKey.exists && returnKey.isHittable { returnKey.tap() }
-    XCTAssertEqual(amount.value as? String, "-120000")
+    XCTAssertEqual(amount.value as? String, "-120.000")
     capture("01-iphone-vi-populated-amount")
 
     let primary = app.buttons["entry.primaryAction"]
@@ -66,12 +66,12 @@ extension SyntheticManualEntryCaptureTests {
     XCTAssertTrue(amount.waitForExistence(timeout: 10))
     scrollTo(amount, in: app)
     amount.tap()
-    amount.typeText("-9223372036854775807")
-    XCTAssertEqual(amount.value as? String, "-9223372036854775807")
+    amount.typeText("-9.223.372.036.854.775.807")
+    XCTAssertEqual(amount.value as? String, "-9.223.372.036.854.775.807")
     capture("08a-iphone-vi-accessibility-amount")
     app.swipeUp()
     capture("08b-iphone-vi-accessibility-amount-scrolled")
-    XCTAssertEqual(amount.value as? String, "-9223372036854775807")
+    XCTAssertEqual(amount.value as? String, "-9.223.372.036.854.775.807")
     let hideKeyboard = app.buttons["entry.keyboard.hide"]
     if app.keyboards.firstMatch.exists {
       XCTAssertTrue(hideKeyboard.waitForExistence(timeout: 5))
@@ -107,7 +107,7 @@ extension SyntheticManualEntryCaptureTests {
     scrollTo(back, in: app)
     back.tap()
     for _ in 0..<12 where !amount.isHittable { app.swipeDown() }
-    XCTAssertEqual(amount.value as? String, "-9223372036854775807")
+    XCTAssertEqual(amount.value as? String, "-9.223.372.036.854.775.807")
   }
 
   func testVietnameseDuplicateReviewScreenshots() {

@@ -234,13 +234,13 @@ extension SyntheticManualEntryUITests {
 
     // Reopened draft restores saved raw amount; edit it and complete.
     for _ in 0..<8 where !amount.isHittable { app.swipeDown() }
-    XCTAssertEqual(amount.value as? String, "-45000", "Reopen must restore the saved draft")
+    XCTAssertEqual(amount.value as? String, "-45.000", "Reopen must restore the saved draft")
     let meaning = app.buttons["entry.meaning"]
     scrollTo(meaning, app: app)
     meaning.tap()
     app.buttons["entry.meaning.choice.expense"].tap()
     scrollTo(primary, app: app)
-    XCTAssertTrue(primary.label.contains("Save transaction"))
+    XCTAssertTrue(primary.label.contains("Preview test entry"))
     primary.tap()
     XCTAssertTrue(app.navigationBars["Preview"].waitForExistence(timeout: 5))
     XCTAssertEqual(

@@ -5,7 +5,8 @@ extension AppShell {
   func selectInitialDetail() {
     switch destination {
     case .work: detail = store.visibleWork.first.map { .work($0.id) }
-    case .inbox: detail = store.inbox.first.map { .inbox($0.id) }
+    case .inbox:
+      detail = store.orderedInbox.first { $0.outcome != .dismissed }.map { .inbox($0.id) }
     case .search, .transactions, .documents, .sync, .settings: detail = nil
     case .chat: break
     }
@@ -143,8 +144,10 @@ extension AppShell {
   func selectDestination(_ next: AppDestination?) {
     if next != selection && store.chatCompositionActive {
       store.notifyChatCompositionBlocksNavigation()
+      PrototypeHaptics.warning()
       return
     }
+    if next != selection { PrototypeHaptics.selection() }
     if next == .search {
       if destination == .search {
         searchPath = []

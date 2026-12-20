@@ -3,11 +3,11 @@ import SwiftUI
 import TallylanePrototype
 
 struct SettingsView: View {
-  @Environment(PrototypeStore.self) private var store
+  @Environment(PrototypeStore.self) var store
   @Environment(LocalDiagnostics.self) private var diagnostics
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.appLanguage) private var language
-  @State private var unavailableDeletion = false
+  @State var unavailableDeletion = false
   @State private var confirmingHistory = false
   @State private var confirmingPersonalWork = false
   @State private var personalFailure: String?
@@ -20,7 +20,9 @@ struct SettingsView: View {
         NavigationLink {
           AppAccountDetails(profile: $profile, offline: $offline)
         } label: {
-          settingsRow("settings.account.title", symbol: "person.crop.circle") {
+          settingsRow(
+            "settings.account.title", symbol: "person.crop.circle", showsDisclosure: true
+          ) {
             if let profile, !offline {
               Text(verbatim: profile.displayName).modifier(CompactRowText())
             } else {
@@ -34,12 +36,17 @@ struct SettingsView: View {
         .accessibilityHidden(offline)
         .overlay {
           if offline {
-            Label("settings.account.offline", systemImage: "wifi.slash")
-              .font(.footnote.weight(.medium))
-              .padding(.horizontal, 10)
-              .padding(.vertical, 6)
-              .background(PrototypeTheme.raised, in: Capsule())
-              .accessibilityIdentifier("settings.account.offline")
+            Label {
+              Text("settings.account.offline")
+            } icon: {
+              PrototypeGlyph(symbol: "wifi.slash")
+                .frame(width: 14, height: 14)
+            }
+            .font(.footnote.weight(.medium))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(PrototypeTheme.raised, in: Capsule())
+            .accessibilityIdentifier("settings.account.offline")
           }
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: offline)
@@ -54,7 +61,9 @@ struct SettingsView: View {
         NavigationLink {
           NotificationSettingsView()
         } label: {
-          settingsRow("settings.notifications", symbol: "bell") { EmptyView() }
+          settingsRow("settings.notifications", symbol: "bell", showsDisclosure: true) {
+            EmptyView()
+          }
         }
         .accessibilityIdentifier("settings.notifications")
         .modifier(SettingsRowInsets())
@@ -62,7 +71,7 @@ struct SettingsView: View {
         NavigationLink {
           LanguageSettingsView()
         } label: {
-          settingsRow("settings.language", symbol: "globe") {
+          settingsRow("settings.language", symbol: "globe", showsDisclosure: true) {
             Text(language.wrappedValue.settingsTitle).modifier(CompactRowText())
           }
         }
@@ -71,21 +80,27 @@ struct SettingsView: View {
         NavigationLink {
           InputAccessibilitySettings()
         } label: {
-          settingsRow("settings.accessibility", symbol: "accessibility") { EmptyView() }
+          settingsRow("settings.accessibility", symbol: "accessibility", showsDisclosure: true) {
+            EmptyView()
+          }
         }
         .accessibilityIdentifier("settings.accessibility")
         .modifier(SettingsRowInsets())
         NavigationLink {
           ShortcutSetupView()
         } label: {
-          settingsRow("shortcuts.setup.title", symbol: "square.stack") { EmptyView() }
+          settingsRow("shortcuts.setup.title", symbol: "square.stack", showsDisclosure: true) {
+            EmptyView()
+          }
         }
         .accessibilityIdentifier("settings.shortcuts.setup")
         .modifier(SettingsRowInsets())
         NavigationLink {
           CloudAISettingsView()
         } label: {
-          settingsRow("settings.cloud.title", symbol: "cloud") { EmptyView() }
+          settingsRow("settings.cloud.title", symbol: "cloud", showsDisclosure: true) {
+            EmptyView()
+          }
         }
         .accessibilityIdentifier("settings.cloud")
         .modifier(SettingsRowInsets())
@@ -94,7 +109,9 @@ struct SettingsView: View {
         NavigationLink {
           PrivacyNoticeView()
         } label: {
-          settingsRow("settings.privacy.notice", symbol: "hand.raised") { EmptyView() }
+          settingsRow("settings.privacy.notice", symbol: "hand.raised", showsDisclosure: true) {
+            EmptyView()
+          }
         }
         .accessibilityIdentifier("settings.privacy.notice")
         .modifier(SettingsRowInsets())
@@ -121,7 +138,9 @@ struct SettingsView: View {
         NavigationLink {
           PendingCapturesView()
         } label: {
-          settingsRow("captures.title", symbol: "tray.and.arrow.down") { EmptyView() }
+          settingsRow("captures.title", symbol: "tray.and.arrow.down", showsDisclosure: true) {
+            EmptyView()
+          }
         }
         .accessibilityIdentifier("settings.captures")
         .modifier(SettingsRowInsets())
@@ -133,6 +152,7 @@ struct SettingsView: View {
           "diagnostics.title",
           isOn: Binding(get: { diagnostics.isEnabled }, set: diagnostics.setEnabled)
         )
+        .sensoryFeedback(.selection, trigger: diagnostics.isEnabled)
         .accessibilityIdentifier("settings.diagnostics")
       } footer: {
         Text("diagnostics.local")
@@ -140,6 +160,7 @@ struct SettingsView: View {
     }
     .listStyle(.insetGrouped)
     .scrollContentBackground(.hidden)
+    .navigationLinkIndicatorVisibility(.hidden)
     .accessibilityIdentifier("settings.content")
     .modifier(MainPageStyle(title: "navigation.settings"))
     .task {
@@ -157,6 +178,7 @@ struct SettingsView: View {
     ) {
       Button("settings.history.clear", role: .destructive) {
         store.clearMainChatHistory()
+        PrototypeHaptics.warning()
         diagnostics.record(.mainHistoryCleared)
       }
       .accessibilityIdentifier("settings.history.clear")
@@ -169,7 +191,10 @@ struct SettingsView: View {
     ) {
       Button("personal.deleteAll", role: .destructive) {
         Task {
-          if !(await store.clearPersonalWork()) {
+          if await store.clearPersonalWork() {
+            PrototypeHaptics.warning()
+          } else {
+            PrototypeHaptics.error()
             personalFailure = store.personalWorkFailureMessage
           }
         }
@@ -185,70 +210,6 @@ struct SettingsView: View {
       Button("action.close", role: .cancel) {}
     } message: {
       Text("settings.deletion.unavailable.body")
-    }
-  }
-
-  private var appearanceMenu: some View {
-    Menu {
-      ForEach(PrototypeAppearance.allCases, id: \.self) { appearance in
-        Button {
-          store.appearance = appearance
-        } label: {
-          if store.appearance == appearance {
-            Label(LocalizedStringKey(appearance.titleKey), systemImage: "checkmark")
-          } else {
-            Text(LocalizedStringKey(appearance.titleKey))
-          }
-        }
-        .accessibilityAddTraits(store.appearance == appearance ? .isSelected : [])
-        .accessibilityIdentifier("settings.appearance.\(appearance.rawValue)")
-      }
-    } label: {
-      settingsRow("settings.appearance", symbol: "circle.lefthalf.filled") {
-        HStack(spacing: 6) {
-          Text(LocalizedStringKey(store.appearance.titleKey))
-            .modifier(CompactRowText())
-          Image(systemName: "chevron.up.chevron.down")
-            .font(.caption2.weight(.semibold))
-            .accessibilityHidden(true)
-        }
-      }
-    }
-    .buttonStyle(.plain)
-    .accessibilityIdentifier("settings.appearance.menu")
-    .modifier(SettingsRowInsets())
-  }
-
-  private func deletionRow(_ title: LocalizedStringKey, symbol: String, id: String) -> some View {
-    Button {
-      unavailableDeletion = true
-    } label: {
-      settingsRow(title, symbol: symbol) {
-        Image(systemName: "chevron.forward")
-          .font(.caption.weight(.semibold))
-          .accessibilityHidden(true)
-      }
-    }
-    .buttonStyle(.plain)
-    .accessibilityIdentifier("settings.deletion.\(id)")
-    .modifier(SettingsRowInsets())
-  }
-
-  private func settingsRow<Trailing: View>(
-    _ title: LocalizedStringKey, symbol: String, @ViewBuilder trailing: () -> Trailing
-  ) -> some View {
-    CompactRow(symbol: symbol, symbolColor: PrototypeTheme.secondaryText) {
-      ViewThatFits(in: .horizontal) {
-        HStack(spacing: 12) {
-          Text(title).font(.subheadline.weight(.medium))
-          Spacer(minLength: 0)
-          trailing().foregroundStyle(PrototypeTheme.secondaryText)
-        }
-        VStack(alignment: .leading, spacing: 4) {
-          Text(title).font(.subheadline.weight(.medium))
-          trailing().foregroundStyle(PrototypeTheme.secondaryText)
-        }
-      }
     }
   }
 }

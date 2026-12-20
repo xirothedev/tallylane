@@ -54,11 +54,14 @@ extension ChatPlaceholderView {
     } else {
       sent = store.send(input.wrappedValue)
     }
-    if sent {
-      input.wrappedValue = ""
-      composing = false
-      composerResetToken = UUID()
-    }
+    if sent { finishSentMessage() }
+  }
+
+  func finishSentMessage() {
+    PrototypeHaptics.impact()
+    input.wrappedValue = ""
+    composing = false
+    composerResetToken = UUID()
   }
 
   func beginAutomation() {
@@ -72,12 +75,12 @@ extension ChatPlaceholderView {
       return
     }
     automationMode = true
-    if editingText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-      input.wrappedValue = "/automation "
-    } else if !editingText.hasPrefix("/automation") {
-      input.wrappedValue = "/automation " + editingText
+    if editingText == "/automation" || editingText == "/automation " {
+      input.wrappedValue = ""
+    } else if editingText.hasPrefix("/automation ") {
+      input.wrappedValue = String(editingText.dropFirst("/automation ".count))
     }
-    automationError = "automation.prompt"
+    automationError = nil
     composing = true
   }
 

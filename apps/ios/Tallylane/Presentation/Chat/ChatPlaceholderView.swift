@@ -31,6 +31,8 @@ struct ChatPlaceholderView: View {
   @State var confirmingDelete = false
   @State var deferredNotice: String?
   @State var showsAttachmentPicker = false
+  @State var composerExpanded = false
+  @State var composerEditorWidth: CGFloat = 0
   @State var reviewDraftID: String?
   @State var copiedMessage: UUID?
   @State var selectingPhoto = false

@@ -20,6 +20,7 @@ extension Issue16AcceptanceTests {
     let unread = element("inbox.row.rent-proposal", in: app)
     let read = element("inbox.row.sample-result", in: app)
     XCTAssertTrue(unread.waitForExistence(timeout: 10))
+    for _ in 0..<4 where !read.exists { app.swipeUp() }
     XCTAssertTrue(read.exists)
     XCTAssertLessThan(unread.frame.height, app.frame.height * 0.12)
     XCTAssertGreaterThanOrEqual(unread.frame.height, 44)
@@ -66,11 +67,13 @@ extension Issue16AcceptanceTests {
       row.label + " " + (row.value as? String ?? "")
     }
     XCTAssertTrue(description(todo).contains("Chưa đọc"))
-    XCTAssertTrue(description(todo).contains("Công việc chưa bắt đầu"))
-    XCTAssertTrue(description(progress).contains("Công việc đang thực hiện"))
+    XCTAssertTrue(description(todo).contains("Chưa xong"))
+    XCTAssertTrue(description(progress).contains("Đang thực hiện"))
+    reveal(done, in: app)
     XCTAssertTrue(description(done).contains("Đã đọc"))
-    XCTAssertTrue(description(done).contains("Công việc đã hoàn thành"))
-    XCTAssertFalse(description(draft).contains("Công việc chưa bắt đầu"))
+    XCTAssertTrue(description(done).contains("Đã xong"))
+    reveal(draft, in: app)
+    XCTAssertFalse(description(draft).contains("Chưa xong"))
     let age = element("inbox.age.task-period", in: app)
     XCTAssertTrue(age.exists)
     XCTAssertGreaterThan(age.frame.minX, progress.frame.midX)
@@ -78,6 +81,10 @@ extension Issue16AcceptanceTests {
     let title = app.staticTexts["Chọn kỳ muốn xem lại"]
     XCTAssertTrue(title.exists)
     XCTAssertLessThanOrEqual(title.frame.maxX, age.frame.minX)
+    XCTAssertLessThan(abs(title.frame.midY - age.frame.midY), 12)
+    let summary = app.staticTexts["Việc cần làm"]
+    XCTAssertTrue(summary.exists)
+    XCTAssertGreaterThan(summary.frame.maxX, title.frame.maxX)
     XCTAssertTrue(description(progress).contains("1 ngày trước"), description(progress))
   }
 
@@ -117,7 +124,7 @@ extension Issue16AcceptanceTests {
     XCTAssertTrue(row.waitForExistence(timeout: 5))
     let description = row.label + " " + (row.value as? String ?? "")
     XCTAssertTrue(description.contains("Đối chiếu thông tin trước khi phân loại"), description)
-    XCTAssertTrue(description.contains("Công việc chưa bắt đầu"), description)
+    XCTAssertTrue(description.contains("Chưa xong"), description)
     XCTAssertGreaterThanOrEqual(row.frame.height, 44)
     row.tap()
     XCTAssertTrue(element("inbox.detail.task-check", in: app).waitForExistence(timeout: 5))

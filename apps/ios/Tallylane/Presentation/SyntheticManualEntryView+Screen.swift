@@ -231,12 +231,15 @@
             item, currentDraft: draft, completingDraftID: currentDraftID)
         }
         preview = nil
+        PrototypeHaptics.success()
         applyAccepted(accepted)
       } catch LedgerRepository.RepositoryError.photoAlreadyCaptured {
         preview = nil
+        PrototypeHaptics.error()
         photoNotice = "entry.photo.alreadyImported"
       } catch {
         preview = nil
+        PrototypeHaptics.error()
         switch PreviewAcceptanceFailure(error) {
         case .stale: previewStale = true
         case .incomplete: completionNeedsReview = true

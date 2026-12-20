@@ -158,9 +158,15 @@ extension ChatPlaceholderView {
           .buttonStyle(.plain)
           .contextMenu {
             if preferredTip == tip.rawValue {
-              Button("chat.tip.forget", systemImage: "pin.slash") { preferredTip = "" }
+              Button("chat.tip.forget", systemImage: "pin.slash") {
+                preferredTip = ""
+                PrototypeHaptics.selection()
+              }
             } else {
-              Button("chat.tip.remember", systemImage: "pin") { preferredTip = tip.rawValue }
+              Button("chat.tip.remember", systemImage: "pin") {
+                preferredTip = tip.rawValue
+                PrototypeHaptics.selection()
+              }
             }
           }
           .accessibilityIdentifier("chat.tip.\(tip.id)")
@@ -238,68 +244,93 @@ extension ChatPlaceholderView {
       }
       attachmentControls
       photoControls
-      keyboardTools
-      composerFieldRow
+      composerEditor
+        .padding(.trailing, automationMode && !automationPending ? 0 : 4)
     }
   }
 
-  @ViewBuilder var keyboardTools: some View {
-    if showsKeyboardTools {
-      HStack(spacing: 20) {
-        attachmentMenu
-        Spacer()
-        Button("composer.keyboard.hide", systemImage: "keyboard.chevron.compact.down") {
-          composing = false
-          composerResetToken = UUID()
+  var composerEditor: some View {
+    let stacked = composerExpanded || (automationMode && !automationPending)
+    return VStack(alignment: .leading, spacing: 0) {
+      HStack(alignment: .bottom, spacing: 2) {
+        if !stacked { attachmentMenu }
+        composerTextField
+        if !stacked { composerTrailingControls }
+      }
+      if stacked {
+        HStack(spacing: 2) {
+          attachmentMenu
+          Spacer(minLength: 0)
+          composerTrailingControls
         }
-        .accessibilityIdentifier("chat.keyboard.dismiss")
+      }
+    }
+    .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: stacked)
+    .onGeometryChange(for: CGFloat.self) {
+      $0.size.width
+    } action: { width in
+      if width > 0 { composerEditorWidth = width }
+    }
+  }
+
+  /// Width the text has while attachment and keyboard controls share the first row.
+  ///
+  /// Wrapping is always measured against this width so a short draft does not stay
+  /// expanded only because the field became wider.
+  var compactComposerTextWidth: CGFloat {
+    var reserved: CGFloat = 44
+    if showsKeyboardTools { reserved += 44 }
+    if automationMode && !automationPending {
+      reserved += 44
+      if CloudAutomationConfiguration.isAvailable { reserved += 44 }
+    }
+    guard composerEditorWidth > reserved + 48 else { return 0 }
+    return composerEditorWidth - reserved - 8
+  }
+
+  var composerTextField: some View {
+    Group {
+      #if canImport(UIKit)
+        ChatComposerTextView(
+          text: input,
+          prompt: locale.appString(composerPrompt),
+          isFocused: $composing,
+          onSubmit: send,
+          resetToken: composerResetToken,
+          hasMarkedText: Binding(
+            get: { composerHasMarkedText },
+            set: {
+              composerHasMarkedText = $0
+              store.setChatCompositionActive($0)
+            }
+          ),
+          onFocusChange: { nativeComposerFocused = $0 },
+          measureWidth: compactComposerTextWidth,
+          onLineCountChange: updateComposerExpansion
+        )
+        .frame(minHeight: 44)
+      #else
+        TextField(locale.appString(composerPrompt), text: input, axis: .vertical)
+          .lineLimit(1...4)
+          .focused($composing)
+          .submitLabel(.send)
+          .onSubmit(send)
+          .accessibilityIdentifier("chat.composer")
+      #endif
+    }
+  }
+
+  @ViewBuilder var composerTrailingControls: some View {
+    if showsKeyboardTools {
+      Button("composer.keyboard.hide", systemImage: "keyboard.chevron.compact.down") {
+        composing = false
+        composerResetToken = UUID()
       }
       .labelStyle(.iconOnly)
       .buttonStyle(ComposerToolButtonStyle())
-      .padding(.horizontal, 12)
-      .frame(minHeight: 44)
+      .accessibilityIdentifier("chat.keyboard.dismiss")
       .disabled(composerHasMarkedText)
     }
-  }
-
-  var composerFieldRow: some View {
-    HStack(alignment: .bottom, spacing: 2) {
-      if !showsKeyboardTools { attachmentMenu }
-      composerField
-      automationComposerButtons
-    }
-    .padding(.trailing, automationMode && !automationPending ? 0 : 12)
-  }
-
-  @ViewBuilder var composerField: some View {
-    #if canImport(UIKit)
-      ChatComposerTextView(
-        text: input,
-        prompt: locale.appString(composerPrompt),
-        isFocused: $composing,
-        onSubmit: send,
-        resetToken: composerResetToken,
-        hasMarkedText: Binding(
-          get: { composerHasMarkedText },
-          set: {
-            composerHasMarkedText = $0
-            store.setChatCompositionActive($0)
-          }
-        ),
-        onFocusChange: { nativeComposerFocused = $0 }
-      )
-      .frame(minHeight: 44)
-    #else
-      TextField(locale.appString(composerPrompt), text: input, axis: .vertical)
-        .lineLimit(1...4)
-        .focused($composing)
-        .submitLabel(.send)
-        .onSubmit(send)
-        .accessibilityIdentifier("chat.composer")
-    #endif
-  }
-
-  @ViewBuilder var automationComposerButtons: some View {
     if automationMode && !automationPending && CloudAutomationConfiguration.isAvailable {
       Button {
         let instruction = editingText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -335,5 +366,10 @@ extension ChatPlaceholderView {
       .disabled(composerHasMarkedText)
       .accessibilityIdentifier("chat.automation.cancel")
     }
+  }
+
+  func updateComposerExpansion(_ lines: Int) {
+    let multiline = input.wrappedValue.contains("\n") || lines > 1
+    if composerExpanded != multiline { composerExpanded = multiline }
   }
 }

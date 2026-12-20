@@ -94,8 +94,8 @@
             Text(expense.status).font(.caption).foregroundStyle(.secondary)
           }
         } icon: {
-          Image(systemName: expense.symbol)
-            .font(.subheadline)
+          PrototypeGlyph(symbol: expense.symbol)
+            .frame(width: 17, height: 17)
             .foregroundStyle(PrototypeTheme.success)
             .frame(width: 32, height: 32)
             .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: 9))

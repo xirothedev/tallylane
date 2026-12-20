@@ -3,7 +3,7 @@ import SwiftUI
 enum DockPanel: Equatable { case destinations, create }
 
 struct CompactDock: View {
-  static let clearance: CGFloat = 70
+  static let clearance: CGFloat = 84
 
   let selection: AppDestination
   let availableWidth: CGFloat
@@ -42,7 +42,8 @@ struct CompactDock: View {
         onDismiss: { startingAutomation.wrappedValue = false },
         content: {
           let chat = ChatPlaceholderView(
-            context: .general, startAutomation: startingAutomation.wrappedValue
+            context: .general, startAutomation: startingAutomation.wrappedValue,
+            onClose: { chatPresented = false }
           )
           .presentationDetents([.large])
           .presentationDragIndicator(.visible)
@@ -97,19 +98,13 @@ extension EnvironmentValues {
   @Entry var usesCompactDock = false
 }
 
-/// Reserve space inside each scrollable page, where SwiftUI can keep the last control reachable
-/// while letting the scroll content render behind the glass.
+/// Keep each scrollable page above the compact dock so the first and last rows
+/// are not sliced by the floating controls.
 struct CompactDockClearance: ViewModifier {
   @Environment(\.usesCompactDock) private var usesCompactDock
 
   func body(content: Content) -> some View {
-    content.safeAreaInset(edge: .bottom, spacing: 0) {
-      if usesCompactDock {
-        Color.clear.frame(height: CompactDock.clearance)
-          .allowsHitTesting(false)
-          .accessibilityHidden(true)
-      }
-    }
+    content.padding(.bottom, usesCompactDock ? CompactDock.clearance : 0)
   }
 }
 

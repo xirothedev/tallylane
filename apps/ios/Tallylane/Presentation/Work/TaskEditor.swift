@@ -5,16 +5,16 @@ struct TaskEditor: View {
   @Environment(\.locale) private var locale
   @Environment(\.dismiss) private var dismiss
   @Environment(LocalDiagnostics.self) private var diagnostics
-  @Environment(PrototypeStore.self) private var store
+  @Environment(PrototypeStore.self) var store
   private let heading: LocalizedStringKey
   private let editing: Bool
   private let save: (TaskFields) -> Bool
   private let initial: TaskFields
-  @State private var properties: TaskProperties
-  @State private var labelInput = ""
+  @State var properties: TaskProperties
+  @State var labelInput = ""
   @State private var confirmingDiscard = false
   @State private var saveFailure: String?
-  @State private var creatingProject = false
+  @State var creatingProject = false
   @FocusState private var field: Field?
   private enum Field { case title, note, label }
   @State private var title: String
@@ -73,6 +73,7 @@ struct TaskEditor: View {
           assigneePicker
           projectPicker
           Toggle("task.hasDueDate", isOn: $hasDueDate)
+            .sensoryFeedback(.selection, trigger: hasDueDate)
             .accessibilityIdentifier("task.editor.hasDueDate")
           if hasDueDate {
             DatePicker("task.dueDate", selection: $dueDate, displayedComponents: .date)
@@ -86,6 +87,7 @@ struct TaskEditor: View {
               Spacer()
               Button("action.remove", systemImage: "minus.circle") {
                 properties.labels.removeAll { $0 == name }
+                PrototypeHaptics.selection()
               }
               .labelStyle(.iconOnly)
               .buttonStyle(.borderless)
@@ -95,15 +97,21 @@ struct TaskEditor: View {
             TextField("task.labels.add", text: $labelInput)
               .focused($field, equals: .label)
               .onSubmit { addLabel(labelInput) }
-            Button("action.add", systemImage: "plus") { addLabel(labelInput) }
-              .labelStyle(.iconOnly)
-              .buttonStyle(.borderless)
-              .disabled(!validNewLabel(labelInput))
+            Button("action.add", systemImage: "plus") {
+              addLabel(labelInput)
+              PrototypeHaptics.selection()
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.borderless)
+            .disabled(!validNewLabel(labelInput))
           }
           if !unusedLabels.isEmpty {
             Menu("task.labels.existing", systemImage: "tag") {
               ForEach(unusedLabels, id: \.self) { name in
-                Button(name) { addLabel(name) }
+                Button(name) {
+                  addLabel(name)
+                  PrototypeHaptics.selection()
+                }
               }
             }
           }
@@ -173,6 +181,7 @@ struct TaskEditor: View {
         Label(LocalizedStringKey($0.titleKey), systemImage: $0.symbol).tag($0)
       }
     }
+    .sensoryFeedback(.selection, trigger: status)
   }
 
   private var priorityPicker: some View {
@@ -181,6 +190,7 @@ struct TaskEditor: View {
         Text(LocalizedStringKey($0.titleKey)).tag($0)
       }
     }
+    .sensoryFeedback(.selection, trigger: properties.priority)
   }
 
   private var assigneePicker: some View {
@@ -189,44 +199,7 @@ struct TaskEditor: View {
         Text(LocalizedStringKey($0.titleKey)).tag($0)
       }
     }
-  }
-
-  private var projectPicker: some View {
-    Menu {
-      Picker("task.project", selection: $properties.projectID) {
-        Text("project.none").tag(nil as UUID?)
-        ForEach(store.projects) { project in
-          ProjectLabel(project: project).tag(Optional(project.id))
-        }
-      }
-      Button("project.create", systemImage: "plus") { creatingProject = true }
-    } label: {
-      LabeledContent("task.project") {
-        if let project = store.project(properties.projectID) {
-          ProjectLabel(project: project)
-        } else {
-          Text("project.none")
-        }
-      }
-    }
-  }
-
-  private var unusedLabels: [String] {
-    store.taskLabels.filter { label in
-      !properties.labels.contains { $0.localizedCaseInsensitiveCompare(label) == .orderedSame }
-    }
-  }
-
-  private func validNewLabel(_ input: String) -> Bool {
-    let name = input.trimmingCharacters(in: .whitespacesAndNewlines)
-    return (1...40).contains(name.count) && properties.labels.count < 20
-      && !properties.labels.contains { $0.localizedCaseInsensitiveCompare(name) == .orderedSame }
-  }
-
-  private func addLabel(_ input: String) {
-    guard validNewLabel(input) else { return }
-    properties.labels.append(input.trimmingCharacters(in: .whitespacesAndNewlines))
-    labelInput = ""
+    .sensoryFeedback(.selection, trigger: properties.assignee)
   }
 
   private var fields: TaskFields {
@@ -249,9 +222,11 @@ struct TaskEditor: View {
       addLabel(labelInput)
     }
     if save(fields) {
+      PrototypeHaptics.success()
       diagnostics.record(editing ? .taskEdited : .taskCreated)
       dismiss()
     } else {
+      PrototypeHaptics.error()
       diagnostics.record(.taskSaveFailed)
       saveFailure = store.personalWorkFailureMessage
       announceActionFeedback(store.personalWorkFailureMessage, locale: locale)
@@ -292,6 +267,7 @@ struct TaskActions: View {
         .frame(width: 44, height: 44)
         .contentShape(Circle())
     }
+    .modifier(GlassControlSurface(shape: Circle(), interactive: true))
     .accessibilityIdentifier("task.actions")
     .sheet(item: $editingTask) { original in
       TaskEditor(item: original, locale: locale) { fields in
@@ -304,9 +280,11 @@ struct TaskActions: View {
     ) {
       Button("task.delete", role: .destructive) {
         if store.deleteTask(item.id) {
+          PrototypeHaptics.warning()
           diagnostics.record(.taskDeleted)
           onDelete()
         } else {
+          PrototypeHaptics.error()
           onFailure()
         }
       }

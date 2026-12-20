@@ -12,17 +12,27 @@
               Text("entry.amount.section")
               Text("*").foregroundStyle(requiredMarkerColor).accessibilityHidden(true)
             }
-            TextField("entry.amount.label", text: $draft.amountText)
-              .keyboardType(.numbersAndPunctuation)
-              .submitLabel(.done)
-              .focused($amountFocused)
-              .onSubmit { amountFocused = false }
-              .autocorrectionDisabled()
-              .multilineTextAlignment(.trailing)
-              .frame(maxWidth: .infinity, minHeight: 44, alignment: .trailing)
-              .contentShape(Rectangle())
-              .accessibilityLabel(Text("entry.amount.required"))
-              .accessibilityIdentifier("entry.amount")
+            GroupedAmountField(
+              text: $draft.amountText,
+              placeholder: amountPlaceholder,
+              isFocused: $amountFocused,
+              format: { Self.groupedAmount($0, draft: draft) }
+            )
+            .onChange(of: draft.currency) { _, _ in
+              draft.amountText = Self.groupedAmount(draft.amountText, draft: draft)
+            }
+            .onAppear {
+              let formatted = Self.groupedAmount(draft.amountText, draft: draft)
+              guard formatted != draft.amountText else { return }
+              let previous = draft.amountText
+              draft.amountText = formatted
+              if lastSavedDraft.amountText == previous {
+                lastSavedDraft.amountText = formatted
+              }
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .trailing)
+            .accessibilityLabel(Text("entry.amount.required"))
+            .accessibilityIdentifier("entry.amount")
             (draft.amountText.isEmpty
               ? Text("entry.amount.label") : Text(verbatim: draft.amountText))
               .fixedSize()
@@ -46,7 +56,9 @@
         Picker("entry.currency", selection: $draft.currency) {
           Text("VND").tag("VND")
           Text("USD").tag("USD")
-        }.accessibilityIdentifier("entry.currency")
+        }
+        .sensoryFeedback(.selection, trigger: draft.currency)
+        .accessibilityIdentifier("entry.currency")
         if let error {
           Label(LocalizedStringKey(errorKey(error)), systemImage: "exclamationmark.circle")
             .foregroundStyle(.red)
@@ -61,6 +73,7 @@
           ForEach(SyntheticManualEntry.Direction.allCases, id: \.self) { value in
             Button {
               draft.selectDirection(value)
+              PrototypeHaptics.selection()
             } label: {
               Text(LocalizedStringKey("entry.direction." + value.rawValue))
             }
@@ -111,6 +124,7 @@
         Button {
           draft.selectMeaning(value)
           choosingMeaning = false
+          PrototypeHaptics.selection()
         } label: {
           Text(LocalizedStringKey("entry.meaning." + value.rawValue))
         }
@@ -188,6 +202,44 @@
     var dateValue: some View {
       Text(verbatim: draft.dateText(locale: locale))
         .foregroundStyle(.primary)
+    }
+
+    var amountPlaceholder: String {
+      let example = Self.groupedAmount("120000", draft: draft)
+      return String(format: locale.appString("entry.amount.label"), locale: locale, example)
+    }
+
+    /// Groups a typed amount for the active convention.
+    ///
+    /// Leaves malformed text unchanged so validation can still reject it.
+    static func groupedAmount(_ raw: String, draft: SyntheticManualEntry.Draft) -> String {
+      let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+      guard !trimmed.isEmpty else { return raw }
+      var sign = ""
+      var body = trimmed
+      if body.hasPrefix("-") || body.hasPrefix("+") {
+        sign = String(body.removeFirst())
+      }
+      let grouping = draft.convention == .vietnamese ? "." : ","
+      let decimal = draft.convention == .vietnamese ? "," : "."
+      let parts = body.split(
+        separator: Character(decimal), maxSplits: 1, omittingEmptySubsequences: false)
+      guard parts.count <= 2 else { return raw }
+      let whole = String(parts[0])
+      let fraction = parts.count == 2 ? String(parts[1]) : nil
+      let digits = whole.replacingOccurrences(of: grouping, with: "")
+      guard !digits.isEmpty, digits.allSatisfy(\.isNumber) else { return raw }
+      if let fraction, !fraction.allSatisfy(\.isNumber) { return raw }
+      if draft.currency == "VND", fraction != nil { return raw }
+      var grouped = ""
+      for (offset, character) in digits.reversed().enumerated() {
+        if offset > 0, offset.isMultiple(of: 3) { grouped.append(grouping) }
+        grouped.append(character)
+      }
+      let integer = String(grouped.reversed())
+      if let fraction { return sign + integer + decimal + fraction }
+      if body.hasSuffix(decimal) { return sign + integer + decimal }
+      return sign + integer
     }
 
     var requiredMarkerColor: Color {

@@ -16,6 +16,10 @@
     var hasMarkedText: Binding<Bool> = .constant(false)
     var identifier: String = "chat.composer"
     var onFocusChange: (Bool) -> Void = { _ in }
+    /// When the composer is already expanded, measure wrapping against the compact width
+    /// so a short line does not stay expanded only because the field grew wider.
+    var measureWidth: CGFloat = 0
+    var onLineCountChange: (Int) -> Void = { _ in }
 
     private static let placeholderTag = 999
 
@@ -48,7 +52,7 @@
       view.font = UIFont.preferredFont(forTextStyle: .body)
       view.adjustsFontForContentSizeCategory = true
       view.backgroundColor = .clear
-      view.isScrollEnabled = true
+      view.isScrollEnabled = false
       view.textContainerInset = UIEdgeInsets(top: 8, left: 4, bottom: 8, right: 4)
       view.textContainer.lineFragmentPadding = 0
       view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
@@ -84,7 +88,31 @@
       let measured = uiView.sizeThatFits(
         CGSize(width: width, height: CGFloat.greatestFiniteMagnitude))
       let maximum = max(44, (font.lineHeight * 4 + inset).rounded(.up))
-      return CGSize(width: width, height: min(maximum, max(44, measured.height)))
+      let height = min(maximum, max(44, measured.height))
+      uiView.isScrollEnabled = measured.height > maximum + 1
+      let lineWidth =
+        context.coordinator.parent.measureWidth > 1
+        ? context.coordinator.parent.measureWidth : width
+      let lines = Self.lineCount(of: uiView, width: lineWidth)
+      DispatchQueue.main.async {
+        context.coordinator.parent.onLineCountChange(lines)
+      }
+      return CGSize(width: width, height: height)
+    }
+
+    static func lineCount(of view: UITextView, width: CGFloat) -> Int {
+      guard let font = view.font, width > 1 else { return 1 }
+      let text = view.text ?? ""
+      if text.isEmpty { return 1 }
+      let usable = max(1, width - view.textContainerInset.left - view.textContainerInset.right)
+      let rect = (text as NSString).boundingRect(
+        with: CGSize(width: usable, height: .greatestFiniteMagnitude),
+        options: [.usesLineFragmentOrigin, .usesFontLeading],
+        attributes: [.font: font],
+        context: nil)
+      // Font leading makes a single line slightly taller than lineHeight.
+      if rect.height <= font.lineHeight * 1.45 { return 1 }
+      return max(1, Int((rect.height / max(font.lineHeight, 1)).rounded()))
     }
 
     func updateUIView(_ view: UITextView, context: Context) {
@@ -180,6 +208,8 @@
         }
         ChatComposerTextView.syncComposition(
           from: textView, text: parent.$text, hasMarkedText: parent.hasMarkedText)
+        let width = parent.measureWidth > 1 ? parent.measureWidth : textView.bounds.width
+        parent.onLineCountChange(ChatComposerTextView.lineCount(of: textView, width: width))
       }
 
       func textViewDidEndEditing(_ textView: UITextView) {

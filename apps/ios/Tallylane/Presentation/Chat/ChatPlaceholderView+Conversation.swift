@@ -94,5 +94,6 @@ extension ChatPlaceholderView {
       composer
     }
     .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: questionFlow != nil)
+    .background(PrototypeTheme.canvas)
   }
 }

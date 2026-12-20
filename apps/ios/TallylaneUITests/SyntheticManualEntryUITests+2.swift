@@ -13,11 +13,8 @@ extension SyntheticManualEntryUITests {
     XCTAssertTrue(amount.waitForExistence(timeout: 10))
     amount.tap()
     amount.typeText("9223372036854775807")
-    XCTAssertEqual(amount.value as? String, "9223372036854775807")
-    let amountCapture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-    amountCapture.name = "boundary-amount-entry"
-    amountCapture.lifetime = .keepAlways
-    add(amountCapture)
+    XCTAssertEqual(amount.value as? String, "9.223.372.036.854.775.807")
+    captureBoundary("boundary-amount-entry")
     app.buttons["Done"].firstMatch.tapIfPresent()
     // Missing direction/meaning: primary action saves draft (not complete).
     scrollTo(app.buttons["entry.primaryAction"], app: app)
@@ -33,23 +30,24 @@ extension SyntheticManualEntryUITests {
     meaning.tap()
     app.buttons["entry.meaning.choice.income"].tap()
     scrollTo(app.buttons["entry.primaryAction"], app: app)
-    XCTAssertTrue(app.buttons["entry.primaryAction"].label.contains("Save transaction"))
+    XCTAssertTrue(app.buttons["entry.primaryAction"].label.contains("Preview test entry"))
     app.buttons["entry.primaryAction"].tap()
     XCTAssertTrue(app.navigationBars["Preview"].waitForExistence(timeout: 5))
     XCTAssertTrue(
-      app.descendants(matching: .any)["entry.review.amount"].label.contains("9223372036854775807"))
-    let previewCapture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-    previewCapture.name = "boundary-amount-preview"
-    previewCapture.lifetime = .keepAlways
-    add(previewCapture)
+      app.descendants(matching: .any)["entry.review.amount"].label.contains(
+        "9.223.372.036.854.775.807")
+        || app.descendants(matching: .any)["entry.review.amount"].label.contains(
+          "9223372036854775807")
+    )
+    captureBoundary("boundary-amount-preview")
     app.buttons["entry.back"].tap()
     for _ in 0..<8 where !amount.isHittable { app.swipeDown() }
-    XCTAssertEqual(amount.value as? String, "9223372036854775807")
+    XCTAssertEqual(amount.value as? String, "9.223.372.036.854.775.807")
     // Tap near trailing edge so cursor is at end (center tap can land at start on iPad).
     let amountEnd = amount.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5))
     amountEnd.tap()
     amount.typeText(XCUIKeyboardKey.delete.rawValue + "8")
-    XCTAssertEqual(amount.value as? String, "9223372036854775808")
+    XCTAssertEqual(amount.value as? String, "9.223.372.036.854.775.808")
     app.buttons["Done"].firstMatch.tapIfPresent()
     scrollTo(app.buttons["entry.primaryAction"], app: app)
     app.buttons["entry.primaryAction"].tap()
@@ -79,7 +77,7 @@ extension SyntheticManualEntryUITests {
 
     let primary = app.buttons["entry.primaryAction"]
     scrollTo(primary, app: app)
-    XCTAssertTrue(primary.label.contains("Save transaction"))
+    XCTAssertTrue(primary.label.contains("Preview test entry"))
     primary.tap()
     XCTAssertTrue(app.navigationBars["Preview"].waitForExistence(timeout: 5))
     app.buttons["entry.save"].tap()
@@ -87,7 +85,7 @@ extension SyntheticManualEntryUITests {
 
     // Second identical save is reachable but must show duplicate dialog (not silent duplicate).
     scrollTo(primary, app: app)
-    XCTAssertTrue(primary.label.contains("Save transaction"))
+    XCTAssertTrue(primary.label.contains("Preview test entry"))
     primary.tap()
     XCTAssertTrue(app.navigationBars["Review duplicate"].waitForExistence(timeout: 5))
     XCTAssertTrue(app.buttons["entry.duplicate.addSeparately"].exists)
@@ -214,7 +212,7 @@ extension SyntheticManualEntryUITests {
     let primary = app.buttons["entry.primaryAction"]
     scrollTo(primary, app: app)
     XCTAssertTrue(primary.waitForExistence(timeout: 5))
-    XCTAssertEqual(primary.label, "Save transaction")
+    XCTAssertEqual(primary.label, "Preview test entry")
     primary.tap()
     XCTAssertTrue(app.navigationBars["Review duplicate"].waitForExistence(timeout: 5))
     let candidateB = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "B note"))
@@ -321,5 +319,12 @@ extension SyntheticManualEntryUITests {
       account.waitForExistence(timeout: 5), "entry.account should appear after re-expansion")
     scrollTo(source, app: app)
     XCTAssertTrue(source.exists, "entry.source identifier should be present after re-expansion")
+  }
+
+  func captureBoundary(_ name: String) {
+    let capture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    capture.name = name
+    capture.lifetime = .keepAlways
+    add(capture)
   }
 }

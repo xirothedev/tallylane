@@ -168,7 +168,7 @@ final class SyntheticManualEntryUITests: XCTestCase {
     let label = try visibleBox(
       for: "Amount", request: request, row: row, cellFrame: cellFrame, cell: cell)
     let value = try visibleBox(
-      for: "120000", request: request, row: row, cellFrame: cellFrame, cell: cell)
+      for: "120.000", request: request, row: row, cellFrame: cellFrame, cell: cell)
     let fieldFrame = field.frame.insetBy(dx: -3, dy: -3)
     XCTAssertTrue(
       cellFrame.contains(field.frame), "The editable field must remain inside its form cell")

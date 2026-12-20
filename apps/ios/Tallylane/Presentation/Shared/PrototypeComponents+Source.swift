@@ -18,13 +18,15 @@ struct CitationList: View {
         if let source = store.source(id) {
           SourceDetailButton(source: source, formSizing: true) {
             HStack(spacing: 8) {
-              Label(LocalizedStringKey(source.titleKey), systemImage: "doc.text")
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                .multilineTextAlignment(.leading)
-              Image(systemName: "chevron.forward")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(PrototypeTheme.secondaryText)
-                .accessibilityHidden(true)
+              Label {
+                Text(LocalizedStringKey(source.titleKey))
+              } icon: {
+                PrototypeGlyph(symbol: "doc.text")
+                  .frame(width: 16, height: 16)
+              }
+              .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+              .multilineTextAlignment(.leading)
+              PrototypeDisclosureIndicator()
             }
           }
           .accessibilityIdentifier("source.\(contextID).\(id)")
@@ -33,11 +35,16 @@ struct CitationList: View {
         }
       }
     } label: {
-      Label("citations.title", systemImage: "link")
-        .font(.subheadline.weight(.semibold))
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-        .contentShape(Rectangle())
-        .accessibilityIdentifier("citations.\(contextID)")
+      Label {
+        Text("citations.title")
+      } icon: {
+        PrototypeGlyph(symbol: "link")
+          .frame(width: 16, height: 16)
+      }
+      .font(.subheadline.weight(.semibold))
+      .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+      .contentShape(Rectangle())
+      .accessibilityIdentifier("citations.\(contextID)")
     }
     .padding(.horizontal, 14)
     .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: 14))
@@ -107,10 +114,14 @@ struct SourceDetailView: View {
           Text("source.amount")
             .font(.caption.weight(.medium))
             .foregroundStyle(PrototypeTheme.secondaryText)
-          Text(source.amountVND, format: .currency(code: "VND").precision(.fractionLength(0)))
+          Text(-source.amountVND, format: .currency(code: "VND").precision(.fractionLength(0)))
             .font(.title.weight(.semibold))
             .monospacedDigit()
             .accessibilityIdentifier("source.amount")
+          Text("entry.direction.outflow")
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(PrototypeTheme.secondaryText)
+            .accessibilityIdentifier("source.direction")
         }
         VStack(alignment: .leading, spacing: 10) {
           LabeledContent("source.date") {

@@ -44,7 +44,10 @@ extension View {
     _ isPresented: Binding<Bool>, onDiscard: @escaping () -> Void
   ) -> some View {
     alert("composer.discard.title", isPresented: isPresented) {
-      Button("composer.discard", role: .destructive, action: onDiscard)
+      Button("composer.discard", role: .destructive) {
+        PrototypeHaptics.warning()
+        onDiscard()
+      }
       Button("composer.keepEditing", role: .cancel) {}
     }
   }

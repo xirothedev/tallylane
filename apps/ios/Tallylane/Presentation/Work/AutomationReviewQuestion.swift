@@ -90,6 +90,11 @@ struct AutomationReviewQuestion: View {
           Button {
             store.approve(item.id)
             approvalBlocked = store.item(item.id)?.status != .approvedDemo
+            if approvalBlocked {
+              PrototypeHaptics.error()
+            } else {
+              PrototypeHaptics.success()
+            }
             announceActionFeedback(
               approvalBlocked ? "draft.missing" : "feedback.approved", locale: locale)
           } label: {

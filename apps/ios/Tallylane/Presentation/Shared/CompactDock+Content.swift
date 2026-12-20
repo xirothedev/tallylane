@@ -47,11 +47,12 @@ extension CompactDock {
           .padding(.trailing, panel == .destinations ? 62 : 0)
       } else {
         Button {
+          PrototypeHaptics.impact()
           searchFocus.wrappedValue = false
           panel = .create
         } label: {
-          Image(systemName: "plus")
-            .font(.system(size: 20, weight: .medium))
+          PrototypeGlyph(symbol: "plus", weight: .bold)
+            .frame(width: 20, height: 20)
             .frame(width: 52, height: 52)
             .contentShape(Circle())
         }
@@ -66,11 +67,12 @@ extension CompactDock {
 
   var moreButton: some View {
     Button {
+      PrototypeHaptics.impact()
       panel = .destinations
     } label: {
       HStack(spacing: 4) {
-        Image(systemName: isSecondaryDestination ? selection.symbol : "ellipsis")
-          .font(.system(size: 19, weight: .medium))
+        PrototypeGlyph(symbol: "gearshape", weight: isSecondaryDestination ? .fill : .regular)
+          .frame(width: 22, height: 22)
         if isSecondaryDestination {
           Image(systemName: "chevron.up.chevron.down")
             .font(.system(size: 8, weight: .semibold))
@@ -139,6 +141,7 @@ extension CompactDock {
       AppDestination.chat.title, symbol: AppDestination.chat.symbol, id: "chat.open"
     ) {
       panel = nil
+      PrototypeHaptics.impact()
       chatPresented = true
     }
     .accessibilityFocused($panelFocused)
@@ -146,28 +149,33 @@ extension CompactDock {
       Divider().overlay(PrototypeTheme.separator).padding(.horizontal, 12)
       actionRow("dock.transaction", symbol: "square.and.pencil", id: "dock.transaction") {
         panel = nil
+        PrototypeHaptics.impact()
         createTransaction()
       }
     }
     if let importTransaction {
       actionRow("dock.transaction.photo", symbol: "photo", id: "dock.transaction.photo") {
         panel = nil
+        PrototypeHaptics.impact()
         importTransaction()
       }
     }
     actionRow("dock.task.create", symbol: "checkmark.circle", id: "dock.task.create") {
       panel = nil
+      PrototypeHaptics.impact()
       createTask()
     }
     if let createDocument {
       actionRow("document.create", symbol: "doc.badge.plus", id: "dock.document.create") {
         panel = nil
+        PrototypeHaptics.impact()
         createDocument()
       }
     }
     if let createAutomation {
       actionRow("automation.create", symbol: "bolt.badge.clock", id: "dock.automation.create") {
         panel = nil
+        PrototypeHaptics.impact()
         createAutomation()
       }
     }
@@ -178,8 +186,8 @@ extension CompactDock {
   ) -> some View {
     Button(action: action) {
       HStack(spacing: 12) {
-        Image(systemName: symbol)
-          .font(.system(size: 16, weight: .semibold))
+        PrototypeGlyph(symbol: symbol)
+          .frame(width: 18, height: 18)
           .frame(width: 24)
           .accessibilityHidden(true)
         Text(title).font(.body.weight(.medium))
@@ -214,8 +222,8 @@ extension CompactDock {
     return Button {
       select(item)
     } label: {
-      Image(systemName: item.symbol)
-        .font(.system(size: 19, weight: .medium))
+      PrototypeGlyph(symbol: item.symbol, weight: selected ? .fill : .regular)
+        .frame(width: 22, height: 22)
         .foregroundStyle(selected ? PrototypeTheme.accent : Color.primary)
         .frame(minWidth: 44, idealWidth: 56, maxWidth: 72, minHeight: 44, maxHeight: 44)
         .background {

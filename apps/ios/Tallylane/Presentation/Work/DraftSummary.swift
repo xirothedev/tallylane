@@ -69,8 +69,10 @@ struct DraftSummary: View {
           let key =
             item.automation?.actions == [.showInAgent]
             ? "automation.agent.result" : "feedback.ran"
+          PrototypeHaptics.success()
           showFeedback(key, succeeded: true)
         } else if let key = store.feedbackKey {
+          PrototypeHaptics.error()
           showFeedback(key, succeeded: false)
         }
       }
@@ -83,8 +85,10 @@ struct DraftSummary: View {
           store.togglePause(item.id)
         }
         if let status = store.item(item.id)?.status, status != item.status {
+          PrototypeHaptics.impact()
           announceActionFeedback(status.titleKey, locale: locale)
         } else if let key = store.feedbackKey {
+          PrototypeHaptics.error()
           showFeedback(key, succeeded: false)
         }
       }

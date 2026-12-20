@@ -11,6 +11,7 @@ struct ShortcutSetupView: View {
       #if DEBUG
         Section {
           Toggle("shortcuts.photo.enablePilot", isOn: $shortcutPhotoEnabled)
+            .sensoryFeedback(.selection, trigger: shortcutPhotoEnabled)
             .accessibilityIdentifier("shortcuts.photo.enablePilot")
           Text("shortcuts.photo.setup")
         } header: {

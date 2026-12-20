@@ -185,6 +185,7 @@ extension DraftEditor {
         Text(LocalizedStringKey(timing.titleKey)).tag(timing)
       }
     }
+    .sensoryFeedback(.selection, trigger: configuration.timing)
     .accessibilityIdentifier("draft.editor.schedule")
     if [.once, .weekly].contains(configuration.timing) {
       DatePicker(
@@ -203,7 +204,9 @@ extension DraftEditor {
         isOn: Binding(
           get: { sources.contains(source.id) },
           set: { if $0 { sources.insert(source.id) } else { sources.remove(source.id) } }
-        ))
+        )
+      )
+      .sensoryFeedback(.selection, trigger: sources.contains(source.id))
     }
   }
 
@@ -220,7 +223,9 @@ extension DraftEditor {
               configuration.actions.remove(action)
             }
           }
-        ))
+        )
+      )
+      .sensoryFeedback(.selection, trigger: configuration.actions.contains(action))
     }
   }
 
@@ -252,11 +257,13 @@ extension DraftEditor {
     else {
       invalid = true
       validationFocused = true
+      PrototypeHaptics.error()
       AccessibilityNotification.Announcement(locale.appString("draft.validation")).post()
       return
     }
     invalid = false
     titleFocused = false
+    PrototypeHaptics.success()
     withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) { saved = true }
     AccessibilityNotification.Announcement(locale.appString("action.saved")).post()
   }

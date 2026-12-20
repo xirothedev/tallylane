@@ -82,11 +82,14 @@
         duplicateStaleMessage = nil
         savedDraft = true
         saved = false
+        PrototypeHaptics.success()
         diagnostics.record(.transactionDraftSaved)
         onDraftsChanged?()
       } catch LedgerRepository.RepositoryError.photoAlreadyCaptured {
+        PrototypeHaptics.error()
         photoNotice = "entry.photo.alreadyImported"
       } catch {
+        PrototypeHaptics.error()
         storageError = true
         diagnostics.record(.transactionStorageFailed)
       }
@@ -95,6 +98,7 @@
     func deleteDraft(_ record: SyntheticManualEntry.DraftRecord) {
       do {
         try store.deleteDraft(record)
+        PrototypeHaptics.warning()
         diagnostics.record(.transactionDraftDeleted)
         onDraftsChanged?()
         if currentDraftID == record.id {
@@ -104,6 +108,7 @@
           if let onFinish { onFinish() } else { draftsOnly = true }
         }
       } catch {
+        PrototypeHaptics.error()
         storageError = true
         diagnostics.record(.transactionStorageFailed)
       }

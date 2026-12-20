@@ -47,6 +47,8 @@ public final class PrototypeStore {
   public internal(set) var work: [PrototypeWorkItem] = []
   /// Inbox.
   public internal(set) var inbox: [PrototypeInboxItem] = []
+  /// Actionable items first, then unread, then read; newest first in each group.
+  public var orderedInbox: [PrototypeInboxItem] { InboxOrdering.ordered(inbox) }
   /// Chat Session .
   public internal(set) var chatSession = UnifiedChatSession()
   /// Messages.

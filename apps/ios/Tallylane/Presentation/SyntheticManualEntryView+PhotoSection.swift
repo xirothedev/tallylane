@@ -22,11 +22,19 @@
             .background(PrototypeTheme.raised)
             .clipShape(.rect(cornerRadius: 16))
             .overlay {
-              ProgressView()
-                .padding(15)
-                .background(.regularMaterial, in: Circle())
-                .accessibilityLabel(Text("chat.photo.reading"))
-                .accessibilityIdentifier("entry.photo.loading")
+              VStack(spacing: 8) {
+                ProgressView()
+                Text("chat.photo.reading")
+                  .font(.footnote.weight(.medium))
+              }
+              .padding(.horizontal, 16)
+              .padding(.vertical, 12)
+              .background(
+                .regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+              )
+              .accessibilityElement(children: .combine)
+              .accessibilityLabel(Text("chat.photo.reading"))
+              .accessibilityIdentifier("entry.photo.loading")
             }
             .transition(.opacity)
         } else if let photoPreview {
