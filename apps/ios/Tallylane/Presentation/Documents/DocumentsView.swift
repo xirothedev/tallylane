@@ -22,7 +22,11 @@ struct DocumentsView: View {
               NavigationLink {
                 ProjectDetail(id: project.id)
               } label: {
-                ProjectLabel(project: project)
+                CompactRow(symbol: project.icon.symbol, symbolColor: project.tint.color) {
+                  Text(project.title)
+                    .font(.subheadline.weight(.semibold))
+                    .modifier(CompactRowText())
+                }
               }
               .accessibilityIdentifier("project.row.\(project.id)")
             }
@@ -34,7 +38,11 @@ struct DocumentsView: View {
               NavigationLink {
                 PersonalDocumentDetail(id: document.id)
               } label: {
-                Label(document.title, systemImage: "doc.text")
+                CompactRow(symbol: "doc.text", symbolColor: PrototypeTheme.secondaryText) {
+                  Text(document.title)
+                    .font(.subheadline.weight(.semibold))
+                    .modifier(CompactRowText(lines: 2))
+                }
               }
               .accessibilityIdentifier("document.row.\(document.id)")
             }
@@ -165,7 +173,11 @@ struct ProjectDetail: View {
             NavigationLink {
               PersonalDocumentDetail(id: document.id)
             } label: {
-              Label(document.title, systemImage: "doc.text")
+              CompactRow(symbol: "doc.text", symbolColor: PrototypeTheme.secondaryText) {
+                Text(document.title)
+                  .font(.subheadline.weight(.semibold))
+                  .modifier(CompactRowText(lines: 2))
+              }
             }
           }
           Button("document.create", systemImage: "plus") { editor = .init(projectID: id) }

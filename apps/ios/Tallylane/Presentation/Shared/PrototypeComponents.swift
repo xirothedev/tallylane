@@ -162,25 +162,31 @@ struct CompactRow<Content: View>: View {
   let symbol: String
   let symbolColor: Color
   var taskBadge: PrototypeTaskBadge?
-  @ScaledMetric(relativeTo: .body) private var symbolSize: CGFloat = 26
+  @ScaledMetric(relativeTo: .body) private var symbolSize: CGFloat = 32
   @ViewBuilder var content: Content
 
   var body: some View {
-    HStack(spacing: 11) {
+    HStack(spacing: 12) {
       leadingMark
       content.frame(maxWidth: .infinity, alignment: .leading)
     }
-    .frame(minHeight: 48)
-    .padding(.vertical, 5)
+    .frame(minHeight: 52)
+    .padding(.vertical, 6)
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
   }
 
   private var leadingMark: some View {
-    Image(systemName: symbol)
+    let side = min(symbolSize, 44)
+    return Image(systemName: symbol)
       .font(.subheadline.weight(.semibold))
       .foregroundStyle(symbolColor)
-      .frame(width: min(symbolSize, 46), height: min(symbolSize, 46))
+      .frame(width: side, height: side)
+      .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+      .overlay {
+        RoundedRectangle(cornerRadius: 9, style: .continuous)
+          .strokeBorder(PrototypeTheme.separator, lineWidth: 1)
+      }
       .overlay(alignment: .bottomTrailing) {
         if let taskBadge {
           Image(systemName: taskBadge.symbol)
@@ -188,6 +194,7 @@ struct CompactRow<Content: View>: View {
             .foregroundStyle(PrototypeTheme.accent)
             .padding(3)
             .background(PrototypeTheme.surface, in: Circle())
+            .offset(x: 3, y: 3)
         }
       }
       .accessibilityHidden(true)
@@ -196,9 +203,10 @@ struct CompactRow<Content: View>: View {
 
 struct CompactRowText: ViewModifier {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  var lines = 1
 
   func body(content: Content) -> some View {
-    content.lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+    content.lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : lines)
       .truncationMode(.tail)
   }
 }
@@ -208,8 +216,12 @@ struct CollectionRowStyle: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
-      .listRowSeparator(.hidden)
+      .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 16))
+      .listRowSeparator(.visible)
+      .listRowSeparatorTint(PrototypeTheme.separator)
+      .alignmentGuide(.listRowSeparatorLeading) { dimensions in
+        dimensions[.leading] + 44
+      }
       .listRowBackground(
         Color.clear.overlay {
           if selected {
@@ -388,10 +400,14 @@ struct SourceDetailView: View {
           Text("source.amount")
             .font(.caption.weight(.medium))
             .foregroundStyle(PrototypeTheme.secondaryText)
-          Text(source.amountVND, format: .currency(code: "VND").precision(.fractionLength(0)))
+          Text(-source.amountVND, format: .currency(code: "VND").precision(.fractionLength(0)))
             .font(.title.weight(.semibold))
             .monospacedDigit()
             .accessibilityIdentifier("source.amount")
+          Text("entry.direction.outflow")
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(PrototypeTheme.secondaryText)
+            .accessibilityIdentifier("source.direction")
         }
         VStack(alignment: .leading, spacing: 10) {
           LabeledContent("source.date") {

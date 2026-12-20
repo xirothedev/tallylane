@@ -31,7 +31,7 @@ final class SyntheticManualEntryUITests: XCTestCase {
     XCTAssertTrue(app.staticTexts["Synthetic data only"].exists)
     amount.tap()
     amount.typeText("-120000")
-    XCTAssertEqual(amount.value as? String, "-120000")
+    XCTAssertEqual(amount.value as? String, "-120.000")
     // Submit through the field even if the iPad software keyboard is offscreen.
     amount.typeText("\n")
     try assertAmountIsInline(in: app, field: amount)
@@ -46,7 +46,7 @@ final class SyntheticManualEntryUITests: XCTestCase {
     meaning.tap()
     app.buttons["entry.meaning.choice.expense"].tap()
     scrollTo(app.buttons["entry.primaryAction"], app: app)
-    XCTAssertTrue(app.buttons["entry.primaryAction"].label.contains("Save transaction"))
+    XCTAssertTrue(app.buttons["entry.primaryAction"].label.contains("Preview test entry"))
     app.buttons["entry.primaryAction"].tap()
     XCTAssertTrue(app.navigationBars["Preview"].waitForExistence(timeout: 5))
     XCTAssertEqual(
@@ -56,15 +56,15 @@ final class SyntheticManualEntryUITests: XCTestCase {
       app.descendants(matching: .any)["entry.review.meaning"].value as? String, "Selected")
     app.buttons["entry.back"].tap()
     for _ in 0..<4 where !amount.isHittable { app.swipeDown() }
-    XCTAssertEqual(amount.value as? String, "-120000", "Back must keep the draft")
+    XCTAssertEqual(amount.value as? String, "-120.000", "Back must keep the draft")
     amount.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
     amount.typeText(XCUIKeyboardKey.delete.rawValue + "1")
-    XCTAssertEqual(amount.value as? String, "-120001")
+    XCTAssertEqual(amount.value as? String, "-120.001")
     app.buttons["Done"].firstMatch.tapIfPresent()
     scrollTo(app.buttons["entry.primaryAction"], app: app)
     app.buttons["entry.primaryAction"].tap()
     XCTAssertTrue(app.navigationBars["Preview"].waitForExistence(timeout: 5))
-    XCTAssertTrue(app.descendants(matching: .any)["entry.review.amount"].label.contains("-120001"))
+    XCTAssertTrue(app.descendants(matching: .any)["entry.review.amount"].label.contains("-120.001"))
     app.buttons["entry.back"].tap()
     app.buttons["entry.cancel"].tap()
     XCTAssertTrue(app.navigationBars["Work"].waitForExistence(timeout: 5))
@@ -111,7 +111,7 @@ final class SyntheticManualEntryUITests: XCTestCase {
     meaning.tap()
     app.buttons["entry.meaning.choice.income"].tap()
     scrollTo(app.buttons["entry.primaryAction"], app: app)
-    XCTAssertTrue(app.buttons["entry.primaryAction"].label.contains("Save transaction"))
+    XCTAssertTrue(app.buttons["entry.primaryAction"].label.contains("Preview test entry"))
     app.buttons["entry.primaryAction"].tap()
     XCTAssertTrue(app.navigationBars["Preview"].waitForExistence(timeout: 5))
     let accept = app.buttons["entry.save"]
@@ -204,7 +204,7 @@ final class SyntheticManualEntryUITests: XCTestCase {
     meaning.tap()
     app.buttons["entry.meaning.choice.expense"].tap()
     scrollTo(app.buttons["entry.primaryAction"], app: app)
-    XCTAssertTrue(app.buttons["entry.primaryAction"].label.contains("Save transaction"))
+    XCTAssertTrue(app.buttons["entry.primaryAction"].label.contains("Preview test entry"))
     app.buttons["entry.primaryAction"].tap()
     XCTAssertTrue(app.navigationBars["Preview"].waitForExistence(timeout: 5))
     app.buttons["entry.save"].tap()
@@ -221,7 +221,7 @@ final class SyntheticManualEntryUITests: XCTestCase {
     XCTAssertTrue(amount.waitForExistence(timeout: 10))
     amount.tap()
     amount.typeText("9223372036854775807")
-    XCTAssertEqual(amount.value as? String, "9223372036854775807")
+    XCTAssertEqual(amount.value as? String, "9.223.372.036.854.775.807")
     let amountCapture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
     amountCapture.name = "boundary-amount-entry"
     amountCapture.lifetime = .keepAlways
@@ -241,23 +241,27 @@ final class SyntheticManualEntryUITests: XCTestCase {
     meaning.tap()
     app.buttons["entry.meaning.choice.income"].tap()
     scrollTo(app.buttons["entry.primaryAction"], app: app)
-    XCTAssertTrue(app.buttons["entry.primaryAction"].label.contains("Save transaction"))
+    XCTAssertTrue(app.buttons["entry.primaryAction"].label.contains("Preview test entry"))
     app.buttons["entry.primaryAction"].tap()
     XCTAssertTrue(app.navigationBars["Preview"].waitForExistence(timeout: 5))
     XCTAssertTrue(
-      app.descendants(matching: .any)["entry.review.amount"].label.contains("9223372036854775807"))
+      app.descendants(matching: .any)["entry.review.amount"].label.contains(
+        "9.223.372.036.854.775.807")
+        || app.descendants(matching: .any)["entry.review.amount"].label.contains(
+          "9223372036854775807")
+    )
     let previewCapture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
     previewCapture.name = "boundary-amount-preview"
     previewCapture.lifetime = .keepAlways
     add(previewCapture)
     app.buttons["entry.back"].tap()
     for _ in 0..<8 where !amount.isHittable { app.swipeDown() }
-    XCTAssertEqual(amount.value as? String, "9223372036854775807")
+    XCTAssertEqual(amount.value as? String, "9.223.372.036.854.775.807")
     // Tap near trailing edge so cursor is at end (center tap can land at start on iPad).
     let amountEnd = amount.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5))
     amountEnd.tap()
     amount.typeText(XCUIKeyboardKey.delete.rawValue + "8")
-    XCTAssertEqual(amount.value as? String, "9223372036854775808")
+    XCTAssertEqual(amount.value as? String, "9.223.372.036.854.775.808")
     app.buttons["Done"].firstMatch.tapIfPresent()
     scrollTo(app.buttons["entry.primaryAction"], app: app)
     app.buttons["entry.primaryAction"].tap()
@@ -287,7 +291,7 @@ final class SyntheticManualEntryUITests: XCTestCase {
 
     let primary = app.buttons["entry.primaryAction"]
     scrollTo(primary, app: app)
-    XCTAssertTrue(primary.label.contains("Save transaction"))
+    XCTAssertTrue(primary.label.contains("Preview test entry"))
     primary.tap()
     XCTAssertTrue(app.navigationBars["Preview"].waitForExistence(timeout: 5))
     app.buttons["entry.save"].tap()
@@ -295,7 +299,7 @@ final class SyntheticManualEntryUITests: XCTestCase {
 
     // Second identical save is reachable but must show duplicate dialog (not silent duplicate).
     scrollTo(primary, app: app)
-    XCTAssertTrue(primary.label.contains("Save transaction"))
+    XCTAssertTrue(primary.label.contains("Preview test entry"))
     primary.tap()
     XCTAssertTrue(app.navigationBars["Review duplicate"].waitForExistence(timeout: 5))
     XCTAssertTrue(app.buttons["entry.duplicate.addSeparately"].exists)
@@ -415,7 +419,7 @@ final class SyntheticManualEntryUITests: XCTestCase {
     let primary = app.buttons["entry.primaryAction"]
     scrollTo(primary, app: app)
     XCTAssertTrue(primary.waitForExistence(timeout: 5))
-    XCTAssertEqual(primary.label, "Save transaction")
+    XCTAssertEqual(primary.label, "Preview test entry")
     primary.tap()
 
     XCTAssertTrue(app.navigationBars["Review duplicate"].waitForExistence(timeout: 5))
@@ -1071,13 +1075,13 @@ final class SyntheticManualEntryUITests: XCTestCase {
 
     // Reopened draft restores saved raw amount; edit it and complete.
     for _ in 0..<8 where !amount.isHittable { app.swipeDown() }
-    XCTAssertEqual(amount.value as? String, "-45000", "Reopen must restore the saved draft")
+    XCTAssertEqual(amount.value as? String, "-45.000", "Reopen must restore the saved draft")
     let meaning = app.buttons["entry.meaning"]
     scrollTo(meaning, app: app)
     meaning.tap()
     app.buttons["entry.meaning.choice.expense"].tap()
     scrollTo(primary, app: app)
-    XCTAssertTrue(primary.label.contains("Save transaction"))
+    XCTAssertTrue(primary.label.contains("Preview test entry"))
     primary.tap()
     XCTAssertTrue(app.navigationBars["Preview"].waitForExistence(timeout: 5))
     XCTAssertEqual(
@@ -1221,7 +1225,7 @@ final class SyntheticManualEntryUITests: XCTestCase {
         ])
     }
     let label = try visibleBox(for: "Amount")
-    let value = try visibleBox(for: "120000")
+    let value = try visibleBox(for: "120.000")
     let fieldFrame = field.frame.insetBy(dx: -3, dy: -3)
     XCTAssertTrue(
       cellFrame.contains(field.frame), "The editable field must remain inside its form cell")

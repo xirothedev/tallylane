@@ -31,6 +31,7 @@ struct CloudAISettingsView: View {
       connectionSection
       weightsSection
     }
+    .modifier(CompactDockClearance())
     .navigationTitle("settings.cloud.title")
     .fileImporter(
       isPresented: $importingModel, allowedContentTypes: [.data], onCompletion: importModel

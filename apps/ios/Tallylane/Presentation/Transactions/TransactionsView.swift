@@ -68,7 +68,7 @@ struct TransactionsView: View {
             title: Text(LocalizedStringKey(source.titleKey)),
             date: Text(source.date, format: .dateTime.day().month(.abbreviated)),
             amount: Text(
-              source.amountVND, format: .currency(code: "VND").precision(.fractionLength(0))))
+              -source.amountVND, format: .currency(code: "VND").precision(.fractionLength(0))))
         }
         .modifier(CollectionRowStyle())
         .accessibilityIdentifier("transactions.row.\(source.id)")
@@ -93,10 +93,14 @@ private struct TransactionRow: View {
   let title: Text
   let date: Text
   let amount: Text
+  var inflow = false
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
-    CompactRow(symbol: AppDestination.transactions.symbol, symbolColor: .secondary) {
+    CompactRow(
+      symbol: inflow ? "arrow.down.left" : "arrow.up.right",
+      symbolColor: inflow ? PrototypeTheme.success : PrototypeTheme.secondaryText
+    ) {
       let layout =
         dynamicTypeSize.isAccessibilitySize
         ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5))
@@ -105,7 +109,7 @@ private struct TransactionRow: View {
         VStack(alignment: .leading, spacing: 3) {
           title
             .font(.subheadline.weight(.semibold))
-            .modifier(CompactRowText())
+            .modifier(CompactRowText(lines: 2))
           date
             .font(.caption)
             .foregroundStyle(PrototypeTheme.secondaryText)
@@ -131,7 +135,8 @@ private struct TransactionRow: View {
       TransactionRow(
         title: Text(verbatim: record.displayTitle),
         date: Text(verbatim: record.draft.dateText(locale: locale)),
-        amount: Text(verbatim: record.signedAmount(locale: locale)))
+        amount: Text(verbatim: record.signedAmount(locale: locale)),
+        inflow: record.value.direction == .inflow)
     }
   }
 

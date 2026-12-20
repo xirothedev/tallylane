@@ -49,24 +49,24 @@ struct DocumentPicker: View {
       .scrollDismissesKeyboard(.interactively)
       .frame(maxWidth: 464)
       .frame(height: min(contentHeight, 500, max(0, geometry.size.height - 24)))
-      .background(PrototypeTheme.raised, in: .rect(cornerRadius: 22))
+      .background(.regularMaterial, in: .rect(cornerRadius: 28))
       .overlay {
-        RoundedRectangle(cornerRadius: 22)
-          .strokeBorder(PrototypeTheme.separator)
+        RoundedRectangle(cornerRadius: 28, style: .continuous)
+          .strokeBorder(Color.primary.opacity(0.06))
           .allowsHitTesting(false)
           .accessibilityHidden(true)
       }
+      .shadow(color: .black.opacity(0.16), radius: 28, y: 10)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .padding(.horizontal, 20)
     }
     .background {
-      (reduceTransparency ? PrototypeTheme.canvas : Color.black.opacity(0.62))
+      (reduceTransparency ? PrototypeTheme.canvas : Color.black.opacity(0.28))
         .ignoresSafeArea()
         .accessibilityHidden(true)
     }
     .presentationBackground(.clear)
     .accessibilityAction(.escape) { dismiss() }
-    .onAppear { searching = true }
   }
 
   private var header: some View {
@@ -81,9 +81,12 @@ struct DocumentPicker: View {
       } label: {
         Image(systemName: "xmark")
           .font(.body.weight(.semibold))
+          .foregroundStyle(PrototypeTheme.secondaryText)
+          .frame(width: 36, height: 36)
+          .background(PrototypeTheme.raised, in: Circle())
+          .overlay { Circle().strokeBorder(PrototypeTheme.separator, lineWidth: 1) }
           .frame(width: 44, height: 44)
-          .background(PrototypeTheme.canvas, in: .rect(cornerRadius: 12))
-          .contentShape(Rectangle())
+          .contentShape(Circle())
       }
       .buttonStyle(.plain)
       .accessibilityLabel(Text("action.close"))
@@ -115,7 +118,7 @@ struct DocumentPicker: View {
     }
     .padding(.horizontal, 12)
     .frame(minHeight: 48)
-    .background(PrototypeTheme.canvas, in: .rect(cornerRadius: 12))
+    .background(.quaternary, in: Capsule())
   }
 
   @ViewBuilder private var locations: some View {
@@ -216,6 +219,7 @@ struct DocumentPicker: View {
         Image(systemName: "chevron.forward")
           .font(.caption.weight(.semibold))
           .foregroundStyle(PrototypeTheme.secondaryText)
+          .opacity(0.9)
           .accessibilityHidden(true)
       }
       .padding(.horizontal, 10)

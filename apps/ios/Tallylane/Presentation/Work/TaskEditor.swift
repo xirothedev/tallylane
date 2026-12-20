@@ -292,6 +292,7 @@ struct TaskActions: View {
         .frame(width: 44, height: 44)
         .contentShape(Circle())
     }
+    .modifier(GlassControlSurface(shape: Circle(), interactive: true))
     .accessibilityIdentifier("task.actions")
     .sheet(item: $editingTask) { original in
       TaskEditor(item: original, locale: locale) { fields in

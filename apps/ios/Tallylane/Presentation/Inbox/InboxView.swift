@@ -117,7 +117,8 @@ private struct InboxRow: View {
 
   var body: some View {
     CompactRow(
-      symbol: item.kind.symbol, symbolColor: item.isRead ? .secondary : PrototypeTheme.accent,
+      symbol: item.kind.symbol,
+      symbolColor: item.isRead ? PrototypeTheme.secondaryText : PrototypeTheme.accent,
       taskBadge: taskBadge
     ) {
       Group {
@@ -150,12 +151,12 @@ private struct InboxRow: View {
         Text(LocalizedStringKey(item.titleKey))
           .font(.subheadline.weight(item.isRead ? .medium : .semibold))
           .foregroundStyle(.primary)
-          .modifier(CompactRowText())
+          .modifier(CompactRowText(lines: 2))
       }
       Text(LocalizedStringKey(item.bodyKey))
         .font(.caption)
         .foregroundStyle(PrototypeTheme.secondaryText)
-        .modifier(CompactRowText())
+        .modifier(CompactRowText(lines: 2))
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }
@@ -226,6 +227,7 @@ struct InboxDetailView: View {
                     .frame(width: 44, height: 44)
                     .contentShape(Circle())
                 }
+                .modifier(GlassControlSurface(shape: Circle(), interactive: !reduceMotion))
                 .accessibilityIdentifier("inbox.detail.actions")
               }
               if let task = store.taskBadge(for: item) {

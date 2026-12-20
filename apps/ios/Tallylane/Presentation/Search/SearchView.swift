@@ -46,11 +46,9 @@ struct SearchView<Detail: View>: View {
           Text(emptyQuery ? "search.prompt" : "search.empty")
             .font(.headline)
             .accessibilityAddTraits(.isHeader)
-          if emptyQuery {
-            Text("search.empty.body")
-              .font(.subheadline)
-              .foregroundStyle(PrototypeTheme.secondaryText)
-          }
+          Text(emptyQuery ? "search.empty.body" : "search.noResults.body")
+            .font(.subheadline)
+            .foregroundStyle(PrototypeTheme.secondaryText)
         }
         .padding(.horizontal, 20)
         .padding(.top, 24)
@@ -113,7 +111,7 @@ struct SearchView<Detail: View>: View {
           }
         }
         .font(.subheadline.weight(.medium))
-        .modifier(CompactRowText())
+        .modifier(CompactRowText(lines: 2))
         Text(hit.kind.titleKey)
           .font(.caption)
           .foregroundStyle(PrototypeTheme.secondaryText)

@@ -46,6 +46,7 @@ struct DetailChatButton: View {
           source.clipShape(RoundedRectangle(cornerRadius: 22))
         }
     }
+    .modifier(GlassControlSurface(shape: Circle(), interactive: !reduceMotion))
     .accessibilityLabel(Text(isAutomation ? "chat.automation.open" : "chat.context.open"))
     .accessibilityIdentifier(accessibilityID)
     .sheet(
@@ -56,7 +57,7 @@ struct DetailChatButton: View {
         }
       )
     ) {
-      let chat = route.chatView()
+      let chat = route.chatView(onClose: { selection.wrappedValue = nil })
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
       if reduceMotion {

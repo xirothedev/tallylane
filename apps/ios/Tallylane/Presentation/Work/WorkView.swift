@@ -54,34 +54,49 @@ struct WorkView: View {
     .toolbar {
       ToolbarItem(placement: .primaryAction) {
         Menu {
-          Picker("task.status", selection: $filterStatus) {
-            Text("task.filter.any").tag(nil as PrototypeStatus?)
-            ForEach(PrototypeStatus.taskOptions, id: \.self) {
-              Text(LocalizedStringKey($0.titleKey)).tag(Optional($0))
+          Section {
+            filterGroupTitle("task.status")
+            Picker("task.status", selection: $filterStatus) {
+              Text("task.filter.any").tag(nil as PrototypeStatus?)
+              ForEach(PrototypeStatus.taskOptions, id: \.self) {
+                Text(LocalizedStringKey($0.titleKey)).tag(Optional($0))
+              }
             }
           }
-          Picker("task.priority", selection: $filterPriority) {
-            Text("task.filter.any").tag(nil as TaskProperties.Priority?)
-            ForEach(TaskProperties.Priority.allCases, id: \.self) {
-              Text(LocalizedStringKey($0.titleKey)).tag(Optional($0))
+          Section {
+            filterGroupTitle("task.priority")
+            Picker("task.priority", selection: $filterPriority) {
+              Text("task.filter.any").tag(nil as TaskProperties.Priority?)
+              ForEach(TaskProperties.Priority.allCases, id: \.self) {
+                Text(LocalizedStringKey($0.titleKey)).tag(Optional($0))
+              }
             }
           }
-          Picker("task.assignee", selection: $filterAssignee) {
-            Text("task.filter.any").tag(nil as TaskProperties.Assignee?)
-            ForEach(TaskProperties.Assignee.allCases, id: \.self) {
-              Text(LocalizedStringKey($0.titleKey)).tag(Optional($0))
+          Section {
+            filterGroupTitle("task.assignee")
+            Picker("task.assignee", selection: $filterAssignee) {
+              Text("task.filter.any").tag(nil as TaskProperties.Assignee?)
+              ForEach(TaskProperties.Assignee.allCases, id: \.self) {
+                Text(LocalizedStringKey($0.titleKey)).tag(Optional($0))
+              }
             }
           }
           if !store.projects.isEmpty {
-            Picker("task.project", selection: $filterProject) {
-              Text("task.filter.any").tag(nil as UUID?)
-              ForEach(store.projects) { Text($0.title).tag(Optional($0.id)) }
+            Section {
+              filterGroupTitle("task.project")
+              Picker("task.project", selection: $filterProject) {
+                Text("task.filter.any").tag(nil as UUID?)
+                ForEach(store.projects) { Text($0.title).tag(Optional($0.id)) }
+              }
             }
           }
           if !store.taskLabels.isEmpty {
-            Picker("task.labels", selection: $filterLabel) {
-              Text("task.filter.any").tag(nil as String?)
-              ForEach(store.taskLabels, id: \.self) { Text($0).tag(Optional($0)) }
+            Section {
+              filterGroupTitle("task.labels")
+              Picker("task.labels", selection: $filterLabel) {
+                Text("task.filter.any").tag(nil as String?)
+                ForEach(store.taskLabels, id: \.self) { Text($0).tag(Optional($0)) }
+              }
             }
           }
           Toggle("task.filter.withDueDate", isOn: $dueOnly)
@@ -104,6 +119,13 @@ struct WorkView: View {
         .accessibilityIdentifier("work.filters")
       }
     }
+  }
+
+  private func filterGroupTitle(_ key: LocalizedStringKey) -> some View {
+    Text(key)
+      .font(.caption.weight(.semibold))
+      .foregroundStyle(PrototypeTheme.secondaryText)
+      .accessibilityAddTraits(.isHeader)
   }
 
   private var filtering: Bool {

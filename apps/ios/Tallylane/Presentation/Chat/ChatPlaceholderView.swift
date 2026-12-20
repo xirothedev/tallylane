@@ -31,6 +31,8 @@ struct ChatPlaceholderView: View {
   @State private var confirmingDelete = false
   @State private var deferredNotice: String? = nil
   @State private var showsAttachmentPicker = false
+  @State private var composerExpanded = false
+  @State private var composerEditorWidth: CGFloat = 0
   @State private var reviewDraftID: String?
   @State private var copiedMessage: UUID?
   @State private var selectingPhoto = false
@@ -477,6 +479,7 @@ struct ChatPlaceholderView: View {
             composer
           }
           .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: questionFlow != nil)
+          .background(PrototypeTheme.canvas)
         }
       }
       .navigationTitle(
@@ -502,12 +505,10 @@ struct ChatPlaceholderView: View {
             .accessibilityIdentifier("chat.automation.menu")
           }
         }
-        if onClose != nil {
-          ToolbarItem(placement: .cancellationAction) {
-            Button("action.close", systemImage: "xmark", action: close)
-              .keyboardShortcut(.cancelAction)
-              .accessibilityIdentifier("chat.close")
-          }
+        ToolbarItem(placement: .cancellationAction) {
+          Button("action.close", systemImage: "xmark", action: close)
+            .keyboardShortcut(.cancelAction)
+            .accessibilityIdentifier("chat.close")
         }
       }
       .accessibilityAction(.escape, close)
@@ -865,89 +866,132 @@ struct ChatPlaceholderView: View {
       }
       attachmentControls
       photoControls
-      if showsKeyboardTools {
-        HStack(spacing: 20) {
-          attachmentMenu
-          Spacer()
-          Button("composer.keyboard.hide", systemImage: "keyboard.chevron.compact.down") {
-            composing = false
-            composerResetToken = UUID()
-          }
-          .accessibilityIdentifier("chat.keyboard.dismiss")
-        }
-        .labelStyle(.iconOnly)
-        .buttonStyle(ComposerToolButtonStyle())
-        .padding(.horizontal, 12)
-        .frame(minHeight: 44)
-        .disabled(composerHasMarkedText)
-      }
-      HStack(alignment: .bottom, spacing: 2) {
-        if !showsKeyboardTools { attachmentMenu }
-
-        #if canImport(UIKit)
-          ChatComposerTextView(
-            text: input,
-            prompt: locale.appString(composerPrompt),
-            isFocused: $composing,
-            onSubmit: send,
-            resetToken: composerResetToken,
-            hasMarkedText: Binding(
-              get: { composerHasMarkedText },
-              set: {
-                composerHasMarkedText = $0
-                store.setChatCompositionActive($0)
-              }
-            ),
-            onFocusChange: { nativeComposerFocused = $0 }
-          )
-          .frame(minHeight: 44)
-        #else
-          TextField(locale.appString(composerPrompt), text: input, axis: .vertical)
-            .lineLimit(1...4)
-            .focused($composing)
-            .submitLabel(.send)
-            .onSubmit(send)
-            .accessibilityIdentifier("chat.composer")
-        #endif
-
-        if automationMode && !automationPending && CloudAutomationConfiguration.isAvailable {
-          Button {
-            let instruction = editingText.trimmingCharacters(in: .whitespacesAndNewlines)
-            if instruction.isEmpty {
-              automationError = "automation.prompt"
-            } else {
-              presentCloudDraft(instruction)
-            }
-          } label: {
-            Label("automation.cloud.use", systemImage: "cloud")
-              .labelStyle(.iconOnly)
-              .font(.system(size: 14, weight: .semibold))
-              .frame(width: 44, height: 44)
-              .contentShape(Rectangle())
-          }
-          .buttonStyle(.plain)
-          .foregroundStyle(PrototypeTheme.secondaryText)
-          .disabled(composerHasMarkedText)
-          .accessibilityIdentifier("chat.automation.cloud")
-        }
-        if automationMode && !automationPending {
-          Button {
-            cancelAutomationIntake()
-          } label: {
-            Label("automation.cancelIntake", systemImage: "xmark")
-              .labelStyle(.iconOnly)
-              .font(.system(size: 14, weight: .semibold))
-              .frame(width: 44, height: 44)
-              .contentShape(Rectangle())
-          }
-          .buttonStyle(.plain)
-          .foregroundStyle(PrototypeTheme.secondaryText)
-          .disabled(composerHasMarkedText)
-          .accessibilityIdentifier("chat.automation.cancel")
-        }
-      }
-      .padding(.trailing, automationMode && !automationPending ? 0 : 12)
+      composerEditor
+        .padding(.trailing, automationMode && !automationPending ? 0 : 4)
     }
+  }
+
+  private var composerEditor: some View {
+    let stacked = composerExpanded || (automationMode && !automationPending)
+    return VStack(alignment: .leading, spacing: 0) {
+      HStack(alignment: .bottom, spacing: 2) {
+        if !stacked { attachmentMenu }
+        composerTextField
+        if !stacked { composerTrailingControls }
+      }
+      if stacked {
+        HStack(spacing: 2) {
+          attachmentMenu
+          Spacer(minLength: 0)
+          composerTrailingControls
+        }
+      }
+    }
+    .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: stacked)
+    .onGeometryChange(for: CGFloat.self) {
+      $0.size.width
+    } action: { width in
+      if width > 0 { composerEditorWidth = width }
+    }
+  }
+
+  /// Width the text has while attachment and keyboard controls share the first row.
+  /// Wrapping is always measured against this width so a short draft does not stay
+  /// expanded only because the field became wider.
+  private var compactComposerTextWidth: CGFloat {
+    var reserved: CGFloat = 44
+    if showsKeyboardTools { reserved += 44 }
+    if automationMode && !automationPending {
+      reserved += 44
+      if CloudAutomationConfiguration.isAvailable { reserved += 44 }
+    }
+    guard composerEditorWidth > reserved + 48 else { return 0 }
+    return composerEditorWidth - reserved - 8
+  }
+
+  private var composerTextField: some View {
+    Group {
+      #if canImport(UIKit)
+        ChatComposerTextView(
+          text: input,
+          prompt: locale.appString(composerPrompt),
+          isFocused: $composing,
+          onSubmit: send,
+          resetToken: composerResetToken,
+          hasMarkedText: Binding(
+            get: { composerHasMarkedText },
+            set: {
+              composerHasMarkedText = $0
+              store.setChatCompositionActive($0)
+            }
+          ),
+          onFocusChange: { nativeComposerFocused = $0 },
+          measureWidth: compactComposerTextWidth,
+          onLineCountChange: updateComposerExpansion
+        )
+        .frame(minHeight: 44)
+      #else
+        TextField(locale.appString(composerPrompt), text: input, axis: .vertical)
+          .lineLimit(1...4)
+          .focused($composing)
+          .submitLabel(.send)
+          .onSubmit(send)
+          .accessibilityIdentifier("chat.composer")
+      #endif
+    }
+  }
+
+  @ViewBuilder private var composerTrailingControls: some View {
+    if showsKeyboardTools {
+      Button("composer.keyboard.hide", systemImage: "keyboard.chevron.compact.down") {
+        composing = false
+        composerResetToken = UUID()
+      }
+      .labelStyle(.iconOnly)
+      .buttonStyle(ComposerToolButtonStyle())
+      .accessibilityIdentifier("chat.keyboard.dismiss")
+      .disabled(composerHasMarkedText)
+    }
+    if automationMode && !automationPending && CloudAutomationConfiguration.isAvailable {
+      Button {
+        let instruction = editingText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if instruction.isEmpty {
+          automationError = "automation.prompt"
+        } else {
+          presentCloudDraft(instruction)
+        }
+      } label: {
+        Label("automation.cloud.use", systemImage: "cloud")
+          .labelStyle(.iconOnly)
+          .font(.system(size: 14, weight: .semibold))
+          .frame(width: 44, height: 44)
+          .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .foregroundStyle(PrototypeTheme.secondaryText)
+      .disabled(composerHasMarkedText)
+      .accessibilityIdentifier("chat.automation.cloud")
+    }
+    if automationMode && !automationPending {
+      Button {
+        cancelAutomationIntake()
+      } label: {
+        Label("automation.cancelIntake", systemImage: "xmark")
+          .labelStyle(.iconOnly)
+          .font(.system(size: 14, weight: .semibold))
+          .frame(width: 44, height: 44)
+          .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .foregroundStyle(PrototypeTheme.secondaryText)
+      .disabled(composerHasMarkedText)
+      .accessibilityIdentifier("chat.automation.cancel")
+    }
+  }
+
+  private func updateComposerExpansion(_ lines: Int) {
+    let multiline = input.wrappedValue.contains("\n") || lines > 1
+    if composerExpanded != multiline { composerExpanded = multiline }
   }
 
   @ViewBuilder private var photoControls: some View {
@@ -1330,12 +1374,12 @@ struct ChatPlaceholderView: View {
       return
     }
     automationMode = true
-    if editingText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-      input.wrappedValue = "/automation "
-    } else if !editingText.hasPrefix("/automation") {
-      input.wrappedValue = "/automation " + editingText
+    if editingText == "/automation" || editingText == "/automation " {
+      input.wrappedValue = ""
+    } else if editingText.hasPrefix("/automation ") {
+      input.wrappedValue = String(editingText.dropFirst("/automation ".count))
     }
-    automationError = "automation.prompt"
+    automationError = nil
     composing = true
   }
 
@@ -1633,6 +1677,10 @@ struct ChatPlaceholderView: View {
     var hasMarkedText: Binding<Bool> = .constant(false)
     var identifier: String = "chat.composer"
     var onFocusChange: (Bool) -> Void = { _ in }
+    /// When the composer is already expanded, measure wrapping against the compact width
+    /// so a short line does not stay expanded only because the field grew wider.
+    var measureWidth: CGFloat = 0
+    var onLineCountChange: (Int) -> Void = { _ in }
 
     private static let placeholderTag = 999
 
@@ -1665,7 +1713,7 @@ struct ChatPlaceholderView: View {
       view.font = UIFont.preferredFont(forTextStyle: .body)
       view.adjustsFontForContentSizeCategory = true
       view.backgroundColor = .clear
-      view.isScrollEnabled = true
+      view.isScrollEnabled = false
       view.textContainerInset = UIEdgeInsets(top: 8, left: 4, bottom: 8, right: 4)
       view.textContainer.lineFragmentPadding = 0
       view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
@@ -1701,7 +1749,31 @@ struct ChatPlaceholderView: View {
       let measured = uiView.sizeThatFits(
         CGSize(width: width, height: CGFloat.greatestFiniteMagnitude))
       let maximum = max(44, (font.lineHeight * 4 + inset).rounded(.up))
-      return CGSize(width: width, height: min(maximum, max(44, measured.height)))
+      let height = min(maximum, max(44, measured.height))
+      uiView.isScrollEnabled = measured.height > maximum + 1
+      let lineWidth =
+        context.coordinator.parent.measureWidth > 1
+        ? context.coordinator.parent.measureWidth : width
+      let lines = Self.lineCount(of: uiView, width: lineWidth)
+      DispatchQueue.main.async {
+        context.coordinator.parent.onLineCountChange(lines)
+      }
+      return CGSize(width: width, height: height)
+    }
+
+    static func lineCount(of view: UITextView, width: CGFloat) -> Int {
+      guard let font = view.font, width > 1 else { return 1 }
+      let text = view.text ?? ""
+      if text.isEmpty { return 1 }
+      let usable = max(1, width - view.textContainerInset.left - view.textContainerInset.right)
+      let rect = (text as NSString).boundingRect(
+        with: CGSize(width: usable, height: .greatestFiniteMagnitude),
+        options: [.usesLineFragmentOrigin, .usesFontLeading],
+        attributes: [.font: font],
+        context: nil)
+      // Font leading makes a single line slightly taller than lineHeight.
+      if rect.height <= font.lineHeight * 1.45 { return 1 }
+      return max(1, Int((rect.height / max(font.lineHeight, 1)).rounded()))
     }
 
     func updateUIView(_ view: UITextView, context: Context) {
@@ -1777,6 +1849,8 @@ struct ChatPlaceholderView: View {
         }
         ChatComposerTextView.syncComposition(
           from: textView, text: parent.$text, hasMarkedText: parent.hasMarkedText)
+        let width = parent.measureWidth > 1 ? parent.measureWidth : textView.bounds.width
+        parent.onLineCountChange(ChatComposerTextView.lineCount(of: textView, width: width))
       }
 
       func textViewDidEndEditing(_ textView: UITextView) {

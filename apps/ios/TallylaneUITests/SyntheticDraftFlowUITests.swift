@@ -41,7 +41,7 @@ final class SyntheticDraftFlowUITests: XCTestCase {
     let openDraft = draftButton(in: app, prefix: "entry.draft.open.")
     XCTAssertTrue(openDraft.waitForExistence(timeout: 5))
     openDraft.tap()
-    XCTAssertEqual(app.textFields["entry.amount"].value as? String, "120000")
+    XCTAssertEqual(app.textFields["entry.amount"].value as? String, "120.000")
 
     app.buttons["entry.cancel"].tap()
     app.buttons["navigation.inbox"].tap()
@@ -49,7 +49,7 @@ final class SyntheticDraftFlowUITests: XCTestCase {
     XCTAssertTrue(inboxDraft.waitForExistence(timeout: 5))
     inboxDraft.tap()
     XCTAssertTrue(app.textFields["entry.amount"].waitForExistence(timeout: 5))
-    XCTAssertEqual(app.textFields["entry.amount"].value as? String, "120000")
+    XCTAssertEqual(app.textFields["entry.amount"].value as? String, "120.000")
   }
 
   func testDraftCompletionEntriesAreAbsentWithoutDrafts() {
