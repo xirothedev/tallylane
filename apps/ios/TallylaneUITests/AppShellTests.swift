@@ -152,6 +152,7 @@ final class AppShellTests: XCTestCase {
     app.sendAgentDraft()
     let sent = app.staticTexts["send focus test"].firstMatch
     XCTAssertTrue(sent.waitForExistence(timeout: 10))
+    dismissDraftReviewIfPresent(app)
     let cleared = element("chat.composer", in: app)
     XCTAssertTrue(cleared.waitForExistence(timeout: 10))
     let valueAfterSend = (cleared.value as? String) ?? ""
@@ -184,6 +185,7 @@ final class AppShellTests: XCTestCase {
     XCTAssertEqual(composer.value as? String, "draft to send")
     app.sendAgentDraft()
     // Composer should be cleared after send.
+    dismissDraftReviewIfPresent(app)
     let cleared = element("chat.composer", in: app)
     XCTAssertTrue(cleared.waitForExistence(timeout: 10))
     // Give UI a moment to settle by waiting for the sent message to appear.
@@ -225,5 +227,16 @@ final class AppShellTests: XCTestCase {
 
   private func element(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
     app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+  }
+
+  /// A sent message can open the draft review in place of the composer; close
+  /// it so the composer state can be asserted.
+  private func dismissDraftReviewIfPresent(_ app: XCUIApplication) {
+    let review = element("chat.composer.draftReview", in: app)
+    guard review.waitForExistence(timeout: 5) else { return }
+    let close = app.buttons["draft.review.close"]
+    if close.waitForExistence(timeout: 5) {
+      close.tap()
+    }
   }
 }

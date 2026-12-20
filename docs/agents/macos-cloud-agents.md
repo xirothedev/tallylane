@@ -181,12 +181,12 @@ First run on the macOS VM, after the environment's first successful Build:
   11 Swift Testing cases, 0 failures. The skip is
   `LedgerRepositoryTests.testSyntheticProtectedDirectoryAndSQLiteSidecarsHaveProtectionMetadata`
   (protection metadata is unavailable).
-- `TallylaneUITests/AppShellTests`: 9 executed, 6 passed, 3 failed:
-  `testGeneralChatDraftSurvivesDismissal_WithTimeline_MultilineComposer`
-  (chat.open never appeared after tapping dock.add),
-  `testSendDismissesKeyboardAndClearsDraft` and
-  `testSendClearsDraftAndDoesNotResurrectOnReopen` (chat.composer never
-  appeared after send).
+- `TallylaneUITests/AppShellTests`: 9 executed, 6 passed, 3 failed on the
+  first run. After the fixes below all three pass on a local Mac. The two send
+  tests failed because a sent message opens the draft review in place of the
+  composer (`chat.composer.draftReview`, closed with `draft.review.close`);
+  the tests now close it first. The multiline draft test hit `chat.open`
+  timeouts on the slow VM, so the helper waits are now 5s and 10s.
 - SwiftLint: the `SwiftLint.<arch>.zip` release asset is a Windows binary; the
   macOS binary is `portable_swiftlint.zip` (universal). The environment install
   now uses it.

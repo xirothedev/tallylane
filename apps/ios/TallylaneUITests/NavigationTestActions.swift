@@ -11,7 +11,7 @@ extension XCUIApplication {
 
   func openMainAgent() {
     let action = revealMainAgent()
-    if !action.waitForExistence(timeout: 2) {
+    if !action.waitForExistence(timeout: 5) {
       let add = buttons["dock.add"]
       if add.exists {
         let bounds = add.frame
@@ -22,7 +22,7 @@ extension XCUIApplication {
         }
       }
     }
-    XCTAssertTrue(action.waitForExistence(timeout: 5))
+    XCTAssertTrue(action.waitForExistence(timeout: 10))
     action.tap()
   }
 
