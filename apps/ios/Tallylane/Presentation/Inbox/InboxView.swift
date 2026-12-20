@@ -126,7 +126,7 @@ private struct InboxRow: View {
   @Environment(\.calendar) private var calendar
   @Environment(\.locale) private var locale
   @ScaledMetric(relativeTo: .caption) private var unreadColumn: CGFloat = 12
-  @ScaledMetric(relativeTo: .subheadline) private var unreadDotTop: CGFloat = 6
+  @ScaledMetric(relativeTo: .subheadline) private var unreadDotBaseline: CGFloat = 4
 
   var body: some View {
     CompactRow(
@@ -135,44 +135,51 @@ private struct InboxRow: View {
       taskBadge: taskBadge,
       showsDisclosure: showsDisclosure
     ) {
-      Group {
-        if dynamicTypeSize.isAccessibilitySize {
-          VStack(alignment: .leading, spacing: 4) {
-            rowText
-            publicationAge
-          }
-        } else {
-          HStack(alignment: .top, spacing: 8) {
-            rowText
-            publicationAge
-          }
-        }
+      VStack(alignment: .leading, spacing: 3) {
+        titleRow
+        Text(verbatim: listSummary)
+          .font(.caption)
+          .foregroundStyle(PrototypeTheme.secondaryText)
+          .modifier(CompactRowText(lines: 4))
+          .frame(maxWidth: .infinity, alignment: .leading)
       }
     }
     .accessibilityValue(accessibilityStatus)
   }
 
-  private var rowText: some View {
-    VStack(alignment: .leading, spacing: 3) {
-      HStack(alignment: .top, spacing: 5) {
-        Circle()
-          .fill(item.isRead ? Color.clear : PrototypeTheme.accent)
-          .frame(width: 7, height: 7)
-          .frame(width: unreadColumn, alignment: .center)
-          .padding(.top, unreadDotTop)
-          .accessibilityHidden(true)
-        Text(LocalizedStringKey(item.titleKey))
-          .font(.subheadline.weight(item.isRead ? .medium : .semibold))
-          .foregroundStyle(.primary)
-          .modifier(CompactRowText(lines: 2))
+  @ViewBuilder private var titleRow: some View {
+    if dynamicTypeSize.isAccessibilitySize {
+      VStack(alignment: .leading, spacing: 4) {
+        titleText
+        publicationAge
       }
-      Text(verbatim: listSummary)
-        .font(.caption)
-        .foregroundStyle(PrototypeTheme.secondaryText)
-        .modifier(CompactRowText(lines: 4))
-        .padding(.leading, unreadColumn + 5)
+    } else {
+      HStack(alignment: .firstTextBaseline, spacing: 8) {
+        titleText
+        Spacer(minLength: 8)
+        publicationAge
+          .layoutPriority(1)
+      }
     }
-    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  private var titleText: some View {
+    let dotBaseline = unreadDotBaseline
+    return HStack(alignment: .firstTextBaseline, spacing: 5) {
+      Circle()
+        .fill(item.isRead ? Color.clear : PrototypeTheme.accent)
+        .frame(width: 7, height: 7)
+        .frame(width: unreadColumn, alignment: .center)
+        .alignmentGuide(.firstTextBaseline) { dimensions in
+          dimensions[VerticalAlignment.center] + dotBaseline
+        }
+        .accessibilityHidden(true)
+      Text(LocalizedStringKey(item.titleKey))
+        .font(.subheadline.weight(item.isRead ? .medium : .semibold))
+        .foregroundStyle(.primary)
+        .modifier(CompactRowText(lines: 2))
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
   }
 
   private var publicationAge: some View {

@@ -85,6 +85,10 @@ final class Issue16AcceptanceTests: XCTestCase {
     let title = app.staticTexts["Chọn kỳ muốn xem lại"]
     XCTAssertTrue(title.exists)
     XCTAssertLessThanOrEqual(title.frame.maxX, age.frame.minX)
+    XCTAssertLessThan(abs(title.frame.midY - age.frame.midY), 12)
+    let summary = app.staticTexts["Việc cần làm"]
+    XCTAssertTrue(summary.exists)
+    XCTAssertGreaterThan(summary.frame.maxX, title.frame.maxX)
     XCTAssertTrue(description(progress).contains("1 ngày trước"), description(progress))
   }
 
