@@ -1,6 +1,7 @@
 import Foundation
 
 /// Turns a parsed notification into a review draft and routes it against known items.
+///
 /// Nothing here confirms a field or records a transaction.
 enum NotificationIngest {
   enum Route: Equatable {
@@ -16,7 +17,9 @@ enum NotificationIngest {
     case review
   }
 
-  /// Parses raw capture text. Unrecognized text is kept for review, never dropped.
+  /// Parses raw capture text.
+  ///
+  /// Unrecognized text is kept for review, never dropped.
   static func consume(
     title: String = "", body: String, source: NotificationInput.Source
   ) -> Outcome {
@@ -39,8 +42,9 @@ enum NotificationIngest {
       category: .unreviewed)
   }
 
-  /// Exact comparison of drafts. A possible duplicate goes to Inbox, never to an
-  /// automatic merge.
+  /// Exact comparison of drafts.
+  ///
+  /// A possible duplicate goes to Inbox, never to an automatic merge.
   static func route(
     _ incoming: NotificationInput.Draft, against known: [NotificationInput.Draft]
   ) -> Route {
@@ -50,9 +54,11 @@ enum NotificationIngest {
     return .review
   }
 
-  /// Exact comparison first, then the time-window comparison for drafts whose messages
-  /// both printed a full date. A windowed match is a heuristic, so it still only sends a
-  /// possible duplicate to Inbox unless amount, direction, balance, and window agree.
+  /// Exact comparison first, then the time-window comparison for drafts whose messages both printed
+  /// a full date.
+  ///
+  /// A windowed match is a heuristic, so it still only sends a possible duplicate to Inbox unless
+  /// amount, direction, balance, and window agree.
   static func route(
     _ incoming: NotificationInput.Draft, against known: [NotificationInput.Draft],
     timeZone: TimeZone

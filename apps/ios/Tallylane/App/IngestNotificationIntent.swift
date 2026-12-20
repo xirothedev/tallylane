@@ -2,6 +2,7 @@ import AppIntents
 import Foundation
 
 /// Receives a notification forwarded by a user-configured Shortcuts automation.
+///
 /// It stores the capture for review; it never records a transaction or confirms a field.
 struct IngestNotificationIntent: AppIntent {
   static let title: LocalizedStringResource = "intent.capture.title"
@@ -57,7 +58,7 @@ struct TestBankShortcutIntent: AppIntent {
       receivedAt: Date(), bundleIdentifier: nil, appName: "MB Bank", sender: nil,
       recipients: nil, channel: NotificationChannel.notification.rawValue, bank: "other")
     guard case .stored(let capture) = NotificationIntake.capture(forwarded),
-      let parsed = try? NotificationIntake.read(capture), parsed.source == .mb,
+      let parsed = try? NotificationIntake.read(capture), parsed.source == .mbBank,
       parsed.reading.movement.amount.minorUnits == 42_000,
       parsed.reading.movement.direction == .outflow
     else { return .result(dialog: "shortcuts.test.failed") }
@@ -83,7 +84,7 @@ nonisolated enum NotificationChannel: String, AppEnum {
 }
 
 nonisolated enum NotificationBank: String, AppEnum {
-  case mb
+  case mbBank = "mb"
   case techcombank
   case vietcombank
   case timo
@@ -93,7 +94,7 @@ nonisolated enum NotificationBank: String, AppEnum {
   static let typeDisplayRepresentation = TypeDisplayRepresentation(
     name: "intent.capture.field.bank")
   static let caseDisplayRepresentations: [NotificationBank: DisplayRepresentation] = [
-    .mb: "MB Bank",
+    .mbBank: "MB Bank",
     .techcombank: "Techcombank",
     .vietcombank: "Vietcombank",
     .timo: "Timo",

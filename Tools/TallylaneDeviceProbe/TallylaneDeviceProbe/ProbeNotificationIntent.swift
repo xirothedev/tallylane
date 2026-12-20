@@ -1,9 +1,10 @@
 #if os(iOS) && DEBUG
   import AppIntents
 
-  /// Disabled entry point. It accepts no notification payload and records
-  /// nothing. Real capture requires a new, explicit design and permission for
-  /// the data involved; there is no flag or parameter that enables it.
+  /// Disabled entry point.
+  ///
+  /// It accepts no notification payload and records nothing. Real capture requires a new, explicit
+  /// design and permission for the data involved; there is no flag or parameter that enables it.
   struct RecordNotificationIntent: AppIntent {
     enum CaptureError: Error { case unavailable }
 

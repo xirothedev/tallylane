@@ -11,17 +11,18 @@ final class SidebarSelectionTests: XCTestCase {
           traits.userInterfaceStyle = style
           traits.accessibilityContrast = contrast
         })
-        var r: CGFloat = 0
-        var g: CGFloat = 0
-        var b: CGFloat = 0
-        var a: CGFloat = 0
-        XCTAssertTrue(color.resolvedColor(with: traits).getRed(&r, green: &g, blue: &b, alpha: &a))
+        var red: CGFloat = 0
+        var green: CGFloat = 0
+        var blue: CGFloat = 0
+        var alpha: CGFloat = 0
+        XCTAssertTrue(
+          color.resolvedColor(with: traits).getRed(&red, green: &green, blue: &blue, alpha: &alpha))
         func linear(_ value: CGFloat) -> CGFloat {
           value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
         }
-        let luminance = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+        let luminance = 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
         XCTAssertGreaterThanOrEqual(1.05 / (luminance + 0.05), 4.5, "\(style), \(contrast)")
-        XCTAssertEqual(a, 1, accuracy: 0.001)
+        XCTAssertEqual(alpha, 1, accuracy: 0.001)
       }
     }
   }

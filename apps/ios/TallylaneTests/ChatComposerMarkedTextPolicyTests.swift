@@ -10,16 +10,17 @@ import XCTest
 final class ChatComposerMarkedTextPolicyTests: XCTestCase {
   #if canImport(UIKit)
     func testSetMarkedTextCreatesActiveCompositionAndUnmarkCommits() async {
-      let tv = UITextView()
-      tv.text = "hello "
-      XCTAssertNil(tv.markedTextRange)
-      tv.setMarkedText("あ", selectedRange: NSRange(location: 1, length: 0))
-      XCTAssertNotNil(tv.markedTextRange, "setMarkedText should create active marked composition")
-      XCTAssertEqual(tv.text, "hello あ")
+      let textView = UITextView()
+      textView.text = "hello "
+      XCTAssertNil(textView.markedTextRange)
+      textView.setMarkedText("あ", selectedRange: NSRange(location: 1, length: 0))
+      XCTAssertNotNil(
+        textView.markedTextRange, "setMarkedText should create active marked composition")
+      XCTAssertEqual(textView.text, "hello あ")
       // Unmark commits the marked text as regular text (Apple docs: clears marked indication, leaving text).
-      tv.unmarkText()
-      XCTAssertNil(tv.markedTextRange)
-      XCTAssertEqual(tv.text, "hello あ")
+      textView.unmarkText()
+      XCTAssertNil(textView.markedTextRange)
+      XCTAssertEqual(textView.text, "hello あ")
     }
 
     func testShouldBlockSendWhenMarkedTextActive() async {
@@ -48,18 +49,18 @@ final class ChatComposerMarkedTextPolicyTests: XCTestCase {
 
     func testContextSwitchWhileMarkedTextDefersAndPreservesOriginDraft() async {
       // Programmatic seam (not real IME): option 1 defers context switch until composition ends.
-      let tv = UITextView()
-      tv.text = "hello "
-      tv.setMarkedText("あ", selectedRange: NSRange(location: 1, length: 0))
-      XCTAssertNotNil(tv.markedTextRange)
+      let textView = UITextView()
+      textView.text = "hello "
+      textView.setMarkedText("あ", selectedRange: NSRange(location: 1, length: 0))
+      XCTAssertNotNil(textView.markedTextRange)
 
       var activeContext = "A"
       var draftA = "hello "
       let draftB = ""
-      var pendingSwitch: String? = nil
+      var pendingSwitch: String?
 
       // User requests switch to B while marked.
-      if tv.markedTextRange != nil {
+      if textView.markedTextRange != nil {
         pendingSwitch = "B"
         // Do not switch activeContext/binding; keep draft ownership on A.
       } else {
@@ -67,13 +68,13 @@ final class ChatComposerMarkedTextPolicyTests: XCTestCase {
       }
       XCTAssertEqual(activeContext, "A")
       XCTAssertEqual(pendingSwitch, "B")
-      XCTAssertEqual(tv.text, "hello あ")
+      XCTAssertEqual(textView.text, "hello あ")
 
       // Composition commits.
-      tv.unmarkText()
-      XCTAssertNil(tv.markedTextRange)
+      textView.unmarkText()
+      XCTAssertNil(textView.markedTextRange)
       // Commit syncs to origin context.
-      draftA = tv.text ?? ""
+      draftA = textView.text ?? ""
       if let pending = pendingSwitch {
         pendingSwitch = nil
         activeContext = pending
@@ -84,11 +85,11 @@ final class ChatComposerMarkedTextPolicyTests: XCTestCase {
     }
 
     func testPendingCloseDefersUntilMarkedTextEnds() async {
-      let tv = UITextView()
-      tv.setMarkedText("あ", selectedRange: NSRange(location: 1, length: 0))
+      let textView = UITextView()
+      textView.setMarkedText("あ", selectedRange: NSRange(location: 1, length: 0))
       var pendingClose = false
       var didClose = false
-      if tv.markedTextRange != nil {
+      if textView.markedTextRange != nil {
         pendingClose = true
       } else {
         didClose = true
@@ -97,8 +98,8 @@ final class ChatComposerMarkedTextPolicyTests: XCTestCase {
       XCTAssertFalse(didClose)
 
       // Commit/cancel ends marked text -> pending close applies.
-      tv.unmarkText()
-      if tv.markedTextRange == nil && pendingClose {
+      textView.unmarkText()
+      if textView.markedTextRange == nil && pendingClose {
         pendingClose = false
         didClose = true
       }

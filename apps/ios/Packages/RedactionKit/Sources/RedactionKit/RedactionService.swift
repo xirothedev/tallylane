@@ -1,10 +1,15 @@
 import Foundation
 
+/// Redacted text and the vault that can restore it.
 public struct RedactionResult: Sendable {
+  /// Text with accepted spans replaced by tokens.
   public let text: String
+  /// Vault that maps those tokens back to the original values.
   public let vault: RedactionVault
+  /// Spans that were replaced.
   public let spans: [DetectedSpan]
 
+  /// Creates a redaction result.
   public init(text: String, vault: RedactionVault, spans: [DetectedSpan]) {
     self.text = text
     self.vault = vault
@@ -12,12 +17,13 @@ public struct RedactionResult: Sendable {
   }
 }
 
-/// Runs the model layer and the deterministic layer, then replaces every
-/// accepted span with a reversible token.
+/// Runs the model layer and the deterministic layer, then replaces every accepted span with a
+/// reversible token.
 public struct RedactionService: Sendable {
   private let detector: any PIIDetecting
   private let deterministic: DeterministicDetector
 
+  /// Creates a service that runs `detector` and the deterministic patterns.
   public init(
     detector: any PIIDetecting, deterministic: DeterministicDetector = DeterministicDetector()
   ) {
@@ -26,6 +32,7 @@ public struct RedactionService: Sendable {
   }
 
   /// Throws instead of returning unredacted text when the model layer fails.
+  ///
   /// Callers must not send the original text after an error.
   public func redact(_ text: String) async throws -> RedactionResult {
     let modelSpans = try await detector.detect(text)

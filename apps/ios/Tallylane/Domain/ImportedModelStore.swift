@@ -14,7 +14,9 @@ nonisolated enum ImportedModelError: Error, Equatable {
   case unreadable
 }
 
-/// Keeps one user-imported GGUF file and its digest. It does not run the model.
+/// Keeps one user-imported GGUF file and its digest.
+///
+/// It does not run the model.
 nonisolated struct ImportedModelStore: Sendable {
   static let maximumByteCount = 2_000_000_000
   private let directory: URL

@@ -149,7 +149,7 @@ private struct PendingCaptureDetail: View {
       if let reading {
         let movement = reading.reading.movement
         Section("captures.extracted") {
-          if reading.source == .mb {
+          if reading.source == .mbBank {
             LabeledContent("shortcuts.setup.bank", value: "MB Bank")
           }
           LabeledContent(

@@ -30,7 +30,9 @@ struct TallylaneDeviceProbeApp: App {
 }
 
 #if os(iOS) && DEBUG
-  /// Registration alone submits no work. A user action is required to schedule.
+  /// Registration alone submits no work.
+  ///
+  /// A user action is required to schedule.
   final class ProbeAppDelegate: NSObject, UIApplicationDelegate {
     static let taskIdentifier = ProbeSystemScheduler.identifier
     private(set) var registrationSucceeded = false

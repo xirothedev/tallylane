@@ -1,7 +1,9 @@
 import Foundation
 import Observation
 
-/// Counts only fixed event kinds in memory. No API accepts a payload or identifier.
+/// Counts only fixed event kinds in memory.
+///
+/// No API accepts a payload or identifier.
 @Observable
 final class LocalDiagnostics {
   enum Event: Hashable {

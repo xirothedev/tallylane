@@ -1,8 +1,8 @@
 #if DEBUG
   import Foundation
   import GRDB
-  import XCTest
   @testable import TallylaneDeviceProbe
+  import XCTest
 
   private actor SubmissionObserver {
     private var count = 0
@@ -15,7 +15,7 @@
   }
 
   #if os(iOS)
-    private nonisolated final class PostStageFailure: @unchecked Sendable {
+    nonisolated private final class PostStageFailure: @unchecked Sendable {
       enum Failure: Error { case synthetic }
       private let lock = NSLock()
       private var calls = 0

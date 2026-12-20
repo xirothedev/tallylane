@@ -1,7 +1,6 @@
 #if canImport(Tallylane)
-  import XCTest
-
   @testable import Tallylane
+  import XCTest
 
   @MainActor
   final class AutomationCloudIntakeTests: XCTestCase {

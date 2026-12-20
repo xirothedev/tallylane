@@ -47,7 +47,8 @@ final class TallylaneDeviceProbeUITests: XCTestCase {
     XCTAssertTrue(present.waitForExistence(timeout: 10) || absent.waitForExistence(timeout: 10))
     XCTAssertTrue(
       app.staticTexts[
-        "Trạng thái có thể đã thay đổi; không thấy yêu cầu không chứng minh tác vụ đã chạy xong hoặc có thể gửi lại an toàn."
+        "Trạng thái có thể đã thay đổi; không thấy yêu cầu không chứng minh tác vụ đã chạy "
+          + "xong hoặc có thể gửi lại an toàn."
       ].exists)
   }
 
@@ -63,7 +64,8 @@ final class TallylaneDeviceProbeUITests: XCTestCase {
     XCTAssertTrue(app.staticTexts["Chưa mở kho chốt giả."].exists)
     XCTAssertTrue(
       app.staticTexts[
-        "Chốt chưa dùng không chứng minh việc gửi yêu cầu nền là an toàn. Ứng dụng không tự gửi lại."
+        "Chốt chưa dùng không chứng minh việc gửi yêu cầu nền là an toàn. Ứng dụng không tự "
+          + "gửi lại."
       ].exists)
   }
 

@@ -1,7 +1,7 @@
 #if DEBUG
   import Foundation
-  import XCTest
   @testable import TallylanePrototype
+  import XCTest
 
   @MainActor
   final class SyntheticIdentityLinkProbeTests: XCTestCase {

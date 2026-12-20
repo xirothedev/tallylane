@@ -2,8 +2,10 @@
   import Darwin
   import Foundation
 
-  /// Creates only a new, empty synthetic file. It never opens a database,
-  /// schedules work, removes prior runs, or adopts an existing directory.
+  /// Creates only a new, empty synthetic file.
+  ///
+  /// It never opens a database, schedules work, removes prior runs, or adopts an existing
+  /// directory.
   nonisolated enum ProbeRunLocation {
     enum LocationError: Error { case unavailable }
     private static let protection = FileProtectionType.completeUntilFirstUserAuthentication
@@ -26,11 +28,11 @@
         else { throw LocationError.unavailable }
 
         let file = directory.appendingPathComponent("synthetic.sqlite")
-        let fd = open(
+        let descriptor = open(
           file.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC,
           mode_t(S_IRUSR | S_IWUSR))
-        guard fd >= 0 else { throw LocationError.unavailable }
-        guard close(fd) == 0 else { throw LocationError.unavailable }
+        guard descriptor >= 0 else { throw LocationError.unavailable }
+        guard close(descriptor) == 0 else { throw LocationError.unavailable }
         try FileManager.default.setAttributes([.protectionKey: protection], ofItemAtPath: file.path)
         try requireProtection(file, mode_t(S_IFREG))
         return try validate(in: root, id: id)
@@ -40,8 +42,9 @@
       }
     }
 
-    /// Recheck only a specifically identified synthetic run. This does not
-    /// open SQLite, change attributes, or verify future sidecar creation.
+    /// Recheck only a specifically identified synthetic run.
+    ///
+    /// This does not open SQLite, change attributes, or verify future sidecar creation.
     static func validate(in root: URL, id: UUID) throws -> URL {
       do {
         try requireKind(root, mode_t(S_IFDIR))
@@ -69,6 +72,7 @@
     }
 
     /// Identifies a single candidate without opening or modifying SQLite.
+    ///
     /// More than one entry, unknown names, or invalid metadata fails closed.
     static func discover(in root: URL) throws -> UUID? {
       do {

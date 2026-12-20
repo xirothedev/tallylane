@@ -1,17 +1,20 @@
 import Foundation
 
-/// Per-request, reversible token map. It must never be persisted, logged or
-/// sent to a model. Tokens are stable per distinct value so a model can keep
-/// coreference, and are typed and numbered (`{{p1:email}}`) so a model cannot
-/// invent an ambiguous placeholder.
+/// Per-request, reversible token map.
+///
+/// It must never be persisted, logged or sent to a model. Tokens are stable per distinct value so a
+/// model can keep coreference, and are typed and numbered (`{{p1:email}}`) so a model cannot invent
+/// an ambiguous placeholder.
 public final class RedactionVault: @unchecked Sendable {
   private let lock = NSLock()
   private var tokenByValue: [String: String] = [:]
   private var valueByToken: [String: String] = [:]
   private var counter = 0
 
+  /// Creates an empty vault for one redaction request.
   public init() {}
 
+  /// Returns the stable token for `value`, creating one when the value is new.
   public func token(for value: String, label: RedactionLabel) -> String {
     lock.lock()
     defer { lock.unlock() }
@@ -23,8 +26,9 @@ public final class RedactionVault: @unchecked Sendable {
     return token
   }
 
-  /// Replaces every known token with its original value. Unknown tokens are
-  /// left untouched: never guess a value that was not in this request.
+  /// Replaces every known token with its original value.
+  ///
+  /// Unknown tokens are left untouched: never guess a value that was not in this request.
   public func restore(_ text: String) -> String {
     lock.lock()
     defer { lock.unlock() }
@@ -35,8 +39,10 @@ public final class RedactionVault: @unchecked Sendable {
     return result
   }
 
-  /// Replaces the spans in `text` with tokens. Spans must not overlap; the
-  /// method sorts them and skips any span that overlaps the previous one.
+  /// Replaces the spans in `text` with tokens.
+  ///
+  /// Spans must not overlap; the method sorts them and skips any span that overlaps the previous
+  /// one.
   public func apply(spans: [DetectedSpan], to text: String) -> String {
     var result = ""
     var cursor = text.startIndex

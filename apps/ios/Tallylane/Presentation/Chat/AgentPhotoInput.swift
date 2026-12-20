@@ -44,36 +44,50 @@ enum AgentPhotoReview: Equatable {
 
   static func details(text: String) -> Details {
     if NotificationInput.containsSensitiveCode(text) { return Details(review: .sensitive) }
-    let lines = text.split(whereSeparator: \.isNewline).map { line in
+    let lines = normalizedReceiptLines(from: text)
+    let detail = receiptDetailIndex(in: lines)
+    let receipt = detail.map { Array(lines.dropFirst($0 + 1)) } ?? lines
+    let date = receiptDate(in: receipt)
+    let description = receiptDescription(in: receipt)
+    let candidateLines = amountCandidateLines(in: lines, detail: detail)
+    return amountSuggestion(
+      in: candidateLines, detail: detail, date: date, description: description)
+  }
+
+  private static func normalizedReceiptLines(from text: String) -> [String] {
+    text.split(whereSeparator: \.isNewline).map { line in
       NotificationInput.normalize(String(line))
         .replacingOccurrences(of: "−", with: "-")
         .replacingOccurrences(of: "–", with: "-")
     }
-    let detail = lines.lastIndex { line in
+  }
+
+  private static func receiptDetailIndex(in lines: [String]) -> Int? {
+    lines.lastIndex { line in
       ["chi tiet giao dich", "giao dich thanh cong", "transaction details"].contains(fold(line))
     }
-    let receipt = detail.map { Array(lines.dropFirst($0 + 1)) } ?? lines
-    let date = receiptDate(in: receipt)
-    let description = receiptDescription(in: receipt)
+  }
 
-    let candidateLines: [String]
-    if let detail {
-      // An open detail can overlay several transactions in the list behind it.
-      // Search only its heading area, stopping at labeled metadata.
-      candidateLines =
-        lines.dropFirst(detail + 1).prefix(9).prefix { line in
-          !["thoi gian", "trang thai", "ma giao dich", "tong phi", "danh muc", "noi dung"]
-            .contains { label in fold(line) == label || fold(line).hasPrefix(label + ":") }
-        }.map { line in
-          // Vision can read the currency glyph as d. Accept this only on a
-          // standalone amount line inside a recognized transaction detail.
-          line.replacingOccurrences(
-            of: #"^([+-]?[0-9][0-9.,]*[ \t]*)[dD]$"#, with: "$1đ",
-            options: .regularExpression)
-        }
-    } else {
-      candidateLines = lines
-    }
+  private static func amountCandidateLines(in lines: [String], detail: Int?) -> [String] {
+    guard let detail else { return lines }
+    // An open detail can overlay several transactions in the list behind it.
+    // Search only its heading area, stopping at labeled metadata.
+    return
+      lines.dropFirst(detail + 1).prefix(9).prefix { line in
+        !["thoi gian", "trang thai", "ma giao dich", "tong phi", "danh muc", "noi dung"]
+          .contains { label in fold(line) == label || fold(line).hasPrefix(label + ":") }
+      }.map { line in
+        // Vision can read the currency glyph as d. Accept this only on a
+        // standalone amount line inside a recognized transaction detail.
+        line.replacingOccurrences(
+          of: #"^([+-]?[0-9][0-9.,]*[ \t]*)[dD]$"#, with: "$1đ",
+          options: .regularExpression)
+      }
+  }
+
+  private static func amountSuggestion(
+    in candidateLines: [String], detail: Int?, date: Date?, description: String?
+  ) -> Details {
     let body = candidateLines.joined(separator: "\n")
     let matches = body.matches(
       of: /(?i)(?:^|[^\p{L}\p{N}.,+\-])([+\-]?)\h*([0-9][0-9.,]*)\h*(?:VND|₫|đ)(?!\p{L}|[0-9])/)
@@ -92,20 +106,22 @@ enum AgentPhotoReview: Equatable {
       (try? AmountInput.parse(text, currencyCode: "VND", locale: .vietnamese))
       ?? (try? AmountInput.parse(text, currencyCode: "VND", locale: .english))
     guard let value, value.minorUnits > 0 else { return unresolved }
+    return Details(
+      review: .suggestion(
+        amount: value.minorUnits, inflow: direction(in: candidateLines, sign: match.1)),
+      date: date, description: description)
+  }
+
+  private static func direction(in candidateLines: [String], sign: Substring) -> Bool? {
     let labels = candidateLines.map(fold)
     let inflow = labels.contains("tien vao")
     let outflow = labels.contains("tien ra")
     let labeledDirection: Bool? = inflow == outflow ? nil : inflow
-    let signDirection: Bool? = match.1.isEmpty ? nil : match.1 == "+"
-    let direction =
-      if let labeledDirection, let signDirection, labeledDirection != signDirection {
-        Optional<Bool>.none
-      } else {
-        signDirection ?? labeledDirection
-      }
-    return Details(
-      review: .suggestion(amount: value.minorUnits, inflow: direction),
-      date: date, description: description)
+    let signDirection: Bool? = sign.isEmpty ? nil : sign == "+"
+    if let labeledDirection, let signDirection, labeledDirection != signDirection {
+      return nil
+    }
+    return signDirection ?? labeledDirection
   }
 
   private static func fold(_ line: String) -> String {

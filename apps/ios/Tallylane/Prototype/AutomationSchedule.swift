@@ -1,5 +1,6 @@
 import Foundation
 
+/// Automation Schedule Error.
 public enum AutomationScheduleError: Error, Equatable {
   case invalidTimeZone
   case invalidTime
@@ -8,11 +9,16 @@ public enum AutomationScheduleError: Error, Equatable {
   case intervalTooShort
 }
 
+/// Schedule Date.
 public struct ScheduleDate: Equatable, Sendable, Codable {
+  /// Year.
   public let year: Int
+  /// Month.
   public let month: Int
+  /// Day.
   public let day: Int
 
+  /// Creates a value.
   public init(year: Int, month: Int, day: Int) {
     self.year = year
     self.month = month
@@ -20,6 +26,7 @@ public struct ScheduleDate: Equatable, Sendable, Codable {
   }
 }
 
+/// Interval Unit.
 public enum IntervalUnit: String, Codable, Equatable, Sendable {
   case minutes, hours, days
 
@@ -32,10 +39,14 @@ public enum IntervalUnit: String, Codable, Equatable, Sendable {
   }
 }
 
+/// Time Of Day.
 public struct TimeOfDay: Equatable, Sendable {
+  /// Hour.
   public let hour: Int
+  /// Minute.
   public let minute: Int
 
+  /// Creates a value.
   public init(hour: Int, minute: Int) throws {
     guard (0...23).contains(hour), (0...59).contains(minute) else {
       throw AutomationScheduleError.invalidTime
@@ -45,8 +56,11 @@ public struct TimeOfDay: Equatable, Sendable {
   }
 }
 
-/// A stored Automation schedule. The time zone belongs to the schedule, not the device.
+/// A stored Automation schedule.
+///
+/// The time zone belongs to the schedule, not the device.
 public struct AutomationSchedule: Equatable, Sendable {
+  /// The schedule shape: once, interval, daily, weekly, or monthly.
   public enum Kind: Equatable, Sendable {
     case once(ScheduleDate, TimeOfDay)
     case interval(amount: Int, unit: IntervalUnit, anchorAt: Date)
@@ -55,12 +69,17 @@ public struct AutomationSchedule: Equatable, Sendable {
     case monthly(day: Int, TimeOfDay)
   }
 
+  /// Minimum Interval.
   public static let minimumInterval: TimeInterval = 15 * 60
 
+  /// Kind.
   public let kind: Kind
+  /// Time Zone Identifier.
   public let timeZoneIdentifier: String
+  /// Time Zone.
   public let timeZone: TimeZone
 
+  /// Creates a value.
   public init(dailyAt time: TimeOfDay, timeZone: String) throws {
     try self.init(kind: .daily(time), timeZone: timeZone)
   }
@@ -70,15 +89,18 @@ public struct AutomationSchedule: Equatable, Sendable {
     try self.init(kind: .weekly(weekday: weekday, time), timeZone: timeZone)
   }
 
+  /// Creates a value.
   public init(onceOn date: ScheduleDate, at time: TimeOfDay, timeZone: String) throws {
     try self.init(kind: .once(date, time), timeZone: timeZone)
   }
 
+  /// Creates a value.
   public init(every amount: Int, _ unit: IntervalUnit, anchorAt: Date, timeZone: String) throws {
     try self.init(
       kind: .interval(amount: amount, unit: unit, anchorAt: anchorAt), timeZone: timeZone)
   }
 
+  /// Creates a value.
   public init(monthlyOn day: Int, at time: TimeOfDay, timeZone: String) throws {
     try self.init(kind: .monthly(day: day, time), timeZone: timeZone)
   }
@@ -115,6 +137,7 @@ public struct AutomationSchedule: Equatable, Sendable {
     identifier.isEmpty ? nil : TimeZone(identifier: identifier)
   }
 
+  /// Next Occurrence.
   public func nextOccurrence(after instant: Date) throws -> Date {
     switch kind {
     case .once(let date, let time):
@@ -171,7 +194,7 @@ public struct AutomationSchedule: Equatable, Sendable {
 
   private var utcCalendar: Calendar {
     var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = TimeZone(identifier: "UTC")!
+    calendar.timeZone = .gmt
     return calendar
   }
 
@@ -193,6 +216,7 @@ public struct AutomationSchedule: Equatable, Sendable {
   }
 
   /// All instants whose local representation is exactly the requested one, sorted.
+  ///
   /// A DST fold returns two; a gap returns none.
   private func exactCandidates(year: Int, month: Int, day: Int, hour: Int, minute: Int) -> [Date] {
     let approximate =
@@ -219,12 +243,21 @@ public struct AutomationSchedule: Equatable, Sendable {
   }
 }
 
+/// Missed Occurrences.
 public struct MissedOccurrences: Equatable, Sendable {
+  /// Count.
   public let count: Int
+  /// Truncated.
   public let truncated: Bool
+  /// Last.
   public let last: Date
+  /// Previous.
   public let previous: Date?
+  /// Next.
   public let next: Date
+
+  /// Whether the window contains no occurrence.
+  public var isEmpty: Bool { count < 1 }
 }
 
 extension AutomationSchedule {
@@ -234,6 +267,7 @@ extension AutomationSchedule {
   ]
 
   /// Occurrences at or after `first` and at or before `now`, with the latest one and the next one.
+  ///
   /// The count is bounded; a long dormancy reports a truncated count and still finds the newest.
   public func missedOccurrences(from first: Date, until now: Date) -> MissedOccurrences {
     guard now >= first else {
@@ -282,7 +316,7 @@ extension AutomationSchedule {
     from first: Date, until now: Date
   ) throws -> (scheduledFor: Date, nextRunAt: Date) {
     let missed = missedOccurrences(from: first, until: now)
-    guard missed.count > 0 else { return (first, first) }
+    guard !missed.isEmpty else { return (first, first) }
     return (missed.last, missed.next)
   }
 }

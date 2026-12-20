@@ -148,7 +148,7 @@ final class AppShellTests: XCTestCase {
     composer.tap()
     composer.typeText("send focus test")
     XCTAssertEqual(composer.value as? String, "send focus test")
-    let hadKeyboard = app.keyboards.count > 0
+    let hadKeyboard = app.keyboards.firstMatch.exists
     app.sendAgentDraft()
     let sent = app.staticTexts["send focus test"].firstMatch
     XCTAssertTrue(sent.waitForExistence(timeout: 10))
@@ -229,8 +229,8 @@ final class AppShellTests: XCTestCase {
     app.descendants(matching: .any).matching(identifier: identifier).firstMatch
   }
 
-  /// A sent message can open the draft review in place of the composer; close
-  /// it so the composer state can be asserted.
+  /// A sent message can open the draft review in place of the composer; close it so the composer
+  /// state can be asserted.
   private func dismissDraftReviewIfPresent(_ app: XCUIApplication) {
     let review = element("chat.composer.draftReview", in: app)
     guard review.waitForExistence(timeout: 5) else { return }

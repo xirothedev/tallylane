@@ -1,8 +1,8 @@
 #if os(iOS) && DEBUG
   import Foundation
   import GRDB
-  import XCTest
   @testable import TallylaneDeviceProbe
+  import XCTest
 
   @MainActor
   final class ProbeSystemSchedulerTests: XCTestCase {

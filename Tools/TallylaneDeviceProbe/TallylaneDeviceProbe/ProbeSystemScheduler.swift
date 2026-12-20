@@ -3,8 +3,10 @@
   import Dispatch
   import Foundation
 
-  /// Unconnected system adapter. Calling `request` may submit a system request;
-  /// it must only be reached through an explicit user test action.
+  /// Unconnected system adapter.
+  ///
+  /// Calling `request` may submit a system request; it must only be reached through an explicit
+  /// user test action.
   nonisolated enum ProbeSystemScheduler {
     enum SubmissionError: Error { case unavailable }
     typealias VoidContinuation = CheckedContinuation<Void, Error>
@@ -20,8 +22,8 @@
         submit: { try await submit() })
     }
 
-    /// Read-only observation; it is immediately stale and cannot make a later
-    /// submission safe or prove an invocation is not already running.
+    /// Read-only observation; it is immediately stale and cannot make a later submission safe or
+    /// prove an invocation is not already running.
     static func hasPending() async -> Bool {
       await withCheckedContinuation { continuation in
         BGTaskScheduler.shared.getPendingTaskRequests { requests in

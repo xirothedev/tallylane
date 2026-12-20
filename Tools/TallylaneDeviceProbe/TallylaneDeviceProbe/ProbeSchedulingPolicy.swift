@@ -1,8 +1,10 @@
 #if DEBUG
   import Foundation
 
-  /// An unconnected policy experiment. It never invokes iOS APIs itself or
-  /// persists intent; callers must not treat it as crash-safe scheduling.
+  /// An unconnected policy experiment.
+  ///
+  /// It never invokes iOS APIs itself or persists intent; callers must not treat it as crash-safe
+  /// scheduling.
   actor ProbeSchedulingPolicy {
     enum Outcome: Equatable, Sendable {
       case disabled, busy, reviewRequired, registrationFailed, pending, queryFailed, accepted,
@@ -20,7 +22,9 @@
       generation = UUID()
     }
 
-    /// A manual action only. A later request still checks the system first.
+    /// A manual action only.
+    ///
+    /// A later request still checks the system first.
     func acknowledgeReview() -> Bool {
       guard !inFlight else { return false }
       needsReview = false

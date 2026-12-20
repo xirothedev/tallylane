@@ -60,7 +60,9 @@ final class MemoryReviewTests: XCTestCase {
 
   func testRequestIsBoundedAndShowsProvenance() {
     var store = MemoryStore()
-    let confirmed = store.generate("Đã xác nhận", sourceIDs: [], at: now)!
+    let confirmed =
+      store.generate("Đã xác nhận", sourceIDs: [], at: now)
+      ?? { preconditionFailure("expected a generated memory id") }()
     _ = store.edit(confirmed, content: "Đã xác nhận", at: now)
     for index in 0..<59 {
       _ = store.generate("Ghi nhớ \(index)", sourceIDs: [], at: now)

@@ -29,7 +29,7 @@
     static func draft(
       amount: Int64, direction: Spending.Direction, balance: Int64?,
       occurredAt: DateComponents? = nil, accountHint: String? = nil,
-      source: NotificationInput.Source = .mb
+      source: NotificationInput.Source = .mbBank
     ) throws -> NotificationInput.Draft {
       NotificationInput.Draft(
         source: source,
@@ -41,7 +41,7 @@
 
     static func sighting(
       amount: Int64, direction: Spending.Direction, balance: Int64? = nil, at date: Date,
-      source: NotificationInput.Source = .mb
+      source: NotificationInput.Source = .mbBank
     ) throws -> NotificationInput.Sighting {
       NotificationInput.Sighting(
         source: source,

@@ -11,14 +11,17 @@ final class MemoryStoreTests: XCTestCase {
     let id = store.generate("Thích cà phê sáng", sourceIDs: ["chat-1"], at: now)
 
     XCTAssertNotNil(id)
-    XCTAssertEqual(store.entry(id!)?.origin, .model)
-    XCTAssertEqual(store.entry(id!)?.confirmedByUser, false)
-    XCTAssertEqual(store.entry(id!)?.isEnabled, true)
+    guard let id else { return XCTFail("expected a generated memory id") }
+    XCTAssertEqual(store.entry(id)?.origin, .model)
+    XCTAssertEqual(store.entry(id)?.confirmedByUser, false)
+    XCTAssertEqual(store.entry(id)?.isEnabled, true)
   }
 
   func testUserEditConfirmsTheGeneratedEntryAndKeepsProvenance() {
     var store = MemoryStore()
-    let id = store.generate("Sai", sourceIDs: [], at: now)!
+    let id =
+      store.generate("Sai", sourceIDs: [], at: now)
+      ?? { preconditionFailure("expected a generated memory id") }()
 
     XCTAssertTrue(store.edit(id, content: "Đúng", at: now.addingTimeInterval(60)))
 
@@ -29,7 +32,9 @@ final class MemoryStoreTests: XCTestCase {
 
   func testDisabledMemoryIsKeptButNotActive() {
     var store = MemoryStore()
-    let id = store.generate("Một", sourceIDs: [], at: now)!
+    let id =
+      store.generate("Một", sourceIDs: [], at: now)
+      ?? { preconditionFailure("expected a generated memory id") }()
 
     XCTAssertTrue(store.setEnabled(false, id: id))
 
@@ -40,7 +45,9 @@ final class MemoryStoreTests: XCTestCase {
 
   func testDeleteRemovesTheEntry() {
     var store = MemoryStore()
-    let id = store.generate("Một", sourceIDs: [], at: now)!
+    let id =
+      store.generate("Một", sourceIDs: [], at: now)
+      ?? { preconditionFailure("expected a generated memory id") }()
 
     XCTAssertTrue(store.delete(id))
 
@@ -49,7 +56,9 @@ final class MemoryStoreTests: XCTestCase {
 
   func testConsolidationMergesExactDuplicatesAndKeepsEverySource() {
     var store = MemoryStore()
-    let first = store.generate("Thích cà phê sáng", sourceIDs: ["a"], at: now)!
+    let first =
+      store.generate("Thích cà phê sáng", sourceIDs: ["a"], at: now)
+      ?? { preconditionFailure("expected a generated memory id") }()
     _ = store.generate("  thích cà phê sáng ", sourceIDs: ["b"], at: now.addingTimeInterval(10))
 
     let report = store.consolidate(at: now.addingTimeInterval(20))
@@ -72,7 +81,9 @@ final class MemoryStoreTests: XCTestCase {
 
   func testForgetDeletesTheEntryAndReportsWhetherSourcesCouldRegenerateIt() {
     var store = MemoryStore()
-    let id = store.generate("Một", sourceIDs: ["chat-1"], at: now)!
+    let id =
+      store.generate("Một", sourceIDs: ["chat-1"], at: now)
+      ?? { preconditionFailure("expected a generated memory id") }()
 
     let report = store.forget(id)
 
@@ -82,8 +93,12 @@ final class MemoryStoreTests: XCTestCase {
 
   func testDeletingConversationsWithMemoryRemovesOnlyTheirDerivedEntries() {
     var store = MemoryStore()
-    let fromFirst = store.generate("A", sourceIDs: ["chat-1"], at: now)!
-    let fromSecond = store.generate("B", sourceIDs: ["chat-2"], at: now)!
+    let fromFirst =
+      store.generate("A", sourceIDs: ["chat-1"], at: now)
+      ?? { preconditionFailure("expected a generated memory id") }()
+    let fromSecond =
+      store.generate("B", sourceIDs: ["chat-2"], at: now)
+      ?? { preconditionFailure("expected a generated memory id") }()
 
     let removed = store.deleteDerived(from: ["chat-1"], includingMemory: true)
 
@@ -94,7 +109,9 @@ final class MemoryStoreTests: XCTestCase {
 
   func testDeletingHistoryOnlyKeepsMemoryByDefault() {
     var store = MemoryStore()
-    let id = store.generate("A", sourceIDs: ["chat-1"], at: now)!
+    let id =
+      store.generate("A", sourceIDs: ["chat-1"], at: now)
+      ?? { preconditionFailure("expected a generated memory id") }()
 
     let removed = store.deleteDerived(from: ["chat-1"])
 
@@ -104,7 +121,9 @@ final class MemoryStoreTests: XCTestCase {
 
   func testDeletingHistoryWithoutMemoryKeepsMemory() {
     var store = MemoryStore()
-    let id = store.generate("A", sourceIDs: ["chat-1"], at: now)!
+    let id =
+      store.generate("A", sourceIDs: ["chat-1"], at: now)
+      ?? { preconditionFailure("expected a generated memory id") }()
 
     let removed = store.deleteDerived(from: ["chat-1"], includingMemory: false)
 
@@ -114,7 +133,9 @@ final class MemoryStoreTests: XCTestCase {
 
   func testForgetCountsOnlySourcesThatStillExist() {
     var store = MemoryStore()
-    let id = store.generate("Một", sourceIDs: ["chat-1"], at: now)!
+    let id =
+      store.generate("Một", sourceIDs: ["chat-1"], at: now)
+      ?? { preconditionFailure("expected a generated memory id") }()
 
     let report = store.forget(id, existingSourceIDs: ["chat-2"])
 

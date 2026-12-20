@@ -4,8 +4,8 @@
 var failures = 0
 var passes = 0
 
-@MainActor func check(_ ok: Bool, _ name: String) {
-  if ok {
+@MainActor func check(_ passed: Bool, _ name: String) {
+  if passed {
     passes += 1
     print("PASS \(name)")
   } else {

@@ -15,7 +15,9 @@ extension NotificationInput {
     let accountHint: String?
   }
 
-  /// A parsed capture. Amount and direction are only what the message said.
+  /// A parsed capture.
+  ///
+  /// Amount and direction are only what the message said.
   struct Draft: Equatable {
     let source: Source
     let reading: Reading
@@ -24,7 +26,9 @@ extension NotificationInput {
     let reference: String?
   }
 
-  /// How two readings relate. One type for exact and windowed comparison.
+  /// How two readings relate.
+  ///
+  /// One type for exact and windowed comparison.
   enum Match: Equatable {
     case same
     case ownTransfer
@@ -45,9 +49,11 @@ extension NotificationInput.Draft {
         minute: components.minute))
   }
 
-  /// Compares two drafts, possibly from different sources such as an in-app
-  /// notification and an SMS alert. Fields present on both sides must agree; an equal
-  /// balance confirms the same event; without one the result stays ambiguous.
+  /// Compares two drafts, possibly from different sources such as an in-app notification and an SMS
+  /// alert.
+  ///
+  /// Fields present on both sides must agree; an equal balance confirms the same event; without one
+  /// the result stays ambiguous.
   func isDuplicate(of other: NotificationInput.Draft) -> NotificationInput.Match {
     guard reading.movement.amount == other.reading.movement.amount,
       reading.movement.direction == other.reading.movement.direction
@@ -67,8 +73,9 @@ extension NotificationInput.Draft {
     return .possible
   }
 
-  /// Compares only the time fields both messages printed. A field one message omits is
-  /// unknown, not a disagreement.
+  /// Compares only the time fields both messages printed.
+  ///
+  /// A field one message omits is unknown, not a disagreement.
   private func sharedTimeFieldsAgree(_ lhs: DateComponents, _ rhs: DateComponents) -> Bool {
     let pairs = [
       (lhs.year, rhs.year), (lhs.month, rhs.month), (lhs.day, rhs.day),

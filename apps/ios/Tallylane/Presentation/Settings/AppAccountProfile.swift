@@ -17,8 +17,10 @@ struct AppAccountProfile: Codable, Equatable {
   let methods: [SignInMethod]
 }
 
-/// A cache of verified registration fields. The registration flow owns writes and
-/// must clear this cache when its identity is unlinked or deleted.
+/// A cache of verified registration fields.
+///
+/// The registration flow owns writes and must clear this cache when its identity is unlinked or
+/// deleted.
 struct AppAccountProfileCache {
   let directory: URL
   private var file: URL { directory.appending(path: "profile.json") }

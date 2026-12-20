@@ -2,7 +2,9 @@ import XCTest
 
 @testable import RedactionKit
 
-/// Downloads/runs the real multilingual model. Opt in with RUN_MODEL_TESTS=1.
+/// Downloads/runs the real multilingual model.
+///
+/// Opt in with RUN_MODEL_TESTS=1.
 final class NewmeanIntegrationTests: XCTestCase {
   func testVietnamesePersonAndEmail() async throws {
     guard ProcessInfo.processInfo.environment["RUN_MODEL_TESTS"] == "1" else {

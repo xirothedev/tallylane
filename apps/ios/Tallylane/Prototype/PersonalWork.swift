@@ -1,12 +1,19 @@
 import Foundation
 
+/// Task Fields.
 public struct TaskFields: Equatable, Sendable {
+  /// Title.
   public var title: String
+  /// Note.
   public var note: String
+  /// Due Date.
   public var dueDate: Date?
+  /// Status.
   public var status: PrototypeStatus
+  /// Properties.
   public var properties: TaskProperties
 
+  /// Creates a value.
   public init(
     title: String, note: String, dueDate: Date? = nil, status: PrototypeStatus = .todo,
     properties: TaskProperties = .init()
@@ -19,29 +26,42 @@ public struct TaskFields: Equatable, Sendable {
   }
 }
 
+/// Task Properties.
 public struct TaskProperties: Codable, Equatable, Sendable {
+  /// Priority.
   public enum Priority: String, Codable, CaseIterable, Sendable {
     case none, urgent, high, medium, low
+    /// Title Key.
     public var titleKey: String { "task.priority.\(rawValue)" }
   }
 
+  /// Assignee.
   public enum Assignee: String, Codable, CaseIterable, Sendable {
     case unassigned, myself
+    /// Title Key.
     public var titleKey: String { "task.assignee.\(rawValue)" }
   }
 
+  /// Priority.
   public var priority: Priority = .none
+  /// Assignee.
   public var assignee: Assignee = .unassigned
+  /// Labels.
   public var labels: [String] = []
+  /// Project ID.
   public var projectID: UUID?
 
+  /// Creates a value.
   public init() {}
 }
 
+/// Personal Project.
 public struct PersonalProject: Identifiable, Codable, Equatable, Sendable {
+  /// Icon.
   public enum Icon: String, Codable, CaseIterable, Sendable {
     case folder, box, chart, calendar, flag, sparkles
 
+    /// Symbol.
     public var symbol: String {
       switch self {
       case .folder: "folder"
@@ -54,16 +74,23 @@ public struct PersonalProject: Identifiable, Codable, Equatable, Sendable {
     }
   }
 
+  /// Tint.
   public enum Tint: String, Codable, CaseIterable, Sendable {
     case blue, teal, violet, amber, rose, slate
   }
 
+  /// Stable identifier.
   public let id: UUID
+  /// Title.
   public var title: String
+  /// Summary.
   public var summary: String
+  /// Icon.
   public var icon: Icon
+  /// Tint.
   public var tint: Tint
 
+  /// Creates a value.
   public init(
     id: UUID = UUID(), title: String = "", summary: String = "",
     icon: Icon = .folder, tint: Tint = .blue
@@ -79,6 +106,7 @@ public struct PersonalProject: Identifiable, Codable, Equatable, Sendable {
     case id, title, summary, icon, tint
   }
 
+  /// Creates a value.
   public init(from decoder: Decoder) throws {
     let fields = try decoder.container(keyedBy: CodingKeys.self)
     id = try fields.decode(UUID.self, forKey: .id)
@@ -89,12 +117,18 @@ public struct PersonalProject: Identifiable, Codable, Equatable, Sendable {
   }
 }
 
+/// Personal Document.
 public struct PersonalDocument: Identifiable, Codable, Equatable, Sendable {
+  /// Attachment.
   public struct Attachment: Identifiable, Codable, Equatable, Sendable {
+    /// Stable identifier.
     public let id: UUID
+    /// Name.
     public let name: String
+    /// Byte Count.
     public let byteCount: Int
 
+    /// Creates a value.
     public init(id: UUID = UUID(), name: String, byteCount: Int) {
       self.id = id
       self.name = name
@@ -102,14 +136,22 @@ public struct PersonalDocument: Identifiable, Codable, Equatable, Sendable {
     }
   }
 
+  /// Stable identifier.
   public let id: UUID
+  /// Title.
   public var title: String
+  /// View content.
   public var body: String
+  /// Project ID.
   public var projectID: UUID?
+  /// Updated At.
   public var updatedAt: Date
+  /// Attachments.
   public var attachments: [Attachment]
+  /// Linked Document IDs.
   public var linkedDocumentIDs: [UUID]
 
+  /// Creates a value.
   public init(id: UUID = UUID(), projectID: UUID? = nil) {
     self.id = id
     self.projectID = projectID
@@ -121,12 +163,18 @@ public struct PersonalDocument: Identifiable, Codable, Equatable, Sendable {
   }
 }
 
+/// Document Attachment Input.
 public struct DocumentAttachmentInput: Sendable {
+  /// Byte Limit .
   public static let byteLimit = 20 * 1_024 * 1_024
+  /// Document Byte Limit .
   public static let documentByteLimit = 60 * 1_024 * 1_024
+  /// Metadata.
   public let metadata: PersonalDocument.Attachment
+  /// Bytes.
   public let bytes: Data
 
+  /// Creates a value.
   public init(name: String, bytes: Data) throws {
     guard !bytes.isEmpty, bytes.count <= Self.byteLimit else { throw PersonalWorkError.invalid }
     let sanitized = (name as NSString).lastPathComponent
@@ -139,20 +187,29 @@ public struct DocumentAttachmentInput: Sendable {
   }
 }
 
+/// Personal Work Error.
 public enum PersonalWorkError: Error {
   case invalid, unavailable, stale
 }
 
+/// Personal Work Snapshot.
 public struct PersonalWorkSnapshot: Codable, Sendable {
+  /// Revision.
   public internal(set) var revision: UUID?
+  /// Tasks.
   public internal(set) var tasks: [PrototypeWorkItem] = []
+  /// Removed Fixture Task IDs.
   public internal(set) var removedFixtureTaskIDs: Set<String> = []
+  /// Projects.
   public internal(set) var projects: [PersonalProject] = []
+  /// Documents.
   public internal(set) var documents: [PersonalDocument] = []
 
+  /// Creates a value.
   public init() {}
 }
 
+/// Personal Work Persistence.
 public protocol PersonalWorkPersistence: Sendable {
   func load() throws -> PersonalWorkSnapshot
   func commit(

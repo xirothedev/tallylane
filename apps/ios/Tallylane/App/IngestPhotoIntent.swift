@@ -13,8 +13,9 @@ import UniformTypeIdentifiers
     }
   }
 
-  /// Shortcuts receives an image the user explicitly shared. Only the local OCR
-  /// proposal is stored, as a draft in the synthetic editor's ledger.
+  /// Shortcuts receives an image the user explicitly shared.
+  ///
+  /// Only the local OCR proposal is stored, as a draft in the synthetic editor's ledger.
   struct IngestPhotoIntent: AppIntent {
     static let title: LocalizedStringResource = "dock.transaction.photo"
     static let openAppWhenRun = true

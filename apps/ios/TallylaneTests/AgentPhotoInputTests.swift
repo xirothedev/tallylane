@@ -1,7 +1,7 @@
 #if canImport(Tallylane)
+  @testable import Tallylane
   import Testing
   import UIKit
-  @testable import Tallylane
 
   @MainActor
   struct AgentPhotoInputTests {

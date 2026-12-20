@@ -1,8 +1,9 @@
 #if DEBUG
   import Foundation
 
-  /// In-memory race experiment using random fixture IDs only. It stores no
-  /// memory content and does not run a model, schedule work, or publish results.
+  /// In-memory race experiment using random fixture IDs only.
+  ///
+  /// It stores no memory content and does not run a model, schedule work, or publish results.
   actor SyntheticMemoryEpochProbe {
     struct Source: Hashable, Sendable {
       let id: UUID
@@ -49,8 +50,8 @@
       pending.removeAll()
     }
 
-    /// Source edits invalidate all in-flight fixture attempts, even if the
-    /// supplied version is later changed back to the previous value.
+    /// Source edits invalidate all in-flight fixture attempts, even if the supplied version is
+    /// later changed back to the previous value.
     func changeSource(_ id: UUID, version: Int64?) {
       invalidate()
       if let version, version > 0 {
@@ -70,8 +71,9 @@
       return .started(attempt)
     }
 
-    /// Simulates an atomic acceptance inside this actor only. A real model or
-    /// database write would require its own atomic cross-boundary validation.
+    /// Simulates an atomic acceptance inside this actor only.
+    ///
+    /// A real model or database write would require its own atomic cross-boundary validation.
     func complete(_ attempt: Attempt) -> Bool {
       guard account == attempt.account, epoch == attempt.epoch,
         pending.contains(attempt.token),

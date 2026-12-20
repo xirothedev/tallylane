@@ -1,7 +1,7 @@
 #if canImport(Tallylane)
-  import XCTest
   import Foundation
   @testable import Tallylane
+  import XCTest
 
   @MainActor
   final class AmountInputTests: XCTestCase {

@@ -1,17 +1,22 @@
 import Foundation
 
 extension PrototypeStore {
+  /// Projects.
   public var projects: [PersonalProject] { personalWork.projects }
+  /// Documents.
   public var documents: [PersonalDocument] { personalWork.documents }
 
+  /// Project.
   public func project(_ id: UUID?) -> PersonalProject? {
     projects.first { $0.id == id }
   }
 
+  /// Document.
   public func document(_ id: UUID) -> PersonalDocument? {
     documents.first { $0.id == id }
   }
 
+  /// Task Labels.
   public var taskLabels: [String] {
     var keys = Set<String>()
     return work.filter { $0.section == .tasks }.flatMap { $0.taskProperties.labels }
@@ -19,6 +24,7 @@ extension PrototypeStore {
       .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
   }
 
+  /// Save Project.
   @discardableResult
   public func saveProject(_ draft: PersonalProject, replacing original: PersonalProject? = nil)
     -> Bool
@@ -38,6 +44,7 @@ extension PrototypeStore {
     return updatePersonalWork(next)
   }
 
+  /// Delete Project.
   @discardableResult
   public func deleteProject(_ id: UUID) -> Bool {
     guard project(id) != nil else { return personalWorkFailure("personal.error.changed") }
@@ -57,6 +64,7 @@ extension PrototypeStore {
     return true
   }
 
+  /// Save Document.
   @discardableResult
   public func saveDocument(
     _ draft: PersonalDocument, replacing original: PersonalDocument? = nil,
@@ -107,6 +115,7 @@ extension PrototypeStore {
     return true
   }
 
+  /// Delete Document.
   @discardableResult
   public func deleteDocument(_ id: UUID) async -> Bool {
     guard let document = document(id) else { return personalWorkFailure("personal.error.changed") }
@@ -115,6 +124,7 @@ extension PrototypeStore {
     return await updatePersonalFiles(next, removing: Set(document.attachments.map(\.id)))
   }
 
+  /// Set Document Link.
   @discardableResult
   public func setDocumentLink(_ documentID: UUID, onTask id: String, linked: Bool) -> Bool {
     guard let index = work.firstIndex(where: { $0.id == id && $0.section == .tasks }),
@@ -130,6 +140,7 @@ extension PrototypeStore {
     return true
   }
 
+  /// Attachment Data.
   public func attachmentData(_ attachmentID: UUID, in documentID: UUID) async throws -> Data {
     guard document(documentID)?.attachments.contains(where: { $0.id == attachmentID }) == true
     else { throw PersonalWorkError.unavailable }
@@ -144,6 +155,7 @@ extension PrototypeStore {
     return bytes
   }
 
+  /// Clear Personal Work.
   @discardableResult
   public func clearPersonalWork() async -> Bool {
     let attachmentIDs = personalWork.documents.flatMap(\.attachments).map(\.id)

@@ -1,9 +1,11 @@
 #if DEBUG
   import Foundation
 
-  /// One notification or message forwarded by an older build's
-  /// user-configured Shortcuts automation. Capture is disabled now; this type
-  /// remains only to read and delete what an earlier build stored.
+  /// One notification or message forwarded by an older build's user-configured Shortcuts
+  /// automation.
+  ///
+  /// Capture is disabled now; this type remains only to read and delete what an earlier build
+  /// stored.
   nonisolated struct ProbeNotificationCapture: Codable, Sendable, Equatable {
     let id: UUID
     let recordedAt: Date
@@ -20,11 +22,10 @@
 
   /// Serialized JSONL storage for forwarded notifications.
   ///
-  /// No app-intent or UI surface appends any more. Append is exercised only by
-  /// synthetic tests and fails closed without writing when the existing log
-  /// cannot be read. The directory uses Class C protection on iOS and is
-  /// excluded from backup. Appending is serialized in one process; it is not a
-  /// cross-process guarantee. Timestamps keep whole-second precision.
+  /// No app-intent or UI surface appends any more. Append is exercised only by synthetic tests and
+  /// fails closed without writing when the existing log cannot be read. The directory uses Class C
+  /// protection on iOS and is excluded from backup. Appending is serialized in one process; it is
+  /// not a cross-process guarantee. Timestamps keep whole-second precision.
   actor ProbeNotificationLog {
     enum LogError: Error { case unavailable }
 
@@ -37,8 +38,9 @@
       private let protection = FileProtectionType.completeUntilFirstUserAuthentication
     #endif
 
-    /// The read seam lets tests deterministically exercise a failed read. It
-    /// cannot enable capture or change what is written.
+    /// The read seam lets tests deterministically exercise a failed read.
+    ///
+    /// It cannot enable capture or change what is written.
     init(readFile: @escaping @Sendable (URL) throws -> Data = { try Data(contentsOf: $0) }) {
       self.readFile = readFile
     }

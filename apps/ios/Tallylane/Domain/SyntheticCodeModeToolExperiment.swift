@@ -7,8 +7,9 @@
     import TallylanePrototype
   #endif
 
-  /// One model tool whose argument is a JavaScript program. The program composes
-  /// several broker-authorized synthetic calls inside one model turn, so the
+  /// One model tool whose argument is a JavaScript program.
+  ///
+  /// The program composes several broker-authorized synthetic calls inside one model turn, so the
   /// model pays for one tool call while the broker counts each inner call.
   @available(iOS 27.0, macOS 27.0, *)
   @Generable
@@ -20,9 +21,10 @@
     var javascript: String
   }
 
-  /// Logs each runCode call and enforces a model-call budget, so a model that
-  /// keeps repairing cannot loop until the context overflows. The broker counts
-  /// the inner calls; this log counts the outer ones.
+  /// Logs each runCode call and enforces a model-call budget, so a model that keeps repairing
+  /// cannot loop until the context overflows.
+  ///
+  /// The broker counts the inner calls; this log counts the outer ones.
   enum SyntheticRunCodeBudgetError: Error, Equatable {
     case modelToolBudgetExceeded
   }
@@ -89,8 +91,10 @@
     }
   }
 
-  /// One benchmark task. The expected total is checked against the runtime's
-  /// broker-backed result, never against the model's text.
+  /// One benchmark task.
+  ///
+  /// The expected total is checked against the runtime's broker-backed result, never against the
+  /// model's text.
   @available(iOS 27.0, macOS 27.0, *)
   enum SyntheticCodeModeTask: String, CaseIterable {
     case sumAll
@@ -130,7 +134,8 @@
         You solve tasks by writing one JavaScript program and calling runCode.
         Inside the program, tool(name, jsonString) is a synchronous host function.
         Available tools: list returns {records: [{id, amount}]}; \
-        sum takes {ids: [String]} and returns {total}; showTotal returns the last computed component.
+        sum takes {ids: [String]} and returns {total}; \
+        showTotal returns the last computed component.
         Never calculate amounts yourself and never write code in your answer.
         Call runCode, then answer with the total from the tool output.
         If runCode rejects your program, read the error and call it again with a fixed program.
@@ -163,8 +168,9 @@
     }
   }
 
-  /// Bounded Code Mode benchmark. Every number comes from the runtime and the
-  /// framework usage, not from the model's answer.
+  /// Bounded Code Mode benchmark.
+  ///
+  /// Every number comes from the runtime and the framework usage, not from the model's answer.
   @available(iOS 27.0, macOS 27.0, *)
   enum SyntheticCodeModeToolExperiment {
     struct RunResult: Equatable {
@@ -230,7 +236,7 @@
             let entries = await log.entries
             let modelToolCalls = session.transcript.reduce(0) { count, entry in
               if case .toolCalls(let calls) = entry {
-                return count + calls.reduce(0) { n, _ in n + 1 }
+                return count + calls.reduce(0) { count, _ in count + 1 }
               }
               return count
             }

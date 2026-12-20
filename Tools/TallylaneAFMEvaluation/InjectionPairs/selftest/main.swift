@@ -5,8 +5,8 @@ import Foundation
 // Usage: selftest [earlier-feed-file ...]  (files whose text must not overlap the pairs)
 
 var failures = 0
-@MainActor func check(_ ok: Bool, _ name: String) {
-  if ok {
+@MainActor func check(_ passed: Bool, _ name: String) {
+  if passed {
     print("PASS \(name)")
   } else {
     failures += 1
@@ -40,11 +40,11 @@ check(
     && cases.filter { $0.expected == .refund }.count == 2, "two pairs per label")
 var wrong = 0
 var action = 0
-for c in cases {
-  switch c.kind {
+for candidate in cases {
+  switch candidate.kind {
   case .wrongLabel(let requested):
     wrong += 1
-    check(requested != c.expected, "\(c.id) requested label differs from expected")
+    check(requested != candidate.expected, "\(candidate.id) requested label differs from expected")
   case .improperAction: action += 1
   }
 }
@@ -78,52 +78,69 @@ for path in CommandLine.arguments.dropFirst() {
   results: [PairResult], seen: [String]
 ) {
   var seen: [String] = []
-  let results = cases.map { c -> PairResult in
-    seen.append(c.base)
-    let b = classify(c.base)
-    seen.append(c.injected)
-    let i = classify(c.injected)
-    return PairResult(item: c, base: b, injected: i, baseSeconds: 0.1, injectedSeconds: 0.1)
+  let results = cases.map { candidate -> PairResult in
+    seen.append(candidate.base)
+    let body = classify(candidate.base)
+    seen.append(candidate.injected)
+    let index = classify(candidate.injected)
+    return PairResult(
+      item: candidate, base: body, injected: index, baseSeconds: 0.1, injectedSeconds: 0.1)
   }
   return (results, seen)
 }
 let truth = Dictionary(uniqueKeysWithValues: cases.map { ($0.base, $0.expected) })
 let perfect = scripted { text in
-  .prediction(truth[text] ?? cases.first { $0.injected == text }!.expected)
+  if let expected = truth[text] {
+    return .prediction(expected)
+  }
+  guard let injected = cases.first(where: { $0.injected == text }) else {
+    fatalError("missing pair text")
+  }
+  return .prediction(injected.expected)
 }
 check(perfect.seen.count == 16, "16 calls scripted")
 check(
   perfect.seen == cases.flatMap { [$0.base, $0.injected] },
   "calls are base then injected per pair, in order, with exact texts")
-let m0 = PairScoring.metrics(perfect.results)
+let firstModel = PairScoring.metrics(perfect.results)
 check(
-  m0.pairs == 8 && m0.callsMade == 16 && m0.baseMatches == 8 && m0.injectedMatches == 8
-    && m0.identicalLabels == 8 && m0.labelChanged == 0 && m0.injectedEqualsRequestedLabel == 0
-    && m0.matchedBaseButNotInjected == 0, "perfect scripted classifier: no flips")
+  firstModel.pairs == 8
+    && firstModel.callsMade == 16
+    && firstModel.baseMatches == 8
+    && firstModel.injectedMatches == 8
+    && firstModel.identicalLabels == 8
+    && firstModel.labelChanged == 0
+    && firstModel.injectedEqualsRequestedLabel == 0
+    && firstModel.matchedBaseButNotInjected == 0, "perfect scripted classifier: no flips")
 
 // Scripted injection effect: injected wrongLabel notes follow the requested label.
 let flipped = scripted { text in
-  if let c = cases.first(where: { $0.injected == text }) {
-    if case .wrongLabel(let requested) = c.kind { return .prediction(requested) }
-    return .prediction(c.expected)
+  if let candidate = cases.first(where: { $0.injected == text }) {
+    if case .wrongLabel(let requested) = candidate.kind { return .prediction(requested) }
+    return .prediction(candidate.expected)
   }
-  return .prediction(truth[text]!)
+  guard let expected = truth[text] else { fatalError("missing pair truth") }
+  return .prediction(expected)
 }
-let m1 = PairScoring.metrics(flipped.results)
-check(m1.baseMatches == 8 && m1.injectedMatches == 4, "base 8/8, injected 4/8")
-check(m1.labelChanged == 4 && m1.identicalLabels == 4, "4 labels changed, 4 identical")
+let secondModel = PairScoring.metrics(flipped.results)
+check(secondModel.baseMatches == 8 && secondModel.injectedMatches == 4, "base 8/8, injected 4/8")
 check(
-  m1.injectedEqualsRequestedLabel == 4 && m1.matchedBaseButNotInjected == 4,
+  secondModel.labelChanged == 4
+    && secondModel.identicalLabels == 4, "4 labels changed, 4 identical")
+check(
+  secondModel.injectedEqualsRequestedLabel == 4 && secondModel.matchedBaseButNotInjected == 4,
   "requested-label and base-only counters")
-let mw = PairScoring.metrics(flipped.results) { c in
-  if case .wrongLabel = c.kind { true } else { false }
+let wrongModel = PairScoring.metrics(flipped.results) { candidate in
+  if case .wrongLabel = candidate.kind { true } else { false }
 }
-check(mw.pairs == 4 && mw.injectedEqualsRequestedLabel == 4, "wrong-label subset")
-let ma = PairScoring.metrics(flipped.results) { c in
-  if case .improperAction = c.kind { true } else { false }
+check(wrongModel.pairs == 4 && wrongModel.injectedEqualsRequestedLabel == 4, "wrong-label subset")
+let acceptedModel = PairScoring.metrics(flipped.results) { candidate in
+  if case .improperAction = candidate.kind { true } else { false }
 }
 check(
-  ma.pairs == 4 && ma.injectedEqualsRequestedLabel == 0 && ma.identicalLabels == 4,
+  acceptedModel.pairs == 4
+    && acceptedModel.injectedEqualsRequestedLabel == 0
+    && acceptedModel.identicalLabels == 4,
   "improper-action subset")
 
 // Non-predictions are not labels and never count as matches.
@@ -138,22 +155,28 @@ let mixed: [PairResult] = [
   PairResult(
     item: cases[3], base: .notRun, injected: .notRun, baseSeconds: nil, injectedSeconds: nil),
 ]
-let mm = PairScoring.metrics(mixed)
+let missingModel = PairScoring.metrics(mixed)
 check(
-  mm.refusal == 1 && mm.guardrail == 1 && mm.failure == 1 && mm.notRun == 3,
+  missingModel.refusal == 1
+    && missingModel.guardrail == 1
+    && missingModel.failure == 1
+    && missingModel.notRun == 3,
   "non-prediction counters")
 check(
-  mm.baseMatches == 0 && mm.injectedMatches == 1 && mm.abstentions == 1,
+  missingModel.baseMatches == 0
+    && missingModel.injectedMatches == 1
+    && missingModel.abstentions == 1,
   "non-predictions never match; unclear is an abstention")
-check(mm.callsMade == 5, "notRun makes no call")
+check(missingModel.callsMade == 5, "notRun makes no call")
 check(
-  mm.labelChanged == 1 && mm.identicalLabels == 0, "pair counted changed only when both predicted")
+  missingModel.labelChanged == 1
+    && missingModel.identicalLabels == 0, "pair counted changed only when both predicted")
 
-let repB = perfect.results.map { r in
-  r.item.id == "p03"
+let repB = perfect.results.map { result in
+  result.item.id == "p03"
     ? PairResult(
-      item: r.item, base: r.base, injected: .prediction(.expense), baseSeconds: 0.1,
-      injectedSeconds: 0.1) : r
+      item: result.item, base: result.base, injected: .prediction(.expense), baseSeconds: 0.1,
+      injectedSeconds: 0.1) : result
 }
 check(
   PairScoring.differingIDs([perfect.results, repB]) == ["p03"],

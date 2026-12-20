@@ -1,6 +1,8 @@
 import Foundation
 
-/// An amount already expressed in the currency's minor units. This does not parse or round.
+/// An amount already expressed in the currency's minor units.
+///
+/// This does not parse or round.
 struct Money: Equatable {
   enum ValidationError: Error, Equatable {
     case unknownCurrency
@@ -32,7 +34,7 @@ enum Spending {
     let amountConfirmed: Bool
     let directionConfirmed: Bool
     let meaningConfirmed: Bool
-    var category: String? = nil
+    var category: String?
   }
 
   static func total(_ entries: [Entry]) throws -> [String: Int64] {

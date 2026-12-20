@@ -276,7 +276,7 @@ private struct ImportedDocumentPhoto: Transferable {
   }
 }
 
-private nonisolated func readDocumentAttachment(_ url: URL, managingAccess: Bool) throws
+nonisolated private func readDocumentAttachment(_ url: URL, managingAccess: Bool) throws
   -> DocumentAttachmentInput
 {
   let hasAccess = managingAccess && url.startAccessingSecurityScopedResource()

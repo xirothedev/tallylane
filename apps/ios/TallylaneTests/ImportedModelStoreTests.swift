@@ -1,10 +1,9 @@
 #if canImport(Tallylane)
+  @testable import Tallylane
   import XCTest
 
-  @testable import Tallylane
-
   final class ImportedModelStoreTests: XCTestCase {
-    private var directory: URL!
+    private var directory = FileManager.default.temporaryDirectory
 
     override func setUpWithError() throws {
       directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)

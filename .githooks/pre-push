@@ -16,9 +16,10 @@ echo "pre-push: SwiftLint"
 swiftlint lint --strict --config .swiftlint.yml
 
 echo "pre-push: Swift Format"
-swift format lint --configuration .swift-format --recursive \
-  apps/ios/Tallylane apps/ios/TallylaneTests apps/ios/Package.swift \
-  Tools/PortableChecks/Package.swift Tools/PortableChecks/Tests
+swift format lint --strict --configuration .swift-format --recursive \
+  apps/ios/Tallylane apps/ios/TallylaneTests apps/ios/TallylaneUITests \
+  Tools/CodeModeExperiment Tools/TallylaneDeviceProbe \
+  apps/ios/Package.swift Tools/PortableChecks/Package.swift Tools/PortableChecks/Tests
 
 echo "pre-push: actionlint"
 actionlint .github/workflows/*.yml

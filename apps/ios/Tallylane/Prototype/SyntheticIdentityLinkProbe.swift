@@ -1,8 +1,9 @@
 #if DEBUG
   import Foundation
 
-  /// Policy experiment using fabricated identities and fabricated proofs. It is
-  /// not authentication, a registry, a network service, or persistent storage.
+  /// Policy experiment using fabricated identities and fabricated proofs.
+  ///
+  /// It is not authentication, a registry, a network service, or persistent storage.
   actor SyntheticIdentityLinkProbe {
     enum Provider: Hashable, Sendable { case apple, google }
 
@@ -36,7 +37,9 @@
     private var owners: [Identity: UUID] = [:]
     private var proposals: [UUID: Proposal] = [:]
 
-    /// Anyone can mint a fixture proof. Never use this as real verification.
+    /// Anyone can mint a fixture proof.
+    ///
+    /// Never use this as real verification.
     func fakeProof(for identity: Identity) -> Proof {
       let token = UUID()
       let identityEpoch = identityEpochs[identity] ?? UUID()
@@ -86,8 +89,8 @@
       return true
     }
 
-    /// This models removal of an additional identity only, not account deletion
-    /// or recovery when the original identity is unavailable.
+    /// This models removal of an additional identity only, not account deletion or recovery when
+    /// the original identity is unavailable.
     func unlink(account id: UUID, identity: Identity, origin proof: Proof) -> Bool {
       guard let confirmed = consume(proof), var account = accounts[id],
         account.origin == confirmed, identity != account.origin,
