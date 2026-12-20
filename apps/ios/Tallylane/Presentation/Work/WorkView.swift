@@ -65,6 +65,7 @@ struct WorkView: View {
                 Text(LocalizedStringKey($0.titleKey)).tag(Optional($0))
               }
             }
+            .sensoryFeedback(.selection, trigger: filterStatus)
           }
           Section {
             filterGroupTitle("task.priority")
@@ -74,6 +75,7 @@ struct WorkView: View {
                 Text(LocalizedStringKey($0.titleKey)).tag(Optional($0))
               }
             }
+            .sensoryFeedback(.selection, trigger: filterPriority)
           }
           Section {
             filterGroupTitle("task.assignee")
@@ -83,6 +85,7 @@ struct WorkView: View {
                 Text(LocalizedStringKey($0.titleKey)).tag(Optional($0))
               }
             }
+            .sensoryFeedback(.selection, trigger: filterAssignee)
           }
           if !store.projects.isEmpty {
             Section {
@@ -91,6 +94,7 @@ struct WorkView: View {
                 Text("task.filter.any").tag(nil as UUID?)
                 ForEach(store.projects) { Text($0.title).tag(Optional($0.id)) }
               }
+              .sensoryFeedback(.selection, trigger: filterProject)
             }
           }
           if !store.taskLabels.isEmpty {
@@ -100,9 +104,11 @@ struct WorkView: View {
                 Text("task.filter.any").tag(nil as String?)
                 ForEach(store.taskLabels, id: \.self) { Text($0).tag(Optional($0)) }
               }
+              .sensoryFeedback(.selection, trigger: filterLabel)
             }
           }
           Toggle("task.filter.withDueDate", isOn: $dueOnly)
+            .sensoryFeedback(.selection, trigger: dueOnly)
           if filtering {
             Button("task.filter.reset") {
               filterStatus = nil
@@ -111,6 +117,7 @@ struct WorkView: View {
               filterProject = nil
               filterLabel = nil
               dueOnly = false
+              PrototypeHaptics.selection()
             }
           }
         } label: {
@@ -303,8 +310,14 @@ struct WorkDetailView: View {
                     store.toggleTask(item.id)
                   }
                   if let status {
+                    if status == .completed {
+                      PrototypeHaptics.success()
+                    } else {
+                      PrototypeHaptics.impact()
+                    }
                     announceActionFeedback(status.titleKey, locale: locale)
                   } else {
+                    PrototypeHaptics.error()
                     reportPersonalWorkFailure()
                   }
                 }
@@ -345,11 +358,15 @@ struct WorkDetailView: View {
   }
 
   @ViewBuilder private func suggestionActions(_ item: PrototypeWorkItem) -> some View {
-    Button("task.accept", systemImage: "plus") { store.acceptSuggestion(item.id) }
-      .buttonStyle(.borderedProminent)
-      .accessibilityIdentifier("task.accept.\(item.id)")
+    Button("task.accept", systemImage: "plus") {
+      store.acceptSuggestion(item.id)
+      PrototypeHaptics.success()
+    }
+    .buttonStyle(.borderedProminent)
+    .accessibilityIdentifier("task.accept.\(item.id)")
     Button("action.dismiss", role: .destructive) {
       store.dismissSuggestion(item.id)
+      PrototypeHaptics.selection()
       dismiss()
     }
     .buttonStyle(.bordered)

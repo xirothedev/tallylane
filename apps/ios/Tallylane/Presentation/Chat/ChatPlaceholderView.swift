@@ -540,7 +540,11 @@ struct ChatPlaceholderView: View {
         "automation.delete.confirm", isPresented: $confirmingDelete, titleVisibility: .visible
       ) {
         Button("automation.delete.action", role: .destructive) {
-          guard let automationID, store.deleteAutomation(id: automationID) else { return }
+          guard let automationID, store.deleteAutomation(id: automationID) else {
+            PrototypeHaptics.error()
+            return
+          }
+          PrototypeHaptics.warning()
           if let onClose { onClose() } else { dismiss() }
         }
         Button("action.cancel", role: .cancel) {}
@@ -786,9 +790,15 @@ struct ChatPlaceholderView: View {
           .buttonStyle(.plain)
           .contextMenu {
             if preferredTip == tip.rawValue {
-              Button("chat.tip.forget", systemImage: "pin.slash") { preferredTip = "" }
+              Button("chat.tip.forget", systemImage: "pin.slash") {
+                preferredTip = ""
+                PrototypeHaptics.selection()
+              }
             } else {
-              Button("chat.tip.remember", systemImage: "pin") { preferredTip = tip.rawValue }
+              Button("chat.tip.remember", systemImage: "pin") {
+                preferredTip = tip.rawValue
+                PrototypeHaptics.selection()
+              }
             }
           }
           .accessibilityIdentifier("chat.tip.\(tip.id)")
@@ -1085,11 +1095,14 @@ struct ChatPlaceholderView: View {
     if details.review != .sensitive, let saveImageDraft {
       Toggle("chat.photo.keepPreview", isOn: $retainedPreview)
         .font(.footnote)
+        .sensoryFeedback(.selection, trigger: retainedPreview)
       Button("chat.photo.save", systemImage: "doc.badge.plus") {
         guard saveImageDraft(details) else {
           photoSaveFailed = true
+          PrototypeHaptics.error()
           return
         }
+        PrototypeHaptics.success()
         if !retainedPreview { clearPhoto() }
         photoReview = nil
         savedImageDraft = true
@@ -1166,6 +1179,7 @@ struct ChatPlaceholderView: View {
           UIPasteboard.general.string = MarkdownProse.plainText(locale.appString(key))
         #endif
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.15)) { copiedMessage = id }
+        PrototypeHaptics.selection()
         AccessibilityNotification.Announcement(locale.appString("chat.copied")).post()
       } label: {
         responseIcon(copiedMessage == id ? "checkmark" : "document.on.document")
@@ -1193,6 +1207,7 @@ struct ChatPlaceholderView: View {
     let selected = visibleSession?.reactions[id] == helpful
     return Button {
       store.react(helpful, to: id, automationID: automationID)
+      PrototypeHaptics.selection()
     } label: {
       responseIcon(helpful ? "hand.thumbsup" : "hand.thumbsdown", filled: selected)
         .foregroundStyle(selected ? PrototypeTheme.accent : PrototypeTheme.secondaryText)
@@ -1263,12 +1278,18 @@ struct ChatPlaceholderView: View {
   }
 
   @ViewBuilder private var replacementActions: some View {
-    Button("chat.attachment.replace") { resolveAttachment(accept: true) }
-      .disabled(composerHasMarkedText)
-      .accessibilityIdentifier("chat.attachment.replace")
-    Button("chat.attachment.keep") { resolveAttachment(accept: false) }
-      .disabled(composerHasMarkedText)
-      .accessibilityIdentifier("chat.attachment.keep")
+    Button("chat.attachment.replace") {
+      resolveAttachment(accept: true)
+      PrototypeHaptics.selection()
+    }
+    .disabled(composerHasMarkedText)
+    .accessibilityIdentifier("chat.attachment.replace")
+    Button("chat.attachment.keep") {
+      resolveAttachment(accept: false)
+      PrototypeHaptics.selection()
+    }
+    .disabled(composerHasMarkedText)
+    .accessibilityIdentifier("chat.attachment.keep")
   }
 
   @ViewBuilder private func attachmentTitle(_ context: ChatContext) -> some View {
@@ -1356,6 +1377,7 @@ struct ChatPlaceholderView: View {
       sent = store.send(input.wrappedValue)
     }
     if sent {
+      PrototypeHaptics.impact()
       input.wrappedValue = ""
       composing = false
       composerResetToken = UUID()

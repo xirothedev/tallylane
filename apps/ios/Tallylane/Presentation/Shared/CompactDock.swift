@@ -102,6 +102,7 @@ struct CompactDock: View {
           .padding(.trailing, panel == .destinations ? 62 : 0)
       } else {
         Button {
+          PrototypeHaptics.impact()
           searchFocus.wrappedValue = false
           panel = .create
         } label: {
@@ -121,6 +122,7 @@ struct CompactDock: View {
 
   private var moreButton: some View {
     Button {
+      PrototypeHaptics.impact()
       panel = .destinations
     } label: {
       HStack(spacing: 4) {
@@ -173,6 +175,7 @@ struct CompactDock: View {
           AppDestination.chat.title, symbol: AppDestination.chat.symbol, id: "chat.open"
         ) {
           panel = nil
+          PrototypeHaptics.impact()
           chatPresented = true
         }
         .accessibilityFocused($panelFocused)
@@ -180,28 +183,33 @@ struct CompactDock: View {
           Divider().overlay(PrototypeTheme.separator).padding(.horizontal, 12)
           actionRow("dock.transaction", symbol: "square.and.pencil", id: "dock.transaction") {
             panel = nil
+            PrototypeHaptics.impact()
             createTransaction()
           }
         }
         if let importTransaction {
           actionRow("dock.transaction.photo", symbol: "photo", id: "dock.transaction.photo") {
             panel = nil
+            PrototypeHaptics.impact()
             importTransaction()
           }
         }
         actionRow("dock.task.create", symbol: "checkmark.circle", id: "dock.task.create") {
           panel = nil
+          PrototypeHaptics.impact()
           createTask()
         }
         if let createDocument {
           actionRow("document.create", symbol: "doc.badge.plus", id: "dock.document.create") {
             panel = nil
+            PrototypeHaptics.impact()
             createDocument()
           }
         }
         if let createAutomation {
           actionRow("automation.create", symbol: "bolt.badge.clock", id: "dock.automation.create") {
             panel = nil
+            PrototypeHaptics.impact()
             createAutomation()
           }
         }

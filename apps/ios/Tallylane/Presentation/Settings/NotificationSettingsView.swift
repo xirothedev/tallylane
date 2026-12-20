@@ -30,11 +30,13 @@ struct NotificationSettingsView: View {
       Section {
         Toggle("settings.notifications.allow", isOn: deviceNotifications)
           .disabled(requesting)
+          .sensoryFeedback(.selection, trigger: enabled)
           .accessibilityIdentifier("settings.notifications.allow")
         if authorization == .denied, let url = URL(string: UIApplication.openSettingsURLString) {
           Button("settings.notifications.system") { openURL(url) }
         }
         Toggle("settings.notifications.schedule", isOn: $scheduled)
+          .sensoryFeedback(.selection, trigger: scheduled)
           .accessibilityIdentifier("settings.notifications.schedule")
         if scheduled {
           DatePicker(
@@ -84,6 +86,7 @@ struct NotificationSettingsView: View {
       }
       .padding(.vertical, 3)
     }
+    .sensoryFeedback(.selection, trigger: value.wrappedValue)
     .accessibilityIdentifier("settings.notifications.\(id)")
   }
 

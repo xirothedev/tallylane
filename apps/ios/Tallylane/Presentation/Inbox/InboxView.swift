@@ -45,8 +45,8 @@ struct InboxView: View {
               CollectionSectionTitle(title: "entry.drafts.inbox.title")
             }
           }
-          ForEach(store.inbox.filter { $0.outcome != .dismissed }) { itemRow($0) }
-          let dismissed = store.inbox.filter { $0.outcome == .dismissed }
+          ForEach(store.orderedInbox.filter { $0.outcome != .dismissed }) { itemRow($0) }
+          let dismissed = store.orderedInbox.filter { $0.outcome == .dismissed }
           if !dismissed.isEmpty {
             DisclosureGroup("inbox.dismissed", isExpanded: $showingDismissed) {
               ForEach(dismissed) { itemRow($0) }
@@ -99,6 +99,7 @@ private struct InboxStateActions: View {
       systemImage: item.isRead ? "envelope.badge" : "envelope.open"
     ) {
       if item.isRead { store.markUnread(item.id) } else { store.markRead(item.id) }
+      PrototypeHaptics.selection()
       diagnostics.record(.inboxStateChanged)
     }
     .tint(PrototypeTheme.accent)
@@ -109,6 +110,7 @@ private struct InboxStateActions: View {
       systemImage: dismissed ? "arrow.uturn.backward" : "tray.and.arrow.down"
     ) {
       store.setInboxOutcome(dismissed ? .pending : .dismissed, id: item.id)
+      PrototypeHaptics.selection()
       diagnostics.record(.inboxStateChanged)
     }
     .tint(.secondary)
@@ -123,6 +125,8 @@ private struct InboxRow: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Environment(\.calendar) private var calendar
   @Environment(\.locale) private var locale
+  @ScaledMetric(relativeTo: .caption) private var unreadColumn: CGFloat = 12
+  @ScaledMetric(relativeTo: .subheadline) private var unreadDotTop: CGFloat = 6
 
   var body: some View {
     CompactRow(
@@ -150,14 +154,13 @@ private struct InboxRow: View {
 
   private var rowText: some View {
     VStack(alignment: .leading, spacing: 3) {
-      HStack(alignment: .firstTextBaseline, spacing: 5) {
-        if !item.isRead {
-          Circle()
-            .fill(PrototypeTheme.accent)
-            .frame(width: 7, height: 7)
-            .alignmentGuide(.firstTextBaseline) { $0.height + 2 }
-            .accessibilityHidden(true)
-        }
+      HStack(alignment: .top, spacing: 5) {
+        Circle()
+          .fill(item.isRead ? Color.clear : PrototypeTheme.accent)
+          .frame(width: 7, height: 7)
+          .frame(width: unreadColumn, alignment: .center)
+          .padding(.top, unreadDotTop)
+          .accessibilityHidden(true)
         Text(LocalizedStringKey(item.titleKey))
           .font(.subheadline.weight(item.isRead ? .medium : .semibold))
           .foregroundStyle(.primary)
@@ -167,6 +170,7 @@ private struct InboxRow: View {
         .font(.caption)
         .foregroundStyle(PrototypeTheme.secondaryText)
         .modifier(CompactRowText(lines: 4))
+        .padding(.leading, unreadColumn + 5)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }
@@ -319,21 +323,28 @@ struct InboxDetailView: View {
       if item.kind == .finding {
         Button("inbox.createDraft", systemImage: "bolt.badge.clock") {
           store.draftFromInbox(item.id)
+          PrototypeHaptics.success()
         }
         .buttonStyle(.borderedProminent)
         .accessibilityIdentifier("inbox.createDraft.\(item.id)")
       }
       if let id = item.workID, store.item(id)?.section == .suggested {
-        Button("task.accept", systemImage: "plus") { store.acceptSuggestion(id) }
-          .buttonStyle(.borderedProminent)
-          .accessibilityIdentifier("task.accept.\(id)")
+        Button("task.accept", systemImage: "plus") {
+          store.acceptSuggestion(id)
+          PrototypeHaptics.success()
+        }
+        .buttonStyle(.borderedProminent)
+        .accessibilityIdentifier("task.accept.\(id)")
       } else if item.kind == .review, let id = item.workID, store.item(id) != nil {
         NavigationLink("inbox.review.action", value: PrototypeRoute.work(id))
           .buttonStyle(.borderedProminent)
       } else if item.kind != .task {
-        Button("inbox.createTask", systemImage: "checklist") { store.taskFromInbox(item.id) }
-          .buttonStyle(.bordered)
-          .accessibilityIdentifier("inbox.createTask.\(item.id)")
+        Button("inbox.createTask", systemImage: "checklist") {
+          store.taskFromInbox(item.id)
+          PrototypeHaptics.success()
+        }
+        .buttonStyle(.bordered)
+        .accessibilityIdentifier("inbox.createTask.\(item.id)")
       }
     }
     .controlSize(.large)
@@ -368,6 +379,7 @@ struct InboxDetailView: View {
     withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
       store.rate(id, helpful: helpful)
     }
+    PrototypeHaptics.selection()
     announceActionFeedback("feedback.rated", locale: locale)
   }
 }

@@ -152,7 +152,7 @@ struct SearchView<Detail: View>: View {
           kind: .project(project.id), titleKey: "", symbol: project.icon.symbol,
           customTitle: project.title, symbolColor: project.tint.color))
     }
-    for item in store.inbox where matches(item.titleKey, needle) {
+    for item in store.orderedInbox where matches(item.titleKey, needle) {
       hits.append(
         SearchHit(kind: .inbox(item.id), titleKey: item.titleKey, symbol: item.kind.symbol))
     }

@@ -368,13 +368,23 @@ struct AppShell: View {
       ToolbarItem(placement: .primaryAction) {
         Menu {
           if let createTransaction {
-            Button("dock.transaction", systemImage: "square.and.pencil", action: createTransaction)
+            Button("dock.transaction", systemImage: "square.and.pencil") {
+              PrototypeHaptics.impact()
+              createTransaction()
+            }
           }
           if let importTransaction {
-            Button("dock.transaction.photo", systemImage: "photo", action: importTransaction)
+            Button("dock.transaction.photo", systemImage: "photo") {
+              PrototypeHaptics.impact()
+              importTransaction()
+            }
           }
-          Button("dock.task.create", systemImage: "checkmark.circle") { creatingTask = true }
+          Button("dock.task.create", systemImage: "checkmark.circle") {
+            PrototypeHaptics.impact()
+            creatingTask = true
+          }
           Button("document.create", systemImage: "doc.badge.plus") {
+            PrototypeHaptics.impact()
             choosingDocumentLocation = true
           }
           Button("automation.create", systemImage: "bolt.badge.clock") {
@@ -581,7 +591,8 @@ struct AppShell: View {
   private func selectInitialDetail() {
     switch destination {
     case .work: detail = store.visibleWork.first.map { .work($0.id) }
-    case .inbox: detail = store.inbox.first.map { .inbox($0.id) }
+    case .inbox:
+      detail = store.orderedInbox.first { $0.outcome != .dismissed }.map { .inbox($0.id) }
     case .search, .transactions, .documents, .sync, .settings: detail = nil
     case .chat: break
     }
@@ -719,8 +730,10 @@ struct AppShell: View {
   private func selectDestination(_ next: AppDestination?) {
     if next != selection && store.chatCompositionActive {
       store.notifyChatCompositionBlocksNavigation()
+      PrototypeHaptics.warning()
       return
     }
+    if next != selection { PrototypeHaptics.selection() }
     if next == .search {
       if destination == .search {
         searchPath = []

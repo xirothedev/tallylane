@@ -38,6 +38,7 @@
                 }
               }
               .pickerStyle(.navigationLink)
+              .sensoryFeedback(.selection, trigger: timeZoneIdentifier)
               .accessibilityIdentifier("forecast.timezone")
               .onChange(of: timeZoneIdentifier) { old, new in
                 let result = SyntheticForecastPreviewState.compare(

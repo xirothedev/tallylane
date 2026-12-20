@@ -201,9 +201,9 @@ struct CompactRow<Content: View>: View {
           )
           .frame(width: 10, height: 10)
           .foregroundStyle(PrototypeTheme.accent)
-          .padding(3)
+          .padding(2)
           .background(PrototypeTheme.surface, in: Circle())
-          .offset(x: 3, y: 3)
+          .offset(x: 1, y: 1)
         }
       }
       .accessibilityHidden(true)

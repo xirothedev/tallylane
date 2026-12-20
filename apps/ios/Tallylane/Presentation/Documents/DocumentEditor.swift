@@ -164,9 +164,18 @@ struct DocumentEditor: View {
       Button("document.link", systemImage: "link") { linkPicker = true }
         .accessibilityIdentifier("document.editor.link")
       if !showingPreview {
-        Button("document.format.heading", systemImage: "textformat.size") { format(prefix: "## ") }
-        Button("document.format.list", systemImage: "list.bullet") { format(prefix: "- ") }
-        Button("document.format.bold", systemImage: "bold") { format(prefix: "**", suffix: "**") }
+        Button("document.format.heading", systemImage: "textformat.size") {
+          format(prefix: "## ")
+          PrototypeHaptics.selection()
+        }
+        Button("document.format.list", systemImage: "list.bullet") {
+          format(prefix: "- ")
+          PrototypeHaptics.selection()
+        }
+        Button("document.format.bold", systemImage: "bold") {
+          format(prefix: "**", suffix: "**")
+          PrototypeHaptics.selection()
+        }
       }
       Button(
         showingPreview ? "document.edit" : "document.preview",
@@ -174,6 +183,7 @@ struct DocumentEditor: View {
       ) {
         editingBody = false
         showingPreview.toggle()
+        PrototypeHaptics.selection()
       }
       .accessibilityIdentifier("document.editor.preview")
       if editingBody {
@@ -253,9 +263,11 @@ struct DocumentEditor: View {
       if await store.saveDocument(
         content, replacing: request.original, importing: files, linkingTaskID: request.taskID)
       {
+        PrototypeHaptics.success()
         dismiss()
         onSave?(content.id)
       } else {
+        PrototypeHaptics.error()
         message = store.feedbackKey ?? "personal.error.save"
       }
     }

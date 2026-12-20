@@ -212,6 +212,7 @@ struct DocumentPicker: View {
     -> some View
   {
     Button {
+      PrototypeHaptics.selection()
       onSelect(selection)
       dismiss()
     } label: {

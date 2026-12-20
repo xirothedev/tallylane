@@ -65,8 +65,11 @@ struct PendingCapturesView: View {
     .confirmationDialog(
       "captures.confirmAll", isPresented: $showingDeleteAll, titleVisibility: .visible
     ) {
-      Button("captures.deleteAll", role: .destructive) { Task { await deleteAll() } }
-        .accessibilityIdentifier("captures.confirmDeleteAll")
+      Button("captures.deleteAll", role: .destructive) {
+        PrototypeHaptics.warning()
+        Task { await deleteAll() }
+      }
+      .accessibilityIdentifier("captures.confirmDeleteAll")
       Button("action.cancel", role: .cancel) {}
     }
     .alert("captures.deleteFailed", isPresented: $deleteFailed) {
@@ -209,8 +212,11 @@ private struct PendingCaptureDetail: View {
     .confirmationDialog(
       "captures.confirm", isPresented: $confirmingDelete, titleVisibility: .visible
     ) {
-      Button("captures.delete", role: .destructive) { Task { await delete() } }
-        .accessibilityIdentifier("captures.confirmDelete")
+      Button("captures.delete", role: .destructive) {
+        PrototypeHaptics.warning()
+        Task { await delete() }
+      }
+      .accessibilityIdentifier("captures.confirmDelete")
       Button("action.cancel", role: .cancel) {}
     }
     .alert("captures.deleteFailed", isPresented: $deleteFailed) {

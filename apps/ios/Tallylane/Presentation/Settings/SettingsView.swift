@@ -152,6 +152,7 @@ struct SettingsView: View {
           "diagnostics.title",
           isOn: Binding(get: { diagnostics.isEnabled }, set: diagnostics.setEnabled)
         )
+        .sensoryFeedback(.selection, trigger: diagnostics.isEnabled)
         .accessibilityIdentifier("settings.diagnostics")
       } footer: {
         Text("diagnostics.local")
@@ -177,6 +178,7 @@ struct SettingsView: View {
     ) {
       Button("settings.history.clear", role: .destructive) {
         store.clearMainChatHistory()
+        PrototypeHaptics.warning()
         diagnostics.record(.mainHistoryCleared)
       }
       .accessibilityIdentifier("settings.history.clear")
@@ -189,7 +191,10 @@ struct SettingsView: View {
     ) {
       Button("personal.deleteAll", role: .destructive) {
         Task {
-          if !(await store.clearPersonalWork()) {
+          if await store.clearPersonalWork() {
+            PrototypeHaptics.warning()
+          } else {
+            PrototypeHaptics.error()
             personalFailure = store.personalWorkFailureMessage
           }
         }
@@ -213,6 +218,7 @@ struct SettingsView: View {
       ForEach(PrototypeAppearance.allCases, id: \.self) { appearance in
         Button {
           store.appearance = appearance
+          PrototypeHaptics.selection()
         } label: {
           if store.appearance == appearance {
             Label(LocalizedStringKey(appearance.titleKey), systemImage: "checkmark")
@@ -293,6 +299,7 @@ private struct LanguageSettingsView: View {
       ForEach(AppLanguage.allCases, id: \.self) { option in
         Button {
           language.wrappedValue = option
+          PrototypeHaptics.selection()
         } label: {
           HStack {
             Text(option.settingsTitle)
@@ -357,6 +364,7 @@ private struct InputAccessibilitySettings: View {
           Text("entry.format.vi").tag(AmountInputConvention.vietnamese)
           Text("entry.format.en").tag(AmountInputConvention.english)
         }
+        .sensoryFeedback(.selection, trigger: convention)
         .accessibilityIdentifier("entry.format")
       } footer: {
         Text("settings.accessibility.numberHelp")

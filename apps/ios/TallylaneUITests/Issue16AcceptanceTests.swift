@@ -73,8 +73,10 @@ final class Issue16AcceptanceTests: XCTestCase {
     XCTAssertTrue(description(todo).contains("Chưa đọc"))
     XCTAssertTrue(description(todo).contains("Chưa xong"))
     XCTAssertTrue(description(progress).contains("Đang thực hiện"))
+    reveal(done, in: app)
     XCTAssertTrue(description(done).contains("Đã đọc"))
     XCTAssertTrue(description(done).contains("Đã xong"))
+    reveal(draft, in: app)
     XCTAssertFalse(description(draft).contains("Chưa xong"))
     let age = element("inbox.age.task-period", in: app)
     XCTAssertTrue(age.exists)
@@ -232,8 +234,16 @@ final class Issue16AcceptanceTests: XCTestCase {
     let plural = element("inbox.row.task-draft", in: app)
     XCTAssertTrue(one.waitForExistence(timeout: 10))
     XCTAssertTrue(one.label.contains("1 day ago"), one.label)
+    reveal(plural, in: app)
     XCTAssertTrue(plural.label.contains("3 days ago"), plural.label)
     XCTAssertTrue((one.value as? String ?? "").contains("Task in progress"))
+  }
+
+  private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
+    for _ in 0..<6 where !element.exists || !element.isHittable {
+      app.swipeUp()
+    }
+    XCTAssertTrue(element.exists)
   }
 
   func testPhoneOwnerRefinementScreenshots() throws {

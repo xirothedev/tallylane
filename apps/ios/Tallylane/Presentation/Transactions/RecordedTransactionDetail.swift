@@ -124,10 +124,12 @@
       guard let store else { return }
       do {
         try store.deleteRecord(record)
+        PrototypeHaptics.warning()
         diagnostics.record(.transactionDeleted)
         onChange?()
         dismiss()
       } catch {
+        PrototypeHaptics.error()
         failed = true
         diagnostics.record(.transactionStorageFailed)
       }

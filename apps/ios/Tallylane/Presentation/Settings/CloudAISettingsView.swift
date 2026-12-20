@@ -58,6 +58,7 @@ struct CloudAISettingsView: View {
           Text(model.title).tag(model.rawValue)
         }
       }
+      .sensoryFeedback(.selection, trigger: localModel)
       .accessibilityIdentifier("settings.cloud.model")
       if localModel == LocalAutomationModel.qwen.rawValue {
         Text("settings.cloud.model.qwenUnavailable")
@@ -74,6 +75,7 @@ struct CloudAISettingsView: View {
   private var permissionSection: some View {
     Section {
       Toggle("settings.cloud.permission", isOn: $cloudPermission)
+        .sensoryFeedback(.selection, trigger: cloudPermission)
         .accessibilityIdentifier("settings.cloud.permission")
     } footer: {
       Text("settings.cloud.permission.footer")
@@ -112,7 +114,9 @@ struct CloudAISettingsView: View {
           do {
             try modelStore.remove()
             self.importedModel = nil
+            PrototypeHaptics.warning()
           } catch {
+            PrototypeHaptics.error()
             removeFailed = true
           }
         }
@@ -138,7 +142,9 @@ struct CloudAISettingsView: View {
         importedModel = try await Task.detached {
           try modelStore.importModel(from: url)
         }.value
+        PrototypeHaptics.success()
       } catch {
+        PrototypeHaptics.error()
         importFailed = true
       }
     }

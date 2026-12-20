@@ -30,6 +30,8 @@ public final class PrototypeStore {
 
   public internal(set) var work: [PrototypeWorkItem] = []
   public internal(set) var inbox: [PrototypeInboxItem] = []
+  /// Actionable items first, then unread, then read; newest first in each group.
+  public var orderedInbox: [PrototypeInboxItem] { InboxOrdering.ordered(inbox) }
   public private(set) var chatSession = UnifiedChatSession()
   public private(set) var messages: [PrototypeMessage] = []
   public private(set) var questionFlow: AskQuestionFlow?

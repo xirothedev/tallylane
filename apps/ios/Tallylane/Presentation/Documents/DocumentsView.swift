@@ -72,10 +72,16 @@ struct DocumentsView: View {
     .toolbar {
       ToolbarItem(placement: .primaryAction) {
         Menu {
-          Button("document.create", systemImage: "doc.badge.plus") { choosingLocation = true }
-            .accessibilityIdentifier("document.library.create")
-          Button("project.create", systemImage: "folder.badge.plus") { creatingProject = true }
-            .accessibilityIdentifier("project.library.create")
+          Button("document.create", systemImage: "doc.badge.plus") {
+            PrototypeHaptics.impact()
+            choosingLocation = true
+          }
+          .accessibilityIdentifier("document.library.create")
+          Button("project.create", systemImage: "folder.badge.plus") {
+            PrototypeHaptics.impact()
+            creatingProject = true
+          }
+          .accessibilityIdentifier("project.library.create")
         } label: {
           Label("action.add", systemImage: "plus")
         }
@@ -224,8 +230,10 @@ struct ProjectDetail: View {
       ) {
         Button("project.delete", role: .destructive) {
           if store.deleteProject(id) {
+            PrototypeHaptics.warning()
             dismiss()
           } else {
+            PrototypeHaptics.error()
             personalFailure = store.personalWorkFailureMessage
           }
         }
@@ -290,9 +298,11 @@ struct ProjectEditor: View {
       .composerToolbar(original == nil ? "project.create" : "project.edit", onCancel: cancel) {
         Button(original == nil ? "action.create" : "action.save") {
           if store.saveProject(draft, replacing: original) {
+            PrototypeHaptics.success()
             dismiss()
             onSave?(draft.id)
           } else {
+            PrototypeHaptics.error()
             saveFailed = true
           }
         }

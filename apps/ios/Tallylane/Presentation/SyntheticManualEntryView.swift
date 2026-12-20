@@ -288,12 +288,15 @@
                     item, currentDraft: draft, completingDraftID: currentDraftID)
                 }
                 preview = nil
+                PrototypeHaptics.success()
                 applyAccepted(accepted)
               } catch LedgerRepository.RepositoryError.photoAlreadyCaptured {
                 preview = nil
+                PrototypeHaptics.error()
                 photoNotice = "entry.photo.alreadyImported"
               } catch {
                 preview = nil
+                PrototypeHaptics.error()
                 switch PreviewAcceptanceFailure(error) {
                 case .stale: previewStale = true
                 case .incomplete: completionNeedsReview = true
@@ -672,7 +675,9 @@
         Picker("entry.currency", selection: $draft.currency) {
           Text("VND").tag("VND")
           Text("USD").tag("USD")
-        }.accessibilityIdentifier("entry.currency")
+        }
+        .sensoryFeedback(.selection, trigger: draft.currency)
+        .accessibilityIdentifier("entry.currency")
         if let error {
           Label(LocalizedStringKey(errorKey(error)), systemImage: "exclamationmark.circle")
             .foregroundStyle(.red)
@@ -687,6 +692,7 @@
           ForEach(SyntheticManualEntry.Direction.allCases, id: \.self) { value in
             Button {
               draft.selectDirection(value)
+              PrototypeHaptics.selection()
             } label: {
               Text(LocalizedStringKey("entry.direction." + value.rawValue))
             }
@@ -737,6 +743,7 @@
         Button {
           draft.selectMeaning(value)
           choosingMeaning = false
+          PrototypeHaptics.selection()
         } label: {
           Text(LocalizedStringKey("entry.meaning." + value.rawValue))
         }
@@ -1099,11 +1106,14 @@
         duplicateStaleMessage = nil
         savedDraft = true
         saved = false
+        PrototypeHaptics.success()
         diagnostics.record(.transactionDraftSaved)
         onDraftsChanged?()
       } catch LedgerRepository.RepositoryError.photoAlreadyCaptured {
+        PrototypeHaptics.error()
         photoNotice = "entry.photo.alreadyImported"
       } catch {
+        PrototypeHaptics.error()
         storageError = true
         diagnostics.record(.transactionStorageFailed)
       }
@@ -1112,6 +1122,7 @@
     private func deleteDraft(_ record: SyntheticManualEntry.DraftRecord) {
       do {
         try store.deleteDraft(record)
+        PrototypeHaptics.warning()
         diagnostics.record(.transactionDraftDeleted)
         onDraftsChanged?()
         if currentDraftID == record.id {
@@ -1121,6 +1132,7 @@
           if let onFinish { onFinish() } else { draftsOnly = true }
         }
       } catch {
+        PrototypeHaptics.error()
         storageError = true
         diagnostics.record(.transactionStorageFailed)
       }
