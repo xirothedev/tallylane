@@ -2,6 +2,17 @@
   "name": "tallylane",
   "private": true,
   "packageManager": "bun@1.5.0",
+  "engines": {
+    "bun": ">=1.5.0",
+    "node": ">=22"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "bun",
+      "version": "1.5.0",
+      "onFail": "error"
+    }
+  },
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -10,18 +21,18 @@
     "build": "turbo run build",
     "dev": "turbo run dev",
     "lint": "turbo run lint",
-    "typecheck": "turbo run typecheck",
-    "format": "prettier --write \"apps/api/**/*.{ts,json}\" \"apps/web/**/*.{ts,tsx,mjs,json,css,md}\" \"packages/contracts/**/*.{ts,json}\"",
-    "format:check": "prettier --check \"apps/api/**/*.{ts,json}\" \"apps/web/**/*.{ts,tsx,mjs,json,css,md}\" \"packages/contracts/**/*.{ts,json}\"",
+    "check": "turbo run typecheck",
+    "fmt": "prettier --write \"apps/api/**/*.{ts,json}\" \"apps/web/**/*.{ts,tsx,mjs,json,css,md}\" \"packages/contracts/**/*.{ts,json}\"",
+    "fmt:check": "prettier --check \"apps/api/**/*.{ts,json}\" \"apps/web/**/*.{ts,tsx,mjs,json,css,md}\" \"packages/contracts/**/*.{ts,json}\"",
     "test": "turbo run test",
     "ios:build": "turbo run build:ios"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "eslint": "^10.16.0",
-    "oxlint": "^1.97.0",
-    "prettier": "^3.10.2",
-    "turbo": "^2.11.14",
-    "typescript-eslint": "^8.75.0"
+    "eslint": "^10.17.0",
+    "oxlint": "^1.98.0",
+    "prettier": "^3.10.3",
+    "turbo": "^2.11.17",
+    "typescript-eslint": "^8.76.0"
   }
 }
