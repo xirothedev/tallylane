@@ -1,7 +1,6 @@
 #if DEBUG && (os(Linux) || os(macOS) || targetEnvironment(simulator))
-  import XCTest
-
   @testable import TallylanePrototype
+  import XCTest
 
   @MainActor
   final class SyntheticCodeChatTests: XCTestCase {

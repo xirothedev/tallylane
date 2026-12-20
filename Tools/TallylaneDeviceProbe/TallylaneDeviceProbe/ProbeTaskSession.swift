@@ -1,8 +1,10 @@
 #if DEBUG
   import Foundation
 
-  /// An unconnected synthetic task session. Its completion callback is called
-  /// only by the winner of the terminal decision. Cancellation is cooperative.
+  /// An unconnected synthetic task session.
+  ///
+  /// Its completion callback is called only by the winner of the terminal decision. Cancellation is
+  /// cooperative.
   nonisolated final class ProbeTaskSession: @unchecked Sendable {
     private let lock = NSLock()
     private let gate = ProbeCompletionGate()

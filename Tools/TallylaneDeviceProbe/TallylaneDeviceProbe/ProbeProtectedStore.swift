@@ -2,8 +2,10 @@
   import Foundation
   import GRDB
 
-  /// A synthetic-only adapter. Validation before and after an operation cannot
-  /// establish protection of transient sidecars or prevent filesystem races.
+  /// A synthetic-only adapter.
+  ///
+  /// Validation before and after an operation cannot establish protection of transient sidecars or
+  /// prevent filesystem races.
   nonisolated final class ProbeProtectedStore: @unchecked Sendable {
     enum AccessError: Error { case unavailable }
     private let store: ProbeStore
@@ -14,7 +16,9 @@
       self.validate = { _ = try ProbeRunLocation.validate(in: root, id: id) }
     }
 
-    /// Test-only seam. Never use it to open real or diagnostic app data.
+    /// Test-only seam.
+    ///
+    /// Never use it to open real or diagnostic app data.
     init(testing store: ProbeStore, validate: @escaping @Sendable () throws -> Void) {
       self.store = store
       self.validate = validate

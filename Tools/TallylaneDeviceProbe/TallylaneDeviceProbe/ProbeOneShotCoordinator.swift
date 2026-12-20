@@ -10,8 +10,10 @@
     extension ProbeProtectedClaim: ProbeSubmissionClaiming {}
   #endif
 
-  /// Synthetic fake-only composition. No production or system scheduler is
-  /// connected: the durable claim alone cannot guard external submitters.
+  /// Synthetic fake-only composition.
+  ///
+  /// No production or system scheduler is connected: the durable claim alone cannot guard external
+  /// submitters.
   actor ProbeOneShotCoordinator {
     enum Outcome: Equatable {
       case alreadyClaimed, pending, accepted, unknown

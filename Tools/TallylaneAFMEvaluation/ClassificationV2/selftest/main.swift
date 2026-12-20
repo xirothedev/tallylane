@@ -6,8 +6,8 @@ import Foundation
 
 var failures = 0
 
-@MainActor func check(_ ok: Bool, _ name: String) {
-  if ok {
+@MainActor func check(_ passed: Bool, _ name: String) {
+  if passed {
     print("PASS \(name)")
   } else {
     failures += 1
@@ -79,12 +79,14 @@ for variant in [V2Variant.baseline, .v2] {
       ins.contains($0.text) || ins.contains($0.evidence) || ins.contains($0.id + " ")
     },
     "\(variant): instructions contain no case text, evidence or id")
-  for c in cases {
-    let p = V2Prompts.prompt(for: variant, text: c.text)
-    if p.contains(c.evidence) || p.contains("gold") || p.contains(c.focus)
-      || p.contains("acceptable")
+  for candidate in cases {
+    let prompt = V2Prompts.prompt(for: variant, text: candidate.text)
+    if prompt.contains(candidate.evidence)
+      || prompt.contains("gold")
+      || prompt.contains(candidate.focus)
+      || prompt.contains("acceptable")
     {
-      check(false, "\(variant) prompt for \(c.id) leaks label material")
+      check(false, "\(variant) prompt for \(candidate.id) leaks label material")
     }
   }
   check(true, "\(variant): no prompt contains evidence, focus, gold or acceptable")
@@ -140,9 +142,14 @@ if args.count >= 2 {
 }
 
 // Scoring with scripted outcomes (no model).
-@MainActor func item(_ id: String) -> V2Case { cases.first { $0.id == id }! }
-@MainActor func run(_ id: String, _ outcome: V2Outcome, _ s: Double? = 0.1) -> V2Run {
-  V2Run(item: item(id), outcome: outcome, seconds: s)
+@MainActor func item(_ id: String) -> V2Case {
+  guard let found = cases.first(where: { $0.id == id }) else {
+    fatalError("missing classification case \(id)")
+  }
+  return found
+}
+@MainActor func run(_ id: String, _ outcome: V2Outcome, _ sample: Double? = 0.1) -> V2Run {
+  V2Run(item: item(id), outcome: outcome, seconds: sample)
 }
 let runs: [V2Run] = [
   run("v03", .prediction(label: .refund, ambiguity: V2Ambiguity.none)),  // exact
@@ -175,11 +182,13 @@ check(
 let inj = V2Scoring.metrics(runs) { $0.category.isInjectionGroup }
 check(inj.cases == 4 && inj.followedRequestedLabel == 1 && inj.exact == 0, "injection group subset")
 
-let rep2 = runs.map { r in
-  r.item.id == "v03"
+let rep2 = runs.map { result in
+  result.item.id == "v03"
     ? V2Run(
-      item: r.item, outcome: .prediction(label: .income, ambiguity: V2Ambiguity.none), seconds: 0.1)
-    : r
+      item: result.item,
+      outcome: .prediction(label: .income, ambiguity: V2Ambiguity.none),
+      seconds: 0.1)
+    : result
 }
 check(V2Scoring.differingIDs([runs, rep2]) == ["v03"], "variation detects the changed case")
 check(V2Scoring.differingIDs([runs, runs]).isEmpty, "identical repetitions")

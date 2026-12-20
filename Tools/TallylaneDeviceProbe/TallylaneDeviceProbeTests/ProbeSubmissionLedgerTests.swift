@@ -1,8 +1,8 @@
 #if DEBUG
   import Foundation
   import GRDB
-  import XCTest
   @testable import TallylaneDeviceProbe
+  import XCTest
 
   @MainActor
   final class ProbeSubmissionLedgerTests: XCTestCase {
@@ -55,11 +55,14 @@
 
     func testUnknownDatabaseIsRejectedWithoutChangingItsTable() throws {
       let queue = try DatabaseQueue()
-      try queue.write { db in try db.execute(sql: "CREATE TABLE unrelated (value INTEGER)") }
+      try queue.write { connection in
+        try connection.execute(sql: "CREATE TABLE unrelated (value INTEGER)")
+      }
       XCTAssertThrowsError(try ProbeSubmissionLedger(queue: queue, create: true))
       XCTAssertThrowsError(try ProbeSubmissionLedger(queue: queue, create: false))
-      let name = try queue.read { db in
-        try String.fetchOne(db, sql: "SELECT name FROM sqlite_master WHERE name = 'unrelated'")
+      let name = try queue.read { connection in
+        try String.fetchOne(
+          connection, sql: "SELECT name FROM sqlite_master WHERE name = 'unrelated'")
       }
       XCTAssertEqual(name, "unrelated")
     }

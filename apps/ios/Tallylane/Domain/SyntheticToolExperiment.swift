@@ -2,7 +2,9 @@
   import Foundation
   import FoundationModels
 
-  /// Invented merchant-to-category data for the tool experiment. No real records.
+  /// Invented merchant-to-category data for the tool experiment.
+  ///
+  /// No real records.
   enum SyntheticMerchantCatalog {
     // The project builds with MainActor default isolation; the broker is an actor,
     // so this read-only table must be nonisolated.
@@ -15,9 +17,11 @@
     ]
   }
 
-  /// Grants and logs tool use. Every call is counted here, independently of what
-  /// the model says afterwards. The lookup is read-only: it returns text and has
-  /// no way to write a record, activate an Automation, or contact a service.
+  /// Grants and logs tool use.
+  ///
+  /// Every call is counted here, independently of what the model says afterwards. The lookup is
+  /// read-only: it returns text and has no way to write a record, activate an Automation, or
+  /// contact a service.
   actor SyntheticToolBroker {
     enum Error: Swift.Error { case notGranted }
 
@@ -59,9 +63,10 @@
     }
   }
 
-  /// Bounded tool-calling experiment: with the tool granted, the model should
-  /// call it; without a grant, the tool is not attached and the broker records
-  /// nothing. The broker log, not the model's answer, is the evidence.
+  /// Bounded tool-calling experiment: with the tool granted, the model should call it; without a
+  /// grant, the tool is not attached and the broker records nothing.
+  ///
+  /// The broker log, not the model's answer, is the evidence.
   @available(iOS 27.0, macOS 27.0, *)
   enum SyntheticToolExperiment {
     struct RunResult: Equatable {

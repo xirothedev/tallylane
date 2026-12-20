@@ -1,10 +1,10 @@
 #if os(iOS) && DEBUG
   import Foundation
   import GRDB
-  import XCTest
   @testable import TallylaneDeviceProbe
+  import XCTest
 
-  private nonisolated final class FakeValidation: @unchecked Sendable {
+  nonisolated private final class FakeValidation: @unchecked Sendable {
     enum Failure: Error { case synthetic }
     private let lock = NSLock()
     private var calls = 0

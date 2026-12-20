@@ -1,6 +1,8 @@
 import SwiftUI
 
-/// Foundation parses the Markdown. SwiftUI supplies the typography and block layout.
+/// Foundation parses the Markdown.
+///
+/// SwiftUI supplies the typography and block layout.
 struct MarkdownProse: View {
   let markdown: String
 

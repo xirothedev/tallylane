@@ -223,19 +223,19 @@ final class ContextChatTests: XCTestCase {
   func testContextsShareConversationAndDraftWithoutReplacingAttachment() async {
     let store = PrototypeStore()
     let general = ChatContext.general
-    let a = ChatContext.work("rent-draft")
-    let b = ChatContext.inbox("rent-proposal")
+    let left = ChatContext.work("rent-draft")
+    let right = ChatContext.inbox("rent-proposal")
     store.setDraft("shared draft", for: general)
-    XCTAssertEqual(store.proposeChatAttachment(a), .attached)
-    XCTAssertEqual(store.proposeChatAttachment(b), .replacementRequiresConfirmation)
+    XCTAssertEqual(store.proposeChatAttachment(left), .attached)
+    XCTAssertEqual(store.proposeChatAttachment(right), .replacementRequiresConfirmation)
     XCTAssertFalse(store.send("shared draft"))
-    XCTAssertEqual(store.draft(for: a), "shared draft")
-    XCTAssertEqual(store.chatSession.attachment, a)
+    XCTAssertEqual(store.draft(for: left), "shared draft")
+    XCTAssertEqual(store.chatSession.attachment, left)
     store.resolveChatAttachmentReplacement(accept: true)
     XCTAssertTrue(store.send("shared draft"))
     XCTAssertEqual(store.messages(for: general).count, 2)
-    XCTAssertEqual(store.messages(for: a).count, 2)
-    XCTAssertEqual(store.messages(for: b).first?.attachment, b)
+    XCTAssertEqual(store.messages(for: left).count, 2)
+    XCTAssertEqual(store.messages(for: right).first?.attachment, right)
     XCTAssertEqual(store.draft(for: general), "")
   }
 

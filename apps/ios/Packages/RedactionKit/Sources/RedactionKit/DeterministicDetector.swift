@@ -1,11 +1,14 @@
 import Foundation
 
-/// Pattern-based layer for values a general PII model does not cover reliably:
-/// money amounts, bank accounts, cards, Vietnamese phones and emails. It never
-/// replaces the model layer; it complements it.
+/// Pattern-based layer for values a general PII model does not cover reliably: money amounts, bank
+/// accounts, cards, Vietnamese phones and emails.
+///
+/// It never replaces the model layer; it complements it.
 public struct DeterministicDetector: Sendable {
+  /// Creates a detector that uses only the built-in patterns.
   public init() {}
 
+  /// Returns non-overlapping spans for amounts, accounts, cards, phones, and emails.
   public func detect(in text: String) -> [DetectedSpan] {
     var spans: [DetectedSpan] = []
     spans += capture(
@@ -18,11 +21,13 @@ public struct DeterministicDetector: Sendable {
     spans += capture(pattern: #"(?<![\d])\d+(?:[.,]\d+)?\s*k(?![\p{L}])"#, label: .amount, in: text)
     spans += captureGroup(
       pattern:
-        #"(?i)(?:TK|STK|tài khoản|so tai khoan|số tài khoản|account)\s*[:#-]?\s*(\d[\d .-]{4,24}\d)"#,
+        #"(?i)(?:TK|STK|tài khoản|so tai khoan|số tài khoản|account)\s*[:#-]?\s*(\d[\d "#
+        + #".-]{4,24}\d)"#,
       label: .bankAccount, in: text)
     spans += captureGroup(
       pattern:
-        #"(?i)(?:Vietcombank|VCB|Techcombank|TCB|BIDV|ACB|VPBank|Sacombank|TPBank|Agribank|SHB|HDBank|MSB|OCB|SeABank|LPBank|Eximbank)\s*(?:-|:)?\s*(\d[\d .-]{4,24}\d)"#,
+        #"(?i)(?:Vietcombank|VCB|Techcombank|TCB|BIDV|ACB|VPBank|Sacombank|TPBank|Agribank|SH"#
+        + #"B|HDBank|MSB|OCB|SeABank|LPBank|Eximbank)\s*(?:-|:)?\s*(\d[\d .-]{4,24}\d)"#,
       label: .bankAccount, in: text)
     spans += luhnCardSpans(in: text)
     spans += captureGroup(
@@ -87,7 +92,7 @@ public struct DeterministicDetector: Sendable {
       }
       alternate.toggle()
     }
-    return !digits.isEmpty && sum % 10 == 0
+    return !digits.isEmpty && sum.isMultiple(of: 10)
   }
 
   // MARK: - Overlap resolution

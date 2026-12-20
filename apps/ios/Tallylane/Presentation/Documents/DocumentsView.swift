@@ -95,13 +95,14 @@ struct DocumentsView: View {
       onDismiss: {
         editor = pendingLocation
         pendingLocation = nil
+      },
+      content: {
+        DocumentPicker(mode: .location) { result in
+          guard case .location(let projectID) = result else { return }
+          pendingLocation = .init(projectID: projectID)
+        }
       }
-    ) {
-      DocumentPicker(mode: .location) { result in
-        guard case .location(let projectID) = result else { return }
-        pendingLocation = .init(projectID: projectID)
-      }
-    }
+    )
     .sheet(item: $editor) { request in
       DocumentEditor(request: request) { selectedDocument = $0 }
     }

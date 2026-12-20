@@ -1,8 +1,10 @@
 #if os(iOS) && DEBUG
   import Foundation
 
-  /// One synthetic invocation. Loading only opens an existing registry; it
-  /// never creates a run, schedules work, or opens Tallylane's container.
+  /// One synthetic invocation.
+  ///
+  /// Loading only opens an existing registry; it never creates a run, schedules work, or opens
+  /// Tallylane's container.
   actor ProbeBackgroundContext {
     enum ContextError: Error { case unavailable }
     private let attempt: UUID

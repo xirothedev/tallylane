@@ -3,6 +3,7 @@
   import Foundation
 
   /// A single-run synthetic registry inside a caller-owned app directory.
+  ///
   /// It never replaces or removes an existing root and is not race-safe.
   nonisolated enum ProbeRegistry {
     enum RegistryError: Error { case unavailable }

@@ -1,8 +1,10 @@
 #if DEBUG
   import Foundation
 
-  /// A session-only diagnostic state machine. It never schedules system work,
-  /// accesses the ledger, sends notifications, or performs financial actions.
+  /// A session-only diagnostic state machine.
+  ///
+  /// It never schedules system work, accesses the ledger, sends notifications, or performs
+  /// financial actions.
   actor SyntheticBackgroundProbe {
     struct Attempt: Equatable, Sendable {
       fileprivate let occurrence: UUID

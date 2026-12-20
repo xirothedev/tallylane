@@ -1,17 +1,15 @@
 import Foundation
 
-/// Pure text anonymizer for notification fixtures, ported from my-money-went-bot
-/// (MIT, `scripts/noti_anonymise.py`). Heuristics, not a guarantee: a person must read
-/// every fixture before it is committed.
+/// Pure text anonymizer for notification fixtures, ported from my-money-went-bot (MIT,
+/// `scripts/noti_anonymise.py`).
 ///
-/// Rewritten: account/card/phone numbers keep their last 4 digits, person names in
-/// memos become NGUYEN VAN A, balances after SD/Số dư/Balance keep their format with
-/// every digit replaced by 9, and the local part of an e-mail address becomes ***.
-/// Kept on purpose: transaction amounts, dates and bank reference codes.
-///
-/// Known gaps inherited from upstream: a signed balance, an ambiguous family name used
-/// as an ordinary word without Van/Thi and not written in capitals, lowercase names,
-/// unlisted family names, and names sharing a memo word are not masked.
+/// Heuristics, not a guarantee: a person must read every fixture before it is committed. Rewritten:
+/// account/card/phone numbers keep their last 4 digits, person names in memos become NGUYEN VAN A,
+/// balances after SD/Số dư/Balance keep their format with every digit replaced by 9, and the local
+/// part of an e-mail address becomes ***. Kept on purpose: transaction amounts, dates and bank
+/// reference codes. Known gaps inherited from upstream: a signed balance, an ambiguous family name
+/// used as an ordinary word without Van/Thi and not written in capitals, lowercase names, unlisted
+/// family names, and names sharing a memo word are not masked.
 nonisolated enum NotificationAnonymizer {
   static let namePlaceholder = "NGUYEN VAN A"
 
@@ -35,13 +33,16 @@ nonisolated enum NotificationAnonymizer {
   private static let balanceReach = 60
 
   private static let balanceLabelPattern =
-    #"(?<!bien dong )\b(?:sd|sdc|sdck|sdkd|so\s+du|balance|bal|du\s+no|han\s+muc|kha\s+dung|available|avail)\b"#
+    #"(?<!bien dong "#
+    + #")\b(?:sd|sdc|sdck|sdkd|so\s+du|balance|bal|du\s+no|han\s+muc|kha\s+dung|available|avail)"#
+    + #"\b"#
   private static let deltaWordsPattern = #"\b(?:tang|giam|thay\s+doi|bien\s+dong)\b"#
   private static let figureTokenPattern = #"[0-9*x•][0-9*x•.,]*"#
   private static let moneyFigurePattern = #"^(?:\d{1,3}(?:[.,]\d{3})+|\d{4,})(?:[.,]\d{1,2})?$"#
   private static let longDigitsPattern = #"(?<!\w)\d{10,}(?!\w)(?!\s?(?:vnd|dong|d)\b)"#
   private static let refLabelBeforePattern =
-    #"(?:ma\s+gd|ma\s+giao\s+dich|ma\s+tham\s+chieu|so\s+tham\s+chieu|ref(?:erence)?|trace|so\s+ct|ma\s+tra\s+cuu)\W*$"#
+    #"(?:ma\s+gd|ma\s+giao\s+dich|ma\s+tham\s+chieu|so\s+tham\s+chieu|"#
+    + #"ref(?:erence)?|trace|so\s+ct|ma\s+tra\s+cuu)\W*$"#
 
   static func anonymize(_ text: String) -> String {
     var result = maskEmailAddresses(text)
@@ -67,8 +68,8 @@ nonisolated enum NotificationAnonymizer {
       sender: anonymize(sender))
   }
 
-  /// Lowercases and strips diacritics, one output scalar per input scalar, so a match
-  /// found in the folded copy applies at the same offsets in the original.
+  /// Lowercases and strips diacritics, one output scalar per input scalar, so a match found in the
+  /// folded copy applies at the same offsets in the original.
   static func fold(_ text: String) -> String {
     var result = String.UnicodeScalarView()
     for scalar in text.unicodeScalars {
@@ -111,7 +112,9 @@ nonisolated enum NotificationAnonymizer {
   static func maskEmailAddresses(_ text: String) -> String {
     edit(#"(?<![\w.+-])[\w.+-]+(?=@[\w-]+\.)"#, in: text) { _, _, _ in "***" }
   }
+}
 
+nonisolated extension NotificationAnonymizer {
   // MARK: - Names
 
   static func maskPersonNames(_ text: String) -> String {
@@ -206,6 +209,9 @@ nonisolated enum NotificationAnonymizer {
     }
   }
 
+}
+
+nonisolated extension NotificationAnonymizer {
   // MARK: - Accounts
 
   static func maskAccountNumbers(_ text: String) -> String {
@@ -215,18 +221,20 @@ nonisolated enum NotificationAnonymizer {
       return hasMask && digits >= keptDigits ? keepLastDigits(token) : token
     }
     result = edit(
-      #"\b(?:stk|tk|so\s+tk|so\s+tai\s+khoan|tai\s+khoan|acc(?:ount)?|a/c|card|visa|mastercard|the)(?:\b|(?<=tk)(?=\d))[\s:.]{0,3}(\d(?:[ .]?\d)*)(?!\d)(?!\s?(?:vnd|dong|d)\b)"#,
+      #"\b(?:stk|tk|so\s+tk|so\s+tai\s+khoan|tai\s+khoan|acc(?:ount)?|a/c|card|visa|mastercar"#
+        + #"d|the)(?:\b|(?<=tk)(?=\d))[\s:.]{0,3}(\d(?:[ .]?\d)*)(?!\d)(?!\s?(?:vnd|dong|d)\b)"#,
       in: result
     ) { match, token, _ in
-      let ns = token as NSString
+      let nsText = token as NSString
       // Group ranges are relative to the whole text; rebase them onto this token.
       let group = match.range(at: 1)
       let relative = NSRange(
         location: group.location - match.range.location, length: group.length)
-      guard relative.location >= 0, relative.location + relative.length <= ns.length else {
+      guard relative.location >= 0, relative.location + relative.length <= nsText.length else {
         return token
       }
-      return ns.substring(to: relative.location) + keepLastDigits(ns.substring(with: relative))
+      return nsText.substring(to: relative.location)
+        + keepLastDigits(nsText.substring(with: relative))
     }
     result = edit(longDigitsPattern, in: result) { match, token, folded in
       let before = folded.substring(

@@ -5,8 +5,10 @@ enum PrototypeGlyphWeight {
   case regular, bold, fill
 }
 
-/// Product icons come from Phosphor. Close, back, keyboard, and menu checks stay
-/// on SF Symbols so those controls keep the platform affordance.
+/// Product icons come from Phosphor.
+///
+/// Close, back, keyboard, and menu checks stay on SF Symbols so those controls
+/// keep the platform affordance.
 struct PrototypeGlyph: View {
   let symbol: String
   var weight: PrototypeGlyphWeight = .regular

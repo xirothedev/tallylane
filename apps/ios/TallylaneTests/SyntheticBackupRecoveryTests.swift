@@ -1,8 +1,8 @@
 #if canImport(Tallylane) && DEBUG
   import Foundation
   import GRDB
-  import XCTest
   @testable import Tallylane
+  import XCTest
 
   /// Exercises isolated synthetic database snapshots; this is not a system backup.
   @MainActor
@@ -20,9 +20,9 @@
       let source = try openSyntheticForPlatform(in: sourceRoot)
       let sourceURL = sourceRoot.appendingPathComponent("TallylaneLedger/ledger.sqlite")
       let liveConnection = try DatabaseQueue(path: sourceURL.path)
-      let mode = try liveConnection.writeWithoutTransaction { db in
-        let mode = try String.fetchOne(db, sql: "PRAGMA journal_mode=WAL")
-        try db.execute(sql: "PRAGMA wal_autocheckpoint=0")
+      let mode = try liveConnection.writeWithoutTransaction { connection in
+        let mode = try String.fetchOne(connection, sql: "PRAGMA journal_mode=WAL")
+        try connection.execute(sql: "PRAGMA wal_autocheckpoint=0")
         return mode
       }
       XCTAssertEqual(mode, "wal")
@@ -61,6 +61,13 @@
       try manager.setAttributes(
         [.protectionKey: LedgerStorage.protection], ofItemAtPath: restoredURL.path)
       let restored = try openSyntheticForPlatform(in: restoreRoot)
+      try assertRestoredSnapshot(restored, id: id, reviewID: reviewID, database: restoredURL)
+      withExtendedLifetime(liveConnection) {}
+    }
+
+    private func assertRestoredSnapshot(
+      _ restored: LedgerRepository, id: UUID, reviewID: UUID, database: URL
+    ) throws {
       XCTAssertEqual(try restored.current(id: id)?.value, value(200))
       XCTAssertEqual(try restored.current(id: id)?.version, 2)
       let revision = try XCTUnwrap(restored.history(id: id).first)
@@ -72,11 +79,10 @@
       XCTAssertEqual(pending.interpretation, value(300))
       XCTAssertEqual(pending.candidateIDs, [id])
       XCTAssertEqual(pending.candidates.first?.version, 2)
-      let integrity = try DatabaseQueue(path: restoredURL.path).read { db in
-        try String.fetchOne(db, sql: "PRAGMA integrity_check")
+      let integrity = try DatabaseQueue(path: database.path).read { connection in
+        try String.fetchOne(connection, sql: "PRAGMA integrity_check")
       }
       XCTAssertEqual(integrity, "ok")
-      withExtendedLifetime(liveConnection) {}
     }
 
     func testSnapshotAfterDeletionRetainsTombstoneAndDoesNotRecreateRecord() throws {

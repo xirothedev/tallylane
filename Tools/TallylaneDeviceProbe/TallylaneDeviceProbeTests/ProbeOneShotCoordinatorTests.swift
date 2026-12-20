@@ -1,8 +1,8 @@
 #if DEBUG
   import Foundation
   import GRDB
-  import XCTest
   @testable import TallylaneDeviceProbe
+  import XCTest
 
   private actor FakeOneShotScheduler {
     enum FakeError: Error { case failed }

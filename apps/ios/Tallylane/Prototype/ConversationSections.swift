@@ -2,8 +2,11 @@ import Foundation
 
 /// Session-only extractive context for a conversation's recent user requests.
 public struct ConversationSections {
+  /// Recap.
   public struct Recap: Equatable {
+    /// Excerpts.
     public let excerpts: [String]
+    /// Omitted Earlier.
     public let omittedEarlier: Bool
   }
 
@@ -12,12 +15,15 @@ public struct ConversationSections {
   private var excerpts: [String] = []
   private var omittedEarlier = false
 
+  /// Creates a value.
   public init() {}
 
+  /// Record Activity.
   public mutating func recordActivity(at time: Date) {
     lastActivity = max(lastActivity ?? time, time)
   }
 
+  /// Begin Agent Activity.
   public mutating func beginAgentActivity(at time: Date) -> Recap? {
     let recap = finishIfIdle(at: time)
     recordActivity(at: time)
@@ -34,6 +40,7 @@ public struct ConversationSections {
     return recap
   }
 
+  /// Record Exchange.
   @discardableResult
   public mutating func recordExchange(_ text: String, at time: Date) -> Recap? {
     let request = text.trimmingCharacters(in: .whitespacesAndNewlines)

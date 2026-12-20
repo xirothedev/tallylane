@@ -1,6 +1,6 @@
 #if canImport(Tallylane) && DEBUG
-  import XCTest
   @testable import Tallylane
+  import XCTest
 
   final class SyntheticToolExperimentTests: XCTestCase {
     func testBrokerDeniesWithoutGrantAndRecordsNothing() async {

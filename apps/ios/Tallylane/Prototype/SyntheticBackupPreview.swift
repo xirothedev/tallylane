@@ -1,8 +1,10 @@
 #if DEBUG
   import Foundation
 
-  /// Compares fixture identifiers only. It neither reads a backup nor restores,
-  /// uploads, deletes, merges, authenticates, or verifies actual content.
+  /// Compares fixture identifiers only.
+  ///
+  /// It neither reads a backup nor restores, uploads, deletes, merges, authenticates, or verifies
+  /// actual content.
   enum SyntheticBackupPreview {
     enum Error: Swift.Error, Equatable {
       case accountMismatch, duplicateID, invalidVersion, contradictoryDeletion, inconsistentState
@@ -25,8 +27,9 @@
       let backupVersion: Int64?
     }
 
-    /// Account IDs, versions, and deletion evidence are caller-provided fixture
-    /// assertions. A matching version does not prove that content matches.
+    /// Account IDs, versions, and deletion evidence are caller-provided fixture assertions.
+    ///
+    /// A matching version does not prove that content matches.
     static func compare(
       localAccount: UUID, backupAccount: UUID, local: [Record], backup: [Record],
       knownDeleted: Set<UUID>

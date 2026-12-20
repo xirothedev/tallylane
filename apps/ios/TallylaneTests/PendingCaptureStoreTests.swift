@@ -1,7 +1,7 @@
 #if canImport(Tallylane)
   import Foundation
-  import XCTest
   @testable import Tallylane
+  import XCTest
 
   @MainActor
   final class PendingCaptureStoreTests: XCTestCase {

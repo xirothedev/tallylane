@@ -1,7 +1,7 @@
 #if DEBUG
   import Foundation
-  import XCTest
   @testable import TallylaneDeviceProbe
+  import XCTest
 
   private actor FakeRunWork {
     enum Failure: Error { case synthetic }
@@ -32,7 +32,15 @@
       completions += 1
       if failCompletion { throw Failure.synthetic }
     }
-    func counts() -> (Int, Int, Int) { (reads, records, completions) }
+    struct Counts: Equatable {
+      var reads: Int
+      var records: Int
+      var completions: Int
+    }
+
+    func counts() -> Counts {
+      Counts(reads: reads, records: records, completions: completions)
+    }
   }
 
   private actor PausedRunCommit {
@@ -70,9 +78,9 @@
         recordInvocation: { try await work.record($0) }, complete: { try await work.complete($0) })
       XCTAssertNil(result)
       let counts = await work.counts()
-      XCTAssertEqual(counts.0, 0)
-      XCTAssertEqual(counts.1, 0)
-      XCTAssertEqual(counts.2, 0)
+      XCTAssertEqual(counts.reads, 0)
+      XCTAssertEqual(counts.records, 0)
+      XCTAssertEqual(counts.completions, 0)
     }
 
     func testMissingIntentFailsWithoutCompleting() async {
@@ -83,9 +91,9 @@
         recordInvocation: { try await work.record($0) }, complete: { try await work.complete($0) })
       XCTAssertEqual(result, .failed)
       let counts = await work.counts()
-      XCTAssertEqual(counts.0, 1)
-      XCTAssertEqual(counts.1, 0)
-      XCTAssertEqual(counts.2, 0)
+      XCTAssertEqual(counts.reads, 1)
+      XCTAssertEqual(counts.records, 0)
+      XCTAssertEqual(counts.completions, 0)
     }
 
     func testSuccessAndFailureProduceOneTerminalDecision() async {
@@ -104,8 +112,8 @@
         )
         XCTAssertNil(repeated)
         let counts = await work.counts()
-        XCTAssertEqual(counts.1, 1)
-        XCTAssertEqual(counts.2, 1)
+        XCTAssertEqual(counts.records, 1)
+        XCTAssertEqual(counts.completions, 1)
       }
     }
 
@@ -117,8 +125,8 @@
         recordInvocation: { try await work.record($0) }, complete: { try await work.complete($0) })
       XCTAssertEqual(result, .failed)
       let counts = await work.counts()
-      XCTAssertEqual(counts.1, 1)
-      XCTAssertEqual(counts.2, 0)
+      XCTAssertEqual(counts.records, 1)
+      XCTAssertEqual(counts.completions, 0)
     }
 
     func testExpirationDuringCommitCanLeaveAnUncertainResult() async {

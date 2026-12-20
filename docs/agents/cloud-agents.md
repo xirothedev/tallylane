@@ -91,7 +91,7 @@ commits pass the Conventional Commits check and pushes run the fast checks.
 
 1. Save the environment and watch the **Builds** tab; the install log shows each step.
 2. Start an agent and check, from `apps/ios`: `swift test --jobs 1`, then
-   `swift format lint --configuration .swift-format --recursive apps/ios/Tallylane apps/ios/TallylaneTests`,
+   `swift format lint --strict --configuration .swift-format --recursive apps/ios/Tallylane apps/ios/TallylaneTests apps/ios/TallylaneUITests Tools/CodeModeExperiment Tools/TallylaneDeviceProbe apps/ios/Package.swift Tools/PortableChecks/Package.swift Tools/PortableChecks/Tests`,
    `swiftlint lint --strict --config .swiftlint.yml`, `actionlint .github/workflows/*.yml`,
    and `shellcheck` on changed shell scripts.
 3. Confirm a commit passes the hooks (`git commit` without `--no-verify`).

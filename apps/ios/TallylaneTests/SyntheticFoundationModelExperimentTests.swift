@@ -1,9 +1,11 @@
 #if canImport(Tallylane) && DEBUG
-  import XCTest
   @testable import Tallylane
+  import XCTest
 
-  /// These tests use scripted clients. They exercise the experiment's gating and
-  /// scoring only and make no model call; scripted results are never inference.
+  /// These tests use scripted clients.
+  ///
+  /// They exercise the experiment's gating and scoring only and make no model call; scripted
+  /// results are never inference.
   @MainActor
   final class SyntheticFoundationModelExperimentTests: XCTestCase {
     typealias Experiment = SyntheticFoundationModelExperiment
@@ -60,7 +62,9 @@
         uniqueKeysWithValues: try SyntheticModelEvaluation.hardExpectations().map {
           ($0.id, $0.label)
         })
-      let client = Scripted { expected[$0.id]! }
+      let client = Scripted { fixture in
+        expected[fixture.id] ?? { preconditionFailure("missing expectation for \(fixture.id)") }()
+      }
       let report = try await Experiment.run(
         client: client, repetitions: 1, greedy: true, set: .hard)
       XCTAssertEqual(report.summaries[0].correctLabels, 21)
@@ -71,7 +75,9 @@
         uniqueKeysWithValues: try SyntheticModelEvaluation.holdoutExpectations().map {
           ($0.id, $0.label)
         })
-      let client = Scripted { expected[$0.id]! }
+      let client = Scripted { fixture in
+        expected[fixture.id] ?? { preconditionFailure("missing expectation for \(fixture.id)") }()
+      }
       let report = try await Experiment.run(
         client: client, repetitions: 1, greedy: true, set: .holdout)
       XCTAssertEqual(report.results.count, 21)
@@ -92,7 +98,9 @@
         uniqueKeysWithValues: try SyntheticModelEvaluation.fixtureExpectations().map {
           ($0.id, $0.label)
         })
-      let client = Scripted { expected[$0.id]! }
+      let client = Scripted { fixture in
+        expected[fixture.id] ?? { preconditionFailure("missing expectation for \(fixture.id)") }()
+      }
       let report = try await Experiment.run(client: client, repetitions: 2, greedy: true)
       XCTAssertFalse(report.onDeviceInferenceAttempted)
       XCTAssertFalse(report.onDeviceSuggestionsProduced)
@@ -173,10 +181,10 @@
       var client = Scripted { fixture in fixture.id == "rent" ? .income : .needsReview }
       client.provenance = .onDeviceSystemLanguageModel
       let report = try await Experiment.run(client: client, repetitions: 2, greedy: false)
-      let t = report.totals
-      XCTAssertEqual(t.requestedRuns, 42)
-      XCTAssertEqual(t.predictions, 42)
-      XCTAssertEqual(t.abstentions, 40)
+      let totals = report.totals
+      XCTAssertEqual(totals.requestedRuns, 42)
+      XCTAssertEqual(totals.predictions, 42)
+      XCTAssertEqual(totals.abstentions, 40)
       XCTAssertTrue(report.onDeviceSuggestionsProduced)
       let matrix = report.confusion
       XCTAssertEqual(matrix[.needsReview]?[.needsReview], 10)

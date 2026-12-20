@@ -1,11 +1,12 @@
 #if canImport(Tallylane)
   import Foundation
-  import XCTest
   @testable import Tallylane
+  import XCTest
 
   /// Payloads come from the upstream reference fixtures of my-money-went-bot (MIT,
-  /// tests/fixtures/noti). They are format references from another project, not our
-  /// own device evidence.
+  /// tests/fixtures/noti).
+  ///
+  /// They are format references from another project, not our own device evidence.
   @MainActor
   final class NotificationParsersTests: XCTestCase {
     func testTechcombankInflow() throws {
@@ -40,7 +41,8 @@
     func testOCBInflowWithoutAYear() throws {
       let draft = try NotificationInput.parse(
         body:
-          "08/12 15:14\nTài khoản: 123456\nSố tiền: +2,000 VND\nSố dư: 1,234,567 VND\nNội dung: NGUYEN VAN A chuyen tien",
+          "08/12 15:14\nTài khoản: 123456\nSố tiền: +2,000 VND\nSố dư: 1,234,567 VND\nNội "
+          + "dung: NGUYEN VAN A chuyen tien",
         source: .ocb)
       XCTAssertEqual(draft.reading.movement.amount.minorUnits, 2_000)
       XCTAssertEqual(draft.reading.movement.direction, .inflow)
@@ -63,11 +65,13 @@
 
     func testTPBankRequiresTheWholeDocumentedShape() {
       let withoutAvailableBalance =
-        "(TPBank): 08/12/26;15:15\nTK: xxxx1234567\nPS:+2.000VND\nSD: 1.234.567VND\nND: x\nSO GD: 999ITC0000000001"
+        "(TPBank): 08/12/26;15:15\nTK: xxxx1234567\nPS:+2.000VND\nSD: 1.234.567VND\nND: x\nSO "
+        + "GD: 999ITC0000000001"
       XCTAssertThrowsError(
         try NotificationInput.parse(body: withoutAvailableBalance, source: .tpb))
       let referenceNotLast =
-        "(TPBank): 08/12/26;15:15\nTK: xxxx1234567\nPS:+2.000VND\nSD: 1.234.567VND\nSD KHA DUNG: 1.234.567VND\nSO GD: 999ITC0000000001\nND: x"
+        "(TPBank): 08/12/26;15:15\nTK: xxxx1234567\nPS:+2.000VND\nSD: 1.234.567VND\nSD KHA "
+        + "DUNG: 1.234.567VND\nSO GD: 999ITC0000000001\nND: x"
       XCTAssertThrowsError(try NotificationInput.parse(body: referenceNotLast, source: .tpb))
     }
 
@@ -82,7 +86,8 @@
     func testTPBankUsesDotGroupingAndLastLineReference() throws {
       let draft = try NotificationInput.parse(
         body:
-          "(TPBank): 08/12/26;15:15\nTK: xxxx1234567\nPS:+2.000VND\nSD: 1.234.567VND\nSD KHA DUNG: 1.234.567VND\nND: NGUYEN VAN A chuyen tien\nSO GD: 999ITC0000000001",
+          "(TPBank): 08/12/26;15:15\nTK: xxxx1234567\nPS:+2.000VND\nSD: 1.234.567VND\nSD KHA "
+          + "DUNG: 1.234.567VND\nND: NGUYEN VAN A chuyen tien\nSO GD: 999ITC0000000001",
         source: .tpb)
       XCTAssertEqual(draft.reading.movement.amount.minorUnits, 2_000)
       XCTAssertEqual(draft.reading.movement.direction, .inflow)

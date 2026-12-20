@@ -78,7 +78,7 @@ Tools/ios.sh cleanup                   # shut down the Tallylane Verify simulato
 - Static checks, from the repository root:
 
   ```bash
-  swift format lint --configuration .swift-format --recursive apps/ios/Tallylane apps/ios/TallylaneTests
+  swift format lint --strict --configuration .swift-format --recursive apps/ios/Tallylane apps/ios/TallylaneTests apps/ios/TallylaneUITests Tools/CodeModeExperiment Tools/TallylaneDeviceProbe apps/ios/Package.swift Tools/PortableChecks/Package.swift Tools/PortableChecks/Tests
   swiftlint lint --strict --config .swiftlint.yml
   actionlint .github/workflows/*.yml
   shellcheck Tools/*.sh .githooks/*

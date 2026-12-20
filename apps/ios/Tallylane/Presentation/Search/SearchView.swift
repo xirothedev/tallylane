@@ -302,8 +302,8 @@ private struct SearchHit: Identifiable {
   let kind: Kind
   let titleKey: String
   let symbol: String
-  var customTitle: String? = nil
-  var symbolColor: Color? = nil
+  var customTitle: String?
+  var symbolColor: Color?
 
   var id: String { kind.id }
   var title: LocalizedStringKey { LocalizedStringKey(titleKey) }

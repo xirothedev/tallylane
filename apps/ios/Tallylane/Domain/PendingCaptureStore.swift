@@ -15,11 +15,11 @@ nonisolated struct PendingCapture: Codable, Equatable, Identifiable, Sendable {
   let recipients: String?
 }
 
-/// Local store for notification captures forwarded by a Shortcuts automation, before
-/// the user reviews them. Raw text stays on this device: it is never synced, and only
-/// redacted fixtures enter the repository.
+/// Local store for notification captures forwarded by a Shortcuts automation, before the user
+/// reviews them.
 ///
-/// Location, Class C protection, backup exclusion, strict decoding, and deletion follow
+/// Raw text stays on this device: it is never synced, and only redacted fixtures enter the
+/// repository. Location, Class C protection, backup exclusion, strict decoding, and deletion follow
 /// ADR 0005 and the pre-conditions of ADR 0003.
 actor PendingCaptureStore {
   enum StoreError: Error, Equatable { case unavailable, damaged }

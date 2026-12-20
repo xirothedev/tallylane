@@ -1,9 +1,14 @@
 #if canImport(Tallylane)
+  @testable import Tallylane
   import XCTest
 
-  @testable import Tallylane
-
   final class AutomationEventStreamTests: XCTestCase {
+    private static let stubBaseURL =
+      URL(string: "http://127.0.0.1:3000") ?? { preconditionFailure("invalid stub base URL") }()
+    private static let stubDraftURL =
+      URL(string: "http://127.0.0.1:3000/v1/me/cloud-ai/automation-draft")
+      ?? { preconditionFailure("invalid stub draft URL") }()
+
     func testParsesOneEventAcrossLines() {
       var parser = AutomationEventParser()
       XCTAssertNil(parser.consume("event: partial"))
@@ -53,7 +58,7 @@
         ),
       ])
       let client = AutomationStreamClient(
-        baseURL: URL(string: "http://127.0.0.1:3000")!,
+        baseURL: Self.stubBaseURL,
         tokens: StaticTokens("test-token"),
         transport: transport
       )
@@ -102,7 +107,7 @@
         .init(name: "error", data: Data(#"{"type":"error","code":"UNAVAILABLE"}"#.utf8)),
       ])
       let client = AutomationStreamClient(
-        baseURL: URL(string: "http://127.0.0.1:3000")!,
+        baseURL: Self.stubBaseURL,
         tokens: StaticTokens("token"),
         transport: transport
       )
@@ -118,7 +123,7 @@
 
     func testPropagatesTokenAndTransportFailures() async {
       let client = AutomationStreamClient(
-        baseURL: URL(string: "http://127.0.0.1:3000")!,
+        baseURL: Self.stubBaseURL,
         tokens: FailingTokens(),
         transport: RecordingTransport([])
       )
@@ -140,11 +145,13 @@
       let session = stubbedSession(
         status: 200,
         body:
-          "event: partial\ndata: {\"type\":\"partial\",\"reply\":{\"title\":\"A\"}}\n\nevent: final\ndata: {\"type\":\"final\",\"reply\":{\"kind\":\"question\",\"question\":\"Q?\"}}\n\n"
+          "event: partial\ndata: {\"type\":\"partial\",\"reply\":{\"title\":\"A\"}}\n\n"
+          + "event: final\ndata: {\"type\":\"final\",\"reply\":{\"kind\":\"question\","
+          + "\"question\":\"Q?\"}}\n\n"
       )
       var events: [AutomationServerEvent] = []
       for try await event in URLSessionAutomationTransport(session: session).events(
-        for: URLRequest(url: URL(string: "http://127.0.0.1:3000/v1/me/cloud-ai/automation-draft")!)
+        for: URLRequest(url: Self.stubDraftURL)
       ) {
         events.append(event)
       }
@@ -156,7 +163,7 @@
       do {
         for try await _ in URLSessionAutomationTransport(session: session).events(
           for: URLRequest(
-            url: URL(string: "http://127.0.0.1:3000/v1/me/cloud-ai/automation-draft")!)
+            url: Self.stubDraftURL)
         ) {}
         XCTFail("Expected an unauthorized error")
       } catch {
@@ -165,15 +172,16 @@
     }
 
     private func stubbedSession(status: Int, body: String) -> URLSession {
-      StubURLProtocol.response = (
-        HTTPURLResponse(
-          url: URL(string: "http://127.0.0.1:3000")!,
+      guard let url = URL(string: "http://127.0.0.1:3000"),
+        let response = HTTPURLResponse(
+          url: url,
           statusCode: status,
           httpVersion: nil,
-          headerFields: ["Content-Type": "text/event-stream"]
-        )!,
-        Data(body.utf8)
-      )
+          headerFields: ["Content-Type": "text/event-stream"])
+      else {
+        preconditionFailure("stub response could not be built")
+      }
+      StubURLProtocol.response = (response, Data(body.utf8))
       let configuration = URLSessionConfiguration.ephemeral
       configuration.protocolClasses = [StubURLProtocol.self]
       return URLSession(configuration: configuration)

@@ -32,12 +32,14 @@ enum AutomationIntake {
     let session = LanguageModelSession(
       instructions: """
         Interview the speaker about an Automation to help them review their recorded finances.
-        Answer using the speaker's language. Ask one useful question if the goal or trigger is unclear.
+        Answer using the speaker's language. Ask one useful question if the goal or trigger is \
+        unclear.
         When someone asks to watch spending but gives no specific focus or timing, ask which
         spending to review and how often. Carry forward their prior answers from the interview.
         If the goal is clear, propose a short title and instructions faithfully using their words.
         Keep any named spending category, date, weekday or frequency consistent with their request.
-        The user sets dates, data access and actions in a separate review. Never invent dates, amounts,
+        The user sets dates, data access and actions in a separate review. Never invent dates, \
+        amounts,
         access, or actions. Never imply that anything is approved, scheduled, or executing.
         """)
     do {

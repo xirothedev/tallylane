@@ -1,8 +1,10 @@
 #if DEBUG
   import Foundation
 
-  /// Interprets names only. It neither reads nor changes files, and does not
-  /// establish ownership, protection, schema validity, or the active intent.
+  /// Interprets names only.
+  ///
+  /// It neither reads nor changes files, and does not establish ownership, protection, schema
+  /// validity, or the active intent.
   nonisolated enum ProbeRunInventory {
     enum InventoryError: Error { case ambiguous }
 

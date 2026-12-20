@@ -1,7 +1,8 @@
 import UIKit
 
-/// Light system haptics for selection and completed actions. UIKit already
-/// honors the user's System Haptics setting.
+/// Light system haptics for selection and completed actions.
+///
+/// UIKit already honors the user's System Haptics setting.
 @MainActor
 enum PrototypeHaptics {
   static func selection() {

@@ -1,7 +1,7 @@
 #if DEBUG
   import Foundation
-  import XCTest
   @testable import TallylanePrototype
+  import XCTest
 
   final class SyntheticBackupPreviewTests: XCTestCase {
     func testPreviewDistinguishesDeletedUnknownConflictingAndLocalOnlyRecords() throws {

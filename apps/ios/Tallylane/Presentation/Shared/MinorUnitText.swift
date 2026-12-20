@@ -1,10 +1,11 @@
 import Foundation
 
 /// Locale-aware display text for amounts stored as integer minor units.
+///
 /// The stored amount is never converted to `Double`.
 enum MinorUnitText {
-  /// Formats `minorUnits` with the currency's own fraction digits, the user's
-  /// grouping and decimal separators, and an explicit ISO currency code.
+  /// Formats `minorUnits` with the currency's own fraction digits, the user's grouping and decimal
+  /// separators, and an explicit ISO currency code.
   static func string(minorUnits: Int64, currencyCode: String, locale: Locale) -> String {
     let exponent = fractionDigits(for: currencyCode)
     let decimalText = exactDecimalText(minorUnits, exponent: exponent)

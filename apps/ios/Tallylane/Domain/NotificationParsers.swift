@@ -26,7 +26,7 @@ extension NotificationInput {
       }
     }
 
-    func first(_ label: String) -> String? {
+    func value(for label: String) -> String? {
       entries.first { $0.label == label }?.value
     }
 
@@ -52,10 +52,10 @@ extension NotificationInput {
   /// MB OTT balance change: TK|GD: signed amount and time|SD: balance|DEN/TU|ND: memo.
   static func parseMB(_ text: String, currencyCode: String) throws -> Draft {
     let normalized = normalize(text)
-    guard normalized.hasPrefix("TK "), let gd = normalized.range(of: "GD:") else {
+    guard normalized.hasPrefix("TK "), let amountMarker = normalized.range(of: "GD:") else {
       throw ParseError.unrecognized
     }
-    let afterGD = normalized[gd.upperBound...]
+    let afterGD = normalized[amountMarker.upperBound...]
     guard let amountEnd = afterGD.range(of: "VND") else { throw ParseError.unrecognized }
     let (direction, amount) = try signedAmount(
       String(afterGD[..<amountEnd.lowerBound]), currencyCode: currencyCode, locale: .english)
@@ -64,8 +64,8 @@ extension NotificationInput {
     let structured = normalized.components(separatedBy: "ND:").first ?? normalized
 
     var balance: Money?
-    if let sd = structured.range(of: "SD:") {
-      let rest = structured[sd.upperBound...]
+    if let balanceMarker = structured.range(of: "SD:") {
+      let rest = structured[balanceMarker.upperBound...]
       guard let end = rest.range(of: "VND") else { throw ParseError.malformedBalance }
       do {
         balance = try AmountInput.parse(
@@ -86,8 +86,8 @@ extension NotificationInput {
     }
 
     var detail: String?
-    if let nd = normalized.range(of: "ND:") {
-      detail = String(normalized[nd.upperBound...]).trimmingCharacters(in: .whitespaces)
+    if let noteMarker = normalized.range(of: "ND:") {
+      detail = String(normalized[noteMarker.upperBound...]).trimmingCharacters(in: .whitespaces)
     }
 
     var accountHint: String?
@@ -97,7 +97,7 @@ extension NotificationInput {
     }
 
     return Draft(
-      source: .mb,
+      source: .mbBank,
       reading: Reading(
         movement: Movement(amount: amount, direction: direction, balance: balance),
         occurredAt: dateComponents(in: structured), accountHint: accountHint),
@@ -111,9 +111,9 @@ extension NotificationInput {
     let (direction, amount) = try signedAmount(
       title, currencyCode: currencyCode, locale: .english)
     let lines = LabelledLines(body)
-    guard let account = lines.first("account"), account.count >= 4,
+    guard let account = lines.value(for: "account"), account.count >= 4,
       account.suffix(4).allSatisfy({ $0.isNumber }),
-      let balanceText = lines.first("balance")
+      let balanceText = lines.value(for: "balance")
     else { throw ParseError.unrecognized }
     let balance: Money
     do {
@@ -138,12 +138,12 @@ extension NotificationInput {
     guard let first = lines.rawLines.first,
       first.allSatisfy({ $0.isNumber || $0 == "/" || $0 == " " || $0 == ":" }),
       let occurredAt = dateComponents(in: first),
-      let amountText = lines.first("so tien")
+      let amountText = lines.value(for: "so tien")
     else { throw ParseError.unrecognized }
     let (direction, amount) = try signedAmount(
       amountText, currencyCode: currencyCode, locale: .english)
     var balance: Money?
-    if let balanceText = lines.first("so du") {
+    if let balanceText = lines.value(for: "so du") {
       do {
         balance = try AmountInput.parse(
           stripCurrency(balanceText), currencyCode: currencyCode, locale: .english)
@@ -155,7 +155,7 @@ extension NotificationInput {
       source: .ocb,
       reading: Reading(
         movement: Movement(amount: amount, direction: direction, balance: balance),
-        occurredAt: occurredAt, accountHint: lines.first("tai khoan")),
+        occurredAt: occurredAt, accountHint: lines.value(for: "tai khoan")),
       counterparty: nil, detail: lines.labelledBlock("noi dung"), reference: nil)
   }
 
@@ -171,11 +171,11 @@ extension NotificationInput {
       .replacingOccurrences(of: ";", with: " ")
       .trimmingCharacters(in: .whitespaces)
     guard let occurredAt = dateComponents(in: dateText),
-      let account = lines.first("tk"), account.count >= 4,
+      let account = lines.value(for: "tk"), account.count >= 4,
       account.suffix(4).allSatisfy({ $0.isNumber }),
-      let amountText = lines.first("ps"),
-      let balanceText = lines.first("sd"),
-      lines.first("sd kha dung") != nil,
+      let amountText = lines.value(for: "ps"),
+      let balanceText = lines.value(for: "sd"),
+      lines.value(for: "sd kha dung") != nil,
       let last = lines.entries.last, last.label == "so gd"
     else { throw ParseError.unrecognized }
     let (direction, amount) = try signedAmount(
@@ -188,9 +188,11 @@ extension NotificationInput {
       throw ParseError.malformedBalance
     }
     var memo: String?
-    if let nd = lines.entries.firstIndex(where: { $0.label == "nd" }) {
-      let text = lines.rawLines[(nd + 1)..<(lines.rawLines.count - 1)].joined(separator: "\n")
-        .trimmingCharacters(in: .whitespacesAndNewlines)
+    if let noteIndex = lines.entries.firstIndex(where: { $0.label == "nd" }) {
+      let text = lines.rawLines[(noteIndex + 1)..<(lines.rawLines.count - 1)].joined(
+        separator: "\n"
+      )
+      .trimmingCharacters(in: .whitespacesAndNewlines)
       memo = text.isEmpty ? nil : text
     }
     return Draft(
@@ -203,8 +205,9 @@ extension NotificationInput {
 
   // MARK: - Generic
 
-  /// Last resort for an app without a verified parser. It finds one signed currency
-  /// amount and nothing else; the caller must send the item to review.
+  /// Last resort for an app without a verified parser.
+  ///
+  /// It finds one signed currency amount and nothing else; the caller must send the item to review.
   static func parseGeneric(_ text: String, currencyCode: String) throws -> Draft {
     let normalized = normalize(text)
     guard let match = normalized.firstMatch(of: /([+\-])\s*([0-9][0-9.,]*)\s*(?:VND|₫)/) else {

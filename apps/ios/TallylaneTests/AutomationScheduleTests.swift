@@ -5,13 +5,18 @@ import XCTest
 final class AutomationScheduleTests: XCTestCase {
   private var hoChiMinh: Calendar {
     var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = TimeZone(identifier: "Asia/Ho_Chi_Minh")!
+    calendar.timeZone = TimeZone(secondsFromGMT: 7 * 60 * 60) ?? .gmt
     return calendar
   }
 
   private func instant(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int) -> Date {
-    hoChiMinh.date(
-      from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!
+    guard
+      let date = hoChiMinh.date(
+        from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))
+    else {
+      preconditionFailure("calendar could not build \(year)-\(month)-\(day) \(hour):\(minute)")
+    }
+    return date
   }
 
   func testStoredKindIsValidatedAtConstruction() throws {
@@ -107,12 +112,14 @@ final class AutomationScheduleTests: XCTestCase {
 
   func testDaylightSavingGapMovesToTheNextValidLocalTime() throws {
     var newYork = Calendar(identifier: .gregorian)
-    newYork.timeZone = TimeZone(identifier: "America/New_York")!
+    newYork.timeZone =
+      TimeZone(identifier: "America/New_York") ?? { preconditionFailure("missing New York") }()
     // 2026-03-08: clocks jump from 02:00 to 03:00, so 02:30 does not exist.
     let schedule = try AutomationSchedule(
       dailyAt: TimeOfDay(hour: 2, minute: 30), timeZone: "America/New_York")
-    let midnight = newYork.date(
-      from: DateComponents(year: 2026, month: 3, day: 8, hour: 0, minute: 0))!
+    let midnight =
+      newYork.date(from: DateComponents(year: 2026, month: 3, day: 8, hour: 0, minute: 0))
+      ?? { preconditionFailure("missing DST midnight") }()
 
     let next = try schedule.nextOccurrence(after: midnight)
 
@@ -123,14 +130,16 @@ final class AutomationScheduleTests: XCTestCase {
   }
 
   func testDaylightSavingFoldRunsOnceAtTheFirstOccurrence() throws {
-    let newYork = TimeZone(identifier: "America/New_York")!
+    let newYork =
+      TimeZone(identifier: "America/New_York") ?? { preconditionFailure("missing New York") }()
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = newYork
     // 2026-11-01: 01:30 happens twice, first at UTC-4 and then at UTC-5.
     let schedule = try AutomationSchedule(
       dailyAt: TimeOfDay(hour: 1, minute: 30), timeZone: "America/New_York")
-    let midnight = calendar.date(
-      from: DateComponents(year: 2026, month: 11, day: 1, hour: 0, minute: 0))!
+    let midnight =
+      calendar.date(from: DateComponents(year: 2026, month: 11, day: 1, hour: 0, minute: 0))
+      ?? { preconditionFailure("missing fold midnight") }()
 
     let first = try schedule.nextOccurrence(after: midnight)
     let second = try schedule.nextOccurrence(after: first)
@@ -145,8 +154,10 @@ final class AutomationScheduleTests: XCTestCase {
   func testUtcScheduleUsesTheSameControl() throws {
     let schedule = try AutomationSchedule(dailyAt: TimeOfDay(hour: 9, minute: 0), timeZone: "UTC")
     var utc = Calendar(identifier: .gregorian)
-    utc.timeZone = TimeZone(identifier: "UTC")!
-    let after = utc.date(from: DateComponents(year: 2026, month: 12, day: 12, hour: 10, minute: 0))!
+    utc.timeZone = .gmt
+    let after =
+      utc.date(from: DateComponents(year: 2026, month: 12, day: 12, hour: 10, minute: 0))
+      ?? { preconditionFailure("missing UTC instant") }()
 
     let next = try schedule.nextOccurrence(after: after)
 

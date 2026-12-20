@@ -1,7 +1,7 @@
 #if DEBUG
   import Foundation
-  import XCTest
   @testable import TallylanePrototype
+  import XCTest
 
   @MainActor
   final class SyntheticBackgroundProbeTests: XCTestCase {
@@ -77,11 +77,11 @@
       await probe.enable()
       let first = await probe.start(occurrence: UUID())
       let second = await probe.start(occurrence: UUID())
-      guard case .started(let a) = first, case .started(let b) = second else {
+      guard case .started(let left) = first, case .started(let right) = second else {
         return XCTFail("Expected distinct starts")
       }
-      let completedA = await probe.complete(a)
-      let completedB = await probe.complete(b)
+      let completedA = await probe.complete(left)
+      let completedB = await probe.complete(right)
       let count = await probe.completedCount()
       XCTAssertTrue(completedA)
       XCTAssertTrue(completedB)

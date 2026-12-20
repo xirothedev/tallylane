@@ -33,7 +33,8 @@ import XCTest
 
     func testRuntimeHasNoSelectedOSGlobalsAndUsesFreshState() {
       let first = """
-        if ([typeof std, typeof os, typeof fetch, typeof require].some(x => x !== 'undefined')) throw Error();
+        if ([typeof std, typeof os, typeof fetch, typeof require].some(x => x !== 'undefined'))
+          throw Error();
         globalThis.fixtureMarker = true;
         JSON.parse(tool('sum', '{"ids":["a","b"]}')).total;
         """

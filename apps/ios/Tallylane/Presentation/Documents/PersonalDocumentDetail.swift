@@ -216,17 +216,20 @@ struct TaskDocuments: View {
             onFailure()
           }
         }
-      }
-    ) { kind in
-      DocumentPicker(mode: kind == .location ? .location : .link, excluded: Set(task.documentIDs)) {
-        switch $0 {
-        case .location(let projectID):
-          pendingEditor = .init(projectID: projectID, taskID: task.id)
-        case .document(let id):
-          pendingLink = id
+      },
+      content: { kind in
+        DocumentPicker(
+          mode: kind == .location ? .location : .link, excluded: Set(task.documentIDs)
+        ) {
+          switch $0 {
+          case .location(let projectID):
+            pendingEditor = .init(projectID: projectID, taskID: task.id)
+          case .document(let id):
+            pendingLink = id
+          }
         }
       }
-    }
+    )
     .sheet(item: $editor) { DocumentEditor(request: $0) }
   }
 }

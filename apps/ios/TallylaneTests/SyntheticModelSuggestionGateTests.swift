@@ -1,12 +1,13 @@
 #if canImport(Tallylane) && DEBUG
-  import XCTest
-
   @testable import Tallylane
   @testable import TallylanePrototype
+  import XCTest
 
-  /// Scripted model results only: no inference, no model framework, no UI. These tests prove
-  /// the boundary of a prototype and a test seam. They do not integrate a model and do not
-  /// detect prompt injection; a malicious or wrong label is simply never given authority.
+  /// Scripted model results only: no inference, no model framework, no UI.
+  ///
+  /// These tests prove the boundary of a prototype and a test seam. They do not integrate a model
+  /// and do not detect prompt injection; a malicious or wrong label is simply never given
+  /// authority.
   @MainActor
   final class SyntheticModelSuggestionGateTests: XCTestCase {
     typealias Gate = SyntheticModelSuggestionGate
@@ -200,7 +201,7 @@
       XCTAssertTrue(store.records.isEmpty, "Nothing was created or approved")
       XCTAssertThrowsError(try store.makePreview(stored)) {
         XCTAssertEqual(
-          $0 as? SyntheticManualEntry.MemoryStore.PreviewError, .incompleteForTransaction)
+          $0 as? SyntheticManualEntry.PreviewError, .incompleteForTransaction)
       }
       XCTAssertTrue(store.records.isEmpty)
     }
@@ -267,7 +268,9 @@
   }
 
   extension SyntheticModelSuggestionGate.Snapshot {
-    /// Test-side mapping from the draft. A production integration would own this mapping.
+    /// Test-side mapping from the draft.
+    ///
+    /// A production integration would own this mapping.
     @MainActor
     init(_ draft: SyntheticManualEntry.Draft) {
       self.init(

@@ -5,16 +5,16 @@ struct TaskEditor: View {
   @Environment(\.locale) private var locale
   @Environment(\.dismiss) private var dismiss
   @Environment(LocalDiagnostics.self) private var diagnostics
-  @Environment(PrototypeStore.self) private var store
+  @Environment(PrototypeStore.self) var store
   private let heading: LocalizedStringKey
   private let editing: Bool
   private let save: (TaskFields) -> Bool
   private let initial: TaskFields
-  @State private var properties: TaskProperties
-  @State private var labelInput = ""
+  @State var properties: TaskProperties
+  @State var labelInput = ""
   @State private var confirmingDiscard = false
   @State private var saveFailure: String?
-  @State private var creatingProject = false
+  @State var creatingProject = false
   @FocusState private var field: Field?
   private enum Field { case title, note, label }
   @State private var title: String
@@ -200,45 +200,6 @@ struct TaskEditor: View {
       }
     }
     .sensoryFeedback(.selection, trigger: properties.assignee)
-  }
-
-  private var projectPicker: some View {
-    Menu {
-      Picker("task.project", selection: $properties.projectID) {
-        Text("project.none").tag(nil as UUID?)
-        ForEach(store.projects) { project in
-          ProjectLabel(project: project).tag(Optional(project.id))
-        }
-      }
-      .sensoryFeedback(.selection, trigger: properties.projectID)
-      Button("project.create", systemImage: "plus") { creatingProject = true }
-    } label: {
-      LabeledContent("task.project") {
-        if let project = store.project(properties.projectID) {
-          ProjectLabel(project: project)
-        } else {
-          Text("project.none")
-        }
-      }
-    }
-  }
-
-  private var unusedLabels: [String] {
-    store.taskLabels.filter { label in
-      !properties.labels.contains { $0.localizedCaseInsensitiveCompare(label) == .orderedSame }
-    }
-  }
-
-  private func validNewLabel(_ input: String) -> Bool {
-    let name = input.trimmingCharacters(in: .whitespacesAndNewlines)
-    return (1...40).contains(name.count) && properties.labels.count < 20
-      && !properties.labels.contains { $0.localizedCaseInsensitiveCompare(name) == .orderedSame }
-  }
-
-  private func addLabel(_ input: String) {
-    guard validNewLabel(input) else { return }
-    properties.labels.append(input.trimmingCharacters(in: .whitespacesAndNewlines))
-    labelInput = ""
   }
 
   private var fields: TaskFields {

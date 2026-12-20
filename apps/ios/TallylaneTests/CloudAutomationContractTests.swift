@@ -1,7 +1,6 @@
 #if canImport(Tallylane)
-  import XCTest
-
   @testable import Tallylane
+  import XCTest
 
   final class CloudAutomationContractTests: XCTestCase {
     private func decode<T: Decodable>(_: T.Type, _ json: String) throws -> T {

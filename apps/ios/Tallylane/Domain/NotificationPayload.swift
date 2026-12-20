@@ -1,9 +1,9 @@
 import Foundation
 
-/// Validation for notification text delivered by Shortcuts. Notification text is
-/// attacker-controlled: whoever sends money writes the memo.
+/// Validation for notification text delivered by Shortcuts.
 ///
-/// Ported from my-money-went-bot (MIT), `handlers/noti_payload.py`.
+/// Notification text is attacker-controlled: whoever sends money writes the memo. Ported from
+/// my-money-went-bot (MIT), `handlers/noti_payload.py`.
 enum NotificationPayload {
   static let fieldMaxCharacters = 200
 
@@ -12,8 +12,10 @@ enum NotificationPayload {
     case invalidLabel(String)
   }
 
-  /// Keeps newline, turns other whitespace controls into spaces, and drops the
-  /// remaining control characters. Lone surrogates cannot exist in a Swift String.
+  /// Keeps newline, turns other whitespace controls into spaces, and drops the remaining control
+  /// characters.
+  ///
+  /// Lone surrogates cannot exist in a Swift String.
   static func cleanText(_ value: String) -> String {
     let normalized = value.replacingOccurrences(of: "\r\n", with: "\n")
     var result = ""
@@ -29,8 +31,8 @@ enum NotificationPayload {
     return result
   }
 
-  /// True for a bank name or a package id: it starts with a letter, holds only
-  /// letters, digits, dots, hyphens and underscores, and has no run of 4 digits.
+  /// True for a bank name or a package id: it starts with a letter, holds only letters, digits,
+  /// dots, hyphens and underscores, and has no run of 4 digits.
   static func looksLikeLabel(_ value: String, maxCharacters: Int = 40) -> Bool {
     guard (1...maxCharacters).contains(value.count) else { return false }
     let pattern = "^[A-Za-z][A-Za-z0-9_-]*(?:\\.[A-Za-z0-9_-]+)*$"

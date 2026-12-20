@@ -1,10 +1,10 @@
 #if os(iOS) && DEBUG
   import Foundation
   import GRDB
-  import XCTest
   @testable import TallylaneDeviceProbe
+  import XCTest
 
-  private nonisolated final class ContextReports: @unchecked Sendable {
+  nonisolated private final class ContextReports: @unchecked Sendable {
     private let lock = NSLock()
     private var values: [ProbeCompletionGate.Outcome] = []
     func append(_ value: ProbeCompletionGate.Outcome) {
