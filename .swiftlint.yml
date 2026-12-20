@@ -1,5 +1,7 @@
 excluded:
   - .build
+  - apps/ios/.build
+  - Tools/TallylaneDeviceProbe/.build
   - DerivedData
   - .git
   - Tools/PortableChecks/.build
