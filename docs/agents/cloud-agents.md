@@ -6,9 +6,10 @@ Linux VMs. Dashboard: https://grok.com/dashboard/cloud-agents (environment
 
 Cloud agents do Linux-portable work: implementing issues, running the portable
 Swift package tests, lint/format checks, and opening PRs. They cannot build the
-iOS app or run simulator tests; that stays on a Mac. See
+iOS app or run simulator tests. See
 [cross-platform testing](cross-platform-testing.md) for what Linux evidence does
-and does not prove.
+and does not prove, and [macOS Cloud Agents](macos-cloud-agents.md) for the
+separate macOS environment that runs the iOS app in the Simulator.
 
 ## Configuration in code
 
