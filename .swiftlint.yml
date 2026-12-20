@@ -1,6 +1,7 @@
 excluded:
   - .build
   - apps/ios/.build
+  - apps/ios/Packages/RedactionKit/.build
   - Tools/TallylaneDeviceProbe/.build
   - DerivedData
   - .git
