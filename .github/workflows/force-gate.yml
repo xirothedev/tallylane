@@ -1,0 +1,45 @@
+# Weekly uncached gate. Turbo replays cached logs on a hit, so a green cache can
+# hide rot (a tsc or eslint error) until an unrelated change busts it. This run
+# forces every lint and typecheck task to execute again.
+name: Force gate
+
+on:
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  force-gate:
+    name: Uncached lint and typecheck
+    if: github.repository == 'xirothedev/tallylane'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version-file: package.json
+
+      - name: Cache Bun packages
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      - name: Lint and typecheck without cache
+        run: ./node_modules/.bin/turbo run lint typecheck --force

@@ -21,7 +21,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   changes:
@@ -119,7 +119,15 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2.2.0
         with:
-          bun-version: 1.5.0
+          bun-version-file: package.json
+
+      - name: Cache Bun packages
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
 
       - name: Install
         run: bun install --frozen-lockfile
@@ -132,14 +140,14 @@ jobs:
           bunx --bun prisma migrate deploy
           bunx --bun prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
 
+      - name: Format check
+        run: bun run fmt:check
+
       - name: Lint
         run: bun run lint
 
       - name: Typecheck
-        run: bun run typecheck
-
-      - name: Format check
-        run: bun run format:check
+        run: bun run check
 
       - name: Build
         run: bun run build
@@ -383,4 +391,17 @@ jobs:
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'skipped') || contains(needs.*.result, 'cancelled')
         run: |
           echo 'Every required CI job must finish successfully before releasing to TestFlight.'
+          exit 1
+
+  verify:
+    name: Verify
+    if: always() && !inputs.testflight
+    needs: [web, portable-checks, swift-lint, swift-build, swift-test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check required results
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          echo 'A required CI job failed or was cancelled.'
           exit 1

@@ -1,51 +1,51 @@
 # Dependabot baseline - see The-Resonance-Team/.github rules/dependabot.md.
 version: 2
 
+# All version bumps (major, minor, and patch) share one weekly PR.
+multi-ecosystem-groups:
+  dependencies:
+    open-pull-requests-limit: 5
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+    labels:
+      - 'dependencies'
+      - 'automated'
+    commit-message:
+      prefix: 'chore'
+      include: 'scope'
+
 updates:
-  - package-ecosystem: 'swift'
+  # Root package.json dependencies (bun.lock, covers apps/* and packages/*).
+  - package-ecosystem: 'bun'
     directory: '/'
-    schedule:
-      interval: 'weekly'
-      day: 'monday'
-    groups:
-      minor-and-patch:
-        patterns: ['*']
-        update-types: ['minor', 'patch']
-    labels:
-      - 'dependencies'
-      - 'automated'
-    commit-message:
-      prefix: 'chore'
-    open-pull-requests-limit: 5
+    patterns: ['*']
+    multi-ecosystem-group: 'dependencies'
 
-  - package-ecosystem: 'swift'
-    directory: '/Tools/PortableChecks'
-    schedule:
-      interval: 'weekly'
-      day: 'monday'
-    groups:
-      minor-and-patch:
-        patterns: ['*']
-        update-types: ['minor', 'patch']
-    labels:
-      - 'dependencies'
-      - 'automated'
-    commit-message:
-      prefix: 'chore'
-    open-pull-requests-limit: 5
+  # Standalone projects with their own bun.lock.
+  - package-ecosystem: 'bun'
+    directories:
+      - '/Tools/DiagnosticsWorker'
+      - '/Tools/IdentityEmulation'
+    patterns: ['*']
+    multi-ecosystem-group: 'dependencies'
 
+  # Action refs in .github/workflows.
   - package-ecosystem: 'github-actions'
     directory: '/'
-    schedule:
-      interval: 'weekly'
-      day: 'monday'
-    groups:
-      minor-and-patch:
-        patterns: ['*']
-        update-types: ['minor', 'patch']
-    labels:
-      - 'dependencies'
-      - 'automated'
-    commit-message:
-      prefix: 'ci'
-    open-pull-requests-limit: 5
+    patterns: ['*']
+    multi-ecosystem-group: 'dependencies'
+
+  # SwiftPM manifests - one directory per Package.swift.
+  - package-ecosystem: 'swift'
+    directories:
+      - '/apps/ios'
+      - '/apps/ios/Packages/RedactionKit'
+      - '/Tools/PortableChecks'
+      - '/Tools/TallylaneDeviceProbe'
+    patterns: ['*']
+    multi-ecosystem-group: 'dependencies'
+
+  # The Cloud Agents Dockerfile pins a digest that must match SWIFT_IMAGE in
+  # Tools/ci-images.env and both are bumped in one commit, so there is no
+  # docker ecosystem entry here: Dependabot would desync the two.
