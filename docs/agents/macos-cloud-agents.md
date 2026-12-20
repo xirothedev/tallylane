@@ -211,3 +211,8 @@ First run on the macOS VM, after the environment's first successful Build:
   never commit those.
 - Do not run two Xcode builds at once, and avoid clean builds: the wrapper
   handles both.
+- A Build can end with "Couldn't save the build snapshot" after the scripts
+  succeeded (install exit 0). That is platform-side: retry later instead of
+  changing the scripts. While it persists, agents keep using the last active
+  Build, and the start script repairs SwiftLint if that snapshot predates a
+  fix.
