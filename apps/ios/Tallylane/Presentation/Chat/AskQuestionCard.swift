@@ -64,6 +64,7 @@ struct AskQuestionCard: View {
         let selected = flow.selectedOptionIDs.contains(option.id)
         Button {
           let selected = store.selectQuestionOption(option.id, automationID: automationID)
+          if selected { PrototypeHaptics.selection() }
           // Single choice clears the custom answer, so the composer must show that.
           if selected, flow.currentQuestion.mode == .single { resetToken = UUID() }
         } label: {
@@ -112,6 +113,7 @@ struct AskQuestionCard: View {
   private func submit() {
     guard !hasMarkedText else { return }
     if store.submitQuestions(automationID: automationID) {
+      PrototypeHaptics.impact()
       focused = false
       resetToken = UUID()
     }

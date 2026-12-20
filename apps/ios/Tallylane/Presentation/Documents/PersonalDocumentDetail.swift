@@ -92,8 +92,10 @@ struct PersonalDocumentDetail: View {
       Button("document.delete", role: .destructive) {
         Task {
           if await store.deleteDocument(id) {
+            PrototypeHaptics.warning()
             dismiss()
           } else {
+            PrototypeHaptics.error()
             personalFailure = store.personalWorkFailureMessage
           }
         }
@@ -186,7 +188,12 @@ struct TaskDocuments: View {
           DocumentReference(id: id)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
           Button("document.unlink", systemImage: "minus.circle") {
-            if !store.setDocumentLink(id, onTask: task.id, linked: false) { onFailure() }
+            if store.setDocumentLink(id, onTask: task.id, linked: false) {
+              PrototypeHaptics.selection()
+            } else {
+              PrototypeHaptics.error()
+              onFailure()
+            }
           }
           .labelStyle(.iconOnly)
           .frame(minWidth: 44, minHeight: 44)
@@ -202,7 +209,12 @@ struct TaskDocuments: View {
         }
         if let pendingLink {
           self.pendingLink = nil
-          if !store.setDocumentLink(pendingLink, onTask: task.id, linked: true) { onFailure() }
+          if store.setDocumentLink(pendingLink, onTask: task.id, linked: true) {
+            PrototypeHaptics.success()
+          } else {
+            PrototypeHaptics.error()
+            onFailure()
+          }
         }
       }
     ) { kind in

@@ -46,11 +46,9 @@ struct SearchView<Detail: View>: View {
           Text(emptyQuery ? "search.prompt" : "search.empty")
             .font(.headline)
             .accessibilityAddTraits(.isHeader)
-          if emptyQuery {
-            Text("search.empty.body")
-              .font(.subheadline)
-              .foregroundStyle(PrototypeTheme.secondaryText)
-          }
+          Text(emptyQuery ? "search.empty.body" : "search.noResults.body")
+            .font(.subheadline)
+            .foregroundStyle(PrototypeTheme.secondaryText)
         }
         .padding(.horizontal, 20)
         .padding(.top, 24)
@@ -70,6 +68,7 @@ struct SearchView<Detail: View>: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .navigationLinkIndicatorVisibility(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .transition(.opacity)
       }
@@ -103,7 +102,10 @@ struct SearchView<Detail: View>: View {
   }
 
   private func resultLabel(_ hit: SearchHit) -> some View {
-    CompactRow(symbol: hit.symbol, symbolColor: hit.symbolColor ?? PrototypeTheme.secondaryText) {
+    CompactRow(
+      symbol: hit.symbol, symbolColor: hit.symbolColor ?? PrototypeTheme.secondaryText,
+      showsDisclosure: true
+    ) {
       VStack(alignment: .leading, spacing: 3) {
         Group {
           if let title = hit.customTitle {
@@ -113,7 +115,7 @@ struct SearchView<Detail: View>: View {
           }
         }
         .font(.subheadline.weight(.medium))
-        .modifier(CompactRowText())
+        .modifier(CompactRowText(lines: 2))
         Text(hit.kind.titleKey)
           .font(.caption)
           .foregroundStyle(PrototypeTheme.secondaryText)
@@ -150,7 +152,7 @@ struct SearchView<Detail: View>: View {
           kind: .project(project.id), titleKey: "", symbol: project.icon.symbol,
           customTitle: project.title, symbolColor: project.tint.color))
     }
-    for item in store.inbox where matches(item.titleKey, needle) {
+    for item in store.orderedInbox where matches(item.titleKey, needle) {
       hits.append(
         SearchHit(kind: .inbox(item.id), titleKey: item.titleKey, symbol: item.kind.symbol))
     }
@@ -202,8 +204,9 @@ struct SearchField: View {
 
   var body: some View {
     let field = HStack(spacing: 8) {
-      Image(systemName: "magnifyingglass")
-        .foregroundStyle(focus.wrappedValue ? PrototypeTheme.accent : .secondary)
+      PrototypeGlyph(symbol: "magnifyingglass")
+        .frame(width: 17, height: 17)
+        .foregroundStyle(focus.wrappedValue ? PrototypeTheme.accent : PrototypeTheme.secondaryText)
         .accessibilityHidden(true)
       TextField("search.prompt", text: $query)
         .textFieldStyle(.plain)

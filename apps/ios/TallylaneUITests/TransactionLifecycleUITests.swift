@@ -21,7 +21,7 @@ final class TransactionLifecycleUITests: XCTestCase {
     XCTAssertTrue(amount.waitForExistence(timeout: 5))
     amount.tap()
     amount.typeText("48200")
-    XCTAssertEqual(amount.value as? String, "48200")
+    XCTAssertEqual(amount.value as? String, "48.200")
     let hideKeyboard = app.buttons["entry.keyboard.hide"]
     XCTAssertTrue(hideKeyboard.waitForExistence(timeout: 5))
     hideKeyboard.tap()
@@ -41,7 +41,7 @@ final class TransactionLifecycleUITests: XCTestCase {
     ).firstMatch
     XCTAssertTrue(draft.waitForExistence(timeout: 5))
     draft.tap()
-    XCTAssertEqual(amount.value as? String, "48200")
+    XCTAssertEqual(amount.value as? String, "48.200")
     let direction = app.buttons["entry.direction"]
     reveal(direction, in: app)
     direction.tap()

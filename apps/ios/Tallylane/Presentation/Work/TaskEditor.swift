@@ -73,6 +73,7 @@ struct TaskEditor: View {
           assigneePicker
           projectPicker
           Toggle("task.hasDueDate", isOn: $hasDueDate)
+            .sensoryFeedback(.selection, trigger: hasDueDate)
             .accessibilityIdentifier("task.editor.hasDueDate")
           if hasDueDate {
             DatePicker("task.dueDate", selection: $dueDate, displayedComponents: .date)
@@ -86,6 +87,7 @@ struct TaskEditor: View {
               Spacer()
               Button("action.remove", systemImage: "minus.circle") {
                 properties.labels.removeAll { $0 == name }
+                PrototypeHaptics.selection()
               }
               .labelStyle(.iconOnly)
               .buttonStyle(.borderless)
@@ -95,15 +97,21 @@ struct TaskEditor: View {
             TextField("task.labels.add", text: $labelInput)
               .focused($field, equals: .label)
               .onSubmit { addLabel(labelInput) }
-            Button("action.add", systemImage: "plus") { addLabel(labelInput) }
-              .labelStyle(.iconOnly)
-              .buttonStyle(.borderless)
-              .disabled(!validNewLabel(labelInput))
+            Button("action.add", systemImage: "plus") {
+              addLabel(labelInput)
+              PrototypeHaptics.selection()
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.borderless)
+            .disabled(!validNewLabel(labelInput))
           }
           if !unusedLabels.isEmpty {
             Menu("task.labels.existing", systemImage: "tag") {
               ForEach(unusedLabels, id: \.self) { name in
-                Button(name) { addLabel(name) }
+                Button(name) {
+                  addLabel(name)
+                  PrototypeHaptics.selection()
+                }
               }
             }
           }
@@ -173,6 +181,7 @@ struct TaskEditor: View {
         Label(LocalizedStringKey($0.titleKey), systemImage: $0.symbol).tag($0)
       }
     }
+    .sensoryFeedback(.selection, trigger: status)
   }
 
   private var priorityPicker: some View {
@@ -181,6 +190,7 @@ struct TaskEditor: View {
         Text(LocalizedStringKey($0.titleKey)).tag($0)
       }
     }
+    .sensoryFeedback(.selection, trigger: properties.priority)
   }
 
   private var assigneePicker: some View {
@@ -189,6 +199,7 @@ struct TaskEditor: View {
         Text(LocalizedStringKey($0.titleKey)).tag($0)
       }
     }
+    .sensoryFeedback(.selection, trigger: properties.assignee)
   }
 
   private var projectPicker: some View {
@@ -199,6 +210,7 @@ struct TaskEditor: View {
           ProjectLabel(project: project).tag(Optional(project.id))
         }
       }
+      .sensoryFeedback(.selection, trigger: properties.projectID)
       Button("project.create", systemImage: "plus") { creatingProject = true }
     } label: {
       LabeledContent("task.project") {
@@ -249,9 +261,11 @@ struct TaskEditor: View {
       addLabel(labelInput)
     }
     if save(fields) {
+      PrototypeHaptics.success()
       diagnostics.record(editing ? .taskEdited : .taskCreated)
       dismiss()
     } else {
+      PrototypeHaptics.error()
       diagnostics.record(.taskSaveFailed)
       saveFailure = store.personalWorkFailureMessage
       announceActionFeedback(store.personalWorkFailureMessage, locale: locale)
@@ -292,6 +306,7 @@ struct TaskActions: View {
         .frame(width: 44, height: 44)
         .contentShape(Circle())
     }
+    .modifier(GlassControlSurface(shape: Circle(), interactive: true))
     .accessibilityIdentifier("task.actions")
     .sheet(item: $editingTask) { original in
       TaskEditor(item: original, locale: locale) { fields in
@@ -304,9 +319,11 @@ struct TaskActions: View {
     ) {
       Button("task.delete", role: .destructive) {
         if store.deleteTask(item.id) {
+          PrototypeHaptics.warning()
           diagnostics.record(.taskDeleted)
           onDelete()
         } else {
+          PrototypeHaptics.error()
           onFailure()
         }
       }

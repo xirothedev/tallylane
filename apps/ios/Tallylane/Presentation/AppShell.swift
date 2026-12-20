@@ -368,13 +368,23 @@ struct AppShell: View {
       ToolbarItem(placement: .primaryAction) {
         Menu {
           if let createTransaction {
-            Button("dock.transaction", systemImage: "square.and.pencil", action: createTransaction)
+            Button("dock.transaction", systemImage: "square.and.pencil") {
+              PrototypeHaptics.impact()
+              createTransaction()
+            }
           }
           if let importTransaction {
-            Button("dock.transaction.photo", systemImage: "photo", action: importTransaction)
+            Button("dock.transaction.photo", systemImage: "photo") {
+              PrototypeHaptics.impact()
+              importTransaction()
+            }
           }
-          Button("dock.task.create", systemImage: "checkmark.circle") { creatingTask = true }
+          Button("dock.task.create", systemImage: "checkmark.circle") {
+            PrototypeHaptics.impact()
+            creatingTask = true
+          }
           Button("document.create", systemImage: "doc.badge.plus") {
+            PrototypeHaptics.impact()
             choosingDocumentLocation = true
           }
           Button("automation.create", systemImage: "bolt.badge.clock") {
@@ -383,8 +393,8 @@ struct AppShell: View {
           }
           .accessibilityIdentifier("dock.automation.create")
         } label: {
-          Image(systemName: "plus")
-            .font(.system(size: 16, weight: .semibold))
+          PrototypeGlyph(symbol: "plus", weight: .bold)
+            .frame(width: 16, height: 16)
             .accessibilityLabel(Text("dock.add"))
         }
         .accessibilityIdentifier("dock.add")
@@ -498,9 +508,12 @@ struct AppShell: View {
   }
 
   @ViewBuilder private func sidebarLabel(_ destination: AppDestination) -> some View {
-    let icon = Image(systemName: destination.symbol)
-      .foregroundStyle(selection == destination ? .white : PrototypeTheme.sidebarIcon)
-      .accessibilityHidden(true)
+    let icon = PrototypeGlyph(
+      symbol: destination.symbol, weight: selection == destination ? .fill : .regular
+    )
+    .frame(width: 18, height: 18)
+    .foregroundStyle(selection == destination ? .white : PrototypeTheme.sidebarIcon)
+    .accessibilityHidden(true)
     if dynamicTypeSize.isAccessibilitySize {
       VStack(alignment: .leading, spacing: 4) {
         icon
@@ -578,7 +591,8 @@ struct AppShell: View {
   private func selectInitialDetail() {
     switch destination {
     case .work: detail = store.visibleWork.first.map { .work($0.id) }
-    case .inbox: detail = store.inbox.first.map { .inbox($0.id) }
+    case .inbox:
+      detail = store.orderedInbox.first { $0.outcome != .dismissed }.map { .inbox($0.id) }
     case .search, .transactions, .documents, .sync, .settings: detail = nil
     case .chat: break
     }
@@ -716,8 +730,10 @@ struct AppShell: View {
   private func selectDestination(_ next: AppDestination?) {
     if next != selection && store.chatCompositionActive {
       store.notifyChatCompositionBlocksNavigation()
+      PrototypeHaptics.warning()
       return
     }
+    if next != selection { PrototypeHaptics.selection() }
     if next == .search {
       if destination == .search {
         searchPath = []
@@ -744,8 +760,8 @@ private struct ChatToolbarButton: View {
 
   var body: some View {
     let button = Button(action: action) {
-      Image(systemName: AppDestination.chat.symbol)
-        .font(.system(size: 16, weight: .semibold))
+      PrototypeGlyph(symbol: AppDestination.chat.symbol)
+        .frame(width: 18, height: 18)
         .frame(minWidth: 44, minHeight: 44)
         .contentShape(Rectangle())
     }

@@ -2,6 +2,7 @@
   import Accessibility
   import PhotosUI
   import SwiftUI
+  import UIKit
 
   /// Available only through an explicit DEBUG launch argument; the store is in-memory.
   struct SyntheticManualEntryView: View {
@@ -128,7 +129,7 @@
     private enum ErrorFocusField: Hashable {
       case previewStale, validationError, duplicateStale, incomplete, duplicateNotice
     }
-    @FocusState private var amountFocused: Bool
+    @State private var amountFocused = false
     @AccessibilityFocusState private var errorFocus: ErrorFocusField?
 
     var body: some View {
@@ -287,12 +288,15 @@
                     item, currentDraft: draft, completingDraftID: currentDraftID)
                 }
                 preview = nil
+                PrototypeHaptics.success()
                 applyAccepted(accepted)
               } catch LedgerRepository.RepositoryError.photoAlreadyCaptured {
                 preview = nil
+                PrototypeHaptics.error()
                 photoNotice = "entry.photo.alreadyImported"
               } catch {
                 preview = nil
+                PrototypeHaptics.error()
                 switch PreviewAcceptanceFailure(error) {
                 case .stale: previewStale = true
                 case .incomplete: completionNeedsReview = true
@@ -487,11 +491,19 @@
             .background(PrototypeTheme.raised)
             .clipShape(.rect(cornerRadius: 16))
             .overlay {
-              ProgressView()
-                .padding(15)
-                .background(.regularMaterial, in: Circle())
-                .accessibilityLabel(Text("chat.photo.reading"))
-                .accessibilityIdentifier("entry.photo.loading")
+              VStack(spacing: 8) {
+                ProgressView()
+                Text("chat.photo.reading")
+                  .font(.footnote.weight(.medium))
+              }
+              .padding(.horizontal, 16)
+              .padding(.vertical, 12)
+              .background(
+                .regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+              )
+              .accessibilityElement(children: .combine)
+              .accessibilityLabel(Text("chat.photo.reading"))
+              .accessibilityIdentifier("entry.photo.loading")
             }
             .transition(.opacity)
         } else if let photoPreview {
@@ -619,17 +631,27 @@
               Text("entry.amount.section")
               Text("*").foregroundStyle(requiredMarkerColor).accessibilityHidden(true)
             }
-            TextField("entry.amount.label", text: $draft.amountText)
-              .keyboardType(.numbersAndPunctuation)
-              .submitLabel(.done)
-              .focused($amountFocused)
-              .onSubmit { amountFocused = false }
-              .autocorrectionDisabled()
-              .multilineTextAlignment(.trailing)
-              .frame(maxWidth: .infinity, minHeight: 44, alignment: .trailing)
-              .contentShape(Rectangle())
-              .accessibilityLabel(Text("entry.amount.required"))
-              .accessibilityIdentifier("entry.amount")
+            GroupedAmountField(
+              text: $draft.amountText,
+              placeholder: amountPlaceholder,
+              isFocused: $amountFocused,
+              format: { Self.groupedAmount($0, draft: draft) }
+            )
+            .onChange(of: draft.currency) { _, _ in
+              draft.amountText = Self.groupedAmount(draft.amountText, draft: draft)
+            }
+            .onAppear {
+              let formatted = Self.groupedAmount(draft.amountText, draft: draft)
+              guard formatted != draft.amountText else { return }
+              let previous = draft.amountText
+              draft.amountText = formatted
+              if lastSavedDraft.amountText == previous {
+                lastSavedDraft.amountText = formatted
+              }
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .trailing)
+            .accessibilityLabel(Text("entry.amount.required"))
+            .accessibilityIdentifier("entry.amount")
             (draft.amountText.isEmpty
               ? Text("entry.amount.label") : Text(verbatim: draft.amountText))
               .fixedSize()
@@ -653,7 +675,9 @@
         Picker("entry.currency", selection: $draft.currency) {
           Text("VND").tag("VND")
           Text("USD").tag("USD")
-        }.accessibilityIdentifier("entry.currency")
+        }
+        .sensoryFeedback(.selection, trigger: draft.currency)
+        .accessibilityIdentifier("entry.currency")
         if let error {
           Label(LocalizedStringKey(errorKey(error)), systemImage: "exclamationmark.circle")
             .foregroundStyle(.red)
@@ -668,6 +692,7 @@
           ForEach(SyntheticManualEntry.Direction.allCases, id: \.self) { value in
             Button {
               draft.selectDirection(value)
+              PrototypeHaptics.selection()
             } label: {
               Text(LocalizedStringKey("entry.direction." + value.rawValue))
             }
@@ -718,6 +743,7 @@
         Button {
           draft.selectMeaning(value)
           choosingMeaning = false
+          PrototypeHaptics.selection()
         } label: {
           Text(LocalizedStringKey("entry.meaning." + value.rawValue))
         }
@@ -1080,11 +1106,14 @@
         duplicateStaleMessage = nil
         savedDraft = true
         saved = false
+        PrototypeHaptics.success()
         diagnostics.record(.transactionDraftSaved)
         onDraftsChanged?()
       } catch LedgerRepository.RepositoryError.photoAlreadyCaptured {
+        PrototypeHaptics.error()
         photoNotice = "entry.photo.alreadyImported"
       } catch {
+        PrototypeHaptics.error()
         storageError = true
         diagnostics.record(.transactionStorageFailed)
       }
@@ -1093,6 +1122,7 @@
     private func deleteDraft(_ record: SyntheticManualEntry.DraftRecord) {
       do {
         try store.deleteDraft(record)
+        PrototypeHaptics.warning()
         diagnostics.record(.transactionDraftDeleted)
         onDraftsChanged?()
         if currentDraftID == record.id {
@@ -1102,6 +1132,7 @@
           if let onFinish { onFinish() } else { draftsOnly = true }
         }
       } catch {
+        PrototypeHaptics.error()
         storageError = true
         diagnostics.record(.transactionStorageFailed)
       }
@@ -1228,6 +1259,43 @@
       return confirmed
         ? locale.appString("entry.status.selected")
         : locale.appString("entry.status.suggested")
+    }
+
+    private var amountPlaceholder: String {
+      let example = Self.groupedAmount("120000", draft: draft)
+      return String(format: locale.appString("entry.amount.label"), locale: locale, example)
+    }
+
+    /// Groups a typed amount for the active convention. Leaves malformed text unchanged
+    /// so validation can still reject it.
+    static func groupedAmount(_ raw: String, draft: SyntheticManualEntry.Draft) -> String {
+      let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+      guard !trimmed.isEmpty else { return raw }
+      var sign = ""
+      var body = trimmed
+      if body.hasPrefix("-") || body.hasPrefix("+") {
+        sign = String(body.removeFirst())
+      }
+      let grouping = draft.convention == .vietnamese ? "." : ","
+      let decimal = draft.convention == .vietnamese ? "," : "."
+      let parts = body.split(
+        separator: Character(decimal), maxSplits: 1, omittingEmptySubsequences: false)
+      guard parts.count <= 2 else { return raw }
+      let whole = String(parts[0])
+      let fraction = parts.count == 2 ? String(parts[1]) : nil
+      let digits = whole.replacingOccurrences(of: grouping, with: "")
+      guard !digits.isEmpty, digits.allSatisfy(\.isNumber) else { return raw }
+      if let fraction, !fraction.allSatisfy(\.isNumber) { return raw }
+      if draft.currency == "VND", fraction != nil { return raw }
+      var grouped = ""
+      for (offset, character) in digits.reversed().enumerated() {
+        if offset > 0, offset.isMultiple(of: 3) { grouped.append(grouping) }
+        grouped.append(character)
+      }
+      let integer = String(grouped.reversed())
+      if let fraction { return sign + integer + decimal + fraction }
+      if body.hasSuffix(decimal) { return sign + integer + decimal }
+      return sign + integer
     }
 
     private func displayOptional(_ value: String) -> String {
@@ -1380,6 +1448,78 @@
           y: stacked ? bounds.minY + label.height + spacing : bounds.midY),
         anchor: stacked ? .topLeading : .leading,
         proposal: ProposedViewSize(width: fieldWidth, height: nil))
+    }
+  }
+
+  /// Formats thousands as the user types without letting SwiftUI rewrite the field
+  /// and drop the next keystroke.
+  private struct GroupedAmountField: UIViewRepresentable {
+    @Binding var text: String
+    var placeholder: String
+    var isFocused: Binding<Bool>
+    var format: (String) -> String
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIView(context: Context) -> UITextField {
+      let field = UITextField()
+      field.delegate = context.coordinator
+      field.keyboardType = .numbersAndPunctuation
+      field.returnKeyType = .done
+      field.textAlignment = .right
+      field.font = UIFont.preferredFont(forTextStyle: .body)
+      field.adjustsFontForContentSizeCategory = true
+      field.autocorrectionType = .no
+      field.accessibilityIdentifier = "entry.amount"
+      field.setContentHuggingPriority(.defaultLow, for: .horizontal)
+      field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+      field.addTarget(
+        context.coordinator, action: #selector(Coordinator.editingChanged), for: .editingChanged)
+      return field
+    }
+
+    func updateUIView(_ field: UITextField, context: Context) {
+      context.coordinator.parent = self
+      field.placeholder = placeholder
+      if field.text != text { field.text = text }
+      if isFocused.wrappedValue {
+        if !field.isFirstResponder { field.becomeFirstResponder() }
+      } else if context.coordinator.wasFocused && field.isFirstResponder {
+        field.resignFirstResponder()
+      }
+      context.coordinator.wasFocused = isFocused.wrappedValue
+    }
+
+    final class Coordinator: NSObject, UITextFieldDelegate {
+      var parent: GroupedAmountField
+      var wasFocused = false
+      init(_ parent: GroupedAmountField) { self.parent = parent }
+
+      @objc func editingChanged(_ field: UITextField) {
+        apply(field.text ?? "", to: field)
+      }
+
+      func textFieldDidBeginEditing(_ textField: UITextField) {
+        if !parent.isFocused.wrappedValue { parent.isFocused.wrappedValue = true }
+      }
+
+      func textFieldDidEndEditing(_ textField: UITextField) {
+        if parent.isFocused.wrappedValue { parent.isFocused.wrappedValue = false }
+      }
+
+      func textFieldShouldReturn(_ textField: UITextField) -> Bool {
+        parent.isFocused.wrappedValue = false
+        textField.resignFirstResponder()
+        return true
+      }
+
+      private func apply(_ raw: String, to field: UITextField) {
+        let formatted = parent.format(raw)
+        if field.text != formatted { field.text = formatted }
+        if parent.text != formatted { parent.text = formatted }
+        let end = field.endOfDocument
+        field.selectedTextRange = field.textRange(from: end, to: end)
+      }
     }
   }
 

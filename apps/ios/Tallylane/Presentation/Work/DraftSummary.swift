@@ -69,8 +69,10 @@ struct DraftSummary: View {
           let key =
             item.automation?.actions == [.showInAgent]
             ? "automation.agent.result" : "feedback.ran"
+          PrototypeHaptics.success()
           showFeedback(key, succeeded: true)
         } else if let key = store.feedbackKey {
+          PrototypeHaptics.error()
           showFeedback(key, succeeded: false)
         }
       }
@@ -83,8 +85,10 @@ struct DraftSummary: View {
           store.togglePause(item.id)
         }
         if let status = store.item(item.id)?.status, status != item.status {
+          PrototypeHaptics.impact()
           announceActionFeedback(status.titleKey, locale: locale)
         } else if let key = store.feedbackKey {
+          PrototypeHaptics.error()
           showFeedback(key, succeeded: false)
         }
       }
@@ -237,6 +241,11 @@ struct AutomationReviewQuestion: View {
           Button {
             store.approve(item.id)
             approvalBlocked = store.item(item.id)?.status != .approvedDemo
+            if approvalBlocked {
+              PrototypeHaptics.error()
+            } else {
+              PrototypeHaptics.success()
+            }
             announceActionFeedback(
               approvalBlocked ? "draft.missing" : "feedback.approved", locale: locale)
           } label: {
@@ -616,6 +625,7 @@ struct DraftEditor: View {
           Text(LocalizedStringKey(timing.titleKey)).tag(timing)
         }
       }
+      .sensoryFeedback(.selection, trigger: configuration.timing)
       .accessibilityIdentifier("draft.editor.schedule")
       if [.once, .weekly].contains(configuration.timing) {
         DatePicker(
@@ -632,7 +642,9 @@ struct DraftEditor: View {
           isOn: Binding(
             get: { sources.contains(source.id) },
             set: { if $0 { sources.insert(source.id) } else { sources.remove(source.id) } }
-          ))
+          )
+        )
+        .sensoryFeedback(.selection, trigger: sources.contains(source.id))
       }
     case .actions:
       ForEach(AutomationConfiguration.Action.allCases, id: \.self) { action in
@@ -647,7 +659,9 @@ struct DraftEditor: View {
                 configuration.actions.remove(action)
               }
             }
-          ))
+          )
+        )
+        .sensoryFeedback(.selection, trigger: configuration.actions.contains(action))
       }
     }
   }
@@ -680,11 +694,13 @@ struct DraftEditor: View {
     else {
       invalid = true
       validationFocused = true
+      PrototypeHaptics.error()
       AccessibilityNotification.Announcement(locale.appString("draft.validation")).post()
       return
     }
     invalid = false
     titleFocused = false
+    PrototypeHaptics.success()
     withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) { saved = true }
     AccessibilityNotification.Announcement(locale.appString("action.saved")).post()
   }

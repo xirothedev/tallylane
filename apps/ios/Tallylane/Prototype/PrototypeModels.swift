@@ -148,9 +148,9 @@ public enum PrototypeTaskBadge: Equatable {
   public var titleKey: String {
     switch self {
     case .backlog: "status.backlog"
-    case .notStarted: "inbox.task.notStarted"
-    case .inProgress: "inbox.task.inProgress"
-    case .completed: "inbox.task.completed"
+    case .notStarted: "status.todo"
+    case .inProgress: "status.inProgress"
+    case .completed: "status.completed"
     }
   }
 }

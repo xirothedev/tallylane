@@ -62,8 +62,11 @@ struct AutomationCloudIntakeSheet: View {
         NavigationLink("automation.cloud.policy") { PrivacyNoticeView() }
       }
       Section {
-        Button("automation.cloud.send") { start() }
-          .accessibilityIdentifier("automation.cloud.send")
+        Button("automation.cloud.send") {
+          PrototypeHaptics.impact()
+          start()
+        }
+        .accessibilityIdentifier("automation.cloud.send")
       }
     }
   }
@@ -84,7 +87,10 @@ struct AutomationCloudIntakeSheet: View {
         ProgressView()
       case .failed:
         Label("automation.cloud.failed", systemImage: "exclamationmark.triangle")
-        Button("automation.cloud.retry") { start() }
+        Button("automation.cloud.retry") {
+          PrototypeHaptics.impact()
+          start()
+        }
       default:
         ProgressView("automation.cloud.waiting")
       }
@@ -93,6 +99,7 @@ struct AutomationCloudIntakeSheet: View {
         task?.cancel()
         intake?.reset()
         phase = .consent
+        PrototypeHaptics.warning()
       }
     }
     .padding()
@@ -102,6 +109,7 @@ struct AutomationCloudIntakeSheet: View {
   private func start() {
     guard let intake = CloudAutomationConfiguration.intake() else {
       phase = .failed
+      PrototypeHaptics.error()
       return
     }
     self.intake = intake
@@ -116,10 +124,14 @@ struct AutomationCloudIntakeSheet: View {
         onDraft(title, instructions, revisionID)
       case .failed:
         phase = .failed
+        PrototypeHaptics.error()
       case .idle, .sending, .streaming:
         break
       }
-      if case .completed = intake.state { dismiss() }
+      if case .completed = intake.state {
+        PrototypeHaptics.success()
+        dismiss()
+      }
     }
   }
 }

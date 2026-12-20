@@ -13,6 +13,21 @@ final class InboxLifecycleTests: XCTestCase {
       publishedAt: Date(timeIntervalSinceReferenceDate: age))
   }
 
+  func testSampleInboxUsesLifecycleOrder() {
+    let store = PrototypeStore()
+    let ordered = store.orderedInbox.map(\.id)
+
+    XCTAssertEqual(ordered, InboxOrdering.ordered(store.inbox).map(\.id))
+    XCTAssertNotEqual(store.inbox.map(\.id), ordered)
+    XCTAssertEqual(ordered.first, "task-check")
+    XCTAssertGreaterThan(
+      ordered.firstIndex(of: "rent-proposal") ?? -1,
+      ordered.firstIndex(of: "suggestion-cash") ?? .max)
+    XCTAssertGreaterThan(
+      ordered.firstIndex(of: "task-draft") ?? -1,
+      ordered.firstIndex(of: "review-item") ?? .max)
+  }
+
   func testInboxOrdersActionableThenUnreadThenReadAndNewestFirst() {
     let items = [
       makeItem(id: "read", read: true, outcome: .pending, age: 900),

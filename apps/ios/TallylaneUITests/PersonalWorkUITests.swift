@@ -217,6 +217,7 @@ import XCTest
     tap(app.buttons["dock.document.create"])
     XCTAssertTrue(search.waitForExistence(timeout: 8))
     capture("iphone-document-destination-popup")
+    tap(search)
     search.typeText("Quarterly")
     XCTAssertTrue(app.buttons["document.location.personal"].waitForNonExistence(timeout: 5))
     let project = app.buttons.matching(
@@ -238,6 +239,7 @@ import XCTest
     tap(app.buttons["task.documents.add"])
     tap(app.buttons["Link Document"].firstMatch)
     XCTAssertTrue(search.waitForExistence(timeout: 8))
+    tap(search)
     search.typeText("Quarterly")
     let link = app.buttons.matching(
       NSPredicate(format: "identifier BEGINSWITH 'document.link.result.'")

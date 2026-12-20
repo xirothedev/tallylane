@@ -101,13 +101,16 @@ import Foundation
         publishedAt: daysAgo(13)),
       .init(
         id: "suggestion-cash", kind: .review, titleKey: "fixture.cash.title",
-        bodyKey: "fixture.cash.summary", sourceIDs: [], workID: "review-cash"),
+        bodyKey: "fixture.cash.summary", sourceIDs: [], workID: "review-cash",
+        publishedAt: daysAgo(2)),
       .init(
         id: "suggestion-recurring", kind: .review, titleKey: "fixture.recurring.title",
-        bodyKey: "fixture.recurring.summary", sourceIDs: rentSources, workID: "review-recurring"),
+        bodyKey: "fixture.recurring.summary", sourceIDs: rentSources, workID: "review-recurring",
+        publishedAt: daysAgo(4)),
       .init(
         id: "suggestion-coverage", kind: .review, titleKey: "fixture.coverage.title",
-        bodyKey: "fixture.coverage.summary", sourceIDs: [], workID: "review-coverage"),
+        bodyKey: "fixture.coverage.summary", sourceIDs: [], workID: "review-coverage",
+        publishedAt: daysAgo(6)),
       .init(
         id: "sample-result", kind: .result, titleKey: "inbox.result.title",
         bodyKey: "inbox.result.body", sourceIDs: rentSources, workID: "weekly-check",

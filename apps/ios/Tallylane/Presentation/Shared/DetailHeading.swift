@@ -16,9 +16,9 @@ struct DetailHeading<Heading: View, Actions: View>: View {
         .font(.title2.weight(.semibold))
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityAddTraits(.isHeader)
-      HStack(spacing: 0) { actions }
+      HStack(spacing: 8) { actions }
         .fixedSize()
-        .modifier(GlassControlSurface(shape: Capsule(), interactive: !reduceMotion))
+        .labelStyle(.iconOnly)
     }
   }
 }
