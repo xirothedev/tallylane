@@ -22,7 +22,10 @@ struct DocumentsView: View {
               NavigationLink {
                 ProjectDetail(id: project.id)
               } label: {
-                CompactRow(symbol: project.icon.symbol, symbolColor: project.tint.color) {
+                CompactRow(
+                  symbol: project.icon.symbol, symbolColor: project.tint.color,
+                  showsDisclosure: true
+                ) {
                   Text(project.title)
                     .font(.subheadline.weight(.semibold))
                     .modifier(CompactRowText())
@@ -38,7 +41,10 @@ struct DocumentsView: View {
               NavigationLink {
                 PersonalDocumentDetail(id: document.id)
               } label: {
-                CompactRow(symbol: "doc.text", symbolColor: PrototypeTheme.secondaryText) {
+                CompactRow(
+                  symbol: "doc.text", symbolColor: PrototypeTheme.secondaryText,
+                  showsDisclosure: true
+                ) {
                   Text(document.title)
                     .font(.subheadline.weight(.semibold))
                     .modifier(CompactRowText(lines: 2))
@@ -57,6 +63,7 @@ struct DocumentsView: View {
     }
     .listStyle(.insetGrouped)
     .scrollContentBackground(.hidden)
+    .navigationLinkIndicatorVisibility(.hidden)
     .modifier(MainPageStyle(title: "navigation.documents"))
     .searchable(
       text: $query, placement: .navigationBarDrawer(displayMode: .always),
@@ -131,7 +138,8 @@ struct ProjectLabel: View {
     Label {
       Text(project.title)
     } icon: {
-      Image(systemName: project.icon.symbol)
+      PrototypeGlyph(symbol: project.icon.symbol)
+        .frame(width: 17, height: 17)
         .foregroundStyle(project.tint.color)
         .accessibilityHidden(true)
     }
@@ -163,7 +171,7 @@ struct ProjectDetail: View {
             NavigationLink {
               WorkDetailView(itemID: item.id)
             } label: {
-              WorkRow(item: item)
+              WorkRow(item: item, showsDisclosure: true)
             }
           }
           Button("dock.task.create", systemImage: "plus") { creatingTask = true }
@@ -173,7 +181,10 @@ struct ProjectDetail: View {
             NavigationLink {
               PersonalDocumentDetail(id: document.id)
             } label: {
-              CompactRow(symbol: "doc.text", symbolColor: PrototypeTheme.secondaryText) {
+              CompactRow(
+                symbol: "doc.text", symbolColor: PrototypeTheme.secondaryText,
+                showsDisclosure: true
+              ) {
                 Text(document.title)
                   .font(.subheadline.weight(.semibold))
                   .modifier(CompactRowText(lines: 2))
@@ -184,6 +195,7 @@ struct ProjectDetail: View {
             .accessibilityIdentifier("project.document.create")
         }
       }
+      .navigationLinkIndicatorVisibility(.hidden)
       .modifier(CompactDockClearance())
       .navigationTitle(project.title)
       .navigationBarTitleDisplayMode(.inline)
@@ -300,8 +312,8 @@ struct ProjectEditor: View {
     action: @escaping () -> Void
   ) -> some View {
     Button(action: action) {
-      Image(systemName: symbol)
-        .font(.callout.weight(.semibold))
+      PrototypeGlyph(symbol: symbol)
+        .frame(width: 18, height: 18)
         .foregroundStyle(tint)
         .frame(width: 44, height: 44)
         .background(tint.opacity(selected ? 0.18 : 0.06), in: .rect(cornerRadius: 12))

@@ -105,8 +105,8 @@ struct CompactDock: View {
           searchFocus.wrappedValue = false
           panel = .create
         } label: {
-          Image(systemName: "plus")
-            .font(.system(size: 20, weight: .medium))
+          PrototypeGlyph(symbol: "plus", weight: .bold)
+            .frame(width: 20, height: 20)
             .frame(width: 52, height: 52)
             .contentShape(Circle())
         }
@@ -124,8 +124,8 @@ struct CompactDock: View {
       panel = .destinations
     } label: {
       HStack(spacing: 4) {
-        Image(systemName: "gearshape")
-          .font(.system(size: 19, weight: .medium))
+        PrototypeGlyph(symbol: "gearshape", weight: isSecondaryDestination ? .fill : .regular)
+          .frame(width: 22, height: 22)
         if isSecondaryDestination {
           Image(systemName: "chevron.up.chevron.down")
             .font(.system(size: 8, weight: .semibold))
@@ -225,8 +225,8 @@ struct CompactDock: View {
   ) -> some View {
     Button(action: action) {
       HStack(spacing: 12) {
-        Image(systemName: symbol)
-          .font(.system(size: 16, weight: .semibold))
+        PrototypeGlyph(symbol: symbol)
+          .frame(width: 18, height: 18)
           .frame(width: 24)
           .accessibilityHidden(true)
         Text(title).font(.body.weight(.medium))
@@ -261,8 +261,8 @@ struct CompactDock: View {
     return Button {
       select(item)
     } label: {
-      Image(systemName: item.symbol)
-        .font(.system(size: 19, weight: .medium))
+      PrototypeGlyph(symbol: item.symbol, weight: selected ? .fill : .regular)
+        .frame(width: 22, height: 22)
         .foregroundStyle(selected ? PrototypeTheme.accent : Color.primary)
         .frame(minWidth: 44, idealWidth: 56, maxWidth: 72, minHeight: 44, maxHeight: 44)
         .background {

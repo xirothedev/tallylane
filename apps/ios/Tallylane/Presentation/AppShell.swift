@@ -383,8 +383,8 @@ struct AppShell: View {
           }
           .accessibilityIdentifier("dock.automation.create")
         } label: {
-          Image(systemName: "plus")
-            .font(.system(size: 16, weight: .semibold))
+          PrototypeGlyph(symbol: "plus", weight: .bold)
+            .frame(width: 16, height: 16)
             .accessibilityLabel(Text("dock.add"))
         }
         .accessibilityIdentifier("dock.add")
@@ -498,9 +498,12 @@ struct AppShell: View {
   }
 
   @ViewBuilder private func sidebarLabel(_ destination: AppDestination) -> some View {
-    let icon = Image(systemName: destination.symbol)
-      .foregroundStyle(selection == destination ? .white : PrototypeTheme.sidebarIcon)
-      .accessibilityHidden(true)
+    let icon = PrototypeGlyph(
+      symbol: destination.symbol, weight: selection == destination ? .fill : .regular
+    )
+    .frame(width: 18, height: 18)
+    .foregroundStyle(selection == destination ? .white : PrototypeTheme.sidebarIcon)
+    .accessibilityHidden(true)
     if dynamicTypeSize.isAccessibilitySize {
       VStack(alignment: .leading, spacing: 4) {
         icon
@@ -744,8 +747,8 @@ private struct ChatToolbarButton: View {
 
   var body: some View {
     let button = Button(action: action) {
-      Image(systemName: AppDestination.chat.symbol)
-        .font(.system(size: 16, weight: .semibold))
+      PrototypeGlyph(symbol: AppDestination.chat.symbol)
+        .frame(width: 18, height: 18)
         .frame(minWidth: 44, minHeight: 44)
         .contentShape(Rectangle())
     }

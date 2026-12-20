@@ -68,6 +68,7 @@ struct SearchView<Detail: View>: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .navigationLinkIndicatorVisibility(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .transition(.opacity)
       }
@@ -101,7 +102,10 @@ struct SearchView<Detail: View>: View {
   }
 
   private func resultLabel(_ hit: SearchHit) -> some View {
-    CompactRow(symbol: hit.symbol, symbolColor: hit.symbolColor ?? PrototypeTheme.secondaryText) {
+    CompactRow(
+      symbol: hit.symbol, symbolColor: hit.symbolColor ?? PrototypeTheme.secondaryText,
+      showsDisclosure: true
+    ) {
       VStack(alignment: .leading, spacing: 3) {
         Group {
           if let title = hit.customTitle {
@@ -200,8 +204,9 @@ struct SearchField: View {
 
   var body: some View {
     let field = HStack(spacing: 8) {
-      Image(systemName: "magnifyingglass")
-        .foregroundStyle(focus.wrappedValue ? PrototypeTheme.accent : .secondary)
+      PrototypeGlyph(symbol: "magnifyingglass")
+        .frame(width: 17, height: 17)
+        .foregroundStyle(focus.wrappedValue ? PrototypeTheme.accent : PrototypeTheme.secondaryText)
         .accessibilityHidden(true)
       TextField("search.prompt", text: $query)
         .textFieldStyle(.plain)

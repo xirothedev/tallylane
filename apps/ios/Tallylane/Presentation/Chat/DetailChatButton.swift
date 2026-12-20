@@ -38,8 +38,8 @@ struct DetailChatButton: View {
     Button {
       selection.wrappedValue = route
     } label: {
-      Image(systemName: isAutomation ? "bubble.left" : AppDestination.chat.symbol)
-        .font(.system(size: 16, weight: .medium))
+      PrototypeGlyph(symbol: isAutomation ? "bubble.left" : AppDestination.chat.symbol)
+        .frame(width: 18, height: 18)
         .frame(width: 44, height: 44)
         .contentShape(Circle())
         .matchedTransitionSource(id: route, in: transition) { source in

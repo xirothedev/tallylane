@@ -162,13 +162,18 @@ struct CompactRow<Content: View>: View {
   let symbol: String
   let symbolColor: Color
   var taskBadge: PrototypeTaskBadge?
+  var showsDisclosure = false
   @ScaledMetric(relativeTo: .body) private var symbolSize: CGFloat = 32
+  @ScaledMetric(relativeTo: .body) private var glyphSize: CGFloat = 17
   @ViewBuilder var content: Content
 
   var body: some View {
     HStack(spacing: 12) {
       leadingMark
       content.frame(maxWidth: .infinity, alignment: .leading)
+      if showsDisclosure {
+        PrototypeDisclosureIndicator()
+      }
     }
     .frame(minHeight: 52)
     .padding(.vertical, 6)
@@ -178,8 +183,9 @@ struct CompactRow<Content: View>: View {
 
   private var leadingMark: some View {
     let side = min(symbolSize, 44)
-    return Image(systemName: symbol)
-      .font(.subheadline.weight(.semibold))
+    let glyph = min(glyphSize, side * 0.56)
+    return PrototypeGlyph(symbol: symbol, weight: .bold)
+      .frame(width: glyph, height: glyph)
       .foregroundStyle(symbolColor)
       .frame(width: side, height: side)
       .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
@@ -189,12 +195,15 @@ struct CompactRow<Content: View>: View {
       }
       .overlay(alignment: .bottomTrailing) {
         if let taskBadge {
-          Image(systemName: taskBadge.symbol)
-            .font(.system(size: 10, weight: .semibold))
-            .foregroundStyle(PrototypeTheme.accent)
-            .padding(3)
-            .background(PrototypeTheme.surface, in: Circle())
-            .offset(x: 3, y: 3)
+          PrototypeGlyph(
+            symbol: taskBadge.symbol,
+            weight: taskBadge == .completed ? .fill : .bold
+          )
+          .frame(width: 10, height: 10)
+          .foregroundStyle(PrototypeTheme.accent)
+          .padding(3)
+          .background(PrototypeTheme.surface, in: Circle())
+          .offset(x: 3, y: 3)
         }
       }
       .accessibilityHidden(true)
@@ -250,11 +259,14 @@ struct CollectionSectionTitle: View {
 struct WorkRow: View {
   @Environment(\.locale) private var locale
   let item: PrototypeWorkItem
+  var showsDisclosure = false
 
   var body: some View {
     CompactRow(
       symbol: item.status.symbol,
-      symbolColor: item.status == .approvedDemo ? PrototypeTheme.accent : .secondary
+      symbolColor: item.status == .approvedDemo
+        ? PrototypeTheme.accent : PrototypeTheme.secondaryText,
+      showsDisclosure: showsDisclosure
     ) {
       VStack(alignment: .leading, spacing: 3) {
         WorkItemTitle(item: item)
@@ -311,13 +323,15 @@ struct CitationList: View {
         if let source = store.source(id) {
           SourceDetailButton(source: source, formSizing: true) {
             HStack(spacing: 8) {
-              Label(LocalizedStringKey(source.titleKey), systemImage: "doc.text")
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                .multilineTextAlignment(.leading)
-              Image(systemName: "chevron.forward")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(PrototypeTheme.secondaryText)
-                .accessibilityHidden(true)
+              Label {
+                Text(LocalizedStringKey(source.titleKey))
+              } icon: {
+                PrototypeGlyph(symbol: "doc.text")
+                  .frame(width: 16, height: 16)
+              }
+              .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+              .multilineTextAlignment(.leading)
+              PrototypeDisclosureIndicator()
             }
           }
           .accessibilityIdentifier("source.\(contextID).\(id)")
@@ -326,11 +340,16 @@ struct CitationList: View {
         }
       }
     } label: {
-      Label("citations.title", systemImage: "link")
-        .font(.subheadline.weight(.semibold))
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-        .contentShape(Rectangle())
-        .accessibilityIdentifier("citations.\(contextID)")
+      Label {
+        Text("citations.title")
+      } icon: {
+        PrototypeGlyph(symbol: "link")
+          .frame(width: 16, height: 16)
+      }
+      .font(.subheadline.weight(.semibold))
+      .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+      .contentShape(Rectangle())
+      .accessibilityIdentifier("citations.\(contextID)")
     }
     .padding(.horizontal, 14)
     .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: 14))

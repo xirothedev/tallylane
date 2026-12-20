@@ -1,5 +1,5 @@
 {
-  "originHash" : "c39c385775aafe0861c935f26f36c895c04698eccd97b6d10e6e99ba66c6a63c",
+  "originHash" : "f56bf1b2c457c3a92a18c5f69d46aa6bc1a51e1f4e3f49f7b4da9895b3dc140d",
   "pins" : [
     {
       "identity" : "grdb.swift",
@@ -17,6 +17,15 @@
       "state" : {
         "revision" : "c03dcb4f8314e6916e94e2764294278df6ef7cac",
         "version" : "1.7.3"
+      }
+    },
+    {
+      "identity" : "swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/phosphor-icons/swift.git",
+      "state" : {
+        "revision" : "9a9467181782bbe319ad4935d0993c77cd8a5fbc",
+        "version" : "2.1.0"
       }
     }
   ],

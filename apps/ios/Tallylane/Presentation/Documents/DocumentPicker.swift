@@ -96,7 +96,8 @@ struct DocumentPicker: View {
 
   private var searchField: some View {
     HStack(spacing: 10) {
-      Image(systemName: "magnifyingglass")
+      PrototypeGlyph(symbol: "magnifyingglass")
+        .frame(width: 17, height: 17)
         .foregroundStyle(PrototypeTheme.secondaryText)
         .accessibilityHidden(true)
       TextField(prompt, text: $query)
@@ -201,7 +202,8 @@ struct DocumentPicker: View {
   }
 
   private func destinationIcon(_ symbol: String, color: Color) -> some View {
-    Image(systemName: symbol)
+    PrototypeGlyph(symbol: symbol)
+      .frame(width: 18, height: 18)
       .foregroundStyle(color)
       .accessibilityHidden(true)
   }
@@ -216,11 +218,7 @@ struct DocumentPicker: View {
       HStack {
         title()
         Spacer(minLength: 4)
-        Image(systemName: "chevron.forward")
-          .font(.caption.weight(.semibold))
-          .foregroundStyle(PrototypeTheme.secondaryText)
-          .opacity(0.9)
-          .accessibilityHidden(true)
+        PrototypeDisclosureIndicator()
       }
       .padding(.horizontal, 10)
       .padding(.vertical, 8)

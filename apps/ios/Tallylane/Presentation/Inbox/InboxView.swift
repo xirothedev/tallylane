@@ -7,6 +7,7 @@ struct InboxView: View {
   var draftEntries: [DraftInboxEntry] = []
   var onOpenDraft: ((UUID) -> Void)?
   @Environment(PrototypeStore.self) private var store
+  @Environment(\.prototypeWide) private var wide
   @State private var showingDismissed = false
 
   var body: some View {
@@ -21,7 +22,10 @@ struct InboxView: View {
                 Button {
                   onOpenDraft?(entry.id)
                 } label: {
-                  CompactRow(symbol: "doc.badge.clock", symbolColor: PrototypeTheme.accent) {
+                  CompactRow(
+                    symbol: "doc.badge.clock", symbolColor: PrototypeTheme.accent,
+                    showsDisclosure: true
+                  ) {
                     VStack(alignment: .leading, spacing: 3) {
                       Text("entry.drafts.inbox.item")
                         .font(.subheadline.weight(.semibold))
@@ -52,6 +56,7 @@ struct InboxView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .navigationLinkIndicatorVisibility(.hidden)
         .accessibilityIdentifier("inbox.content")
       }
     }
@@ -64,12 +69,14 @@ struct InboxView: View {
         Button {
           onSelect(item.id)
         } label: {
-          InboxRow(item: item, taskBadge: store.taskBadge(for: item))
+          InboxRow(
+            item: item, taskBadge: store.taskBadge(for: item), showsDisclosure: !wide)
         }
         .buttonStyle(.plain)
       } else {
         NavigationLink(value: PrototypeRoute.inbox(item.id)) {
-          InboxRow(item: item, taskBadge: store.taskBadge(for: item))
+          InboxRow(
+            item: item, taskBadge: store.taskBadge(for: item), showsDisclosure: true)
         }
       }
     }
@@ -112,14 +119,17 @@ private struct InboxStateActions: View {
 private struct InboxRow: View {
   let item: PrototypeInboxItem
   let taskBadge: PrototypeTaskBadge?
+  var showsDisclosure = false
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Environment(\.calendar) private var calendar
+  @Environment(\.locale) private var locale
 
   var body: some View {
     CompactRow(
       symbol: item.kind.symbol,
       symbolColor: item.isRead ? PrototypeTheme.secondaryText : PrototypeTheme.accent,
-      taskBadge: taskBadge
+      taskBadge: taskBadge,
+      showsDisclosure: showsDisclosure
     ) {
       Group {
         if dynamicTypeSize.isAccessibilitySize {
@@ -153,10 +163,10 @@ private struct InboxRow: View {
           .foregroundStyle(.primary)
           .modifier(CompactRowText(lines: 2))
       }
-      Text(LocalizedStringKey(item.bodyKey))
+      Text(verbatim: listSummary)
         .font(.caption)
         .foregroundStyle(PrototypeTheme.secondaryText)
-        .modifier(CompactRowText(lines: 2))
+        .modifier(CompactRowText(lines: 4))
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }
@@ -173,6 +183,15 @@ private struct InboxRow: View {
           .accessibilityIdentifier("inbox.age.\(item.id)")
       }
     }
+  }
+
+  private var listSummary: String {
+    locale.appString(String.LocalizationValue(item.bodyKey))
+      .replacingOccurrences(of: "**", with: "")
+      .split(whereSeparator: \.isNewline)
+      .map { $0.trimmingCharacters(in: .whitespaces) }
+      .filter { !$0.isEmpty }
+      .joined(separator: " ")
   }
 
   private var accessibilityStatus: Text {
@@ -208,10 +227,15 @@ struct InboxDetailView: View {
           VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 8) {
               if item.kind != .draft {
-                Label(item.kind.detailLabel, systemImage: item.kind.symbol)
-                  .font(.subheadline.weight(.medium))
-                  .foregroundStyle(PrototypeTheme.secondaryText)
-                  .accessibilityIdentifier("inbox.detail.kind")
+                Label {
+                  Text(item.kind.detailLabel)
+                } icon: {
+                  PrototypeGlyph(symbol: item.kind.symbol)
+                    .frame(width: 16, height: 16)
+                }
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(PrototypeTheme.secondaryText)
+                .accessibilityIdentifier("inbox.detail.kind")
               }
               DetailHeading {
                 Text(LocalizedStringKey(item.titleKey))
@@ -231,9 +255,14 @@ struct InboxDetailView: View {
                 .accessibilityIdentifier("inbox.detail.actions")
               }
               if let task = store.taskBadge(for: item) {
-                Label(LocalizedStringKey(task.titleKey), systemImage: task.symbol)
-                  .font(.subheadline)
-                  .foregroundStyle(PrototypeTheme.secondaryText)
+                Label {
+                  Text(LocalizedStringKey(task.titleKey))
+                } icon: {
+                  PrototypeGlyph(symbol: task.symbol)
+                    .frame(width: 16, height: 16)
+                }
+                .font(.subheadline)
+                .foregroundStyle(PrototypeTheme.secondaryText)
               }
             }
             if let draft { DraftProperties(item: draft) }
@@ -241,9 +270,14 @@ struct InboxDetailView: View {
               .textSelection(.enabled)
             CitationList(sourceIDs: item.sourceIDs, contextID: item.id)
             if item.outcome == .dismissed {
-              Label("inbox.dismissed", systemImage: "tray.and.arrow.down")
-                .font(.subheadline)
-                .foregroundStyle(PrototypeTheme.secondaryText)
+              Label {
+                Text("inbox.dismissed")
+              } icon: {
+                PrototypeGlyph(symbol: "tray.and.arrow.down")
+                  .frame(width: 16, height: 16)
+              }
+              .font(.subheadline)
+              .foregroundStyle(PrototypeTheme.secondaryText)
             } else if let draft {
               DraftSummary(item: draft, showsProperties: false)
             } else {

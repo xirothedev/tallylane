@@ -196,8 +196,8 @@ struct ChatPlaceholderView: View {
             #endif
             if !hasConversationContent {
               VStack(spacing: 18) {
-                Image(systemName: AppDestination.chat.symbol)
-                  .font(.largeTitle)
+                PrototypeGlyph(symbol: AppDestination.chat.symbol)
+                  .frame(width: 34, height: 34)
                   .foregroundStyle(PrototypeTheme.accent)
                   .accessibilityHidden(true)
                 Text(
@@ -1194,8 +1194,7 @@ struct ChatPlaceholderView: View {
     return Button {
       store.react(helpful, to: id, automationID: automationID)
     } label: {
-      responseIcon(helpful ? "hand.thumbsup" : "hand.thumbsdown")
-        .symbolVariant(selected ? .fill : .none)
+      responseIcon(helpful ? "hand.thumbsup" : "hand.thumbsdown", filled: selected)
         .foregroundStyle(selected ? PrototypeTheme.accent : PrototypeTheme.secondaryText)
     }
     .accessibilityLabel(Text(helpful ? "inbox.helpful" : "inbox.unhelpful"))
@@ -1203,9 +1202,9 @@ struct ChatPlaceholderView: View {
     .accessibilityAddTraits(selected ? .isSelected : [])
   }
 
-  private func responseIcon(_ symbol: String) -> some View {
-    Image(systemName: symbol)
-      .font(.system(size: 15, weight: .medium))
+  private func responseIcon(_ symbol: String, filled: Bool = false) -> some View {
+    PrototypeGlyph(symbol: symbol, weight: filled ? .fill : .regular)
+      .frame(width: 16, height: 16)
       .frame(width: 44, height: 44)
       .contentShape(Rectangle())
   }

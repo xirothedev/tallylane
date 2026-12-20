@@ -21,13 +21,16 @@ struct PendingCapturesView: View {
               readError = nil
             }
           } label: {
-            CompactRow(symbol: "tray.and.arrow.down", symbolColor: .secondary) {
+            CompactRow(
+              symbol: "tray.and.arrow.down", symbolColor: PrototypeTheme.secondaryText,
+              showsDisclosure: true
+            ) {
               VStack(alignment: .leading, spacing: 3) {
                 CaptureTitle(capture: capture)
                   .font(.subheadline.weight(.medium))
                   .modifier(CompactRowText())
                 Text(capture.receivedAt, format: .dateTime.day().month().hour().minute())
-                  .font(.caption).foregroundStyle(.secondary)
+                  .font(.caption).foregroundStyle(PrototypeTheme.secondaryText)
               }
             }
           }
@@ -53,6 +56,7 @@ struct PendingCapturesView: View {
       }
     }
     .disabled(deleting)
+    .navigationLinkIndicatorVisibility(.hidden)
     .modifier(MainPageStyle(title: "captures.title"))
     .task(id: scenePhase) {
       if scenePhase == .active { await refresh() }

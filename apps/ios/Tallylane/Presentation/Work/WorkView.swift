@@ -24,7 +24,9 @@ struct WorkView: View {
         List {
           if draftCount > 0, let onOpenDrafts {
             Button(action: onOpenDrafts) {
-              CompactRow(symbol: "tray.full", symbolColor: PrototypeTheme.accent) {
+              CompactRow(
+                symbol: "tray.full", symbolColor: PrototypeTheme.accent, showsDisclosure: true
+              ) {
                 HStack(spacing: 8) {
                   Text("entry.drafts.work.item")
                     .font(.subheadline.weight(.semibold))
@@ -47,6 +49,7 @@ struct WorkView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .navigationLinkIndicatorVisibility(.hidden)
         .accessibilityIdentifier("work.content")
       }
     }
@@ -153,6 +156,7 @@ struct WorkItemLink: View {
   let item: PrototypeWorkItem
   var onSelect: ((String) -> Void)?
   var selectedID: String?
+  @Environment(\.prototypeWide) private var wide
 
   var body: some View {
     Group {
@@ -160,12 +164,12 @@ struct WorkItemLink: View {
         Button {
           onSelect(item.id)
         } label: {
-          WorkRow(item: item)
+          WorkRow(item: item, showsDisclosure: !wide)
         }
         .buttonStyle(.plain)
       } else {
         NavigationLink(value: PrototypeRoute.work(item.id)) {
-          WorkRow(item: item)
+          WorkRow(item: item, showsDisclosure: true)
         }
       }
     }
@@ -193,6 +197,7 @@ struct WorkSectionView: View {
     }
     .listStyle(.plain)
     .scrollContentBackground(.hidden)
+    .navigationLinkIndicatorVisibility(.hidden)
     .modifier(CompactDockClearance())
     .background(wide ? PrototypeTheme.page : PrototypeTheme.canvas)
     .navigationTitle(LocalizedStringKey(section.titleKey))
