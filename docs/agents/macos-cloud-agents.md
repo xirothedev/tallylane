@@ -68,8 +68,11 @@ Tools/ios.sh cleanup                   # shut down the Tallylane Verify simulato
   xcrun simctl list devices available
   ```
 
-  Xcode 27.2 ships iOS 27 simulators. An iOS 18.x runtime may be absent; if it
-  is, an iOS 18 launch stays [U].
+  Xcode 27.2 ships iOS 27 simulators. On 2026-12-20 the VM had iOS 26.5 and
+  iOS 27.2 only (no iOS 18.x runtime), so an iOS 18 launch stays [U]. The
+  wrapper's default device `Tallylane Verify iPhone 20261206` is not
+  preinstalled; the environment's start script creates it, or pass
+  `--device "iPhone 18 Pro"`.
 - Portable Swift package tests (fast, also pass on Linux): `swift test --jobs 1`
   from `apps/ios`.
 - Static checks, from the repository root:
@@ -164,6 +167,30 @@ which runtimes the VM actually had, and mark the rest [U].
    summary for UI changes. Follow `AGENTS.md` and the design docs before
    changing displayed copy.
 
+## Smoke check (2026-12-20)
+
+First run on the macOS VM, after the environment's first successful Build:
+
+- Host: Darwin 25.6.0 arm64, Xcode 27.2 (27B52), Swift 6.4.2
+  (arm64-apple-macosx26.0), bun 1.5.0, actionlint 1.7.12, shellcheck 0.12.0.
+- Simulator runtimes: iOS 26.5 and iOS 27.2. Available iPhones on 27.2:
+  iPhone 18 Pro, iPhone 18 Pro Max, iPhone 17e, iPhone Air, iPhone 17;
+  iPads: iPad mini (A20 Pro), iPad Pro 13-inch (M5), iPad Pro 11-inch (M5),
+  iPad 27.2, iPad Air 13-inch (M4), iPad Air 11-inch (M4), iPad (A16).
+- Unit tests on iPhone 18 Pro / iOS 27.2: 490 XCTest cases (1 skipped) plus
+  11 Swift Testing cases, 0 failures. The skip is
+  `LedgerRepositoryTests.testSyntheticProtectedDirectoryAndSQLiteSidecarsHaveProtectionMetadata`
+  (protection metadata is unavailable).
+- `TallylaneUITests/AppShellTests`: 9 executed, 6 passed, 3 failed:
+  `testGeneralChatDraftSurvivesDismissal_WithTimeline_MultilineComposer`
+  (chat.open never appeared after tapping dock.add),
+  `testSendDismissesKeyboardAndClearsDraft` and
+  `testSendClearsDraftAndDoesNotResurrectOnReopen` (chat.composer never
+  appeared after send).
+- SwiftLint: the `SwiftLint.<arch>.zip` release asset is a Windows binary; the
+  macOS binary is `portable_swiftlint.zip` (universal). The environment install
+  now uses it.
+
 ## Known state and traps
 
 - Prototype stage: Work, Inbox and Chat are mostly sample data; manual entry,
@@ -171,10 +198,9 @@ which runtimes the VM actually had, and mark the rest [U].
   sample-data shell; Automation runs are mocks; CSV import, sync, sign-in and
   capture-to-ledger are not shipped.
 - On a fresh `swift test` run, `swiftlint` can scan nested generated
-  `.build` directories (for example `apps/ios/.build`) and report serious
-  violations in generated code. `.swiftlint.yml` excludes only the root
-  `.build`; add the nested paths or `**/.build` before treating those as real
-  findings. Tracked sources are clean.
+  `.build` directories (for example `apps/ios/.build`). `.swiftlint.yml`
+  now excludes them; keep the list current when adding a Swift package.
+  Tracked sources are clean.
 - `swift format lint` paths resolve from the repository root; running it from
   `apps/ios` silently lints nothing.
 - The platform wraps `core.hooksPath` (it may read
