@@ -20,7 +20,8 @@ then become read-only and changes go through pull requests.
 | Key | Purpose |
 | --- | --- |
 | `build` | Builds the base image from [.cursor/Dockerfile](../../.cursor/Dockerfile) |
-| `install` | Idempotent toolchain and dependency bootstrap |
+| `baseInstall` | Toolchain and system packages: apt packages, bun, SwiftLint, actionlint, PATH |
+| `install` | Idempotent repository bootstrap: submodules, dependencies, Turbo warm-up |
 | `start` | Enables the committed git hooks for the agent session |
 
 ## Base image
@@ -39,18 +40,28 @@ failure). The digest is used instead of a tag, so it also satisfies
 2. Update `SWIFT_IMAGE` in `Tools/ci-images.env` and the `FROM` line in
    `.cursor/Dockerfile` in one commit.
 
-## Install script
+## Base install script
 
-Runs on every full Build from the workspace root and must stay idempotent:
+Runs during each full Build from the workspace root and must stay idempotent.
+It holds what rarely changes, so the Build snapshot keeps the result and agent
+VMs do not rerun it; incremental Builds skip it entirely, so toolchain bumps
+need a full Build.
 
 - apt: `shellcheck` and `unzip` when missing (root, or `sudo` when not root).
-- bun `1.4.5`, the latest published release. `package.json` pins `1.4.6`, which has no Linux release asset yet; bump both once it is published.
-- SwiftLint `0.65.1` (the `SWIFTLINT_IMAGE` tag) and actionlint `v1.7.12` into
-  `~/.local/bin`.
+- bun `1.5.0`, matching `packageManager` in `package.json`.
+- SwiftLint at the tag in `SWIFTLINT_IMAGE` (`Tools/ci-images.env`) and
+  actionlint `v1.7.12` into `~/.local/bin`.
 - PATH lines in `~/.bashrc`, `~/.profile` and
   `/etc/profile.d/tallylane-tools.sh`, because exports do not persist between
   Builds and agent runs. Non-login shells may need the prefix added by hand.
-- `git submodule update --init --recursive` for the public `references/` upstreams.
+
+## Install script
+
+Runs during each Build, after the clone, and must stay idempotent because
+incremental Builds rerun it on the previous Build's snapshot:
+
+- `git submodule update --init --recursive --jobs 4` for the public
+  `references/` upstreams.
 - `bun install --frozen-lockfile --ignore-scripts` and a Turbo dry run. Drop
   `--ignore-scripts` only if a dependency needs a lifecycle script.
 
