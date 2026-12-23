@@ -1,0 +1,37 @@
+# Git metadata and submodule checkouts
+.git
+.gitmodules
+references
+
+# Installed and generated artifacts (rebuilt inside the image)
+node_modules
+**/node_modules
+.turbo
+**/.turbo
+**/dist
+**/.next
+**/out
+**/*.tsbuildinfo
+.vercel
+
+# Local secrets and machine-specific state
+.env
+.env.*
+!.env.example
+LocalExports
+PrivateFixtures
+.firecrawl
+DerivedData
+**/.build
+**/.swiftpm
+
+# Repository content not needed to build the container images
+.github
+.githooks
+.cursor
+.kiro
+Benchmarks
+Tools
+docs/**
+!docs/handoffs
+!docs/handoffs/**

@@ -1,0 +1,54 @@
+name: tallylane
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: tallylane
+      POSTGRES_PASSWORD: tallylane
+      POSTGRES_DB: tallylane
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tallylane -d tallylane"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # One-shot schema migration; reuses the build stage, which ships the Prisma CLI.
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: build
+    command: ["sh", "-c", "cd apps/api && bunx --bun prisma migrate deploy"]
+    environment:
+      DATABASE_URL: postgresql://tallylane:tallylane@postgres:5432/tallylane?schema=public
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      NODE_ENV: production
+      API_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://tallylane:tallylane@postgres:5432/tallylane?schema=public
+    ports:
+      - "3201:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    ports:
+      - "8080:8080"
+
+volumes:
+  postgres-data:
