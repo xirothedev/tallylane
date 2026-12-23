@@ -78,6 +78,23 @@ This sets `core.hooksPath` to `.githooks`:
 - `pre-push` runs the full fast checks over the repository (SwiftLint, Swift Format, actionlint, ShellCheck). It does not build or run tests; CI covers those.
 
 A hook stops with an install hint when a required tool is missing. Use `git commit --no-verify` or `git push --no-verify` to bypass a hook.
+### Containers
+
+`apps/api/Dockerfile` builds the NestJS API on Bun and `apps/web/Dockerfile` builds the static Next export served by nginx; both are multi-stage, run as non-root, and pin their base images by digest. Build from the repository root:
+
+```sh
+docker build -f apps/api/Dockerfile -t tallylane-api .
+docker build -f apps/web/Dockerfile -t tallylane-web .
+```
+
+`docker-compose.yml` runs PostgreSQL, applies the Prisma migrations, and starts the API on http://localhost:3201 and the web export on http://localhost:8080:
+
+```sh
+docker compose up --build
+```
+
+The API image serves `/health` (liveness) and `/ready` (database readiness), and reads the same environment variables as a local run; `DATABASE_URL` is required.
+
 ### Portable prototype checks
 
 `apps/ios/Package.swift` defines `TallylanePrototype`, the fixture-backed, session-only
