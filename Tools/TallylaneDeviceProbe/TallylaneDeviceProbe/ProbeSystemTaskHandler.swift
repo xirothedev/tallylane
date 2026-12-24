@@ -4,8 +4,9 @@
   import OSLog
 
   /// Owns the system callback while a single synthetic invocation is active.
+  ///
   /// The session arbitrates one completion; no database work runs in expiry.
-  private nonisolated final class ProbeSystemCompletion: @unchecked Sendable {
+  nonisolated private final class ProbeSystemCompletion: @unchecked Sendable {
     private let task: BGTask
     private let logger = Logger(
       subsystem: "dev.xirothedev.TallylaneDeviceProbe", category: "background")

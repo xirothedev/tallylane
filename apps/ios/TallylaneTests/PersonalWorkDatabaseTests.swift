@@ -121,7 +121,7 @@ import Testing
         try #require(store.item(id)), fields: .init(title: "Review spending", note: "")))
     let reopened = try open(folder)
     let task = try #require(reopened.item(id))
-    #expect(task.customSummary == "")
+    #expect(task.customSummary?.isEmpty == true)
   }
 
   @Test func legacyProjectUsesDefaultAppearanceAndPersistsNewAppearance() throws {

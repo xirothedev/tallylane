@@ -1,7 +1,7 @@
 #if canImport(Tallylane)
   import Foundation
-  import XCTest
   @testable import Tallylane
+  import XCTest
 
   @MainActor
   final class NotificationIngestTests: XCTestCase {
@@ -54,18 +54,18 @@
 
     func testUnparsedTextIsKeptForReview() {
       XCTAssertEqual(
-        NotificationIngest.consume(body: "🎁 Chuyển 10K - Mở quà lớn!", source: .mb), .review)
+        NotificationIngest.consume(body: "🎁 Chuyển 10K - Mở quà lớn!", source: .mbBank), .review)
     }
 
     func testOneTimeCodesAreMarkedSensitive() {
       XCTAssertEqual(
-        NotificationIngest.consume(body: "Mã OTP của bạn là 123456", source: .mb), .sensitive)
+        NotificationIngest.consume(body: "Mã OTP của bạn là 123456", source: .mbBank), .sensitive)
     }
 
     func testParsedTextIsRecorded() throws {
       guard
         case .recorded(let draft) = NotificationIngest.consume(
-          body: "TK <ACCOUNT>|GD: -20,000VND 09/12/26 09:35 |SD: 35,517VND", source: .mb)
+          body: "TK <ACCOUNT>|GD: -20,000VND 09/12/26 09:35 |SD: 35,517VND", source: .mbBank)
       else {
         return XCTFail("Expected a recorded draft")
       }

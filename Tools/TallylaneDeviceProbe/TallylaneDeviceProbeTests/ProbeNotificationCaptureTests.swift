@@ -1,7 +1,7 @@
 #if DEBUG
   import Foundation
-  import XCTest
   @testable import TallylaneDeviceProbe
+  import XCTest
 
   #if os(iOS)
     import AppIntents

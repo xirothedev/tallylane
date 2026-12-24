@@ -22,7 +22,14 @@ struct DocumentsView: View {
               NavigationLink {
                 ProjectDetail(id: project.id)
               } label: {
-                ProjectLabel(project: project)
+                CompactRow(
+                  symbol: project.icon.symbol, symbolColor: project.tint.color,
+                  showsDisclosure: true
+                ) {
+                  Text(project.title)
+                    .font(.subheadline.weight(.semibold))
+                    .modifier(CompactRowText())
+                }
               }
               .accessibilityIdentifier("project.row.\(project.id)")
             }
@@ -34,7 +41,14 @@ struct DocumentsView: View {
               NavigationLink {
                 PersonalDocumentDetail(id: document.id)
               } label: {
-                Label(document.title, systemImage: "doc.text")
+                CompactRow(
+                  symbol: "doc.text", symbolColor: PrototypeTheme.secondaryText,
+                  showsDisclosure: true
+                ) {
+                  Text(document.title)
+                    .font(.subheadline.weight(.semibold))
+                    .modifier(CompactRowText(lines: 2))
+                }
               }
               .accessibilityIdentifier("document.row.\(document.id)")
             }
@@ -49,6 +63,7 @@ struct DocumentsView: View {
     }
     .listStyle(.insetGrouped)
     .scrollContentBackground(.hidden)
+    .navigationLinkIndicatorVisibility(.hidden)
     .modifier(MainPageStyle(title: "navigation.documents"))
     .searchable(
       text: $query, placement: .navigationBarDrawer(displayMode: .always),
@@ -57,10 +72,16 @@ struct DocumentsView: View {
     .toolbar {
       ToolbarItem(placement: .primaryAction) {
         Menu {
-          Button("document.create", systemImage: "doc.badge.plus") { choosingLocation = true }
-            .accessibilityIdentifier("document.library.create")
-          Button("project.create", systemImage: "folder.badge.plus") { creatingProject = true }
-            .accessibilityIdentifier("project.library.create")
+          Button("document.create", systemImage: "doc.badge.plus") {
+            PrototypeHaptics.impact()
+            choosingLocation = true
+          }
+          .accessibilityIdentifier("document.library.create")
+          Button("project.create", systemImage: "folder.badge.plus") {
+            PrototypeHaptics.impact()
+            creatingProject = true
+          }
+          .accessibilityIdentifier("project.library.create")
         } label: {
           Label("action.add", systemImage: "plus")
         }
@@ -74,13 +95,14 @@ struct DocumentsView: View {
       onDismiss: {
         editor = pendingLocation
         pendingLocation = nil
+      },
+      content: {
+        DocumentPicker(mode: .location) { result in
+          guard case .location(let projectID) = result else { return }
+          pendingLocation = .init(projectID: projectID)
+        }
       }
-    ) {
-      DocumentPicker(mode: .location) { result in
-        guard case .location(let projectID) = result else { return }
-        pendingLocation = .init(projectID: projectID)
-      }
-    }
+    )
     .sheet(item: $editor) { request in
       DocumentEditor(request: request) { selectedDocument = $0 }
     }
@@ -123,7 +145,8 @@ struct ProjectLabel: View {
     Label {
       Text(project.title)
     } icon: {
-      Image(systemName: project.icon.symbol)
+      PrototypeGlyph(symbol: project.icon.symbol)
+        .frame(width: 17, height: 17)
         .foregroundStyle(project.tint.color)
         .accessibilityHidden(true)
     }
@@ -155,7 +178,7 @@ struct ProjectDetail: View {
             NavigationLink {
               WorkDetailView(itemID: item.id)
             } label: {
-              WorkRow(item: item)
+              WorkRow(item: item, showsDisclosure: true)
             }
           }
           Button("dock.task.create", systemImage: "plus") { creatingTask = true }
@@ -165,13 +188,21 @@ struct ProjectDetail: View {
             NavigationLink {
               PersonalDocumentDetail(id: document.id)
             } label: {
-              Label(document.title, systemImage: "doc.text")
+              CompactRow(
+                symbol: "doc.text", symbolColor: PrototypeTheme.secondaryText,
+                showsDisclosure: true
+              ) {
+                Text(document.title)
+                  .font(.subheadline.weight(.semibold))
+                  .modifier(CompactRowText(lines: 2))
+              }
             }
           }
           Button("document.create", systemImage: "plus") { editor = .init(projectID: id) }
             .accessibilityIdentifier("project.document.create")
         }
       }
+      .navigationLinkIndicatorVisibility(.hidden)
       .modifier(CompactDockClearance())
       .navigationTitle(project.title)
       .navigationBarTitleDisplayMode(.inline)
@@ -200,8 +231,10 @@ struct ProjectDetail: View {
       ) {
         Button("project.delete", role: .destructive) {
           if store.deleteProject(id) {
+            PrototypeHaptics.warning()
             dismiss()
           } else {
+            PrototypeHaptics.error()
             personalFailure = store.personalWorkFailureMessage
           }
         }
@@ -266,9 +299,11 @@ struct ProjectEditor: View {
       .composerToolbar(original == nil ? "project.create" : "project.edit", onCancel: cancel) {
         Button(original == nil ? "action.create" : "action.save") {
           if store.saveProject(draft, replacing: original) {
+            PrototypeHaptics.success()
             dismiss()
             onSave?(draft.id)
           } else {
+            PrototypeHaptics.error()
             saveFailed = true
           }
         }
@@ -288,8 +323,8 @@ struct ProjectEditor: View {
     action: @escaping () -> Void
   ) -> some View {
     Button(action: action) {
-      Image(systemName: symbol)
-        .font(.callout.weight(.semibold))
+      PrototypeGlyph(symbol: symbol)
+        .frame(width: 18, height: 18)
         .foregroundStyle(tint)
         .frame(width: 44, height: 44)
         .background(tint.opacity(selected ? 0.18 : 0.06), in: .rect(cornerRadius: 12))

@@ -1,7 +1,9 @@
 import Darwin
 import Foundation
 
-/// Synthetic-only experiment. Never use for real data until policy and device checks are approved.
+/// Synthetic-only experiment.
+///
+/// Never use for real data until policy and device checks are approved.
 enum LedgerStorage {
   enum OpenError: Error { case unavailable }
   static let protection = FileProtectionType.completeUntilFirstUserAuthentication
@@ -55,11 +57,11 @@ enum LedgerStorage {
           throw OpenError.unavailable
         }
         // The exclusively created file is empty until its protection has been checked.
-        let fd = open(
+        let descriptor = open(
           database.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC,
           mode_t(S_IRUSR | S_IWUSR))
-        guard fd >= 0 else { throw OpenError.unavailable }
-        guard close(fd) == 0 else { throw OpenError.unavailable }
+        guard descriptor >= 0 else { throw OpenError.unavailable }
+        guard close(descriptor) == 0 else { throw OpenError.unavailable }
         try manager.setAttributes([.protectionKey: protection], ofItemAtPath: database.path)
         try requireProtection(database, kind: .typeRegular)
         try requireBackupEligibility(database)

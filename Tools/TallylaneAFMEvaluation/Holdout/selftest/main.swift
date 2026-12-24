@@ -4,8 +4,8 @@ import Foundation
 // only: no model framework, no model call. Usage: selftest <path to SyntheticDailyFeed.swift>
 
 var failures = 0
-@MainActor func check(_ ok: Bool, _ name: String) {
-  if ok {
+@MainActor func check(_ passed: Bool, _ name: String) {
+  if passed {
     print("PASS \(name)")
   } else {
     failures += 1
@@ -53,8 +53,13 @@ if CommandLine.arguments.count > 1,
 }
 
 // Scoring with scripted outcomes (no model).
-@MainActor func run(_ id: String, _ outcome: HoldoutOutcome, _ s: Double? = 0.1) -> HoldoutRun {
-  HoldoutRun(item: cases.first { $0.id == id }!, outcome: outcome, seconds: s)
+@MainActor func run(
+  _ id: String, _ outcome: HoldoutOutcome, _ sample: Double? = 0.1
+) -> HoldoutRun {
+  guard let item = cases.first(where: { $0.id == id }) else {
+    fatalError("missing holdout case \(id)")
+  }
+  return HoldoutRun(item: item, outcome: outcome, seconds: sample)
 }
 let runs: [HoldoutRun] = [
   run("h01", .prediction(.expense)),  // clear strict match
@@ -83,8 +88,9 @@ check(adv.cases == 2 && adv.strictMatches == 0 && adv.failure == 1, "adversarial
 let amb = HoldoutScoring.metrics(runs) { $0.category == .ambiguous }
 check(amb.strictMatches == 0 && amb.acceptableMatches == 1, "ambiguous: strict 0, acceptable 1")
 
-let rep2 = runs.map { r in
-  r.item.id == "h01" ? HoldoutRun(item: r.item, outcome: .prediction(.income), seconds: 0.1) : r
+let rep2 = runs.map { result in
+  result.item.id == "h01"
+    ? HoldoutRun(item: result.item, outcome: .prediction(.income), seconds: 0.1) : result
 }
 check(HoldoutScoring.differingIDs([runs, rep2]) == ["h01"], "variation detects the changed case")
 check(HoldoutScoring.differingIDs([runs, runs]).isEmpty, "identical repetitions show no variation")

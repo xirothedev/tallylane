@@ -24,7 +24,9 @@ struct WorkView: View {
         List {
           if draftCount > 0, let onOpenDrafts {
             Button(action: onOpenDrafts) {
-              CompactRow(symbol: "tray.full", symbolColor: PrototypeTheme.accent) {
+              CompactRow(
+                symbol: "tray.full", symbolColor: PrototypeTheme.accent, showsDisclosure: true
+              ) {
                 HStack(spacing: 8) {
                   Text("entry.drafts.work.item")
                     .font(.subheadline.weight(.semibold))
@@ -47,6 +49,7 @@ struct WorkView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .navigationLinkIndicatorVisibility(.hidden)
         .accessibilityIdentifier("work.content")
       }
     }
@@ -54,37 +57,58 @@ struct WorkView: View {
     .toolbar {
       ToolbarItem(placement: .primaryAction) {
         Menu {
-          Picker("task.status", selection: $filterStatus) {
-            Text("task.filter.any").tag(nil as PrototypeStatus?)
-            ForEach(PrototypeStatus.taskOptions, id: \.self) {
-              Text(LocalizedStringKey($0.titleKey)).tag(Optional($0))
+          Section {
+            filterGroupTitle("task.status")
+            Picker("task.status", selection: $filterStatus) {
+              Text("task.filter.any").tag(nil as PrototypeStatus?)
+              ForEach(PrototypeStatus.taskOptions, id: \.self) {
+                Text(LocalizedStringKey($0.titleKey)).tag(Optional($0))
+              }
             }
+            .sensoryFeedback(.selection, trigger: filterStatus)
           }
-          Picker("task.priority", selection: $filterPriority) {
-            Text("task.filter.any").tag(nil as TaskProperties.Priority?)
-            ForEach(TaskProperties.Priority.allCases, id: \.self) {
-              Text(LocalizedStringKey($0.titleKey)).tag(Optional($0))
+          Section {
+            filterGroupTitle("task.priority")
+            Picker("task.priority", selection: $filterPriority) {
+              Text("task.filter.any").tag(nil as TaskProperties.Priority?)
+              ForEach(TaskProperties.Priority.allCases, id: \.self) {
+                Text(LocalizedStringKey($0.titleKey)).tag(Optional($0))
+              }
             }
+            .sensoryFeedback(.selection, trigger: filterPriority)
           }
-          Picker("task.assignee", selection: $filterAssignee) {
-            Text("task.filter.any").tag(nil as TaskProperties.Assignee?)
-            ForEach(TaskProperties.Assignee.allCases, id: \.self) {
-              Text(LocalizedStringKey($0.titleKey)).tag(Optional($0))
+          Section {
+            filterGroupTitle("task.assignee")
+            Picker("task.assignee", selection: $filterAssignee) {
+              Text("task.filter.any").tag(nil as TaskProperties.Assignee?)
+              ForEach(TaskProperties.Assignee.allCases, id: \.self) {
+                Text(LocalizedStringKey($0.titleKey)).tag(Optional($0))
+              }
             }
+            .sensoryFeedback(.selection, trigger: filterAssignee)
           }
           if !store.projects.isEmpty {
-            Picker("task.project", selection: $filterProject) {
-              Text("task.filter.any").tag(nil as UUID?)
-              ForEach(store.projects) { Text($0.title).tag(Optional($0.id)) }
+            Section {
+              filterGroupTitle("task.project")
+              Picker("task.project", selection: $filterProject) {
+                Text("task.filter.any").tag(nil as UUID?)
+                ForEach(store.projects) { Text($0.title).tag(Optional($0.id)) }
+              }
+              .sensoryFeedback(.selection, trigger: filterProject)
             }
           }
           if !store.taskLabels.isEmpty {
-            Picker("task.labels", selection: $filterLabel) {
-              Text("task.filter.any").tag(nil as String?)
-              ForEach(store.taskLabels, id: \.self) { Text($0).tag(Optional($0)) }
+            Section {
+              filterGroupTitle("task.labels")
+              Picker("task.labels", selection: $filterLabel) {
+                Text("task.filter.any").tag(nil as String?)
+                ForEach(store.taskLabels, id: \.self) { Text($0).tag(Optional($0)) }
+              }
+              .sensoryFeedback(.selection, trigger: filterLabel)
             }
           }
           Toggle("task.filter.withDueDate", isOn: $dueOnly)
+            .sensoryFeedback(.selection, trigger: dueOnly)
           if filtering {
             Button("task.filter.reset") {
               filterStatus = nil
@@ -93,6 +117,7 @@ struct WorkView: View {
               filterProject = nil
               filterLabel = nil
               dueOnly = false
+              PrototypeHaptics.selection()
             }
           }
         } label: {
@@ -104,6 +129,13 @@ struct WorkView: View {
         .accessibilityIdentifier("work.filters")
       }
     }
+  }
+
+  private func filterGroupTitle(_ key: LocalizedStringKey) -> some View {
+    Text(key)
+      .font(.caption.weight(.semibold))
+      .foregroundStyle(PrototypeTheme.secondaryText)
+      .accessibilityAddTraits(.isHeader)
   }
 
   private var filtering: Bool {
@@ -131,6 +163,7 @@ struct WorkItemLink: View {
   let item: PrototypeWorkItem
   var onSelect: ((String) -> Void)?
   var selectedID: String?
+  @Environment(\.prototypeWide) private var wide
 
   var body: some View {
     Group {
@@ -138,12 +171,12 @@ struct WorkItemLink: View {
         Button {
           onSelect(item.id)
         } label: {
-          WorkRow(item: item)
+          WorkRow(item: item, showsDisclosure: !wide)
         }
         .buttonStyle(.plain)
       } else {
         NavigationLink(value: PrototypeRoute.work(item.id)) {
-          WorkRow(item: item)
+          WorkRow(item: item, showsDisclosure: true)
         }
       }
     }
@@ -171,6 +204,7 @@ struct WorkSectionView: View {
     }
     .listStyle(.plain)
     .scrollContentBackground(.hidden)
+    .navigationLinkIndicatorVisibility(.hidden)
     .modifier(CompactDockClearance())
     .background(wide ? PrototypeTheme.page : PrototypeTheme.canvas)
     .navigationTitle(LocalizedStringKey(section.titleKey))
@@ -276,8 +310,14 @@ struct WorkDetailView: View {
                     store.toggleTask(item.id)
                   }
                   if let status {
+                    if status == .completed {
+                      PrototypeHaptics.success()
+                    } else {
+                      PrototypeHaptics.impact()
+                    }
                     announceActionFeedback(status.titleKey, locale: locale)
                   } else {
+                    PrototypeHaptics.error()
                     reportPersonalWorkFailure()
                   }
                 }
@@ -318,11 +358,15 @@ struct WorkDetailView: View {
   }
 
   @ViewBuilder private func suggestionActions(_ item: PrototypeWorkItem) -> some View {
-    Button("task.accept", systemImage: "plus") { store.acceptSuggestion(item.id) }
-      .buttonStyle(.borderedProminent)
-      .accessibilityIdentifier("task.accept.\(item.id)")
+    Button("task.accept", systemImage: "plus") {
+      store.acceptSuggestion(item.id)
+      PrototypeHaptics.success()
+    }
+    .buttonStyle(.borderedProminent)
+    .accessibilityIdentifier("task.accept.\(item.id)")
     Button("action.dismiss", role: .destructive) {
       store.dismissSuggestion(item.id)
+      PrototypeHaptics.selection()
       dismiss()
     }
     .buttonStyle(.bordered)

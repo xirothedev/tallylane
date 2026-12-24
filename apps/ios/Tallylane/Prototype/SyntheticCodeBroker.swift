@@ -1,38 +1,51 @@
 import Foundation
 
-/// A synthetic-only capability boundary. It does not execute scripts or access app data.
+/// A synthetic-only capability boundary.
+///
+/// It does not execute scripts or access app data.
 public struct SyntheticCodeBroker {
+  /// A synthetic capability the broker may grant.
   public enum Tool: Hashable, Sendable {
     case list, sum, showTotal
   }
 
+  /// Record.
   public struct Record: Equatable, Sendable {
+    /// Stable identifier.
     public let id: String
+    /// Amount.
     public let amount: Int
 
+    /// Creates a value.
     public init(id: String, amount: Int) {
       self.id = id
       self.amount = amount
     }
   }
 
+  /// Total Component.
   public struct TotalComponent: Equatable, Sendable {
+    /// Total.
     public let total: Int
+    /// Source IDs.
     public let sourceIDs: [String]
   }
 
+  /// Request.
   public enum Request: Sendable {
     case list
     case sum(ids: [String])
     case showTotal
   }
 
+  /// Result.
   public enum Result: Equatable, Sendable {
     case records([Record])
     case total(Int)
     case component(TotalComponent)
   }
 
+  /// Failure.
   public enum Failure: Error, Equatable {
     case notAuthorized, invalidArguments, budgetExceeded
   }
@@ -42,11 +55,13 @@ public struct SyntheticCodeBroker {
   private var callsLeft: Int
   private var lastTotal: TotalComponent?
 
+  /// Creates a value.
   public init(grants: Set<Tool>, callLimit: Int) {
     self.grants = grants
     callsLeft = max(0, callLimit)
   }
 
+  /// Call.
   public mutating func call(_ request: Request) throws -> Result {
     guard callsLeft > 0 else { throw Failure.budgetExceeded }
     callsLeft -= 1

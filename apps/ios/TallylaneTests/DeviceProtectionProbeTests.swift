@@ -1,7 +1,7 @@
 #if DEBUG && DEVICE_PROTECTION_PROBE && canImport(Tallylane)
   import Foundation
-  import XCTest
   @testable import Tallylane
+  import XCTest
 
   /// Explicitly enabled only for an interactive physical-device investigation.
   @MainActor

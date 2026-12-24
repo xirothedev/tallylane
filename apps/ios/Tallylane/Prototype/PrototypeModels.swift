@@ -1,9 +1,13 @@
 import Foundation
 
+/// Work Section.
 public enum WorkSection: String, CaseIterable, Identifiable, Codable, Sendable {
   case automations, suggested, tasks
+  /// Stable identifier.
   public var id: Self { self }
+  /// Title Key.
   public var titleKey: String { "work.section.\(rawValue)" }
+  /// Symbol.
   public var symbol: String {
     switch self {
     case .automations: "bolt.circle"
@@ -13,11 +17,15 @@ public enum WorkSection: String, CaseIterable, Identifiable, Codable, Sendable {
   }
 }
 
+/// Prototype Status.
 public enum PrototypeStatus: String, CaseIterable, Codable, Sendable {
+  /// Task Options.
   public static let taskOptions: [Self] = [.backlog, .todo, .inProgress, .completed]
   case draft, awaitingApproval, approvedDemo, paused, suggested, backlog, todo, inProgress,
     completed
+  /// Title Key.
   public var titleKey: String { "status.\(rawValue)" }
+  /// Symbol.
   public var symbol: String {
     switch self {
     case .draft: "pencil.circle"
@@ -33,44 +41,73 @@ public enum PrototypeStatus: String, CaseIterable, Codable, Sendable {
   }
 }
 
+/// Prototype Work Item.
 public struct PrototypeWorkItem: Identifiable, Codable, Equatable, Sendable {
+  /// Stable identifier.
   public let id: String
+  /// Section.
   public internal(set) var section: WorkSection
+  /// Title Key.
   public let titleKey: String
+  /// Summary Key.
   public let summaryKey: String
+  /// Status.
   public internal(set) var status: PrototypeStatus
+  /// Source IDs.
   public internal(set) var sourceIDs: [String] = []
+  /// Origin Inbox ID.
   public internal(set) var originInboxID: String?
+  /// Schedule Key .
   public internal(set) var scheduleKey = "draft.schedule.body"
+  /// Custom Title.
   public internal(set) var customTitle: String?
-  public internal(set) var customSummary: String? = nil
+  /// Custom Summary.
+  public internal(set) var customSummary: String?
+  /// Custom Schedule.
   public internal(set) var customSchedule: String?
+  /// Due Date.
   public internal(set) var dueDate: Date?
+  /// Automation.
   public internal(set) var automation: AutomationConfiguration?
-  public internal(set) var savedTaskProperties: TaskProperties? = nil
-  public internal(set) var savedDocumentIDs: [UUID]? = nil
+  /// Saved Task Properties.
+  public internal(set) var savedTaskProperties: TaskProperties?
+  /// Saved Document IDs.
+  public internal(set) var savedDocumentIDs: [UUID]?
 
+  /// Task Properties.
   public var taskProperties: TaskProperties { savedTaskProperties ?? .init() }
+  /// Document IDs.
   public var documentIDs: [UUID] { savedDocumentIDs ?? [] }
 }
 
+/// Automation Configuration.
 public struct AutomationConfiguration: Equatable, Codable, Sendable {
+  /// Timing.
   public enum Timing: String, CaseIterable, Codable, Sendable {
     case existing, manual, once, weekly
+    /// Title Key.
     public var titleKey: String { "automation.timing.\(rawValue)" }
   }
 
+  /// Action.
   public enum Action: String, CaseIterable, Codable, Sendable {
     case showInAgent, notifyInbox
+    /// Title Key.
     public var titleKey: String { "automation.action.\(rawValue)" }
   }
 
+  /// Instructions.
   public var instructions: String
+  /// Timing.
   public var timing: Timing
+  /// Date.
   public var date: Date
+  /// Time Zone ID.
   public let timeZoneID: String
+  /// Actions.
   public var actions: Set<Action>
 
+  /// Creates a value.
   public init(
     instructions: String, timing: Timing = .manual, date: Date = Date(),
     timeZoneID: String = "Asia/Ho_Chi_Minh", actions: Set<Action> = [.showInAgent]
@@ -82,6 +119,7 @@ public struct AutomationConfiguration: Equatable, Codable, Sendable {
     self.actions = actions
   }
 
+  /// Schedule.
   public func schedule() throws -> AutomationSchedule? {
     if timing == .manual || timing == .existing { return nil }
     guard let zone = TimeZone(identifier: timeZoneID), date.timeIntervalSince1970.isFinite
@@ -102,29 +140,44 @@ public struct AutomationConfiguration: Equatable, Codable, Sendable {
   }
 }
 
-/// The decision recorded for an Inbox item. Read state is separate from it.
+/// The decision recorded for an Inbox item.
+///
+/// Read state is separate from it.
 public enum InboxOutcome: String, Equatable, Sendable {
   case pending, accepted, dismissed, superseded, invalidated
 }
 
+/// Prototype Inbox Item.
 public struct PrototypeInboxItem: Identifiable {
+  /// Kind.
   public enum Kind: String { case draft, finding, review, result, task }
+  /// Stable identifier.
   public let id: String
+  /// Kind.
   public let kind: Kind
+  /// Title Key.
   public internal(set) var titleKey: String
+  /// Body Key.
   public internal(set) var bodyKey: String
+  /// Source IDs.
   public internal(set) var sourceIDs: [String]
+  /// Work ID.
   public internal(set) var workID: String?
+  /// Is Read .
   public internal(set) var isRead = false
+  /// Is Helpful.
   public internal(set) var isHelpful: Bool?
+  /// Outcome.
   public internal(set) var outcome: InboxOutcome = .pending
-  // Publication is distinct from source dates, task dates, and read time.
+  /// Publication time, distinct from source dates, task dates, and read time.
   public internal(set) var publishedAt: Date?
 }
 
+/// Prototype Task Badge.
 public enum PrototypeTaskBadge: Equatable {
   case backlog, notStarted, inProgress, completed
 
+  /// Creates a value.
   public init?(section: WorkSection, status: PrototypeStatus) {
     guard section == .tasks else { return nil }
     switch status {
@@ -136,6 +189,7 @@ public enum PrototypeTaskBadge: Equatable {
     }
   }
 
+  /// Symbol.
   public var symbol: String {
     switch self {
     case .backlog: "circle.dotted"
@@ -145,20 +199,23 @@ public enum PrototypeTaskBadge: Equatable {
     }
   }
 
+  /// Title Key.
   public var titleKey: String {
     switch self {
     case .backlog: "status.backlog"
-    case .notStarted: "inbox.task.notStarted"
-    case .inProgress: "inbox.task.inProgress"
-    case .completed: "inbox.task.completed"
+    case .notStarted: "status.todo"
+    case .inProgress: "status.inProgress"
+    case .completed: "status.completed"
     }
   }
 }
 
+/// Publication Age.
 public enum PublicationAge: Equatable {
   case justNow, today
   case days(Int)
 
+  /// Calculate.
   public static func calculate(publishedAt: Date?, now: Date, calendar: Calendar) -> Self? {
     guard let publishedAt, publishedAt <= now else { return nil }
     let days = calendar.dateComponents(
@@ -170,18 +227,28 @@ public enum PublicationAge: Equatable {
   }
 }
 
+/// Prototype Source.
 public struct PrototypeSource: Identifiable {
+  /// Stable identifier.
   public let id: String
+  /// Title Key.
   public let titleKey: String
+  /// Note Key.
   public let noteKey: String
+  /// Amount VND.
   public let amountVND: Int64
+  /// Date.
   public let date: Date
+  /// Import Source Key.
   public let importSourceKey: String
+  /// Account Key.
   public var accountKey: String?
+  /// Category Key.
   public var categoryKey: String?
 
-  /// Labels explicitly supplied in a transaction memo. A label never confirms
-  /// a category or identifies the Spending account or Import source.
+  /// Labels explicitly supplied in a transaction memo.
+  ///
+  /// A label never confirms a category or identifies the Spending account or Import source.
   public func labels(in memo: String) -> [String] {
     var result: [String] = []
     var seen: Set<String> = []
@@ -197,7 +264,9 @@ public struct PrototypeSource: Identifiable {
   }
 }
 
+/// Prototype Message.
 public struct PrototypeMessage: Identifiable {
+  /// Content.
   public enum Content {
     case user(String)
     case sampleReply
@@ -211,21 +280,29 @@ public struct PrototypeMessage: Identifiable {
       case codeSampleTotal(SyntheticCodeBroker.TotalComponent)
     #endif
   }
+  /// Id .
   public let id = UUID()
+  /// Content.
   public let content: Content
+  /// Attachment.
   public let attachment: ChatContext?
 }
 
+/// Prototype Scenario.
 public enum PrototypeScenario: String, CaseIterable {
   case samples, empty, failure
+  /// Title Key.
   public var titleKey: String { "demo.scenario.\(rawValue)" }
 }
 
+/// Prototype Appearance.
 public enum PrototypeAppearance: String, CaseIterable {
   case system, light, dark
+  /// Title Key.
   public var titleKey: String { "demo.appearance.\(rawValue)" }
 }
 
+/// Prototype Route.
 public enum PrototypeRoute: Hashable {
   case document(UUID)
   case project(UUID)
@@ -236,15 +313,17 @@ public enum PrototypeRoute: Hashable {
   case inbox(String)
 }
 
+/// Prototype Detail.
 public enum PrototypeDetail: Hashable {
   case work(String)
   case inbox(String)
 }
 
-// Session-local identities keep Inbox and Work items distinct even when IDs match.
+/// Session-local identity that keeps Inbox and Work items distinct even when IDs match.
 public enum ChatContext: Hashable, Identifiable {
   case general
   case work(String)
   case inbox(String)
+  /// Stable identifier.
   public var id: Self { self }
 }

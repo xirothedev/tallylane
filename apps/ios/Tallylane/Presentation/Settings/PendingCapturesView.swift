@@ -21,13 +21,16 @@ struct PendingCapturesView: View {
               readError = nil
             }
           } label: {
-            CompactRow(symbol: "tray.and.arrow.down", symbolColor: .secondary) {
+            CompactRow(
+              symbol: "tray.and.arrow.down", symbolColor: PrototypeTheme.secondaryText,
+              showsDisclosure: true
+            ) {
               VStack(alignment: .leading, spacing: 3) {
                 CaptureTitle(capture: capture)
                   .font(.subheadline.weight(.medium))
                   .modifier(CompactRowText())
                 Text(capture.receivedAt, format: .dateTime.day().month().hour().minute())
-                  .font(.caption).foregroundStyle(.secondary)
+                  .font(.caption).foregroundStyle(PrototypeTheme.secondaryText)
               }
             }
           }
@@ -53,6 +56,7 @@ struct PendingCapturesView: View {
       }
     }
     .disabled(deleting)
+    .navigationLinkIndicatorVisibility(.hidden)
     .modifier(MainPageStyle(title: "captures.title"))
     .task(id: scenePhase) {
       if scenePhase == .active { await refresh() }
@@ -61,8 +65,11 @@ struct PendingCapturesView: View {
     .confirmationDialog(
       "captures.confirmAll", isPresented: $showingDeleteAll, titleVisibility: .visible
     ) {
-      Button("captures.deleteAll", role: .destructive) { Task { await deleteAll() } }
-        .accessibilityIdentifier("captures.confirmDeleteAll")
+      Button("captures.deleteAll", role: .destructive) {
+        PrototypeHaptics.warning()
+        Task { await deleteAll() }
+      }
+      .accessibilityIdentifier("captures.confirmDeleteAll")
       Button("action.cancel", role: .cancel) {}
     }
     .alert("captures.deleteFailed", isPresented: $deleteFailed) {
@@ -149,7 +156,7 @@ private struct PendingCaptureDetail: View {
       if let reading {
         let movement = reading.reading.movement
         Section("captures.extracted") {
-          if reading.source == .mb {
+          if reading.source == .mbBank {
             LabeledContent("shortcuts.setup.bank", value: "MB Bank")
           }
           LabeledContent(
@@ -205,8 +212,11 @@ private struct PendingCaptureDetail: View {
     .confirmationDialog(
       "captures.confirm", isPresented: $confirmingDelete, titleVisibility: .visible
     ) {
-      Button("captures.delete", role: .destructive) { Task { await delete() } }
-        .accessibilityIdentifier("captures.confirmDelete")
+      Button("captures.delete", role: .destructive) {
+        PrototypeHaptics.warning()
+        Task { await delete() }
+      }
+      .accessibilityIdentifier("captures.confirmDelete")
       Button("action.cancel", role: .cancel) {}
     }
     .alert("captures.deleteFailed", isPresented: $deleteFailed) {

@@ -1,9 +1,13 @@
 import Foundation
 
+/// Chat Mention Query.
 public struct ChatMentionQuery {
+  /// Search.
   public let search: String
+  /// Draft Without Mention.
   public let draftWithoutMention: String
 
+  /// Creates a value.
   public init?(draft: String) {
     guard let marker = draft.range(of: "@", options: .backwards) else { return nil }
     if marker.lowerBound != draft.startIndex {

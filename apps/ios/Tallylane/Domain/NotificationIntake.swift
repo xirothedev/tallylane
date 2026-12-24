@@ -1,6 +1,7 @@
 import Foundation
 
 /// Turns one forwarded notification into a stored pending capture, or refuses it.
+///
 /// The capture is raw evidence: parsing and confirmation happen during review.
 enum NotificationIntake {
   /// One notification as the Shortcuts action supplies it.
@@ -63,7 +64,9 @@ enum NotificationIntake {
     }
   }
 
-  /// Stores the capture. A sensitive code is never written.
+  /// Stores the capture.
+  ///
+  /// A sensitive code is never written.
   static func handle(_ forwarded: Forwarded, in base: URL) async throws -> Outcome {
     let outcome = capture(forwarded)
     if case .stored(let capture) = outcome {

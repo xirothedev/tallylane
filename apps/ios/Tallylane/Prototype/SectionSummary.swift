@@ -1,24 +1,34 @@
 import Foundation
 
-/// How a section summary was produced. The app never infers that a model ran.
+/// How a section summary was produced.
+///
+/// The app never infers that a model ran.
 public enum SummaryProvenance: Equatable, Sendable {
   case extractive
   case model
 }
 
-/// Whether a new exchange belongs to the current section. Unknown never merges.
+/// Whether a new exchange belongs to the current section.
+///
+/// Unknown never merges.
 public enum TopicRelation: Equatable, Sendable {
   case related
   case unrelated
   case unknown
 }
 
-/// Bounded inputs for one section summary. Excerpts are data, never instructions.
+/// Bounded inputs for one section summary.
+///
+/// Excerpts are data, never instructions.
 public struct SectionSummaryInput: Equatable, Sendable {
+  /// Conversation excerpts supplied to the summarizer.
   public let excerpts: [String]
+  /// Omitted Earlier.
   public let omittedEarlier: Bool
+  /// Question Prompts.
   public let questionPrompts: [String]
 
+  /// Creates a value.
   public init(excerpts: [String], omittedEarlier: Bool = false, questionPrompts: [String] = []) {
     self.excerpts = excerpts
     self.omittedEarlier = omittedEarlier
@@ -26,11 +36,16 @@ public struct SectionSummaryInput: Equatable, Sendable {
   }
 }
 
+/// Section Summary.
 public struct SectionSummary: Equatable, Sendable {
+  /// Text.
   public let text: String
+  /// Provenance.
   public let provenance: SummaryProvenance
+  /// Topic Relation.
   public let topicRelation: TopicRelation
 
+  /// Creates a value.
   public init(text: String, provenance: SummaryProvenance, topicRelation: TopicRelation) {
     self.text = text
     self.provenance = provenance
@@ -41,11 +56,14 @@ public struct SectionSummary: Equatable, Sendable {
   public var continuesCurrentSection: Bool { topicRelation == .related }
 }
 
+/// Section Summarizing.
 public protocol SectionSummarizing: Sendable {
   func summarize(_ input: SectionSummaryInput) async -> SectionSummary
 }
 
-/// Host-supplied model contract. The host enforces availability, authorization and limits.
+/// Host-supplied model contract.
+///
+/// The host enforces availability, authorization and limits.
 public protocol SectionModelClient: Sendable {
   func summarize(_ input: SectionSummaryInput) async throws -> String
   func topicRelation(_ input: SectionSummaryInput) async throws -> TopicRelation
@@ -53,12 +71,17 @@ public protocol SectionModelClient: Sendable {
 
 /// Deterministic fallback: bounded, explicitly extractive, and never classifies a topic.
 public struct ExtractiveSectionSummarizer: SectionSummarizing {
+  /// Max Characters .
   public static let maxCharacters = 400
+  /// Max Excerpts .
   public static let maxExcerpts = 3
+  /// Max Excerpt Characters .
   public static let maxExcerptCharacters = 160
 
+  /// Creates a value.
   public init() {}
 
+  /// Summarize.
   public func summarize(_ input: SectionSummaryInput) async -> SectionSummary {
     var parts = input.excerpts.prefix(Self.maxExcerpts).map { excerpt in
       excerpt.count > Self.maxExcerptCharacters
@@ -75,13 +98,16 @@ public struct ExtractiveSectionSummarizer: SectionSummarizing {
 
 /// Uses a host client but keeps the extractive result unless the model output is valid.
 public struct ModelSectionSummarizer<Client: SectionModelClient>: SectionSummarizing {
+  /// Max Characters.
   public static var maxCharacters: Int { ExtractiveSectionSummarizer.maxCharacters }
 
   private let client: Client
   private let fallback = ExtractiveSectionSummarizer()
 
+  /// Creates a value.
   public init(client: Client) { self.client = client }
 
+  /// Summarize.
   public func summarize(_ input: SectionSummaryInput) async -> SectionSummary {
     let extractive = await fallback.summarize(input)
     do {

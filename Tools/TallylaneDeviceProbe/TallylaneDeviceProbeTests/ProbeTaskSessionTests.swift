@@ -1,9 +1,9 @@
 #if DEBUG
   import Foundation
-  import XCTest
   @testable import TallylaneDeviceProbe
+  import XCTest
 
-  private nonisolated final class SessionReports: @unchecked Sendable {
+  nonisolated private final class SessionReports: @unchecked Sendable {
     private let lock = NSLock()
     private var outcomes: [ProbeCompletionGate.Outcome] = []
     func append(_ value: ProbeCompletionGate.Outcome) {

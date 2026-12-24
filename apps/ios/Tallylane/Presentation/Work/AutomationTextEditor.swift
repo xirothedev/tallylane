@@ -28,7 +28,13 @@ struct AutomationTextEditor: View {
         }
         ToolbarItem(placement: .confirmationAction) {
           Button("action.save") {
-            if save(title, instructions) { dismiss() } else { saveFailed = true }
+            if save(title, instructions) {
+              PrototypeHaptics.success()
+              dismiss()
+            } else {
+              PrototypeHaptics.error()
+              saveFailed = true
+            }
           }
           .disabled(
             !(1...160).contains(title.trimmingCharacters(in: .whitespacesAndNewlines).count)

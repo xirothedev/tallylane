@@ -162,32 +162,48 @@ struct CompactRow<Content: View>: View {
   let symbol: String
   let symbolColor: Color
   var taskBadge: PrototypeTaskBadge?
-  @ScaledMetric(relativeTo: .body) private var symbolSize: CGFloat = 26
+  var showsDisclosure = false
+  @ScaledMetric(relativeTo: .body) private var symbolSize: CGFloat = 32
+  @ScaledMetric(relativeTo: .body) private var glyphSize: CGFloat = 17
   @ViewBuilder var content: Content
 
   var body: some View {
-    HStack(spacing: 11) {
+    HStack(spacing: 12) {
       leadingMark
       content.frame(maxWidth: .infinity, alignment: .leading)
+      if showsDisclosure {
+        PrototypeDisclosureIndicator()
+      }
     }
-    .frame(minHeight: 48)
-    .padding(.vertical, 5)
+    .frame(minHeight: 52)
+    .padding(.vertical, 6)
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
   }
 
   private var leadingMark: some View {
-    Image(systemName: symbol)
-      .font(.subheadline.weight(.semibold))
+    let side = min(symbolSize, 44)
+    let glyph = min(glyphSize, side * 0.56)
+    return PrototypeGlyph(symbol: symbol, weight: .bold)
+      .frame(width: glyph, height: glyph)
       .foregroundStyle(symbolColor)
-      .frame(width: min(symbolSize, 46), height: min(symbolSize, 46))
+      .frame(width: side, height: side)
+      .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+      .overlay {
+        RoundedRectangle(cornerRadius: 9, style: .continuous)
+          .strokeBorder(PrototypeTheme.separator, lineWidth: 1)
+      }
       .overlay(alignment: .bottomTrailing) {
         if let taskBadge {
-          Image(systemName: taskBadge.symbol)
-            .font(.system(size: 10, weight: .semibold))
-            .foregroundStyle(PrototypeTheme.accent)
-            .padding(3)
-            .background(PrototypeTheme.surface, in: Circle())
+          PrototypeGlyph(
+            symbol: taskBadge.symbol,
+            weight: taskBadge == .completed ? .fill : .bold
+          )
+          .frame(width: 10, height: 10)
+          .foregroundStyle(PrototypeTheme.accent)
+          .padding(2)
+          .background(PrototypeTheme.surface, in: Circle())
+          .offset(x: 1, y: 1)
         }
       }
       .accessibilityHidden(true)
@@ -196,9 +212,10 @@ struct CompactRow<Content: View>: View {
 
 struct CompactRowText: ViewModifier {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  var lines = 1
 
   func body(content: Content) -> some View {
-    content.lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+    content.lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : lines)
       .truncationMode(.tail)
   }
 }
@@ -208,8 +225,12 @@ struct CollectionRowStyle: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
-      .listRowSeparator(.hidden)
+      .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 16))
+      .listRowSeparator(.visible)
+      .listRowSeparatorTint(PrototypeTheme.separator)
+      .alignmentGuide(.listRowSeparatorLeading) { dimensions in
+        dimensions[.leading] + 44
+      }
       .listRowBackground(
         Color.clear.overlay {
           if selected {
@@ -238,11 +259,14 @@ struct CollectionSectionTitle: View {
 struct WorkRow: View {
   @Environment(\.locale) private var locale
   let item: PrototypeWorkItem
+  var showsDisclosure = false
 
   var body: some View {
     CompactRow(
       symbol: item.status.symbol,
-      symbolColor: item.status == .approvedDemo ? PrototypeTheme.accent : .secondary
+      symbolColor: item.status == .approvedDemo
+        ? PrototypeTheme.accent : PrototypeTheme.secondaryText,
+      showsDisclosure: showsDisclosure
     ) {
       VStack(alignment: .leading, spacing: 3) {
         WorkItemTitle(item: item)
@@ -279,226 +303,5 @@ struct WorkRow: View {
     item.customSummary
       ?? (item.summaryKey.isEmpty
         ? "" : locale.appString(String.LocalizationValue(item.summaryKey)))
-  }
-}
-
-struct CitationList: View {
-  let sourceIDs: [String]
-  let contextID: String
-  @Environment(PrototypeStore.self) private var store
-  @State private var expanded = false
-
-  var body: some View {
-    DisclosureGroup(isExpanded: $expanded) {
-      if sourceIDs.isEmpty {
-        Text("citations.none")
-          .font(.subheadline)
-          .foregroundStyle(PrototypeTheme.secondaryText)
-      }
-      ForEach(sourceIDs, id: \.self) { id in
-        if let source = store.source(id) {
-          SourceDetailButton(source: source, formSizing: true) {
-            HStack(spacing: 8) {
-              Label(LocalizedStringKey(source.titleKey), systemImage: "doc.text")
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                .multilineTextAlignment(.leading)
-              Image(systemName: "chevron.forward")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(PrototypeTheme.secondaryText)
-                .accessibilityHidden(true)
-            }
-          }
-          .accessibilityIdentifier("source.\(contextID).\(id)")
-        } else {
-          Text("citations.unavailable")
-        }
-      }
-    } label: {
-      Label("citations.title", systemImage: "link")
-        .font(.subheadline.weight(.semibold))
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-        .contentShape(Rectangle())
-        .accessibilityIdentifier("citations.\(contextID)")
-    }
-    .padding(.horizontal, 14)
-    .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: 14))
-  }
-}
-
-struct SourceDetailButton<Content: View>: View {
-  let source: PrototypeSource
-  var formSizing = false
-  @ViewBuilder var label: Content
-  @Environment(\.horizontalSizeClass) private var width
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @State private var showingSource = false
-  @Namespace private var transition
-
-  var body: some View {
-    Button {
-      showingSource = true
-    } label: {
-      label
-        .contentShape(Rectangle())
-        .matchedTransitionSource(id: source.id, in: transition) { source in
-          source.clipShape(RoundedRectangle(cornerRadius: 12))
-        }
-    }
-    .buttonStyle(.plain)
-    .sheet(isPresented: $showingSource) {
-      if width == .compact {
-        let detail =
-          modalDetail
-          .presentationDetents([.large])
-          .presentationDragIndicator(.visible)
-        if reduceMotion {
-          detail
-        } else {
-          detail.navigationTransition(.zoom(sourceID: source.id, in: transition))
-        }
-      } else if formSizing {
-        modalDetail
-          .presentationSizing(.form)
-          .presentationDragIndicator(.visible)
-      } else {
-        modalDetail.presentationDragIndicator(.visible)
-      }
-    }
-  }
-  private var modalDetail: some View {
-    NavigationStack { SourceDetailView(source: source) }
-  }
-}
-
-struct SourceDetailView: View {
-  @Environment(\.locale) private var locale
-  let source: PrototypeSource
-  @Environment(\.dismiss) private var dismiss
-
-  var body: some View {
-    let memo = locale.appString(String.LocalizationValue(source.noteKey))
-    let labels = source.labels(in: memo)
-    ScrollView {
-      VStack(alignment: .leading, spacing: 20) {
-        Text(LocalizedStringKey(source.titleKey))
-          .font(.title2.weight(.semibold))
-          .accessibilityAddTraits(.isHeader)
-          .accessibilityIdentifier("source.detail.title.\(source.id)")
-        VStack(alignment: .leading, spacing: 4) {
-          Text("source.amount")
-            .font(.caption.weight(.medium))
-            .foregroundStyle(PrototypeTheme.secondaryText)
-          Text(source.amountVND, format: .currency(code: "VND").precision(.fractionLength(0)))
-            .font(.title.weight(.semibold))
-            .monospacedDigit()
-            .accessibilityIdentifier("source.amount")
-        }
-        VStack(alignment: .leading, spacing: 10) {
-          LabeledContent("source.date") {
-            Text(source.date, format: .dateTime.day().month(.wide).year())
-          }
-          LabeledContent("source.import") {
-            Text(LocalizedStringKey(source.importSourceKey))
-          }
-          .accessibilityIdentifier("source.import")
-          if let account = source.accountKey {
-            LabeledContent("source.account") { Text(LocalizedStringKey(account)) }
-          }
-          LabeledContent("source.category") {
-            Text(LocalizedStringKey(source.categoryKey ?? "entry.category.uncategorized"))
-          }
-          .accessibilityIdentifier("source.category")
-        }
-        .font(.subheadline)
-        .padding(14)
-        .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: 12))
-        VStack(alignment: .leading, spacing: 6) {
-          Text("source.memo").font(.subheadline.weight(.semibold))
-            .accessibilityAddTraits(.isHeader)
-          Text(verbatim: memo).foregroundStyle(PrototypeTheme.secondaryText)
-        }
-        if !labels.isEmpty {
-          LabeledContent("source.labels") {
-            Text(verbatim: labels.joined(separator: " · "))
-          }
-          .font(.subheadline)
-          .accessibilityIdentifier("source.labels")
-        }
-      }
-      .padding(24)
-      .frame(maxWidth: 620, alignment: .leading)
-      .frame(maxWidth: .infinity)
-    }
-    .background(PrototypeTheme.canvas)
-    .environment(\.timeZone, TimeZone(identifier: "Asia/Ho_Chi_Minh") ?? .gmt)
-    .navigationTitle("source.detail")
-    .navigationBarTitleDisplayMode(.inline)
-    .accessibilityIdentifier("source.detail")
-    .accessibilityAction(.escape) { dismiss() }
-    .modifier(CompactDockClearance())
-  }
-}
-
-private struct OpenSecondaryDestinationKey: EnvironmentKey {
-  static let defaultValue: (String) -> Void = { _ in }
-}
-
-extension EnvironmentValues {
-  var openSecondaryDestination: (String) -> Void {
-    get { self[OpenSecondaryDestinationKey.self] }
-    set { self[OpenSecondaryDestinationKey.self] = newValue }
-  }
-}
-
-struct MainPageStyle: ViewModifier {
-  let title: LocalizedStringKey
-  @Environment(PrototypeStore.self) private var store
-  @Environment(\.prototypeWide) private var wide
-  @Environment(\.horizontalSizeClass) private var width
-  @Environment(\.openSecondaryDestination) private var openSecondaryDestination
-
-  func body(content: Content) -> some View {
-    content
-      .modifier(CompactDockClearance())
-      .background(wide ? PrototypeTheme.page : PrototypeTheme.canvas)
-      .navigationTitle(title)
-      .toolbarTitleDisplayMode(.inlineLarge)
-      .toolbar {
-        if width == .regular || store.showsDebugMenu {
-          ToolbarItem(placement: .primaryAction) {
-            HStack(spacing: 12) {
-              if width == .regular {
-                Menu {
-                  Button {
-                    openSecondaryDestination("transactions")
-                  } label: {
-                    Label(
-                      "navigation.transactions", systemImage: AppDestination.transactions.symbol)
-                  }
-                  .accessibilityIdentifier("menu.transactions")
-                  Button {
-                    openSecondaryDestination("sync")
-                  } label: {
-                    Label("navigation.sync", systemImage: AppDestination.sync.symbol)
-                  }
-                  .accessibilityIdentifier("menu.sync")
-                  Button {
-                    openSecondaryDestination("settings")
-                  } label: {
-                    Label("navigation.settings", systemImage: AppDestination.settings.symbol)
-                  }
-                  .accessibilityIdentifier("menu.settings")
-                } label: {
-                  Image(systemName: "line.3.horizontal")
-                    .font(.system(size: 16, weight: .semibold))
-                    .accessibilityLabel(Text("navigation.more"))
-                }
-                .accessibilityIdentifier("navigation.more")
-              }
-              PrototypeMenu()
-            }
-          }
-        }
-      }
   }
 }

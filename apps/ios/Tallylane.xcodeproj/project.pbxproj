@@ -12,6 +12,7 @@
 		AD0000000000000000000004 /* RedactionKit in Frameworks */ = {isa = PBXBuildFile; productRef = AE0000000000000000000004 /* RedactionKit */; };
 		AD0000000000000000000005 /* RedactionKit in Frameworks */ = {isa = PBXBuildFile; productRef = AE0000000000000000000005 /* RedactionKit */; };
 		AD0000000000000000000003 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = AE0000000000000000000003 /* GRDB */; };
+		AD0000000000000000000006 /* PhosphorSwift in Frameworks */ = {isa = PBXBuildFile; productRef = AE0000000000000000000006 /* PhosphorSwift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -53,6 +54,12 @@
 				Prototype/PrototypeFixtures.swift,
 				Prototype/PrototypeModels.swift,
 				Prototype/PrototypeStore.swift,
+				"Prototype/PrototypeStore+AutomationChat.swift",
+				"Prototype/PrototypeStore+Automations.swift",
+				"Prototype/PrototypeStore+Chat.swift",
+				"Prototype/PrototypeStore+Questions.swift",
+				"Prototype/PrototypeStore+Triggers.swift",
+				"Prototype/PrototypeStore+Work.swift",
 				Prototype/PersonalWork.swift,
 				Prototype/PersonalWorkStore.swift,
 				Prototype/InboxOrdering.swift,
@@ -97,6 +104,7 @@
 				AD0000000000000000000001 /* TallylanePrototype in Frameworks */,
 				AD0000000000000000000004 /* RedactionKit in Frameworks */,
 				AD0000000000000000000003 /* GRDB in Frameworks */,
+				AD0000000000000000000006 /* PhosphorSwift in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -162,6 +170,7 @@
 				AE0000000000000000000001 /* TallylanePrototype */,
 				AE0000000000000000000004 /* RedactionKit */,
 				AE0000000000000000000003 /* GRDB */,
+				AE0000000000000000000006 /* PhosphorSwift */,
 			);
 			productName = Tallylane;
 			productReference = A20000000000000000000001 /* Tallylane.app */;
@@ -252,6 +261,7 @@
 				B00000000000000000000001 /* XCLocalSwiftPackageReference "." */,
 				B00000000000000000000003 /* XCLocalSwiftPackageReference "Packages/RedactionKit" */,
 				B00000000000000000000002 /* XCRemoteSwiftPackageReference "GRDB.swift" */,
+				B00000000000000000000004 /* XCRemoteSwiftPackageReference "swift" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A70000000000000000000002 /* Products */;
@@ -560,6 +570,14 @@
 				version = 7.12.1;
 			};
 		};
+		B00000000000000000000004 /* XCRemoteSwiftPackageReference "swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/phosphor-icons/swift.git";
+			requirement = {
+				kind = exactVersion;
+				version = 2.1.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -587,6 +605,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = B00000000000000000000003 /* XCLocalSwiftPackageReference "Packages/RedactionKit" */;
 			productName = RedactionKit;
+		};
+		AE0000000000000000000006 /* PhosphorSwift */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B00000000000000000000004 /* XCRemoteSwiftPackageReference "swift" */;
+			productName = PhosphorSwift;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

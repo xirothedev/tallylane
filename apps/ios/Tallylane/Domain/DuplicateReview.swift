@@ -1,6 +1,8 @@
 import Foundation
 
-/// Synthetic-only planning. This module does not match real sources or write to a ledger.
+/// Synthetic-only planning.
+///
+/// This module does not match real sources or write to a ledger.
 enum DuplicateReview {
   enum ValidationError: Error, Equatable {
     case invalidIdentifier, invalidVersion, repeatedCandidate, invalidChoice, notManual

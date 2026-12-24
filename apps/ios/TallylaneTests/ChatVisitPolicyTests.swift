@@ -6,18 +6,20 @@ import XCTest
 final class ChatVisitPolicyTests: XCTestCase {
   func testDailyGreetingUsesDeviceCalendarDayAndAppearsOnce() {
     var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = TimeZone(secondsFromGMT: 7 * 60 * 60)!
+    calendar.timeZone = TimeZone(secondsFromGMT: 7 * 60 * 60) ?? .gmt
     let first = Date(timeIntervalSince1970: 1_704_042_000)
     var visits = ChatVisitPolicy()
     XCTAssertEqual(visits.visit(at: first, calendar: calendar)?.kind, .day)
     XCTAssertNil(visits.visit(at: first.addingTimeInterval(60), calendar: calendar))
-    let tomorrow = calendar.date(byAdding: .day, value: 1, to: first)!
+    guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: first) else {
+      return XCTFail("calendar could not add one day")
+    }
     XCTAssertEqual(visits.visit(at: tomorrow, calendar: calendar)?.kind, .day)
   }
 
   func testUnfinishedOfferWaitsThirtyMinutes() {
     var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+    calendar.timeZone = .gmt
     let start = Date(timeIntervalSince1970: 1_000)
     var visits = ChatVisitPolicy()
     let id = visits.markUnfinished(at: start)
@@ -32,7 +34,7 @@ final class ChatVisitPolicyTests: XCTestCase {
 
   func testNewDayGreetingCanIncludeUnfinishedOffer() throws {
     var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+    calendar.timeZone = .gmt
     let beforeMidnight = try XCTUnwrap(
       calendar.date(
         from: DateComponents(

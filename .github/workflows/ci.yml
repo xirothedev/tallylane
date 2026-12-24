@@ -16,11 +16,11 @@ on:
         type: boolean
         default: false
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # PR runs supersede each other; pushes to main and TestFlight releases must not be cancelled.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -97,6 +97,8 @@ jobs:
     if: inputs.testflight || github.event_name == 'workflow_dispatch' || needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
     env:
       DATABASE_URL: postgresql://tallylane_test:tallylane_test@127.0.0.1:5432/tallylane_test?schema=public
       TEST_DATABASE_URL: postgresql://tallylane_test:tallylane_test@127.0.0.1:5432/tallylane_test?schema=public
@@ -121,15 +123,16 @@ jobs:
         with:
           bun-version-file: package.json
 
-      - name: Cache Bun packages
+      - name: Restore Bun install cache
         uses: actions/cache@v6.1.0
+        continue-on-error: true
         with:
           path: ~/.bun/install/cache
-          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          key: bun-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
           restore-keys: |
-            ${{ runner.os }}-bun-
+            bun-${{ runner.os }}-${{ runner.arch }}-
 
-      - name: Install
+      - name: Install dependencies
         run: bun install --frozen-lockfile
 
       - name: Initialise Prisma 8 contract database and verify
@@ -189,6 +192,8 @@ jobs:
       (inputs.testflight || github.event_name == 'workflow_dispatch' || needs.changes.outputs.portable == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
@@ -238,6 +243,8 @@ jobs:
       (inputs.testflight || github.event_name == 'workflow_dispatch' || needs.changes.outputs.swift == 'true')
     runs-on: xcode-27
     timeout-minutes: 20
+    permissions:
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
@@ -274,6 +281,8 @@ jobs:
       (inputs.testflight || github.event_name == 'workflow_dispatch' || needs.changes.outputs.xcode == 'true')
     runs-on: xcode-27
     timeout-minutes: 60
+    permissions:
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
@@ -287,6 +296,7 @@ jobs:
 
       - name: Cache DerivedData
         uses: actions/cache@v6.1.0
+        continue-on-error: true
         with:
           path: |
             DerivedData/CI
@@ -338,6 +348,8 @@ jobs:
       (inputs.testflight || github.event_name == 'workflow_dispatch' || needs.changes.outputs.xcode == 'true')
     runs-on: xcode-27
     timeout-minutes: 40
+    permissions:
+      contents: read
     steps:
       - name: Download build products
         uses: actions/download-artifact@v8.0.2
@@ -392,14 +404,15 @@ jobs:
           echo 'Every required CI job must finish successfully before releasing to TestFlight.'
           exit 1
 
-  verify:
-    name: Verify
-    if: always() && !inputs.testflight
-    needs: [web, portable-checks, swift-lint, swift-build, swift-test]
+  ci-success:
+    name: CI success
+    # Single aggregate check: succeeds unless a required job failed or was cancelled.
+    if: ${{ always() }}
+    needs: [changes, web, portable-checks, swift-lint, swift-build, swift-test, testflight-gate]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Check required results
+      - name: Check required job results
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: |
           echo 'A required CI job failed or was cancelled.'

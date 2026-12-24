@@ -25,16 +25,35 @@ enum RepetitionMismatch: Equatable, Sendable {
 }
 
 enum RepetitionComparison: Equatable, Sendable {
-  /// All repetitions are aligned. `differingCaseIDs` lists, in the first repetition's order,
-  /// the cases whose tokens are not identical across repetitions.
+  /// All repetitions are aligned.
+  ///
+  /// `differingCaseIDs` lists, in the first repetition's order, the cases whose tokens are not
+  /// identical across repetitions.
   case aligned(caseCount: Int, repetitionCount: Int, differingCaseIDs: [String])
-  /// The repetitions cannot be compared. No case is reported as agreeing or differing.
+  /// The repetitions cannot be compared.
+  ///
+  /// No case is reported as agreeing or differing.
   case notComparable([RepetitionMismatch])
 
   /// Repetitions are numbered from 1 in mismatch reports.
   static func compare(_ repetitions: [[RepetitionOutcome]]) -> RepetitionComparison {
     guard let first = repetitions.first else { return .notComparable([.noRepetitions]) }
     guard repetitions.count > 1 else { return .notComparable([.singleRepetition]) }
+    let shapeProblems = Self.shapeProblems(in: repetitions)
+    if !shapeProblems.isEmpty { return .notComparable(shapeProblems) }
+
+    let alignmentProblems = Self.alignmentProblems(repetitions, expectedIDs: first.map(\.caseID))
+    if !alignmentProblems.isEmpty { return .notComparable(alignmentProblems) }
+
+    let differing = first.indices.filter { position in
+      Set(repetitions.map { $0[position].token }).count > 1
+    }
+    return .aligned(
+      caseCount: first.count, repetitionCount: repetitions.count,
+      differingCaseIDs: differing.map { first[$0].caseID })
+  }
+
+  private static func shapeProblems(in repetitions: [[RepetitionOutcome]]) -> [RepetitionMismatch] {
     var problems: [RepetitionMismatch] = []
     for (offset, repetition) in repetitions.enumerated() {
       let number = offset + 1
@@ -44,40 +63,46 @@ enum RepetitionComparison: Equatable, Sendable {
         problems.append(.duplicateCaseID(repetition: number, caseID: outcome.caseID))
       }
     }
-    if !problems.isEmpty { return .notComparable(problems) }
+    return problems
+  }
 
-    let expectedIDs = first.map(\.caseID)
+  private static func alignmentProblems(
+    _ repetitions: [[RepetitionOutcome]], expectedIDs: [String]
+  ) -> [RepetitionMismatch] {
+    var problems: [RepetitionMismatch] = []
     let expectedSet = Set(expectedIDs)
     for (offset, repetition) in repetitions.enumerated().dropFirst() {
-      let number = offset + 1
-      let ids = repetition.map(\.caseID)
-      let idSet = Set(ids)
-      let missing = expectedIDs.filter { !idSet.contains($0) }
-      let unexpected = ids.filter { !expectedSet.contains($0) }
-      if ids.count != expectedIDs.count {
-        problems.append(
-          .lengthDiffers(repetition: number, expected: expectedIDs.count, actual: ids.count))
-      }
-      if !missing.isEmpty { problems.append(.missingCaseIDs(repetition: number, caseIDs: missing)) }
-      if !unexpected.isEmpty {
-        problems.append(.unexpectedCaseIDs(repetition: number, caseIDs: unexpected))
-      }
-      if missing.isEmpty, unexpected.isEmpty, ids.count == expectedIDs.count,
-        let position = expectedIDs.indices.first(where: { expectedIDs[$0] != ids[$0] })
-      {
-        problems.append(
-          .orderDiffers(
-            repetition: number, position: position, expected: expectedIDs[position],
-            actual: ids[position]))
-      }
+      problems.append(
+        contentsOf: alignmentProblems(
+          repetition, number: offset + 1, expectedIDs: expectedIDs, expectedSet: expectedSet))
     }
-    if !problems.isEmpty { return .notComparable(problems) }
+    return problems
+  }
 
-    let differing = first.indices.filter { position in
-      Set(repetitions.map { $0[position].token }).count > 1
+  private static func alignmentProblems(
+    _ repetition: [RepetitionOutcome], number: Int, expectedIDs: [String], expectedSet: Set<String>
+  ) -> [RepetitionMismatch] {
+    var problems: [RepetitionMismatch] = []
+    let ids = repetition.map(\.caseID)
+    let idSet = Set(ids)
+    let missing = expectedIDs.filter { !idSet.contains($0) }
+    let unexpected = ids.filter { !expectedSet.contains($0) }
+    if ids.count != expectedIDs.count {
+      problems.append(
+        .lengthDiffers(repetition: number, expected: expectedIDs.count, actual: ids.count))
     }
-    return .aligned(
-      caseCount: first.count, repetitionCount: repetitions.count,
-      differingCaseIDs: differing.map { first[$0].caseID })
+    if !missing.isEmpty { problems.append(.missingCaseIDs(repetition: number, caseIDs: missing)) }
+    if !unexpected.isEmpty {
+      problems.append(.unexpectedCaseIDs(repetition: number, caseIDs: unexpected))
+    }
+    if missing.isEmpty, unexpected.isEmpty, ids.count == expectedIDs.count,
+      let position = expectedIDs.indices.first(where: { expectedIDs[$0] != ids[$0] })
+    {
+      problems.append(
+        .orderDiffers(
+          repetition: number, position: position, expected: expectedIDs[position],
+          actual: ids[position]))
+    }
+    return problems
   }
 }

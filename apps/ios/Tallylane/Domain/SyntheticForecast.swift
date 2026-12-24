@@ -44,8 +44,10 @@
     }
   }
 
-  /// Synthetic-only calculation. Callers supply a validated period, source
-  /// references, confirmed occurrence matches, and any estimate selection.
+  /// Synthetic-only calculation.
+  ///
+  /// Callers supply a validated period, source references, confirmed occurrence matches, and any
+  /// estimate selection.
   enum SyntheticForecast {
     enum Error: Swift.Error, Equatable {
       case duplicateID, missingSource, invalidSourceVersion, invalidAmount, currencyMismatch,
@@ -115,12 +117,18 @@
       actual: [Actual], remaining: [Remaining], coverageComplete: Bool,
       sourceStates: [Source: SourceState]
     ) throws -> [String: CurrencyResult] {
-      guard Set(actual.map(\.id)).count == actual.count,
-        Set(remaining.map(\.occurrence)).count == remaining.count,
-        Set(remaining.flatMap { $0.candidates.map(\.id) }).count
-          == remaining.reduce(0, { $0 + $1.candidates.count })
-      else { throw Error.duplicateID }
+      try validateUniqueness(actual: actual, remaining: remaining)
+      var buckets = Buckets()
+      for record in actual {
+        try ingestActual(record, into: &buckets, sourceStates: sourceStates)
+      }
+      for item in remaining {
+        try ingestRemaining(item, into: &buckets, sourceStates: sourceStates)
+      }
+      return try assemble(buckets, coverageComplete: coverageComplete)
+    }
 
+    private struct Buckets {
       var actualByCurrency: [String: [Component]] = [:]
       var remainingByCurrency: [String: [Component]] = [:]
       var reviewByCurrency: [String: [UUID]] = [:]
@@ -129,88 +137,110 @@
       var settled: [UUID: String] = [:]
       var uncertainSettlements = Set<UUID>()
       var currencies = Set<String>()
+    }
 
-      for record in actual {
-        let entry = record.entry
-        let code = entry.amount.currencyCode
-        currencies.insert(code)
-        try validateSources(record.sources)
-        guard entry.amount.minorUnits >= 0 else { throw Error.invalidAmount }
-        let issues = sourceIssues(record.sources, in: sourceStates)
-        if !issues.isEmpty {
-          issuesByCurrency[code, default: []].append(contentsOf: issues)
-          if let occurrence = record.settledOccurrence { uncertainSettlements.insert(occurrence) }
-          continue
-        }
-        guard entry.amountConfirmed, entry.directionConfirmed, entry.meaningConfirmed else {
-          guard record.settledOccurrence == nil else { throw Error.invalidSelection }
-          reviewByCurrency[code, default: []].append(record.id)
-          continue
-        }
-        guard entry.direction == .outflow, entry.meaning == .expense else {
-          guard record.settledOccurrence == nil else { throw Error.invalidSelection }
-          continue
-        }
+    private static func validateUniqueness(actual: [Actual], remaining: [Remaining]) throws {
+      guard Set(actual.map(\.id)).count == actual.count,
+        Set(remaining.map(\.occurrence)).count == remaining.count,
+        Set(remaining.flatMap { $0.candidates.map(\.id) }).count
+          == remaining.reduce(0, { $0 + $1.candidates.count })
+      else { throw Error.duplicateID }
+    }
+
+    private static func ingestActual(
+      _ record: Actual, into buckets: inout Buckets, sourceStates: [Source: SourceState]
+    ) throws {
+      let entry = record.entry
+      let code = entry.amount.currencyCode
+      buckets.currencies.insert(code)
+      try validateSources(record.sources)
+      guard entry.amount.minorUnits >= 0 else { throw Error.invalidAmount }
+      let issues = sourceIssues(record.sources, in: sourceStates)
+      if !issues.isEmpty {
+        buckets.issuesByCurrency[code, default: []].append(contentsOf: issues)
         if let occurrence = record.settledOccurrence {
-          guard settled[occurrence] == nil else { throw Error.duplicateID }
-          settled[occurrence] = code
+          buckets.uncertainSettlements.insert(occurrence)
         }
-        actualByCurrency[code, default: []].append(
-          Component(
-            id: record.id, occurrence: record.settledOccurrence,
-            minorUnits: entry.amount.minorUnits, sources: record.sources, assumptions: []))
+        return
       }
-
-      for item in remaining {
-        _ = try Money(minorUnits: 0, currencyCode: item.currencyCode)
-        currencies.insert(item.currencyCode)
-        for candidate in item.candidates {
-          guard candidate.amount.currencyCode == item.currencyCode else {
-            throw Error.currencyMismatch
-          }
-          guard candidate.amount.minorUnits >= 0 else { throw Error.invalidAmount }
-          try validateSources(candidate.sources)
-        }
-        if let selected = item.selectedCandidate,
-          !item.candidates.contains(where: { $0.id == selected })
-        {
-          throw Error.invalidSelection
-        }
-        if uncertainSettlements.contains(item.occurrence) {
-          unresolvedByCurrency[item.currencyCode, default: []].append(item.occurrence)
-          continue
-        }
-        if let paidCurrency = settled[item.occurrence] {
-          guard paidCurrency == item.currencyCode else { throw Error.currencyMismatch }
-          continue
-        }
-        guard let selected = item.selectedCandidate,
-          let candidate = item.candidates.first(where: { $0.id == selected })
-        else {
-          unresolvedByCurrency[item.currencyCode, default: []].append(item.occurrence)
-          continue
-        }
-        let issues = sourceIssues(candidate.sources, in: sourceStates)
-        if !issues.isEmpty {
-          issuesByCurrency[item.currencyCode, default: []].append(contentsOf: issues)
-          unresolvedByCurrency[item.currencyCode, default: []].append(item.occurrence)
-          continue
-        }
-        remainingByCurrency[item.currencyCode, default: []].append(
-          Component(
-            id: candidate.id, occurrence: item.occurrence, minorUnits: candidate.amount.minorUnits,
-            sources: candidate.sources, assumptions: candidate.assumptions))
+      guard entry.amountConfirmed, entry.directionConfirmed, entry.meaningConfirmed else {
+        guard record.settledOccurrence == nil else { throw Error.invalidSelection }
+        buckets.reviewByCurrency[code, default: []].append(record.id)
+        return
       }
+      guard entry.direction == .outflow, entry.meaning == .expense else {
+        guard record.settledOccurrence == nil else { throw Error.invalidSelection }
+        return
+      }
+      if let occurrence = record.settledOccurrence {
+        guard buckets.settled[occurrence] == nil else { throw Error.duplicateID }
+        buckets.settled[occurrence] = code
+      }
+      buckets.actualByCurrency[code, default: []].append(
+        Component(
+          id: record.id, occurrence: record.settledOccurrence,
+          minorUnits: entry.amount.minorUnits, sources: record.sources, assumptions: []))
+    }
 
+    private static func ingestRemaining(
+      _ item: Remaining, into buckets: inout Buckets, sourceStates: [Source: SourceState]
+    ) throws {
+      _ = try Money(minorUnits: 0, currencyCode: item.currencyCode)
+      buckets.currencies.insert(item.currencyCode)
+      try validateCandidates(item)
+      if let selected = item.selectedCandidate,
+        !item.candidates.contains(where: { $0.id == selected })
+      {
+        throw Error.invalidSelection
+      }
+      if buckets.uncertainSettlements.contains(item.occurrence) {
+        buckets.unresolvedByCurrency[item.currencyCode, default: []].append(item.occurrence)
+        return
+      }
+      if let paidCurrency = buckets.settled[item.occurrence] {
+        guard paidCurrency == item.currencyCode else { throw Error.currencyMismatch }
+        return
+      }
+      guard let selected = item.selectedCandidate,
+        let candidate = item.candidates.first(where: { $0.id == selected })
+      else {
+        buckets.unresolvedByCurrency[item.currencyCode, default: []].append(item.occurrence)
+        return
+      }
+      let issues = sourceIssues(candidate.sources, in: sourceStates)
+      if !issues.isEmpty {
+        buckets.issuesByCurrency[item.currencyCode, default: []].append(contentsOf: issues)
+        buckets.unresolvedByCurrency[item.currencyCode, default: []].append(item.occurrence)
+        return
+      }
+      buckets.remainingByCurrency[item.currencyCode, default: []].append(
+        Component(
+          id: candidate.id, occurrence: item.occurrence, minorUnits: candidate.amount.minorUnits,
+          sources: candidate.sources, assumptions: candidate.assumptions))
+    }
+
+    private static func validateCandidates(_ item: Remaining) throws {
+      for candidate in item.candidates {
+        guard candidate.amount.currencyCode == item.currencyCode else {
+          throw Error.currencyMismatch
+        }
+        guard candidate.amount.minorUnits >= 0 else { throw Error.invalidAmount }
+        try validateSources(candidate.sources)
+      }
+    }
+
+    private static func assemble(
+      _ buckets: Buckets, coverageComplete: Bool
+    ) throws -> [String: CurrencyResult] {
       var result: [String: CurrencyResult] = [:]
-      for code in currencies {
-        let actual = actualByCurrency[code, default: []]
-        let remaining = remainingByCurrency[code, default: []]
+      for code in buckets.currencies {
+        let actual = buckets.actualByCurrency[code, default: []]
+        let remaining = buckets.remainingByCurrency[code, default: []]
         let actualTotal = try sum(actual)
         let remainingTotal = try sum(remaining)
-        let review = reviewByCurrency[code, default: []]
-        let unresolved = unresolvedByCurrency[code, default: []]
-        let issues = issuesByCurrency[code, default: []]
+        let review = buckets.reviewByCurrency[code, default: []]
+        let unresolved = buckets.unresolvedByCurrency[code, default: []]
+        let issues = buckets.issuesByCurrency[code, default: []]
         let (combined, overflow) = actualTotal.addingReportingOverflow(remainingTotal)
         guard !overflow else { throw Error.overflow }
         result[code] = CurrencyResult(

@@ -9,8 +9,8 @@ enum RepoPaths {
     .deletingLastPathComponent()  // Tools
     .deletingLastPathComponent()  // repository root
 
-  /// Resolves an iOS app path that may live under `apps/ios` in a monorepo checkout
-  /// or at the repository root in the flat layout the Linux CI container mounts.
+  /// Resolves an iOS app path that may live under `apps/ios` in a monorepo checkout or at the
+  /// repository root in the flat layout the Linux CI container mounts.
   static func iosPath(_ relative: String) -> URL {
     let candidates = [
       root.appendingPathComponent("apps/ios").appendingPathComponent(relative),

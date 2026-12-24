@@ -8,7 +8,9 @@ nonisolated enum AutomationCloudIntakeState: Equatable, Sendable {
   case completed(CloudAutomationReply)
   case failed
 
-  /// The state after one streamed event. The final reply always replaces a preview.
+  /// The state after one streamed event.
+  ///
+  /// The final reply always replaces a preview.
   func applying(_ event: CloudAutomationStreamEvent) -> Self {
     switch event {
     case .partial(let preview): .streaming(preview)
@@ -18,7 +20,9 @@ nonisolated enum AutomationCloudIntakeState: Equatable, Sendable {
   }
 }
 
-/// Drives one Cloud Automation request. The caller owns the task so it can cancel it.
+/// Drives one Cloud Automation request.
+///
+/// The caller owns the task so it can cancel it.
 @Observable
 @MainActor
 final class AutomationCloudIntake {

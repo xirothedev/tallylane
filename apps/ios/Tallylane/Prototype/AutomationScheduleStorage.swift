@@ -5,6 +5,7 @@ extension TimeOfDay: Codable {
     case hour, minute
   }
 
+  /// Creates a value.
   public init(from decoder: Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
     try self.init(
@@ -12,6 +13,7 @@ extension TimeOfDay: Codable {
       minute: container.decode(Int.self, forKey: .minute))
   }
 
+  /// Encode.
   public func encode(to encoder: Encoder) throws {
     var container = encoder.container(keyedBy: CodingKeys.self)
     try container.encode(hour, forKey: .hour)
@@ -19,8 +21,10 @@ extension TimeOfDay: Codable {
   }
 }
 
-/// Normalized storage shape. Unknown versions and kinds fail closed; the validated
-/// initializers are the only way to build a schedule from stored values.
+/// Normalized storage shape.
+///
+/// Unknown versions and kinds fail closed; the validated initializers are the only way to build a
+/// schedule from stored values.
 extension AutomationSchedule: Codable {
   private enum CodingKeys: String, CodingKey {
     case version, kind, timeZone, time, date, weekday, day, amount, unit, anchorAt
@@ -28,6 +32,7 @@ extension AutomationSchedule: Codable {
 
   private static let storageVersion = 1
 
+  /// Creates a value.
   public init(from decoder: Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
     guard try container.decode(Int.self, forKey: .version) == Self.storageVersion else {
@@ -61,6 +66,7 @@ extension AutomationSchedule: Codable {
     }
   }
 
+  /// Encode.
   public func encode(to encoder: Encoder) throws {
     var container = encoder.container(keyedBy: CodingKeys.self)
     try container.encode(Self.storageVersion, forKey: .version)

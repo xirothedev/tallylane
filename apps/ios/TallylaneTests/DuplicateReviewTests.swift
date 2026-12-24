@@ -1,8 +1,8 @@
 #if canImport(Tallylane)
   import Foundation
   import SQLite3
-  import XCTest
   @testable import Tallylane
+  import XCTest
 
   @MainActor
   final class DuplicateReviewTests: XCTestCase {
@@ -189,16 +189,18 @@
       try store.update(
         id: id, expectedVersion: 1, value: edited, origin: "manual",
         at: Date(timeIntervalSince1970: 1))
-      var db: OpaquePointer?
-      XCTAssertEqual(sqlite3_open(url.path, &db), SQLITE_OK)
+      var connection: OpaquePointer?
+      XCTAssertEqual(sqlite3_open(url.path, &connection), SQLITE_OK)
       XCTAssertEqual(
         sqlite3_exec(
-          db,
-          "CREATE TRIGGER synthetic_abort BEFORE DELETE ON revisions BEGIN SELECT RAISE(ABORT, 'synthetic'); END",
+          connection,
+          "CREATE TRIGGER synthetic_abort BEFORE DELETE ON revisions BEGIN SELECT RAISE(ABORT, "
+            + "'synthetic'); END",
           nil, nil, nil), SQLITE_OK)
       XCTAssertThrowsError(try store.delete(id: id, expectedVersion: 2, removeHistory: true))
-      XCTAssertEqual(sqlite3_exec(db, "DROP TRIGGER synthetic_abort", nil, nil, nil), SQLITE_OK)
-      XCTAssertEqual(sqlite3_close(db), SQLITE_OK)
+      XCTAssertEqual(
+        sqlite3_exec(connection, "DROP TRIGGER synthetic_abort", nil, nil, nil), SQLITE_OK)
+      XCTAssertEqual(sqlite3_close(connection), SQLITE_OK)
       let reopened = try LedgerRepository(url: url)
       XCTAssertEqual(try reopened.current(id: id)?.value, edited)
       XCTAssertEqual(try reopened.history(id: id).count, 1)

@@ -24,7 +24,7 @@ git diff --cached --check || die "staged changes contain whitespace errors or co
 
 if [ "${#swift_files[@]}" -gt 0 ]; then
   swift format --version >/dev/null 2>&1 || die "missing 'swift format' (install Xcode or a Swift toolchain)"
-  swift format lint --configuration .swift-format "${swift_files[@]}"
+  swift format lint --strict --configuration .swift-format "${swift_files[@]}"
   require swiftlint "brew install swiftlint"
   swiftlint lint --strict --config .swiftlint.yml "${swift_files[@]}"
 fi

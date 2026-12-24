@@ -40,6 +40,12 @@ let package = Package(
         "RedactionKitTests.swift",
         "SidebarSelectionTests.swift",
         "SyntheticManualEntryTests.swift",
+        "SyntheticManualEntryTests+Completion.swift",
+        "SyntheticManualEntryTests+Drafts.swift",
+        "SyntheticManualEntryTests+Duplicates.swift",
+        "SyntheticManualEntryTests+Overwrite.swift",
+        "SyntheticManualEntryTests+Photos.swift",
+        "SyntheticManualEntryTests+Preview.swift",
       ]
     ),
   ]

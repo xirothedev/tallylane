@@ -2,9 +2,10 @@ import XCTest
 
 @testable import TallylanePrototype
 
+private enum ScriptedModelFailure: Error { case scripted }
+
 final class SectionSummaryTests: XCTestCase {
   private actor ScriptedModel: SectionModelClient {
-    enum Failure: Error { case scripted }
 
     private let text: String
     private let relation: TopicRelation
@@ -19,12 +20,12 @@ final class SectionSummaryTests: XCTestCase {
 
     func summarize(_ input: SectionSummaryInput) async throws -> String {
       inputs.append(input)
-      if fails { throw Failure.scripted }
+      if fails { throw ScriptedModelFailure.scripted }
       return text
     }
 
     func topicRelation(_ input: SectionSummaryInput) async throws -> TopicRelation {
-      if fails { throw Failure.scripted }
+      if fails { throw ScriptedModelFailure.scripted }
       return relation
     }
 

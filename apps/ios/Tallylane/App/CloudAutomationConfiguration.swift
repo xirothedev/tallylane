@@ -1,10 +1,11 @@
 import Foundation
 
-/// The Cloud Automation client is configured outside the app bundle: the API
-/// base URL is a debug override, and the access token is supplied by the test
-/// harness until App sign-in ships.
+/// The Cloud Automation client is configured outside the app bundle: the API base URL is a debug
+/// override, and the access token is supplied by the test harness until App sign-in ships.
 nonisolated enum CloudAutomationConfiguration {
-  /// The provider id disclosed in the request consent. The API validates it.
+  /// The provider id disclosed in the request consent.
+  ///
+  /// The API validates it.
   static let provider = "subq"
   static let baseURLKey = "cloudAutomation.baseURL"
   static let permissionKey = "cloudAutomation.permission"

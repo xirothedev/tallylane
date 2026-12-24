@@ -1,10 +1,11 @@
 #if canImport(Tallylane) && DEBUG
+  @testable import Tallylane
   import XCTest
 
-  @testable import Tallylane
-
-  /// Guards the comparison design. No model is called. The gold labels are the single
-  /// source; the counts below are the design's explicit expectations.
+  /// Guards the comparison design.
+  ///
+  /// No model is called. The gold labels are the single source; the counts below are the design's
+  /// explicit expectations.
   @MainActor
   final class SyntheticFoundationModelComparisonTests: XCTestCase {
     func testAmbiguousCasesAreExactlyTheGoldNeedsReviewCases() async throws {

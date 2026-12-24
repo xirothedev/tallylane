@@ -1,7 +1,7 @@
 #if os(iOS) && DEBUG
   import Foundation
-  import XCTest
   @testable import TallylaneDeviceProbe
+  import XCTest
 
   @MainActor
   final class ProbeRunLocationTests: XCTestCase {

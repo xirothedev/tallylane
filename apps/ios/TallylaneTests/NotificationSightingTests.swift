@@ -1,7 +1,7 @@
 #if canImport(Tallylane)
   import Foundation
-  import XCTest
   @testable import Tallylane
+  import XCTest
 
   @MainActor
   final class NotificationSightingTests: XCTestCase {
@@ -9,7 +9,7 @@
 
     private func sighting(
       amount: Int64, direction: Spending.Direction, balance: Int64? = nil,
-      secondsLater: TimeInterval, source: NotificationInput.Source = .mb
+      secondsLater: TimeInterval, source: NotificationInput.Source = .mbBank
     ) throws -> NotificationInput.Sighting {
       try NotificationFixtures.sighting(
         amount: amount, direction: direction, balance: balance,

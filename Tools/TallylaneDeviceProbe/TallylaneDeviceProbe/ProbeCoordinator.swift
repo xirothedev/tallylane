@@ -11,13 +11,16 @@
   #endif
 
   /// Connects only the synthetic store and supplied fake scheduler operations.
+  ///
   /// It does not locate protected storage or call any operating-system API.
   actor ProbeCoordinator {
     private enum StageError: Error { case existingIntent }
     private let store: any ProbeIntentStore
     private let policy = ProbeSchedulingPolicy()
 
-    /// Test-only seam. App integration must use the protected adapter.
+    /// Test-only seam.
+    ///
+    /// App integration must use the protected adapter.
     init(testing store: ProbeStore) { self.store = store }
 
     #if os(iOS)

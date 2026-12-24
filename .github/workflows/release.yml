@@ -34,6 +34,7 @@ jobs:
 
       - name: Cache DerivedData
         uses: actions/cache@v6.1.0
+        continue-on-error: true
         with:
           path: |
             DerivedData/Release/SourcePackages

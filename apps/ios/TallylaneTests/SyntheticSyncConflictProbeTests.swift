@@ -1,28 +1,32 @@
 #if DEBUG
   import Foundation
-  import XCTest
   @testable import TallylanePrototype
+  import XCTest
 
   final class SyntheticSyncConflictProbeTests: XCTestCase {
     func testAllChangeCombinationsHaveExplicitOutcomes() throws {
       let account = UUID()
-      let cases:
-        [(
-          SyntheticSyncConflictProbe.Change, SyntheticSyncConflictProbe.Change,
-          SyntheticSyncConflictProbe.Outcome
-        )] = [
-          (.unchanged, .unchanged, .unchanged),
-          (.edited, .unchanged, .inspectLocalEdit),
-          (.unchanged, .edited, .inspectRemoteEdit),
-          (.edited, .edited, .preserveBothForReview),
-          (.deleted, .unchanged, .deletionPending),
-          (.unchanged, .deleted, .deletionPending),
-          (.deleted, .deleted, .deletionPending),
-          (.deleted, .edited, .deletionWithConflictNotice),
-          (.edited, .deleted, .deletionWithConflictNotice),
-        ]
+      struct Case {
+        var local: SyntheticSyncConflictProbe.Change
+        var remote: SyntheticSyncConflictProbe.Change
+        var expected: SyntheticSyncConflictProbe.Outcome
+      }
+      let cases: [Case] = [
+        Case(local: .unchanged, remote: .unchanged, expected: .unchanged),
+        Case(local: .edited, remote: .unchanged, expected: .inspectLocalEdit),
+        Case(local: .unchanged, remote: .edited, expected: .inspectRemoteEdit),
+        Case(local: .edited, remote: .edited, expected: .preserveBothForReview),
+        Case(local: .deleted, remote: .unchanged, expected: .deletionPending),
+        Case(local: .unchanged, remote: .deleted, expected: .deletionPending),
+        Case(local: .deleted, remote: .deleted, expected: .deletionPending),
+        Case(local: .deleted, remote: .edited, expected: .deletionWithConflictNotice),
+        Case(local: .edited, remote: .deleted, expected: .deletionWithConflictNotice),
+      ]
       XCTAssertEqual(cases.count, 9)
-      for (local, remote, expected) in cases {
+      for item in cases {
+        let local = item.local
+        let remote = item.remote
+        let expected = item.expected
         XCTAssertEqual(
           try SyntheticSyncConflictProbe.classify(
             localAccount: account, remoteAccount: account, local: local, remote: remote),

@@ -3,8 +3,9 @@
   import Foundation
   import GRDB
 
-  /// An independent, exclusively created synthetic claim registry. It is not
-  /// called by the app or scheduler. Partial creation is retained, never reset.
+  /// An independent, exclusively created synthetic claim registry.
+  ///
+  /// It is not called by the app or scheduler. Partial creation is retained, never reset.
   nonisolated enum ProbeClaimRegistry {
     enum RegistryError: Error { case unavailable }
     private static let rootName = "TallylaneDeviceProbeClaim-v1"

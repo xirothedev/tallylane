@@ -38,6 +38,7 @@
                 }
               }
               .pickerStyle(.navigationLink)
+              .sensoryFeedback(.selection, trigger: timeZoneIdentifier)
               .accessibilityIdentifier("forecast.timezone")
               .onChange(of: timeZoneIdentifier) { old, new in
                 let result = SyntheticForecastPreviewState.compare(
@@ -231,15 +232,16 @@
     }
   }
 
-  /// Presentation-only snapshot of the values the preview displays. It compares
-  /// deterministic values and counts, never formatted labels or generated fixture IDs.
+  /// Presentation-only snapshot of the values the preview displays.
+  ///
+  /// It compares deterministic values and counts, never formatted labels or generated fixture IDs.
   struct SyntheticForecastPreviewState: Equatable {
     var periodStart: Date
     var periodEnd: Date
     var available = false
     var actualMinorUnits: Int64 = 0
-    var remainingMinorUnits: Int64? = nil
-    var totalMinorUnits: Int64? = nil
+    var remainingMinorUnits: Int64?
+    var totalMinorUnits: Int64?
     var needsReview = true
     var unresolvedOccurrences = 0
     var transactionsNeedingReview = 0

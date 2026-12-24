@@ -1,8 +1,7 @@
 #if DEBUG && os(macOS)
   import Foundation
-  import XCTest
-
   @testable import TallylanePrototype
+  import XCTest
 
   final class SyntheticModelCodeRuntimeTests: XCTestCase {
     func testGeneratedScriptThroughPrototypeRuntime() throws {

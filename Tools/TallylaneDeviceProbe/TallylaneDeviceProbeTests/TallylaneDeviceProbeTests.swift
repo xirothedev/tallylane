@@ -1,6 +1,6 @@
 #if DEBUG
-  import XCTest
   @testable import TallylaneDeviceProbe
+  import XCTest
 
   private actor PausedCommit {
     private var started = false

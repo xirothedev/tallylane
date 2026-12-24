@@ -1,23 +1,24 @@
 import Foundation
 import XCTest
 
+private struct CatalogStringUnit: Decodable {
+  let value: String
+}
+
+private struct CatalogLocalization: Decodable {
+  let stringUnit: CatalogStringUnit
+}
+
+private struct CatalogEntry: Decodable {
+  let localizations: [String: CatalogLocalization]
+}
+
+private struct Catalog: Decodable {
+  let sourceLanguage: String
+  let strings: [String: CatalogEntry]
+}
+
 final class LocalizationCatalogTests: XCTestCase {
-  private struct Catalog: Decodable {
-    struct Entry: Decodable {
-      struct Localization: Decodable {
-        struct StringUnit: Decodable {
-          let value: String
-        }
-
-        let stringUnit: StringUnit
-      }
-
-      let localizations: [String: Localization]
-    }
-
-    let sourceLanguage: String
-    let strings: [String: Entry]
-  }
 
   func testSourceCatalogHasCompleteVietnameseAndEnglishTranslations() throws {
     let catalogURL = RepoPaths.iosPath("Tallylane/Resources/Localizable.xcstrings")

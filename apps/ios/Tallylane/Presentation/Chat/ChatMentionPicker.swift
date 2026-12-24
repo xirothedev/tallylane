@@ -28,6 +28,7 @@ struct ChatMentionPicker: View {
               if items.isEmpty { empty }
               ForEach(Array(items.prefix(8))) { item in
                 Button {
+                  PrototypeHaptics.selection()
                   onSelect(.work(item.id))
                 } label: {
                   Label {
@@ -40,11 +41,11 @@ struct ChatMentionPicker: View {
                 .accessibilityIdentifier("chat.mention.work.\(item.id)")
               }
             case .inbox:
-              let items = store.inbox.filter { matches(localized($0.titleKey)) }
-                .sorted { ($0.publishedAt ?? .distantPast) > ($1.publishedAt ?? .distantPast) }
+              let items = store.orderedInbox.filter { matches(localized($0.titleKey)) }
               if items.isEmpty { empty }
               ForEach(Array(items.prefix(8))) { item in
                 Button {
+                  PrototypeHaptics.selection()
                   onSelect(.inbox(item.id))
                 } label: {
                   Label(LocalizedStringKey(item.titleKey), systemImage: "tray")
@@ -83,6 +84,7 @@ struct ChatMentionPicker: View {
     case .work(let id):
       if let item = store.item(id) {
         Button {
+          PrototypeHaptics.selection()
           onSelect(current)
         } label: {
           VStack(alignment: .leading, spacing: 2) {
@@ -95,6 +97,7 @@ struct ChatMentionPicker: View {
     case .inbox(let id):
       if let item = store.inboxItem(id) {
         Button {
+          PrototypeHaptics.selection()
           onSelect(current)
         } label: {
           VStack(alignment: .leading, spacing: 2) {

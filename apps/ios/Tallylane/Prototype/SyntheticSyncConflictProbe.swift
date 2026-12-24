@@ -1,8 +1,10 @@
 #if DEBUG
   import Foundation
 
-  /// Compares fixture change categories only. It stores no transaction content
-  /// and does not synchronize, delete, merge, authenticate, or access a provider.
+  /// Compares fixture change categories only.
+  ///
+  /// It stores no transaction content and does not synchronize, delete, merge, authenticate, or
+  /// access a provider.
   enum SyntheticSyncConflictProbe {
     enum Error: Swift.Error, Equatable { case accountMismatch }
 
@@ -15,8 +17,8 @@
         deletionPending, deletionWithConflictNotice
     }
 
-    /// Account IDs and change categories are caller-provided fixture assertions,
-    /// not verified identity, source state, delivery, or deletion evidence.
+    /// Account IDs and change categories are caller-provided fixture assertions, not verified
+    /// identity, source state, delivery, or deletion evidence.
     static func classify(
       localAccount: UUID, remoteAccount: UUID, local: Change, remote: Change
     ) throws -> Outcome {

@@ -1,7 +1,7 @@
 #if canImport(Tallylane)
   import Foundation
-  import XCTest
   @testable import Tallylane
+  import XCTest
 
   @MainActor
   final class NotificationInputTests: XCTestCase {
@@ -9,8 +9,8 @@
     func testMBOutflowWithRecipientBlock() throws {
       let text =
         "TK <ACCOUNT>|GD: -20,000VND 09/12/26 09:35 |SD: 35,517VND|DEN: BANH MI - PMC1|ND: an sang"
-      let draft = try NotificationInput.parse(text, source: .mb)
-      XCTAssertEqual(draft.source, .mb)
+      let draft = try NotificationInput.parse(text, source: .mbBank)
+      XCTAssertEqual(draft.source, .mbBank)
       XCTAssertEqual(draft.reading.movement.amount.minorUnits, 20_000)
       XCTAssertEqual(draft.reading.movement.amount.currencyCode, "VND")
       XCTAssertEqual(draft.reading.movement.direction, .outflow)
@@ -25,8 +25,9 @@
 
     func testMBInflowWithSenderBlock() throws {
       let text =
-        "TK <ACCOUNT>|GD: +5,000VND 09/12/26 09:09 |SD: 10,517VND|TU: NGUYEN VAN A - 0123|ND: chuyen tien"
-      let draft = try NotificationInput.parse(text, source: .mb)
+        "TK <ACCOUNT>|GD: +5,000VND 09/12/26 09:09 |SD: 10,517VND|TU: NGUYEN VAN A - 0123|ND: "
+        + "chuyen tien"
+      let draft = try NotificationInput.parse(text, source: .mbBank)
       XCTAssertEqual(draft.reading.movement.amount.minorUnits, 5_000)
       XCTAssertEqual(draft.reading.movement.direction, .inflow)
       XCTAssertEqual(draft.counterparty, "NGUYEN VAN A - 0123")
@@ -34,8 +35,9 @@
 
     func testMBFeeWithoutSpaceBeforeBalance() throws {
       let text =
-        "TK <ACCOUNT>|GD: -35,200VND 09/12/26 09:39|SD:317VND|ND: HT PHI-THEHBTN-XXX-gd thu phi thuong nien 35,200"
-      let draft = try NotificationInput.parse(text, source: .mb)
+        "TK <ACCOUNT>|GD: -35,200VND 09/12/26 09:39|SD:317VND|ND: HT PHI-THEHBTN-XXX-gd thu "
+        + "phi thuong nien 35,200"
+      let draft = try NotificationInput.parse(text, source: .mbBank)
       XCTAssertEqual(draft.reading.movement.amount.minorUnits, 35_200)
       XCTAssertEqual(draft.reading.movement.direction, .outflow)
       XCTAssertEqual(draft.reading.movement.balance?.minorUnits, 317)
@@ -46,7 +48,7 @@
         "Mã OTP của bạn là 123456", "ma xac thuc: 123456", "Mã xac thuc: 123456",
         "Your verification code is 123456",
       ] {
-        XCTAssertThrowsError(try NotificationInput.parse(text, source: .mb)) { error in
+        XCTAssertThrowsError(try NotificationInput.parse(text, source: .mbBank)) { error in
           XCTAssertEqual(error as? NotificationInput.ParseError, .sensitiveCode)
         }
       }
@@ -58,10 +60,10 @@
     }
 
     func testMemoFieldsNeverOverrideStructuredFields() throws {
-      // The memo cannot supply a balance or replace the recipient block.
+      // The memo cannot supply left balance or replace the recipient block.
       let text =
         "TK <ACCOUNT>|GD: -20,000VND 09/12/26 09:35 |DEN: SHOP - 1|ND: SD: 1VND TU: FAKE"
-      let draft = try NotificationInput.parse(text, source: .mb)
+      let draft = try NotificationInput.parse(text, source: .mbBank)
       XCTAssertNil(draft.reading.movement.balance)
       XCTAssertEqual(draft.counterparty, "SHOP - 1")
     }
@@ -70,24 +72,25 @@
       // The memo is written by whoever sends the money; only the structured fields count.
       let text =
         "TK <ACCOUNT>|GD: -20,000VND 09/12/26 09:35 |SD: 35,517VND|ND: GD: +999,000VND SD: 1VND"
-      let draft = try NotificationInput.parse(text, source: .mb)
+      let draft = try NotificationInput.parse(text, source: .mbBank)
       XCTAssertEqual(draft.reading.movement.amount.minorUnits, 20_000)
       XCTAssertEqual(draft.reading.movement.balance?.minorUnits, 35_517)
     }
 
     func testMarketingNotificationIsRejected() {
       let text =
-        "🎁 Chuyển 10K - Mở quà lớn!\n💸 Chuyển tiền từ 10K cho người khác\n🎉 Nhận ưu đãi trị giá 5 TRIỆU"
-      XCTAssertThrowsError(try NotificationInput.parse(text, source: .mb)) { error in
+        "🎁 Chuyển 10K - Mở quà lớn!\n💸 Chuyển tiền từ 10K cho người khác\n🎉 Nhận ưu đãi trị "
+        + "giá 5 TRIỆU"
+      XCTAssertThrowsError(try NotificationInput.parse(text, source: .mbBank)) { error in
         XCTAssertEqual(error as? NotificationInput.ParseError, .unrecognized)
       }
     }
 
     func testEmptyAndUnsignedAmountsAreRejected() {
-      XCTAssertThrowsError(try NotificationInput.parse("", source: .mb))
+      XCTAssertThrowsError(try NotificationInput.parse("", source: .mbBank))
       XCTAssertThrowsError(
         try NotificationInput.parse(
-          "TK <ACCOUNT>|GD: 20,000VND 09/12/26 09:35 |SD: 1VND", source: .mb)
+          "TK <ACCOUNT>|GD: 20,000VND 09/12/26 09:35 |SD: 1VND", source: .mbBank)
       ) { error in
         XCTAssertEqual(error as? NotificationInput.ParseError, .malformedAmount)
       }
@@ -95,7 +98,7 @@
 
     func testMalformedBalanceIsRejectedRatherThanDropped() {
       let text = "TK <ACCOUNT>|GD: -20,000VND 09/12/26 09:35 |SD: abcVND|ND: x"
-      XCTAssertThrowsError(try NotificationInput.parse(text, source: .mb)) { error in
+      XCTAssertThrowsError(try NotificationInput.parse(text, source: .mbBank)) { error in
         XCTAssertEqual(error as? NotificationInput.ParseError, .malformedBalance)
       }
     }
@@ -105,8 +108,8 @@
       let first = Date(timeIntervalSince1970: 1_765_240_000)
       let second = first.addingTimeInterval(1)
       XCTAssertEqual(
-        NotificationInput.dedupeKey(body, source: .mb, receivedAt: first),
-        NotificationInput.dedupeKey(body, source: .mb, receivedAt: second))
+        NotificationInput.dedupeKey(body, source: .mbBank, receivedAt: first),
+        NotificationInput.dedupeKey(body, source: .mbBank, receivedAt: second))
     }
 
     func testPrintedTimeKeepsTheKeyAcrossADeliveryMinuteBoundary() {
@@ -115,8 +118,8 @@
       let before = Date(timeIntervalSince1970: 1_765_240_000)
       let after = before.addingTimeInterval(2)
       XCTAssertEqual(
-        NotificationInput.dedupeKey(body, source: .mb, receivedAt: before),
-        NotificationInput.dedupeKey(body, source: .mb, receivedAt: after))
+        NotificationInput.dedupeKey(body, source: .mbBank, receivedAt: before),
+        NotificationInput.dedupeKey(body, source: .mbBank, receivedAt: after))
     }
 
     func testWithoutAPrintedTimeTheDeliveryMinuteSeparatesKeys() {
@@ -124,8 +127,8 @@
       let first = Date(timeIntervalSince1970: 1_765_240_000)
       let nextMinute = first.addingTimeInterval(60)
       XCTAssertNotEqual(
-        NotificationInput.dedupeKey(body, source: .mb, receivedAt: first),
-        NotificationInput.dedupeKey(body, source: .mb, receivedAt: nextMinute))
+        NotificationInput.dedupeKey(body, source: .mbBank, receivedAt: first),
+        NotificationInput.dedupeKey(body, source: .mbBank, receivedAt: nextMinute))
     }
 
     func testDifferentBodyChangesTheKey() {
@@ -133,24 +136,24 @@
       let otherBody = "TK <ACCOUNT>|GD: -20,000VND 09/12/26 09:35 |SD: 30,000VND"
       let time = Date(timeIntervalSince1970: 1_765_240_000)
       XCTAssertNotEqual(
-        NotificationInput.dedupeKey(body, source: .mb, receivedAt: time),
-        NotificationInput.dedupeKey(otherBody, source: .mb, receivedAt: time))
+        NotificationInput.dedupeKey(body, source: .mbBank, receivedAt: time),
+        NotificationInput.dedupeKey(otherBody, source: .mbBank, receivedAt: time))
     }
 
     func testTwoTransactionsWithTheSameAmountInTheSameMinuteStayDistinct() {
       // Same amount and minute, different remaining balance: dedupe must not merge them.
-      let first = "TK <ACCOUNT>|GD: -20,000VND 09/12/26 09:35 |SD: 35,517VND|ND: a"
-      let second = "TK <ACCOUNT>|GD: -20,000VND 09/12/26 09:35 |SD: 15,517VND|ND: b"
+      let first = "TK <ACCOUNT>|GD: -20,000VND 09/12/26 09:35 |SD: 35,517VND|ND: left"
+      let second = "TK <ACCOUNT>|GD: -20,000VND 09/12/26 09:35 |SD: 15,517VND|ND: right"
       let time = Date(timeIntervalSince1970: 1_765_240_000)
       XCTAssertNotEqual(
-        NotificationInput.dedupeKey(first, source: .mb, receivedAt: time),
-        NotificationInput.dedupeKey(second, source: .mb, receivedAt: time))
+        NotificationInput.dedupeKey(first, source: .mbBank, receivedAt: time),
+        NotificationInput.dedupeKey(second, source: .mbBank, receivedAt: time))
     }
 
     private func assess(
-      _ a: NotificationInput.Draft, _ b: NotificationInput.Draft
+      _ left: NotificationInput.Draft, _ right: NotificationInput.Draft
     ) -> NotificationInput.Match {
-      a.isDuplicate(of: b)
+      left.isDuplicate(of: right)
     }
 
     private func draft(
@@ -224,7 +227,7 @@
     func testDedupeKeyUsesThePrintedTimeAsAValue() {
       let body = "TK <ACCOUNT>|GD: -20,000VND 09/12/26 09:35 |SD: 35,517VND"
       let key = NotificationInput.dedupeKey(
-        body, source: .mb, receivedAt: Date(timeIntervalSince1970: 0))
+        body, source: .mbBank, receivedAt: Date(timeIntervalSince1970: 0))
       XCTAssertEqual(key.time, .printed(year: 2026, month: 12, day: 9, hour: 9, minute: 35))
     }
 
@@ -233,8 +236,8 @@
       let variant = "TK  <ACCOUNT>|GD: -20,000VND\n09/12/26 09:35  |SD:  35,517VND "
       let time = Date(timeIntervalSince1970: 1_765_240_000)
       XCTAssertEqual(
-        NotificationInput.dedupeKey(body, source: .mb, receivedAt: time),
-        NotificationInput.dedupeKey(variant, source: .mb, receivedAt: time))
+        NotificationInput.dedupeKey(body, source: .mbBank, receivedAt: time),
+        NotificationInput.dedupeKey(variant, source: .mbBank, receivedAt: time))
     }
   }
 #endif

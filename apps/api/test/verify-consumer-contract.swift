@@ -1,93 +1,95 @@
 import Foundation
 
+enum IdentityProvider: String, Decodable {
+  case apple
+  case google
+}
+
+struct IdentitySignInMethod: Decodable {
+  let id: UUID
+  let provider: IdentityProvider
+  let original: Bool
+}
+
+struct IdentityProfile: Decodable {
+  let accountId: UUID
+  let signInMethods: [IdentitySignInMethod]
+}
+
+struct IdentitySession: Decodable {
+  let accessToken: String
+  let refreshToken: String
+  let accessExpiresAt: String
+  let refreshExpiresAt: String
+}
+
+struct IdentityLink: Decodable {
+  let id: UUID
+  let provider: IdentityProvider
+  let status: String
+  let expiresAt: String
+}
+
+struct IdentityUnlink: Decodable {
+  let status: Int
+  let body: String?
+}
+
+struct IdentityDeletionPreparation: Decodable {
+  let id: UUID
+  let receipt: String
+  let expiresAt: String
+}
+
+struct IdentityDeletionStep: Decodable {
+  let kind: String
+  let status: String
+}
+
+struct IdentityDeletionStatus: Decodable {
+  let id: UUID
+  let status: String
+  let steps: [IdentityDeletionStep]
+}
+
+struct IdentityConflict: Decodable {
+  let code: String
+  let requestId: UUID
+}
+
+struct IdentityLifecycle: Decodable {
+  let pendingLink: IdentityLink
+  let confirmedLink: IdentityLink
+  let unlink: IdentityUnlink
+  let deletionPreparation: IdentityDeletionPreparation
+  let deletionStatus: IdentityDeletionStatus
+  let conflict: IdentityConflict
+}
+
+enum IdentitySupportState: String, Decodable {
+  case open
+  case canceled
+  case expired
+}
+
+struct IdentitySupportRequest: Decodable {
+  let reference: UUID
+  let status: IdentitySupportState
+  let openedAt: String
+  let expiresAt: String
+  let closedAt: String?
+}
+
+struct IdentitySupport: Decodable {
+  let open: IdentitySupportRequest
+  let expired: IdentitySupportRequest
+}
+
 struct IdentityContract: Decodable {
-  struct Profile: Decodable {
-    struct SignInMethod: Decodable {
-      enum Provider: String, Decodable {
-        case apple
-        case google
-      }
-
-      let id: UUID
-      let provider: Provider
-      let original: Bool
-    }
-
-    let accountId: UUID
-    let signInMethods: [SignInMethod]
-  }
-
-  struct Session: Decodable {
-    let accessToken: String
-    let refreshToken: String
-    let accessExpiresAt: String
-    let refreshExpiresAt: String
-  }
-
-  struct Lifecycle: Decodable {
-    struct Link: Decodable {
-      let id: UUID
-      let provider: Profile.SignInMethod.Provider
-      let status: String
-      let expiresAt: String
-    }
-
-    struct Unlink: Decodable {
-      let status: Int
-      let body: String?
-    }
-
-    struct DeletionPreparation: Decodable {
-      let id: UUID
-      let receipt: String
-      let expiresAt: String
-    }
-
-    struct DeletionStatus: Decodable {
-      struct Step: Decodable {
-        let kind: String
-        let status: String
-      }
-
-      let id: UUID
-      let status: String
-      let steps: [Step]
-    }
-
-    struct Conflict: Decodable {
-      let code: String
-      let requestId: UUID
-    }
-
-    let pendingLink: Link
-    let confirmedLink: Link
-    let unlink: Unlink
-    let deletionPreparation: DeletionPreparation
-    let deletionStatus: DeletionStatus
-    let conflict: Conflict
-  }
-
-  struct Support: Decodable {
-    struct Request: Decodable {
-      enum State: String, Decodable {
-        case open, canceled, expired
-      }
-
-      let reference: UUID
-      let status: State
-      let openedAt: String
-      let expiresAt: String
-      let closedAt: String?
-    }
-
-    let open: Request
-    let expired: Request
-  }
-
-  let lifecycle: Lifecycle
-  let profile: Profile
-  let session: Session
-  let support: Support
+  let lifecycle: IdentityLifecycle
+  let profile: IdentityProfile
+  let session: IdentitySession
+  let support: IdentitySupport
 }
 
 let fixture = try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))

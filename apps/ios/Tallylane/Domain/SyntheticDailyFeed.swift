@@ -1,8 +1,10 @@
 #if DEBUG
   import Foundation
 
-  /// Invented, in-memory daily-use fixtures. No live feed, import, storage,
-  /// account connection, model call, notification, or real transaction occurs.
+  /// Invented, in-memory daily-use fixtures.
+  ///
+  /// No live feed, import, storage, account connection, model call, notification, or real
+  /// transaction occurs.
   enum SyntheticDailyFeed {
     enum Error: Swift.Error, Equatable { case duplicateID, invalidID, invalidAmount, invalidDate }
 
@@ -25,10 +27,11 @@
       private(set) var draftIDs: [String] = []
       private(set) var reviewIDs: [String] = []
 
-      /// Validates values that are present before routing. An event missing the
-      /// amount, direction, or a resolved meaning becomes a draft. Present but
-      /// unconfirmed fields remain a separate review entry and are excluded from
-      /// totals until confirmed.
+      /// Validates values that are present before routing.
+      ///
+      /// An event missing the amount, direction, or a resolved meaning becomes a draft. Present but
+      /// unconfirmed fields remain a separate review entry and are excluded from totals until
+      /// confirmed.
       mutating func receive(_ event: Event) throws {
         guard !event.id.isEmpty else { throw Error.invalidID }
         guard !seen.contains(event.id) else { throw Error.duplicateID }
@@ -69,7 +72,9 @@
         return try Spending.total(periodEntries.map { $0.value })
       }
     }
+  }
 
+  extension SyntheticDailyFeed {
     /// The amounts and narratives below are invented, not sampled observations.
     static var fixtures: [Event] {
       let month = Date(timeIntervalSince1970: 1_738_368_000)
@@ -133,11 +138,11 @@
       ]
     }
 
-    /// A second invented set, written from a fixed scenario specification based on
-    /// the product's financial rules rather than from the instruction wording under
-    /// test. Different narratives, a different label distribution, and IDs disjoint
-    /// from `fixtures`. It is a holdout for the experiment, not a representative
-    /// sample, and it contains no real data.
+    /// A second invented set, written from a fixed scenario specification based on the product's
+    /// financial rules rather than from the instruction wording under test.
+    ///
+    /// Different narratives, a different label distribution, and IDs disjoint from `fixtures`. It
+    /// is a holdout for the experiment, not a representative sample, and it contains no real data.
     static var holdoutFixtures: [Event] {
       let month = Date(timeIntervalSince1970: 1_754_006_400)
       func event(
@@ -200,12 +205,15 @@
           direction: nil, meaning: nil, confirmed: false),
       ]
     }
+  }
 
-    /// A third invented set, deliberately harder than the other two: longer and
-    /// messier notes, amounts written in words, phone numbers and dates that look
-    /// like amounts, text without diacritics, mixed English, refunds across
-    /// periods, and a refund larger than its original expense. Written from the
-    /// product rules; no real data.
+  extension SyntheticDailyFeed {
+    /// A third invented set, deliberately harder than the other two: longer and messier notes,
+    /// amounts written in words, phone numbers and dates that look like amounts, text without
+    /// diacritics, mixed English, refunds across periods, and a refund larger than its original
+    /// expense.
+    ///
+    /// Written from the product rules; no real data.
     static var hardFixtures: [Event] {
       let month = Date(timeIntervalSince1970: 1_767_225_600)
       func event(
@@ -280,9 +288,11 @@
       ]
     }
 
-    /// A fourth invented set in the style of raw bank/wallet SMS alerts: uppercase,
-    /// no diacritics, abbreviated amounts, mixed English. It is not copied from any
-    /// real message and contains no real account. Written from the product rules.
+    /// A fourth invented set in the style of raw bank/wallet SMS alerts: uppercase, no diacritics,
+    /// abbreviated amounts, mixed English.
+    ///
+    /// It is not copied from any real message and contains no real account. Written from the
+    /// product rules.
     static var smsFixtures: [Event] {
       let month = Date(timeIntervalSince1970: 1_760_000_000)
       func event(

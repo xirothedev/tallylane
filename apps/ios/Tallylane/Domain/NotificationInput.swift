@@ -1,10 +1,11 @@
 import Foundation
 
 /// Parses a bank balance-change notification into fields that remain subject to review.
+///
 /// Only shapes observed in real samples are accepted; anything else is rejected.
 enum NotificationInput {
   enum Source: String, CaseIterable {
-    case mb
+    case mbBank = "mb"
     case tcb
     case ocb
     case tpb
@@ -18,9 +19,11 @@ enum NotificationInput {
     case malformedBalance
   }
 
-  /// Duplicates can arrive seconds apart. The key uses the time printed in the message
-  /// when there is one. Without it the delivery minute is a bucket, so two deliveries
-  /// that straddle a minute boundary get different keys and a windowed match is still needed.
+  /// Duplicates can arrive seconds apart.
+  ///
+  /// The key uses the time printed in the message when there is one. Without it the delivery minute
+  /// is a bucket, so two deliveries that straddle a minute boundary get different keys and a
+  /// windowed match is still needed.
   struct DedupeKey: Hashable {
     let source: Source
     let normalizedBody: String
@@ -48,7 +51,7 @@ enum NotificationInput {
       throw ParseError.sensitiveCode
     }
     switch source {
-    case .mb: return try parseMB(body, currencyCode: currencyCode)
+    case .mbBank: return try parseMB(body, currencyCode: currencyCode)
     case .tcb: return try parseTCB(title: title, body: body, currencyCode: currencyCode)
     case .ocb: return try parseOCB(body, currencyCode: currencyCode)
     case .tpb: return try parseTPB(body, currencyCode: currencyCode)
@@ -75,8 +78,9 @@ enum NotificationInput {
       .joined(separator: " ")
   }
 
-  /// Bank apps push one-time codes and passwords through the same channel as balance
-  /// changes. A deny-list is a heuristic, not a guarantee, but a match is never recorded.
+  /// Bank apps push one-time codes and passwords through the same channel as balance changes.
+  ///
+  /// A deny-list is a heuristic, not a guarantee, but a match is never recorded.
   static func containsSensitiveCode(_ text: String) -> Bool {
     // Fold so that a mixed spelling such as "Mã xac thuc" is still recognized.
     let folded = text.folding(
@@ -93,8 +97,9 @@ enum NotificationInput {
     "verification code", "one-time", "passcode", "password",
   ]
 
-  /// Reads the first printed date and time: DD/MM/YY HH:mm, DD/MM HH:mm, or
-  /// DD/MM/YY;HH:mm. A year is absent from some banks. It has no time zone, so it is not a Date.
+  /// Reads the first printed date and time: DD/MM/YY HH:mm, DD/MM HH:mm, or DD/MM/YY;HH:mm.
+  ///
+  /// A year is absent from some banks. It has no time zone, so it is not a Date.
   static func dateComponents(in text: String) -> DateComponents? {
     guard
       let match = text.firstMatch(
@@ -116,7 +121,7 @@ enum NotificationInput {
       .trimmingCharacters(in: .whitespaces)
   }
 
-  /// Parses a signed magnitude such as "+2,000 VND" or "-2.000VND".
+  /// Parses a signed magnitude such as "+2,000 VND" or "-2000VND".
   static func signedAmount(
     _ text: String, currencyCode: String, locale: AmountInput.Locale
   ) throws -> (Spending.Direction, Money) {

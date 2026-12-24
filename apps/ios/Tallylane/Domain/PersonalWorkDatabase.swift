@@ -23,14 +23,14 @@ struct PersonalWorkDatabase: PersonalWorkPersistence {
     }
 
     var configuration = Configuration()
-    configuration.prepareDatabase { db in
-      try db.execute(sql: "PRAGMA secure_delete = ON")
-      try db.execute(sql: "PRAGMA temp_store = MEMORY")
+    configuration.prepareDatabase { connection in
+      try connection.execute(sql: "PRAGMA secure_delete = ON")
+      try connection.execute(sql: "PRAGMA temp_store = MEMORY")
     }
     database = try DatabaseQueue(path: url.path, configuration: configuration)
     var migrator = DatabaseMigrator()
-    migrator.registerMigration("personalWork.v1") { db in
-      try db.execute(
+    migrator.registerMigration("personalWork.v1") { connection in
+      try connection.execute(
         sql: """
           CREATE TABLE workspace (
             id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -55,8 +55,10 @@ struct PersonalWorkDatabase: PersonalWorkPersistence {
   }
 
   func load() throws -> PersonalWorkSnapshot {
-    try database.read { db in
-      guard let bytes = try Data.fetchOne(db, sql: "SELECT snapshot FROM workspace WHERE id = 1")
+    try database.read { connection in
+      guard
+        let bytes = try Data.fetchOne(
+          connection, sql: "SELECT snapshot FROM workspace WHERE id = 1")
       else { return .init() }
       return try PropertyListDecoder().decode(PersonalWorkSnapshot.self, from: bytes)
     }
@@ -70,18 +72,20 @@ struct PersonalWorkDatabase: PersonalWorkPersistence {
     let encoder = PropertyListEncoder()
     encoder.outputFormat = .binary
     let bytes = try encoder.encode(snapshot)
-    try database.write { db in
-      let current = try String.fetchOne(db, sql: "SELECT revision FROM workspace WHERE id = 1")
+    try database.write { connection in
+      let current = try String.fetchOne(
+        connection, sql: "SELECT revision FROM workspace WHERE id = 1")
       guard current == previous.revision?.uuidString else { throw PersonalWorkError.stale }
       for attachment in attachments {
-        try db.execute(
+        try connection.execute(
           sql: "INSERT INTO document_file (id, contents) VALUES (?, ?)",
           arguments: [attachment.metadata.id.uuidString, attachment.bytes])
       }
       for id in attachmentIDs {
-        try db.execute(sql: "DELETE FROM document_file WHERE id = ?", arguments: [id.uuidString])
+        try connection.execute(
+          sql: "DELETE FROM document_file WHERE id = ?", arguments: [id.uuidString])
       }
-      try db.execute(
+      try connection.execute(
         sql: """
           INSERT INTO workspace (id, revision, snapshot) VALUES (1, ?, ?)
           ON CONFLICT(id) DO UPDATE SET revision = excluded.revision, snapshot = excluded.snapshot
@@ -90,10 +94,10 @@ struct PersonalWorkDatabase: PersonalWorkPersistence {
   }
 
   func data(for attachmentID: UUID) throws -> Data {
-    try database.read { db in
+    try database.read { connection in
       guard
         let bytes = try Data.fetchOne(
-          db, sql: "SELECT contents FROM document_file WHERE id = ?",
+          connection, sql: "SELECT contents FROM document_file WHERE id = ?",
           arguments: [attachmentID.uuidString])
       else { throw PersonalWorkError.unavailable }
       return bytes
@@ -113,7 +117,7 @@ struct UnavailablePersonalWorkDatabase: PersonalWorkPersistence {
 }
 
 enum DocumentPreviewCache {
-  private nonisolated static let prefix = "DocumentPreview-"
+  nonisolated private static let prefix = "DocumentPreview-"
 
   static func clearAbandonedPreviews() {
     let manager = FileManager.default

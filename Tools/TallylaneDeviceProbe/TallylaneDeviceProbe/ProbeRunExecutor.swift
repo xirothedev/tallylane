@@ -1,8 +1,10 @@
 #if DEBUG
   import Foundation
 
-  /// An unconnected synthetic execution experiment. Expiration owns its own
-  /// terminal decision; work already committing may still complete afterward.
+  /// An unconnected synthetic execution experiment.
+  ///
+  /// Expiration owns its own terminal decision; work already committing may still complete
+  /// afterward.
   nonisolated enum ProbeRunExecutor {
     static func run(
       gate: ProbeCompletionGate,

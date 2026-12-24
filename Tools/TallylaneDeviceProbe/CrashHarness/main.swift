@@ -20,7 +20,18 @@
     }
   }
 
-  func run() throws {
+  struct HarnessRun {
+    let command: String
+    let root: URL
+    let marker: URL
+    let database: URL
+    let claims: URL
+    let occurrence: UUID
+    let attempt: UUID
+    let invocation: ProbeStore.Invocation
+  }
+
+  func preparedRun() throws -> HarnessRun {
     let args = CommandLine.arguments
     guard args.count == 3,
       ProcessInfo.processInfo.environment["TALLYLANE_SYNTHETIC_CRASH_TEST"] == "YES"
@@ -35,75 +46,106 @@
       UUID(uuidString: String(root.lastPathComponent.dropFirst(prefix.count))) != nil
     else { throw HarnessError.invalidInput }
     try requireDirectory(parent)
-    let marker = root.appendingPathComponent("owner")
-    let database = root.appendingPathComponent("synthetic.sqlite")
-    let claims = root.appendingPathComponent("synthetic-claims.sqlite")
     guard let occurrence = UUID(uuidString: "ABCDEF01-2345-6789-ABCD-EF0123456789"),
       let attempt = UUID(uuidString: "ABCDEF01-2345-6789-ABCD-EF0123456790")
     else { throw HarnessError.invalidInput }
-    let invocation = ProbeStore.Invocation(attempt: attempt, occurrence: occurrence, timestamp: 100)
+    return HarnessRun(
+      command: args[1], root: root, marker: root.appendingPathComponent("owner"),
+      database: root.appendingPathComponent("synthetic.sqlite"),
+      claims: root.appendingPathComponent("synthetic-claims.sqlite"), occurrence: occurrence,
+      attempt: attempt,
+      invocation: ProbeStore.Invocation(attempt: attempt, occurrence: occurrence, timestamp: 100))
+  }
 
-    if args[1] == "create" {
-      guard mkdir(root.path, mode_t(S_IRWXU)) == 0 else { throw HarnessError.invalidInput }
-      try Data("synthetic-only".utf8).write(to: marker, options: .withoutOverwriting)
-      let store = try ProbeStore(queue: DatabaseQueue(path: database.path), create: true)
-      _ = try ProbeSubmissionLedger(queue: DatabaseQueue(path: claims.path), create: true)
-      guard try store.stage(occurrence), try store.recordInvocation(invocation) else {
-        throw HarnessError.unexpectedState
-      }
-      print("SYNTHETIC_SETUP_OK")
-      return
+  func createRun(_ run: HarnessRun) throws {
+    guard mkdir(run.root.path, mode_t(S_IRWXU)) == 0 else { throw HarnessError.invalidInput }
+    try Data("synthetic-only".utf8).write(to: run.marker, options: .withoutOverwriting)
+    let store = try ProbeStore(queue: DatabaseQueue(path: run.database.path), create: true)
+    _ = try ProbeSubmissionLedger(queue: DatabaseQueue(path: run.claims.path), create: true)
+    guard try store.stage(run.occurrence), try store.recordInvocation(run.invocation) else {
+      throw HarnessError.unexpectedState
     }
+    print("SYNTHETIC_SETUP_OK")
+  }
 
-    try requireDirectory(root)
-    try requireFile(marker)
-    try requireFile(database)
-    guard try Data(contentsOf: marker) == Data("synthetic-only".utf8) else {
+  func verifyOwnedRoot(_ run: HarnessRun) throws {
+    try requireDirectory(run.root)
+    try requireFile(run.marker)
+    try requireFile(run.database)
+    guard try Data(contentsOf: run.marker) == Data("synthetic-only".utf8) else {
       throw HarnessError.invalidInput
     }
-    if args[1] == "exit-after-claim" || args[1] == "verify-claim" {
-      try requireFile(claims)
-      let ledger = try ProbeSubmissionLedger(queue: DatabaseQueue(path: claims.path), create: false)
-      if args[1] == "exit-after-claim" {
-        guard try ledger.claim(attempt) else { throw HarnessError.unexpectedState }
-        Darwin._exit(88)
-      }
-      guard try ledger.claimedID() == attempt, try !ledger.claim(attempt),
-        try !ledger.claim(UUID())
-      else { throw HarnessError.unexpectedState }
-      print("ONE_SHOT_AFTER_PROCESS_EXIT_OK")
-      return
+  }
+
+  func runClaimCommand(_ run: HarnessRun) throws {
+    try requireFile(run.claims)
+    let ledger = try ProbeSubmissionLedger(
+      queue: DatabaseQueue(path: run.claims.path), create: false)
+    if run.command == "exit-after-claim" {
+      guard try ledger.claim(run.attempt) else { throw HarnessError.unexpectedState }
+      Darwin._exit(88)
     }
-    let queue = try DatabaseQueue(path: database.path)
+    guard try ledger.claimedID() == run.attempt, try !ledger.claim(run.attempt),
+      try !ledger.claim(UUID())
+    else { throw HarnessError.unexpectedState }
+    print("ONE_SHOT_AFTER_PROCESS_EXIT_OK")
+  }
+
+  func integrityIsOK(_ queue: DatabaseQueue) throws -> Bool {
+    try queue.read({ connection in
+      try String.fetchOne(connection, sql: "PRAGMA integrity_check")
+    }) == "ok"
+  }
+
+  func runStoreCommand(_ run: HarnessRun) throws {
+    let queue = try DatabaseQueue(path: run.database.path)
     let store = try ProbeStore(queue: queue, create: false)
-    switch args[1] {
+    switch run.command {
     case "exit-before-commit":
-      _ = try store.completeStaged(occurrence, marker: 201, beforeCommit: { Darwin._exit(86) })
+      _ = try store.completeStaged(run.occurrence, marker: 201, beforeCommit: { Darwin._exit(86) })
       throw HarnessError.unexpectedState
     case "verify-before":
-      guard try store.staged() == occurrence, try store.invocations() == [invocation],
-        try queue.read({ db in try String.fetchOne(db, sql: "PRAGMA integrity_check") }) == "ok"
+      guard try store.staged() == run.occurrence, try store.invocations() == [run.invocation],
+        try integrityIsOK(queue)
       else { throw HarnessError.unexpectedState }
       print("ROLLBACK_AFTER_PROCESS_EXIT_OK")
     case "exit-after-commit":
-      guard try store.completeStaged(occurrence, marker: 202) == .inserted else {
+      guard try store.completeStaged(run.occurrence, marker: 202) == .inserted else {
         throw HarnessError.unexpectedState
       }
       Darwin._exit(87)
     case "verify-after":
-      guard try store.staged() == nil, try store.invocations() == [invocation],
-        try store.completeStaged(occurrence, marker: 999) == .existing(202),
-        try !store.stage(occurrence),
-        try queue.read({ db in try String.fetchOne(db, sql: "PRAGMA integrity_check") }) == "ok"
-      else { throw HarnessError.unexpectedState }
-      let other = UUID()
-      guard try store.stage(other), try store.completeStaged(other, marker: 303) == .inserted else {
-        throw HarnessError.unexpectedState
-      }
-      print("IDEMPOTENCY_AFTER_PROCESS_EXIT_OK")
+      try verifyCompletedRun(run, store: store, queue: queue)
     default:
       throw HarnessError.invalidInput
     }
+  }
+
+  func verifyCompletedRun(_ run: HarnessRun, store: ProbeStore, queue: DatabaseQueue) throws {
+    guard try store.staged() == nil, try store.invocations() == [run.invocation],
+      try store.completeStaged(run.occurrence, marker: 999) == .existing(202),
+      try !store.stage(run.occurrence),
+      try integrityIsOK(queue)
+    else { throw HarnessError.unexpectedState }
+    let other = UUID()
+    guard try store.stage(other), try store.completeStaged(other, marker: 303) == .inserted else {
+      throw HarnessError.unexpectedState
+    }
+    print("IDEMPOTENCY_AFTER_PROCESS_EXIT_OK")
+  }
+
+  func run() throws {
+    let run = try preparedRun()
+    if run.command == "create" {
+      try createRun(run)
+      return
+    }
+    try verifyOwnedRoot(run)
+    if run.command == "exit-after-claim" || run.command == "verify-claim" {
+      try runClaimCommand(run)
+      return
+    }
+    try runStoreCommand(run)
   }
 
   do {

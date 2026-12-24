@@ -20,7 +20,7 @@ Run it from the repository root: `Tools/FrozenEvidence/verify-frozen.sh`. It use
 
 ## Why exclude instead of fix
 
-The two `V2Scoring.swift` files that fail SwiftLint `for_where` are hashed in `ClassificationV2/FROZEN.txt` and in v0002 `SHA256SUMS`. Editing either one, including adding a `swiftlint:disable` comment, breaks the record that the v0002 run used those exact sources. Excluding them by exact path keeps lint on all live code. The exclusion list is guarded, so it cannot grow to cover unfrozen code without failing CI.
+Frozen Swift files that fail the current SwiftLint rules are hashed in the benchmark manifests. Editing one, including adding a `swiftlint:disable` comment, breaks the record that the recorded run used those exact sources. Excluding each failing file by exact path keeps lint on all live code. The exclusion list is guarded, so it cannot grow to cover unfrozen code without failing CI.
 
 Alternatives considered:
 

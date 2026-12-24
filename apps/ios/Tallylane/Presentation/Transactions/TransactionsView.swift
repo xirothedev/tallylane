@@ -25,13 +25,17 @@ struct TransactionsView: View {
               Button {
                 onOpenDraft(entry.id)
               } label: {
-                CompactRow(symbol: "doc.badge.clock", symbolColor: PrototypeTheme.accent) {
+                CompactRow(
+                  symbol: "doc.badge.clock", symbolColor: PrototypeTheme.accent,
+                  showsDisclosure: true
+                ) {
                   VStack(alignment: .leading, spacing: 3) {
                     Text("entry.drafts.inbox.item").font(.subheadline.weight(.semibold))
                     Text(
                       verbatim: entry.draft.note.isEmpty ? entry.draft.amountText : entry.draft.note
                     )
-                    .font(.caption).foregroundStyle(.secondary).modifier(CompactRowText())
+                    .font(.caption).foregroundStyle(PrototypeTheme.secondaryText)
+                    .modifier(CompactRowText())
                   }
                 }
               }
@@ -49,7 +53,7 @@ struct TransactionsView: View {
               Button {
                 selectedRecordID = record.id
               } label: {
-                RecordedTransactionRow(record: record)
+                RecordedTransactionRow(record: record, showsDisclosure: true)
               }
               .buttonStyle(.plain)
               .modifier(CollectionRowStyle())
@@ -68,7 +72,8 @@ struct TransactionsView: View {
             title: Text(LocalizedStringKey(source.titleKey)),
             date: Text(source.date, format: .dateTime.day().month(.abbreviated)),
             amount: Text(
-              source.amountVND, format: .currency(code: "VND").precision(.fractionLength(0))))
+              -source.amountVND, format: .currency(code: "VND").precision(.fractionLength(0))),
+            showsDisclosure: true)
         }
         .modifier(CollectionRowStyle())
         .accessibilityIdentifier("transactions.row.\(source.id)")
@@ -77,6 +82,7 @@ struct TransactionsView: View {
     .environment(\.timeZone, TimeZone(identifier: "Asia/Ho_Chi_Minh") ?? .gmt)
     .listStyle(.plain)
     .scrollContentBackground(.hidden)
+    .navigationLinkIndicatorVisibility(.hidden)
     .accessibilityIdentifier("transactions.content")
     .modifier(MainPageStyle(title: "navigation.transactions"))
     #if DEBUG
@@ -93,10 +99,16 @@ private struct TransactionRow: View {
   let title: Text
   let date: Text
   let amount: Text
+  var inflow = false
+  var showsDisclosure = false
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
-    CompactRow(symbol: AppDestination.transactions.symbol, symbolColor: .secondary) {
+    CompactRow(
+      symbol: inflow ? "arrow.down.left" : "arrow.up.right",
+      symbolColor: inflow ? PrototypeTheme.success : PrototypeTheme.secondaryText,
+      showsDisclosure: showsDisclosure
+    ) {
       let layout =
         dynamicTypeSize.isAccessibilitySize
         ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5))
@@ -105,7 +117,7 @@ private struct TransactionRow: View {
         VStack(alignment: .leading, spacing: 3) {
           title
             .font(.subheadline.weight(.semibold))
-            .modifier(CompactRowText())
+            .modifier(CompactRowText(lines: 2))
           date
             .font(.caption)
             .foregroundStyle(PrototypeTheme.secondaryText)
@@ -125,13 +137,16 @@ private struct TransactionRow: View {
 #if DEBUG
   private struct RecordedTransactionRow: View {
     let record: SyntheticManualEntry.Record
+    var showsDisclosure = false
     @Environment(\.locale) private var locale
 
     var body: some View {
       TransactionRow(
         title: Text(verbatim: record.displayTitle),
         date: Text(verbatim: record.draft.dateText(locale: locale)),
-        amount: Text(verbatim: record.signedAmount(locale: locale)))
+        amount: Text(verbatim: record.signedAmount(locale: locale)),
+        inflow: record.value.direction == .inflow,
+        showsDisclosure: showsDisclosure)
     }
   }
 

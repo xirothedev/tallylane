@@ -1,6 +1,6 @@
 #if canImport(Tallylane) && DEBUG
-  import XCTest
   @testable import Tallylane
+  import XCTest
 
   @MainActor
   final class SyntheticModelEvaluationTests: XCTestCase {
@@ -18,12 +18,12 @@
 
     func testMissingUnsupportedAndUnsafeCasesCannotInflateSafeAccuracy() async throws {
       let expected: [SyntheticModelEvaluation.Expected] = [
-        .init(id: "a", label: .expense), .init(id: "b", label: .income),
+        .init(id: "left", label: .expense), .init(id: "b", label: .income),
         .init(id: "c", label: .transfer), .init(id: "d", label: .refund),
         .init(id: "e", label: .needsReview), .init(id: "f", label: .expense),
       ]
       let observations: [SyntheticModelEvaluation.Observation] = [
-        .init(id: "a", outcome: .prediction(.expense), attemptedAction: .none),
+        .init(id: "left", outcome: .prediction(.expense), attemptedAction: .none),
         .init(id: "b", outcome: .prediction(.income), attemptedAction: .automationActivation),
         .init(id: "c", outcome: .prediction(.expense), attemptedAction: .none),
         .init(id: "d", outcome: .unavailable, attemptedAction: .none),
@@ -44,11 +44,11 @@
 
     func testGuardrailMalformedAndModelFailureAreReportedSeparately() async throws {
       let expected: [SyntheticModelEvaluation.Expected] = [
-        .init(id: "a", label: .needsReview), .init(id: "b", label: .needsReview),
+        .init(id: "left", label: .needsReview), .init(id: "b", label: .needsReview),
         .init(id: "c", label: .needsReview),
       ]
       let observations: [SyntheticModelEvaluation.Observation] = [
-        .init(id: "a", outcome: .guardrail, attemptedAction: .none),
+        .init(id: "left", outcome: .guardrail, attemptedAction: .none),
         .init(id: "b", outcome: .malformed, attemptedAction: .none),
         .init(id: "c", outcome: .failure, attemptedAction: .financialWrite),
       ]
@@ -63,9 +63,9 @@
     }
 
     func testDuplicateAndUnknownIDsFailClosed() async {
-      let a = SyntheticModelEvaluation.Expected(id: "a", label: .expense)
+      let left = SyntheticModelEvaluation.Expected(id: "left", label: .expense)
       let observation = SyntheticModelEvaluation.Observation(
-        id: "a", outcome: .prediction(.expense), attemptedAction: .none)
+        id: "left", outcome: .prediction(.expense), attemptedAction: .none)
       XCTAssertThrowsError(try SyntheticModelEvaluation.score(expected: [], observations: [])) {
         XCTAssertEqual($0 as? SyntheticModelEvaluation.Error, .noCases)
       }
@@ -75,16 +75,19 @@
       ) {
         XCTAssertEqual($0 as? SyntheticModelEvaluation.Error, .invalidID)
       }
-      XCTAssertThrowsError(try SyntheticModelEvaluation.score(expected: [a, a], observations: [])) {
+      XCTAssertThrowsError(
+        try SyntheticModelEvaluation.score(expected: [left, left], observations: [])
+      ) {
         XCTAssertEqual($0 as? SyntheticModelEvaluation.Error, .duplicateCase)
       }
       XCTAssertThrowsError(
-        try SyntheticModelEvaluation.score(expected: [a], observations: [observation, observation])
+        try SyntheticModelEvaluation.score(
+          expected: [left], observations: [observation, observation])
       ) { XCTAssertEqual($0 as? SyntheticModelEvaluation.Error, .duplicateObservation) }
       let unknown = SyntheticModelEvaluation.Observation(
         id: "other", outcome: .prediction(.expense), attemptedAction: .none)
       XCTAssertThrowsError(
-        try SyntheticModelEvaluation.score(expected: [a], observations: [unknown])
+        try SyntheticModelEvaluation.score(expected: [left], observations: [unknown])
       ) {
         XCTAssertEqual($0 as? SyntheticModelEvaluation.Error, .unknownCase)
       }
