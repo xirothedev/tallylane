@@ -1,6 +1,9 @@
-import type { Prisma } from "../generated/prisma/client.js";
+import type { Models } from "../prisma/types.js";
 
 export const appSessionSelect = {
-  refresh: { id: true, refreshExpiresAt: true },
-  principal: { id: true, accountId: true },
-} satisfies Record<string, Prisma.AppSessionSelect>;
+  refresh: [
+    "id",
+    "refreshExpiresAt",
+  ] as const satisfies readonly (keyof Models.public_AppSession)[],
+  principal: ["id", "accountId"] as const satisfies readonly (keyof Models.public_AppSession)[],
+};

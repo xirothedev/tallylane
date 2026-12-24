@@ -84,11 +84,9 @@ export class StaffGoogleController {
   async start(@Res() response: NodeResponse) {
     const { clientId, callback } = this.settings();
     const verifier = newCredential();
-    const challenge = await this.database.staffChallenge.create({
-      data: {
-        nonce: await credentialHash(verifier),
-        expiresAt: new Date(this.clock().getTime() + 300_000),
-      },
+    const challenge = await this.database.orm.public.StaffChallenge.create({
+      nonce: await credentialHash(verifier),
+      expiresAt: new Date(this.clock().getTime() + 300_000),
     });
     const redirect = new URL("https://accounts.google.com/o/oauth2/v2/auth");
     redirect.search = new URLSearchParams({
@@ -125,16 +123,14 @@ export class StaffGoogleController {
     if (!query.success || !verifier.success) throw new ApiError("UNAUTHORIZED");
 
     const now = this.clock();
-    const claim = await this.database.staffChallenge.updateMany({
-      where: {
-        id: query.data.state,
-        nonce: await credentialHash(verifier.data),
-        expiresAt: { gt: now },
-        consumedAt: null,
-      },
-      data: { consumedAt: now },
-    });
-    if (claim.count !== 1) throw new ApiError("UNAUTHORIZED");
+    const claim = await this.database.orm.public.StaffChallenge.where({
+      id: query.data.state,
+      nonce: await credentialHash(verifier.data),
+      consumedAt: null,
+    })
+      .where((c) => c.expiresAt.gt(now))
+      .updateAndCount({ consumedAt: now });
+    if (claim !== 1) throw new ApiError("UNAUTHORIZED");
     const passportRequest = Object.assign(Object.create(null), { query: query.data });
     const token = await new Promise<string>((resolve, reject) => {
       const options = { session: false, verifier: verifier.data };

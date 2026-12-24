@@ -10,5 +10,6 @@ Tools
 docs
 .github
 DerivedData
-apps/api/src/generated/
+apps/api/src/prisma/contract.d.ts
+apps/api/migrations/snapshots/
 packages/contracts/openapi.v1.json

@@ -1,0 +1,3481 @@
+[
+  {
+    "id": "schema.public",
+    "label": "Create schema \"public\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Create schema \"public\"",
+        "sql": "CREATE SCHEMA IF NOT EXISTS \"public\"",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "createNativeEnumType.AuthIntent",
+    "label": "Create enum type \"AuthIntent\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "type",
+        "name": "AuthIntent"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create enum type \"AuthIntent\"",
+        "sql": "CREATE TYPE \"public\".\"AuthIntent\" AS ENUM ('sign_in', 'register')",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "createNativeEnumType.DeletionStepKind",
+    "label": "Create enum type \"DeletionStepKind\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "type",
+        "name": "DeletionStepKind"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create enum type \"DeletionStepKind\"",
+        "sql": "CREATE TYPE \"public\".\"DeletionStepKind\" AS ENUM ('provider_access', 'hosted_storage', 'account_data')",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "createNativeEnumType.DeletionStepState",
+    "label": "Create enum type \"DeletionStepState\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "type",
+        "name": "DeletionStepState"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create enum type \"DeletionStepState\"",
+        "sql": "CREATE TYPE \"public\".\"DeletionStepState\" AS ENUM ('queued', 'running', 'completed', 'failed')",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "createNativeEnumType.LinkStatus",
+    "label": "Create enum type \"LinkStatus\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "type",
+        "name": "LinkStatus"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create enum type \"LinkStatus\"",
+        "sql": "CREATE TYPE \"public\".\"LinkStatus\" AS ENUM ('pending', 'confirmed', 'canceled', 'expired', 'conflict')",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "createNativeEnumType.ProtectedIntent",
+    "label": "Create enum type \"ProtectedIntent\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "type",
+        "name": "ProtectedIntent"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create enum type \"ProtectedIntent\"",
+        "sql": "CREATE TYPE \"public\".\"ProtectedIntent\" AS ENUM ('link_candidate', 'link_confirm', 'unlink', 'deletion_confirm', 'support_deletion_open', 'support_deletion_confirm')",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "createNativeEnumType.Provider",
+    "label": "Create enum type \"Provider\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "type",
+        "name": "Provider"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create enum type \"Provider\"",
+        "sql": "CREATE TYPE \"public\".\"Provider\" AS ENUM ('apple', 'google')",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "createNativeEnumType.StaffAuditPurpose",
+    "label": "Create enum type \"StaffAuditPurpose\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "type",
+        "name": "StaffAuditPurpose"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create enum type \"StaffAuditPurpose\"",
+        "sql": "CREATE TYPE \"public\".\"StaffAuditPurpose\" AS ENUM ('handle_deletion_support', 'eligible_secondary_proof', 'verification_not_satisfied', 'handle_assigned_queue', 'claim_support_case')",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "createNativeEnumType.StaffPermission",
+    "label": "Create enum type \"StaffPermission\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "type",
+        "name": "StaffPermission"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create enum type \"StaffPermission\"",
+        "sql": "CREATE TYPE \"public\".\"StaffPermission\" AS ENUM ('read_support_case', 'verify_support_case', 'read_diagnostics', 'assign_support_case', 'read_support_queue', 'read_operations', 'read_support_audit', 'read_operations_audit', 'read_rollout', 'change_rollout')",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "createNativeEnumType.StaffReadOutcome",
+    "label": "Create enum type \"StaffReadOutcome\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "type",
+        "name": "StaffReadOutcome"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create enum type \"StaffReadOutcome\"",
+        "sql": "CREATE TYPE \"public\".\"StaffReadOutcome\" AS ENUM ('disclosed', 'verified', 'denied', 'assigned')",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "createNativeEnumType.SupportRequestStatus",
+    "label": "Create enum type \"SupportRequestStatus\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "type",
+        "name": "SupportRequestStatus"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create enum type \"SupportRequestStatus\"",
+        "sql": "CREATE TYPE \"public\".\"SupportRequestStatus\" AS ENUM ('open', 'canceled', 'expired', 'denied')",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "table.AppAccount",
+    "label": "Create table \"AppAccount\"",
+    "summary": "Creates table \"AppAccount\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "AppAccount"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"AppAccount\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"AppAccount\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"AppAccount\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"AppAccount\"",
+        "sql": "CREATE TABLE \"public\".\"AppAccount\" (\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"deletionConfirmedAt\" timestamptz(3),\n  \"id\" uuid NOT NULL,\n  CONSTRAINT \"AppAccount_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"AppAccount\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": ["\"public\".\"AppAccount\"", "r", "p"],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"AppAccount\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.AppSession",
+    "label": "Create table \"AppSession\"",
+    "summary": "Creates table \"AppSession\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "AppSession"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"AppSession\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"AppSession\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"AppSession\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"AppSession\"",
+        "sql": "CREATE TABLE \"public\".\"AppSession\" (\n  \"accessExpiresAt\" timestamptz(3) NOT NULL,\n  \"accessHash\" character(64) NOT NULL,\n  \"accountId\" uuid NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"identityId\" uuid,\n  \"refreshExpiresAt\" timestamptz(3) NOT NULL,\n  \"refreshHash\" character(64) NOT NULL,\n  \"revokedAt\" timestamptz(3),\n  CONSTRAINT \"AppSession_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"AppSession\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": ["\"public\".\"AppSession\"", "r", "p"],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"AppSession\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.AuthChallenge",
+    "label": "Create table \"AuthChallenge\"",
+    "summary": "Creates table \"AuthChallenge\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "AuthChallenge"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"AuthChallenge\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"AuthChallenge\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"AuthChallenge\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"AuthChallenge\"",
+        "sql": "CREATE TABLE \"public\".\"AuthChallenge\" (\n  \"consumedAt\" timestamptz(3),\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"expiresAt\" timestamptz(3) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"intent\" \"AuthIntent\" NOT NULL,\n  \"nonce\" character varying(64) NOT NULL,\n  \"provider\" \"Provider\" NOT NULL,\n  CONSTRAINT \"AuthChallenge_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"AuthChallenge\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": ["\"public\".\"AuthChallenge\"", "r", "p"],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"AuthChallenge\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.DeletionRecovery",
+    "label": "Create table \"DeletionRecovery\"",
+    "summary": "Creates table \"DeletionRecovery\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "DeletionRecovery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"DeletionRecovery\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"DeletionRecovery\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"DeletionRecovery\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"DeletionRecovery\"",
+        "sql": "CREATE TABLE \"public\".\"DeletionRecovery\" (\n  \"digest\" character(64) NOT NULL,\n  CONSTRAINT \"DeletionRecovery_pkey\" PRIMARY KEY (\"digest\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"DeletionRecovery\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": ["\"public\".\"DeletionRecovery\"", "r", "p"],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"DeletionRecovery\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.DeletionRequest",
+    "label": "Create table \"DeletionRequest\"",
+    "summary": "Creates table \"DeletionRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "DeletionRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"DeletionRequest\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"DeletionRequest\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"DeletionRequest\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"DeletionRequest\"",
+        "sql": "CREATE TABLE \"public\".\"DeletionRequest\" (\n  \"accountId\" uuid NOT NULL,\n  \"completedAt\" timestamptz(3),\n  \"confirmedAt\" timestamptz(3),\n  \"expiresAt\" timestamptz(3) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"receiptHash\" character(64),\n  \"supportCaseId\" uuid,\n  CONSTRAINT \"DeletionRequest_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"DeletionRequest\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": ["\"public\".\"DeletionRequest\"", "r", "p"],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"DeletionRequest\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.DeletionStep",
+    "label": "Create table \"DeletionStep\"",
+    "summary": "Creates table \"DeletionStep\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "DeletionStep"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"DeletionStep\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"DeletionStep\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"DeletionStep\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"DeletionStep\"",
+        "sql": "CREATE TABLE \"public\".\"DeletionStep\" (\n  \"attempts\" int4 DEFAULT 0 NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"kind\" \"DeletionStepKind\" NOT NULL,\n  \"leaseToken\" uuid,\n  \"leaseUntil\" timestamptz(3),\n  \"nextAttemptAt\" timestamptz(3) NOT NULL,\n  \"requestId\" uuid NOT NULL,\n  \"state\" \"DeletionStepState\" DEFAULT 'queued'::\"DeletionStepState\" NOT NULL,\n  CONSTRAINT \"DeletionStep_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"DeletionStep\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": ["\"public\".\"DeletionStep\"", "r", "p"],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"DeletionStep\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.DeletionSupportRequest",
+    "label": "Create table \"DeletionSupportRequest\"",
+    "summary": "Creates table \"DeletionSupportRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "DeletionSupportRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"DeletionSupportRequest\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"DeletionSupportRequest\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"DeletionSupportRequest\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"DeletionSupportRequest\"",
+        "sql": "CREATE TABLE \"public\".\"DeletionSupportRequest\" (\n  \"accountId\" uuid NOT NULL,\n  \"assignedStaffId\" uuid,\n  \"bindingId\" uuid NOT NULL,\n  \"closedAt\" timestamptz(3),\n  \"expiresAt\" timestamptz(3) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"openedAt\" timestamptz(3) NOT NULL,\n  \"originalUnavailableDeclaredAt\" timestamptz(3),\n  \"provider\" \"Provider\" NOT NULL,\n  \"reference\" uuid NOT NULL,\n  \"status\" \"SupportRequestStatus\" DEFAULT 'open'::\"SupportRequestStatus\" NOT NULL,\n  \"verificationExpiresAt\" timestamptz(3),\n  CONSTRAINT \"DeletionSupportRequest_pkey\" PRIMARY KEY (\"id\"),\n  CONSTRAINT \"DeletionSupportRequest_closure\" CHECK (((status = 'open'::\"SupportRequestStatus\") = (\"closedAt\" IS NULL)))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"DeletionSupportRequest\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": ["\"public\".\"DeletionSupportRequest\"", "r", "p"],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"DeletionSupportRequest\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.HostedSync",
+    "label": "Create table \"HostedSync\"",
+    "summary": "Creates table \"HostedSync\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "HostedSync"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"HostedSync\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"HostedSync\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"HostedSync\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"HostedSync\"",
+        "sql": "CREATE TABLE \"public\".\"HostedSync\" (\n  \"accountId\" uuid NOT NULL,\n  \"revision\" int4 DEFAULT 0 NOT NULL,\n  CONSTRAINT \"HostedSync_pkey\" PRIMARY KEY (\"accountId\"),\n  CONSTRAINT \"HostedSync_revision_check\" CHECK ((revision >= 0))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"HostedSync\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": ["\"public\".\"HostedSync\"", "r", "p"],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"HostedSync\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.HostedVersion",
+    "label": "Create table \"HostedVersion\"",
+    "summary": "Creates table \"HostedVersion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "HostedVersion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"HostedVersion\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"HostedVersion\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"HostedVersion\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"HostedVersion\"",
+        "sql": "CREATE TABLE \"public\".\"HostedVersion\" (\n  \"accountId\" uuid NOT NULL,\n  \"baseRevision\" int4 NOT NULL,\n  \"digest\" character(64),\n  \"id\" uuid NOT NULL,\n  \"kind\" character varying(24) NOT NULL,\n  \"objectPurgedAt\" timestamptz(3),\n  \"recordId\" uuid NOT NULL,\n  \"requestId\" uuid NOT NULL,\n  \"resolvesId\" uuid,\n  \"revision\" int4,\n  \"state\" character varying(12) NOT NULL,\n  \"writingUntil\" timestamptz(3),\n  CONSTRAINT \"HostedVersion_pkey\" PRIMARY KEY (\"id\"),\n  CONSTRAINT \"HostedVersion_check\" CHECK ((((state)::text = ANY ((ARRAY['pending'::character varying, 'discarded'::character varying])::text[])) = (revision IS NULL))),\n  CONSTRAINT \"HostedVersion_kind_check\" CHECK (((kind)::text = ANY ((ARRAY['transactions'::character varying, 'spending_accounts'::character varying])::text[]))),\n  CONSTRAINT \"HostedVersion_state_check\" CHECK (((state)::text = ANY ((ARRAY['pending'::character varying, 'current'::character varying, 'conflict'::character varying, 'deleted'::character varying, 'discarded'::character varying])::text[])))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"HostedVersion\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": ["\"public\".\"HostedVersion\"", "r", "p"],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"HostedVersion\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.IdentityDeletionGuard",
+    "label": "Create table \"IdentityDeletionGuard\"",
+    "summary": "Creates table \"IdentityDeletionGuard\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "IdentityDeletionGuard"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"IdentityDeletionGuard\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"IdentityDeletionGuard\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"IdentityDeletionGuard\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"IdentityDeletionGuard\"",
+        "sql": "CREATE TABLE \"public\".\"IdentityDeletionGuard\" (\n  \"candidateKey\" character(64) NOT NULL,\n  \"releasedAt\" timestamptz(3),\n  \"requestId\" uuid NOT NULL,\n  CONSTRAINT \"IdentityDeletionGuard_pkey\" PRIMARY KEY (\"candidateKey\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"IdentityDeletionGuard\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": ["\"public\".\"IdentityDeletionGuard\"", "r", "p"],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"IdentityDeletionGuard\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.OperationsIncident",
+    "label": "Create table \"OperationsIncident\"",
+    "summary": "Creates table \"OperationsIncident\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "OperationsIncident"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"OperationsIncident\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"OperationsIncident\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"OperationsIncident\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"OperationsIncident\"",
+        "sql": "CREATE TABLE \"public\".\"OperationsIncident\" (\n  \"dependency\" character varying(20) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"openedAt\" timestamptz(3) NOT NULL,\n  \"status\" character varying(20) NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  CONSTRAINT \"OperationsIncident_pkey\" PRIMARY KEY (\"id\"),\n  CONSTRAINT \"OperationsIncident_valid\" CHECK ((((status)::text = ANY ((ARRAY['investigating'::character varying, 'monitoring'::character varying, 'resolved'::character varying])::text[])) AND ((dependency)::text = ANY ((ARRAY['api'::character varying, 'database'::character varying, 'identity'::character varying, 'diagnostics'::character varying, 'sync'::character varying])::text[]))))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"OperationsIncident\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": ["\"public\".\"OperationsIncident\"", "r", "p"],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"OperationsIncident\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.PendingSignInLink",
+    "label": "Create table \"PendingSignInLink\"",
+    "summary": "Creates table \"PendingSignInLink\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "PendingSignInLink"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"PendingSignInLink\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"PendingSignInLink\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"PendingSignInLink\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"PendingSignInLink\"",
+        "sql": "CREATE TABLE \"public\".\"PendingSignInLink\" (\n  \"accountId\" uuid NOT NULL,\n  \"candidateKey\" character(64) NOT NULL,\n  \"expiresAt\" timestamptz(3) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"issuer\" character varying(255),\n  \"provider\" \"Provider\" NOT NULL,\n  \"status\" \"LinkStatus\" DEFAULT 'pending'::\"LinkStatus\" NOT NULL,\n  \"subject\" character varying(255),\n  CONSTRAINT \"PendingSignInLink_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"PendingSignInLink\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": ["\"public\".\"PendingSignInLink\"", "r", "p"],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"PendingSignInLink\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.ProtectedChallenge",
+    "label": "Create table \"ProtectedChallenge\"",
+    "summary": "Creates table \"ProtectedChallenge\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ProtectedChallenge"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ProtectedChallenge\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"ProtectedChallenge\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"ProtectedChallenge\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"ProtectedChallenge\"",
+        "sql": "CREATE TABLE \"public\".\"ProtectedChallenge\" (\n  \"accountId\" uuid NOT NULL,\n  \"consumedAt\" timestamptz(3),\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"expiresAt\" timestamptz(3) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"intent\" \"ProtectedIntent\" NOT NULL,\n  \"nonce\" character varying(64) NOT NULL,\n  \"provider\" \"Provider\" NOT NULL,\n  \"targetId\" uuid,\n  CONSTRAINT \"ProtectedChallenge_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ProtectedChallenge\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": ["\"public\".\"ProtectedChallenge\"", "r", "p"],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"ProtectedChallenge\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.RolloutRevision",
+    "label": "Create table \"RolloutRevision\"",
+    "summary": "Creates table \"RolloutRevision\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "RolloutRevision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"RolloutRevision\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"RolloutRevision\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"RolloutRevision\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"RolloutRevision\"",
+        "sql": "CREATE TABLE \"public\".\"RolloutRevision\" (\n  \"capability\" character varying(32) NOT NULL,\n  \"changedAt\" timestamptz(3) NOT NULL,\n  \"enabled\" bool NOT NULL,\n  \"expiresAt\" timestamptz(3),\n  \"id\" uuid NOT NULL,\n  \"reason\" character varying(32),\n  \"requestDigest\" character(64),\n  \"requestKey\" uuid,\n  \"revision\" int4 NOT NULL,\n  \"staffId\" uuid,\n  CONSTRAINT \"RolloutRevision_pkey\" PRIMARY KEY (\"capability\", \"revision\"),\n  CONSTRAINT \"RolloutRevision_valid\" CHECK (((revision > 0) AND (enabled = (\"expiresAt\" IS NOT NULL)) AND ((capability)::text = ANY ((ARRAY['google_sign_in'::character varying, 'remote_diagnostics'::character varying, 'hosted_sync'::character varying])::text[])) AND ((reason)::text = ANY ((ARRAY['release_validation'::character varying, 'incident_response'::character varying, 'restore_previous'::character varying])::text[]))))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"RolloutRevision\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": ["\"public\".\"RolloutRevision\"", "r", "p"],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"RolloutRevision\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.SignInIdentity",
+    "label": "Create table \"SignInIdentity\"",
+    "summary": "Creates table \"SignInIdentity\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "SignInIdentity"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"SignInIdentity\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"SignInIdentity\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"SignInIdentity\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"SignInIdentity\"",
+        "sql": "CREATE TABLE \"public\".\"SignInIdentity\" (\n  \"accountId\" uuid NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"issuer\" character varying(255) NOT NULL,\n  \"original\" bool NOT NULL,\n  \"provider\" \"Provider\" NOT NULL,\n  \"subject\" character varying(255) NOT NULL,\n  CONSTRAINT \"SignInIdentity_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"SignInIdentity\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": ["\"public\".\"SignInIdentity\"", "r", "p"],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"SignInIdentity\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.StaffChallenge",
+    "label": "Create table \"StaffChallenge\"",
+    "summary": "Creates table \"StaffChallenge\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "StaffChallenge"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"StaffChallenge\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"StaffChallenge\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"StaffChallenge\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"StaffChallenge\"",
+        "sql": "CREATE TABLE \"public\".\"StaffChallenge\" (\n  \"consumedAt\" timestamptz(3),\n  \"expiresAt\" timestamptz(3) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"nonce\" character varying(64) NOT NULL,\n  CONSTRAINT \"StaffChallenge_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"StaffChallenge\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": ["\"public\".\"StaffChallenge\"", "r", "p"],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"StaffChallenge\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.StaffIdentity",
+    "label": "Create table \"StaffIdentity\"",
+    "summary": "Creates table \"StaffIdentity\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "StaffIdentity"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"StaffIdentity\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"StaffIdentity\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"StaffIdentity\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"StaffIdentity\"",
+        "sql": "CREATE TABLE \"public\".\"StaffIdentity\" (\n  \"disabledAt\" timestamptz(3),\n  \"handle\" character varying(128) NOT NULL,\n  \"id\" uuid NOT NULL,\n  CONSTRAINT \"StaffIdentity_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"StaffIdentity\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": ["\"public\".\"StaffIdentity\"", "r", "p"],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"StaffIdentity\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.StaffPermissionGrant",
+    "label": "Create table \"StaffPermissionGrant\"",
+    "summary": "Creates table \"StaffPermissionGrant\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "StaffPermissionGrant"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"StaffPermissionGrant\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"StaffPermissionGrant\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"StaffPermissionGrant\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"StaffPermissionGrant\"",
+        "sql": "CREATE TABLE \"public\".\"StaffPermissionGrant\" (\n  \"permission\" \"StaffPermission\" NOT NULL,\n  \"staffId\" uuid NOT NULL,\n  CONSTRAINT \"StaffPermissionGrant_pkey\" PRIMARY KEY (\"staffId\", \"permission\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"StaffPermissionGrant\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": ["\"public\".\"StaffPermissionGrant\"", "r", "p"],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"StaffPermissionGrant\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.StaffReadAudit",
+    "label": "Create table \"StaffReadAudit\"",
+    "summary": "Creates table \"StaffReadAudit\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "StaffReadAudit"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"StaffReadAudit\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"StaffReadAudit\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"StaffReadAudit\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"StaffReadAudit\"",
+        "sql": "CREATE TABLE \"public\".\"StaffReadAudit\" (\n  \"action\" \"StaffPermission\" NOT NULL,\n  \"caseId\" uuid NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"occurredAt\" timestamptz(3) NOT NULL,\n  \"outcome\" \"StaffReadOutcome\" NOT NULL,\n  \"purpose\" \"StaffAuditPurpose\" NOT NULL,\n  \"staffId\" uuid NOT NULL,\n  CONSTRAINT \"StaffReadAudit_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"StaffReadAudit\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": ["\"public\".\"StaffReadAudit\"", "r", "p"],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"StaffReadAudit\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.StaffSession",
+    "label": "Create table \"StaffSession\"",
+    "summary": "Creates table \"StaffSession\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "StaffSession"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"StaffSession\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"StaffSession\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"StaffSession\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"StaffSession\"",
+        "sql": "CREATE TABLE \"public\".\"StaffSession\" (\n  \"accessHash\" character(64) NOT NULL,\n  \"expiresAt\" timestamptz(3) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"revokedAt\" timestamptz(3),\n  \"staffId\" uuid NOT NULL,\n  CONSTRAINT \"StaffSession_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"StaffSession\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": ["\"public\".\"StaffSession\"", "r", "p"],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"StaffSession\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "index.AppSession.AppSession_accessHash_key",
+    "label": "Create index \"AppSession_accessHash_key\" on \"AppSession\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "AppSession_accessHash_key",
+        "table": "AppSession"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"AppSession_accessHash_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"AppSession_accessHash_key\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"AppSession_accessHash_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"AppSession_accessHash_key\"",
+        "sql": "CREATE UNIQUE INDEX \"AppSession_accessHash_key\" ON \"public\".\"AppSession\" (\"accessHash\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"AppSession_accessHash_key\" exists on \"AppSession\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"AppSession_accessHash_key\"",
+          "i",
+          "I",
+          "\"public\".\"AppSession\"",
+          "btree",
+          "[\"accessHash\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.AppSession.AppSession_accountId_idx",
+    "label": "Create index \"AppSession_accountId_idx\" on \"AppSession\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "AppSession_accountId_idx",
+        "table": "AppSession"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"AppSession_accountId_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"AppSession_accountId_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"AppSession_accountId_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"AppSession_accountId_idx\"",
+        "sql": "CREATE INDEX \"AppSession_accountId_idx\" ON \"public\".\"AppSession\" (\"accountId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"AppSession_accountId_idx\" exists on \"AppSession\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"AppSession_accountId_idx\"",
+          "i",
+          "I",
+          "\"public\".\"AppSession\"",
+          "btree",
+          "[\"accountId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.AppSession.AppSession_identityId_idx",
+    "label": "Create index \"AppSession_identityId_idx\" on \"AppSession\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "AppSession_identityId_idx",
+        "table": "AppSession"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"AppSession_identityId_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"AppSession_identityId_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"AppSession_identityId_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"AppSession_identityId_idx\"",
+        "sql": "CREATE INDEX \"AppSession_identityId_idx\" ON \"public\".\"AppSession\" (\"identityId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"AppSession_identityId_idx\" exists on \"AppSession\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"AppSession_identityId_idx\"",
+          "i",
+          "I",
+          "\"public\".\"AppSession\"",
+          "btree",
+          "[\"identityId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.AppSession.AppSession_refreshExpiresAt_idx",
+    "label": "Create index \"AppSession_refreshExpiresAt_idx\" on \"AppSession\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "AppSession_refreshExpiresAt_idx",
+        "table": "AppSession"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"AppSession_refreshExpiresAt_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"AppSession_refreshExpiresAt_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"AppSession_refreshExpiresAt_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"AppSession_refreshExpiresAt_idx\"",
+        "sql": "CREATE INDEX \"AppSession_refreshExpiresAt_idx\" ON \"public\".\"AppSession\" (\"refreshExpiresAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"AppSession_refreshExpiresAt_idx\" exists on \"AppSession\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"AppSession_refreshExpiresAt_idx\"",
+          "i",
+          "I",
+          "\"public\".\"AppSession\"",
+          "btree",
+          "[\"refreshExpiresAt\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.AppSession.AppSession_refreshHash_key",
+    "label": "Create index \"AppSession_refreshHash_key\" on \"AppSession\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "AppSession_refreshHash_key",
+        "table": "AppSession"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"AppSession_refreshHash_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"AppSession_refreshHash_key\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"AppSession_refreshHash_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"AppSession_refreshHash_key\"",
+        "sql": "CREATE UNIQUE INDEX \"AppSession_refreshHash_key\" ON \"public\".\"AppSession\" (\"refreshHash\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"AppSession_refreshHash_key\" exists on \"AppSession\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"AppSession_refreshHash_key\"",
+          "i",
+          "I",
+          "\"public\".\"AppSession\"",
+          "btree",
+          "[\"refreshHash\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.AuthChallenge.AuthChallenge_expiresAt_idx",
+    "label": "Create index \"AuthChallenge_expiresAt_idx\" on \"AuthChallenge\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "AuthChallenge_expiresAt_idx",
+        "table": "AuthChallenge"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"AuthChallenge_expiresAt_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"AuthChallenge_expiresAt_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"AuthChallenge_expiresAt_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"AuthChallenge_expiresAt_idx\"",
+        "sql": "CREATE INDEX \"AuthChallenge_expiresAt_idx\" ON \"public\".\"AuthChallenge\" (\"expiresAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"AuthChallenge_expiresAt_idx\" exists on \"AuthChallenge\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"AuthChallenge_expiresAt_idx\"",
+          "i",
+          "I",
+          "\"public\".\"AuthChallenge\"",
+          "btree",
+          "[\"expiresAt\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.DeletionRequest.DeletionRequest_accountId_key",
+    "label": "Create index \"DeletionRequest_accountId_key\" on \"DeletionRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "DeletionRequest_accountId_key",
+        "table": "DeletionRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"DeletionRequest_accountId_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"DeletionRequest_accountId_key\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"DeletionRequest_accountId_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"DeletionRequest_accountId_key\"",
+        "sql": "CREATE UNIQUE INDEX \"DeletionRequest_accountId_key\" ON \"public\".\"DeletionRequest\" (\"accountId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"DeletionRequest_accountId_key\" exists on \"DeletionRequest\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"DeletionRequest_accountId_key\"",
+          "i",
+          "I",
+          "\"public\".\"DeletionRequest\"",
+          "btree",
+          "[\"accountId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.DeletionRequest.DeletionRequest_expiresAt_idx",
+    "label": "Create index \"DeletionRequest_expiresAt_idx\" on \"DeletionRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "DeletionRequest_expiresAt_idx",
+        "table": "DeletionRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"DeletionRequest_expiresAt_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"DeletionRequest_expiresAt_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"DeletionRequest_expiresAt_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"DeletionRequest_expiresAt_idx\"",
+        "sql": "CREATE INDEX \"DeletionRequest_expiresAt_idx\" ON \"public\".\"DeletionRequest\" (\"expiresAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"DeletionRequest_expiresAt_idx\" exists on \"DeletionRequest\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"DeletionRequest_expiresAt_idx\"",
+          "i",
+          "I",
+          "\"public\".\"DeletionRequest\"",
+          "btree",
+          "[\"expiresAt\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.DeletionRequest.DeletionRequest_receiptHash_key",
+    "label": "Create index \"DeletionRequest_receiptHash_key\" on \"DeletionRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "DeletionRequest_receiptHash_key",
+        "table": "DeletionRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"DeletionRequest_receiptHash_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"DeletionRequest_receiptHash_key\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"DeletionRequest_receiptHash_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"DeletionRequest_receiptHash_key\"",
+        "sql": "CREATE UNIQUE INDEX \"DeletionRequest_receiptHash_key\" ON \"public\".\"DeletionRequest\" (\"receiptHash\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"DeletionRequest_receiptHash_key\" exists on \"DeletionRequest\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"DeletionRequest_receiptHash_key\"",
+          "i",
+          "I",
+          "\"public\".\"DeletionRequest\"",
+          "btree",
+          "[\"receiptHash\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.DeletionStep.DeletionStep_requestId_kind_key",
+    "label": "Create index \"DeletionStep_requestId_kind_key\" on \"DeletionStep\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "DeletionStep_requestId_kind_key",
+        "table": "DeletionStep"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"DeletionStep_requestId_kind_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"DeletionStep_requestId_kind_key\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"DeletionStep_requestId_kind_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"DeletionStep_requestId_kind_key\"",
+        "sql": "CREATE UNIQUE INDEX \"DeletionStep_requestId_kind_key\" ON \"public\".\"DeletionStep\" (\"requestId\", \"kind\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"DeletionStep_requestId_kind_key\" exists on \"DeletionStep\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"DeletionStep_requestId_kind_key\"",
+          "i",
+          "I",
+          "\"public\".\"DeletionStep\"",
+          "btree",
+          "[\"requestId\",\"kind\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.DeletionStep.DeletionStep_state_nextAttemptAt_idx",
+    "label": "Create index \"DeletionStep_state_nextAttemptAt_idx\" on \"DeletionStep\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "DeletionStep_state_nextAttemptAt_idx",
+        "table": "DeletionStep"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"DeletionStep_state_nextAttemptAt_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"DeletionStep_state_nextAttemptAt_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"DeletionStep_state_nextAttemptAt_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"DeletionStep_state_nextAttemptAt_idx\"",
+        "sql": "CREATE INDEX \"DeletionStep_state_nextAttemptAt_idx\" ON \"public\".\"DeletionStep\" (\"state\", \"nextAttemptAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"DeletionStep_state_nextAttemptAt_idx\" exists on \"DeletionStep\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"DeletionStep_state_nextAttemptAt_idx\"",
+          "i",
+          "I",
+          "\"public\".\"DeletionStep\"",
+          "btree",
+          "[\"state\",\"nextAttemptAt\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.DeletionSupportRequest.DeletionSupportRequest_accountId_status_idx",
+    "label": "Create index \"DeletionSupportRequest_accountId_status_idx\" on \"DeletionSupportRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "DeletionSupportRequest_accountId_status_idx",
+        "table": "DeletionSupportRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"DeletionSupportRequest_accountId_status_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"DeletionSupportRequest_accountId_status_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"DeletionSupportRequest_accountId_status_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"DeletionSupportRequest_accountId_status_idx\"",
+        "sql": "CREATE INDEX \"DeletionSupportRequest_accountId_status_idx\" ON \"public\".\"DeletionSupportRequest\" (\"accountId\", \"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"DeletionSupportRequest_accountId_status_idx\" exists on \"DeletionSupportRequest\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"DeletionSupportRequest_accountId_status_idx\"",
+          "i",
+          "I",
+          "\"public\".\"DeletionSupportRequest\"",
+          "btree",
+          "[\"accountId\",\"status\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.DeletionSupportRequest.DeletionSupportRequest_assignedStaffId_reference_idx",
+    "label": "Create index \"DeletionSupportRequest_assignedStaffId_reference_idx\" on \"DeletionSupportRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "DeletionSupportRequest_assignedStaffId_reference_idx",
+        "table": "DeletionSupportRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"DeletionSupportRequest_assignedStaffId_reference_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"DeletionSupportRequest_assignedStaffId_reference_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"DeletionSupportRequest_assignedStaffId_reference_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"DeletionSupportRequest_assignedStaffId_reference_idx\"",
+        "sql": "CREATE INDEX \"DeletionSupportRequest_assignedStaffId_reference_idx\" ON \"public\".\"DeletionSupportRequest\" (\"assignedStaffId\", \"reference\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"DeletionSupportRequest_assignedStaffId_reference_idx\" exists on \"DeletionSupportRequest\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"DeletionSupportRequest_assignedStaffId_reference_idx\"",
+          "i",
+          "I",
+          "\"public\".\"DeletionSupportRequest\"",
+          "btree",
+          "[\"assignedStaffId\",\"reference\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.DeletionSupportRequest.DeletionSupportRequest_closedAt_idx",
+    "label": "Create index \"DeletionSupportRequest_closedAt_idx\" on \"DeletionSupportRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "DeletionSupportRequest_closedAt_idx",
+        "table": "DeletionSupportRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"DeletionSupportRequest_closedAt_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"DeletionSupportRequest_closedAt_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"DeletionSupportRequest_closedAt_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"DeletionSupportRequest_closedAt_idx\"",
+        "sql": "CREATE INDEX \"DeletionSupportRequest_closedAt_idx\" ON \"public\".\"DeletionSupportRequest\" (\"closedAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"DeletionSupportRequest_closedAt_idx\" exists on \"DeletionSupportRequest\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"DeletionSupportRequest_closedAt_idx\"",
+          "i",
+          "I",
+          "\"public\".\"DeletionSupportRequest\"",
+          "btree",
+          "[\"closedAt\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.DeletionSupportRequest.DeletionSupportRequest_one_open",
+    "label": "Create index \"DeletionSupportRequest_one_open\" on \"DeletionSupportRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "DeletionSupportRequest_one_open",
+        "table": "DeletionSupportRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"DeletionSupportRequest_one_open\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"DeletionSupportRequest_one_open\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"DeletionSupportRequest_one_open\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"DeletionSupportRequest_one_open\"",
+        "sql": "CREATE UNIQUE INDEX \"DeletionSupportRequest_one_open\" ON \"public\".\"DeletionSupportRequest\" (\"accountId\") WHERE ((status = 'open'::\"SupportRequestStatus\"))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"DeletionSupportRequest_one_open\" exists on \"DeletionSupportRequest\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NOT NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"DeletionSupportRequest_one_open\"",
+          "i",
+          "I",
+          "\"public\".\"DeletionSupportRequest\"",
+          "btree",
+          "[\"accountId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.DeletionSupportRequest.DeletionSupportRequest_reference_key",
+    "label": "Create index \"DeletionSupportRequest_reference_key\" on \"DeletionSupportRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "DeletionSupportRequest_reference_key",
+        "table": "DeletionSupportRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"DeletionSupportRequest_reference_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"DeletionSupportRequest_reference_key\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"DeletionSupportRequest_reference_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"DeletionSupportRequest_reference_key\"",
+        "sql": "CREATE UNIQUE INDEX \"DeletionSupportRequest_reference_key\" ON \"public\".\"DeletionSupportRequest\" (\"reference\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"DeletionSupportRequest_reference_key\" exists on \"DeletionSupportRequest\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"DeletionSupportRequest_reference_key\"",
+          "i",
+          "I",
+          "\"public\".\"DeletionSupportRequest\"",
+          "btree",
+          "[\"reference\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.DeletionSupportRequest.DeletionSupportRequest_status_expiresAt_idx",
+    "label": "Create index \"DeletionSupportRequest_status_expiresAt_idx\" on \"DeletionSupportRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "DeletionSupportRequest_status_expiresAt_idx",
+        "table": "DeletionSupportRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"DeletionSupportRequest_status_expiresAt_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"DeletionSupportRequest_status_expiresAt_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"DeletionSupportRequest_status_expiresAt_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"DeletionSupportRequest_status_expiresAt_idx\"",
+        "sql": "CREATE INDEX \"DeletionSupportRequest_status_expiresAt_idx\" ON \"public\".\"DeletionSupportRequest\" (\"status\", \"expiresAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"DeletionSupportRequest_status_expiresAt_idx\" exists on \"DeletionSupportRequest\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"DeletionSupportRequest_status_expiresAt_idx\"",
+          "i",
+          "I",
+          "\"public\".\"DeletionSupportRequest\"",
+          "btree",
+          "[\"status\",\"expiresAt\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.HostedVersion.HostedVersion_accountId_kind_recordId_revision_idx",
+    "label": "Create index \"HostedVersion_accountId_kind_recordId_revision_idx\" on \"HostedVersion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "HostedVersion_accountId_kind_recordId_revision_idx",
+        "table": "HostedVersion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"HostedVersion_accountId_kind_recordId_revision_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"HostedVersion_accountId_kind_recordId_revision_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"HostedVersion_accountId_kind_recordId_revision_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"HostedVersion_accountId_kind_recordId_revision_idx\"",
+        "sql": "CREATE INDEX \"HostedVersion_accountId_kind_recordId_revision_idx\" ON \"public\".\"HostedVersion\" (\"accountId\", \"kind\", \"recordId\", \"revision\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"HostedVersion_accountId_kind_recordId_revision_idx\" exists on \"HostedVersion\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"HostedVersion_accountId_kind_recordId_revision_idx\"",
+          "i",
+          "I",
+          "\"public\".\"HostedVersion\"",
+          "btree",
+          "[\"accountId\",\"kind\",\"recordId\",\"revision\"]",
+          "[0,0,0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.HostedVersion.HostedVersion_accountId_requestId_key",
+    "label": "Create index \"HostedVersion_accountId_requestId_key\" on \"HostedVersion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "HostedVersion_accountId_requestId_key",
+        "table": "HostedVersion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"HostedVersion_accountId_requestId_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"HostedVersion_accountId_requestId_key\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"HostedVersion_accountId_requestId_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"HostedVersion_accountId_requestId_key\"",
+        "sql": "CREATE UNIQUE INDEX \"HostedVersion_accountId_requestId_key\" ON \"public\".\"HostedVersion\" (\"accountId\", \"requestId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"HostedVersion_accountId_requestId_key\" exists on \"HostedVersion\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"HostedVersion_accountId_requestId_key\"",
+          "i",
+          "I",
+          "\"public\".\"HostedVersion\"",
+          "btree",
+          "[\"accountId\",\"requestId\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.HostedVersion.HostedVersion_accountId_resolvesId_key",
+    "label": "Create index \"HostedVersion_accountId_resolvesId_key\" on \"HostedVersion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "HostedVersion_accountId_resolvesId_key",
+        "table": "HostedVersion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"HostedVersion_accountId_resolvesId_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"HostedVersion_accountId_resolvesId_key\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"HostedVersion_accountId_resolvesId_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"HostedVersion_accountId_resolvesId_key\"",
+        "sql": "CREATE UNIQUE INDEX \"HostedVersion_accountId_resolvesId_key\" ON \"public\".\"HostedVersion\" (\"accountId\", \"resolvesId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"HostedVersion_accountId_resolvesId_key\" exists on \"HostedVersion\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"HostedVersion_accountId_resolvesId_key\"",
+          "i",
+          "I",
+          "\"public\".\"HostedVersion\"",
+          "btree",
+          "[\"accountId\",\"resolvesId\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.HostedVersion.HostedVersion_accountId_revision_key",
+    "label": "Create index \"HostedVersion_accountId_revision_key\" on \"HostedVersion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "HostedVersion_accountId_revision_key",
+        "table": "HostedVersion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"HostedVersion_accountId_revision_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"HostedVersion_accountId_revision_key\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"HostedVersion_accountId_revision_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"HostedVersion_accountId_revision_key\"",
+        "sql": "CREATE UNIQUE INDEX \"HostedVersion_accountId_revision_key\" ON \"public\".\"HostedVersion\" (\"accountId\", \"revision\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"HostedVersion_accountId_revision_key\" exists on \"HostedVersion\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"HostedVersion_accountId_revision_key\"",
+          "i",
+          "I",
+          "\"public\".\"HostedVersion\"",
+          "btree",
+          "[\"accountId\",\"revision\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.IdentityDeletionGuard.IdentityDeletionGuard_requestId_idx",
+    "label": "Create index \"IdentityDeletionGuard_requestId_idx\" on \"IdentityDeletionGuard\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "IdentityDeletionGuard_requestId_idx",
+        "table": "IdentityDeletionGuard"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"IdentityDeletionGuard_requestId_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"IdentityDeletionGuard_requestId_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"IdentityDeletionGuard_requestId_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"IdentityDeletionGuard_requestId_idx\"",
+        "sql": "CREATE INDEX \"IdentityDeletionGuard_requestId_idx\" ON \"public\".\"IdentityDeletionGuard\" (\"requestId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"IdentityDeletionGuard_requestId_idx\" exists on \"IdentityDeletionGuard\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"IdentityDeletionGuard_requestId_idx\"",
+          "i",
+          "I",
+          "\"public\".\"IdentityDeletionGuard\"",
+          "btree",
+          "[\"requestId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.PendingSignInLink.PendingSignInLink_accountId_provider_status_idx",
+    "label": "Create index \"PendingSignInLink_accountId_provider_status_idx\" on \"PendingSignInLink\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "PendingSignInLink_accountId_provider_status_idx",
+        "table": "PendingSignInLink"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"PendingSignInLink_accountId_provider_status_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"PendingSignInLink_accountId_provider_status_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"PendingSignInLink_accountId_provider_status_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"PendingSignInLink_accountId_provider_status_idx\"",
+        "sql": "CREATE INDEX \"PendingSignInLink_accountId_provider_status_idx\" ON \"public\".\"PendingSignInLink\" (\"accountId\", \"provider\", \"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"PendingSignInLink_accountId_provider_status_idx\" exists on \"PendingSignInLink\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"PendingSignInLink_accountId_provider_status_idx\"",
+          "i",
+          "I",
+          "\"public\".\"PendingSignInLink\"",
+          "btree",
+          "[\"accountId\",\"provider\",\"status\"]",
+          "[0,0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.PendingSignInLink.PendingSignInLink_candidateKey_status_idx",
+    "label": "Create index \"PendingSignInLink_candidateKey_status_idx\" on \"PendingSignInLink\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "PendingSignInLink_candidateKey_status_idx",
+        "table": "PendingSignInLink"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"PendingSignInLink_candidateKey_status_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"PendingSignInLink_candidateKey_status_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"PendingSignInLink_candidateKey_status_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"PendingSignInLink_candidateKey_status_idx\"",
+        "sql": "CREATE INDEX \"PendingSignInLink_candidateKey_status_idx\" ON \"public\".\"PendingSignInLink\" (\"candidateKey\", \"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"PendingSignInLink_candidateKey_status_idx\" exists on \"PendingSignInLink\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"PendingSignInLink_candidateKey_status_idx\"",
+          "i",
+          "I",
+          "\"public\".\"PendingSignInLink\"",
+          "btree",
+          "[\"candidateKey\",\"status\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.PendingSignInLink.PendingSignInLink_one_pending",
+    "label": "Create index \"PendingSignInLink_one_pending\" on \"PendingSignInLink\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "PendingSignInLink_one_pending",
+        "table": "PendingSignInLink"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"PendingSignInLink_one_pending\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"PendingSignInLink_one_pending\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"PendingSignInLink_one_pending\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"PendingSignInLink_one_pending\"",
+        "sql": "CREATE UNIQUE INDEX \"PendingSignInLink_one_pending\" ON \"public\".\"PendingSignInLink\" (\"accountId\", \"provider\") WHERE ((status = 'pending'::\"LinkStatus\"))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"PendingSignInLink_one_pending\" exists on \"PendingSignInLink\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NOT NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"PendingSignInLink_one_pending\"",
+          "i",
+          "I",
+          "\"public\".\"PendingSignInLink\"",
+          "btree",
+          "[\"accountId\",\"provider\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ProtectedChallenge.ProtectedChallenge_accountId_idx",
+    "label": "Create index \"ProtectedChallenge_accountId_idx\" on \"ProtectedChallenge\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ProtectedChallenge_accountId_idx",
+        "table": "ProtectedChallenge"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ProtectedChallenge_accountId_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"ProtectedChallenge_accountId_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ProtectedChallenge_accountId_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ProtectedChallenge_accountId_idx\"",
+        "sql": "CREATE INDEX \"ProtectedChallenge_accountId_idx\" ON \"public\".\"ProtectedChallenge\" (\"accountId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ProtectedChallenge_accountId_idx\" exists on \"ProtectedChallenge\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ProtectedChallenge_accountId_idx\"",
+          "i",
+          "I",
+          "\"public\".\"ProtectedChallenge\"",
+          "btree",
+          "[\"accountId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ProtectedChallenge.ProtectedChallenge_expiresAt_idx",
+    "label": "Create index \"ProtectedChallenge_expiresAt_idx\" on \"ProtectedChallenge\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ProtectedChallenge_expiresAt_idx",
+        "table": "ProtectedChallenge"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ProtectedChallenge_expiresAt_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"ProtectedChallenge_expiresAt_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ProtectedChallenge_expiresAt_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ProtectedChallenge_expiresAt_idx\"",
+        "sql": "CREATE INDEX \"ProtectedChallenge_expiresAt_idx\" ON \"public\".\"ProtectedChallenge\" (\"expiresAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ProtectedChallenge_expiresAt_idx\" exists on \"ProtectedChallenge\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ProtectedChallenge_expiresAt_idx\"",
+          "i",
+          "I",
+          "\"public\".\"ProtectedChallenge\"",
+          "btree",
+          "[\"expiresAt\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.RolloutRevision.RolloutRevision_id_key",
+    "label": "Create index \"RolloutRevision_id_key\" on \"RolloutRevision\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "RolloutRevision_id_key",
+        "table": "RolloutRevision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"RolloutRevision_id_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"RolloutRevision_id_key\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"RolloutRevision_id_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"RolloutRevision_id_key\"",
+        "sql": "CREATE UNIQUE INDEX \"RolloutRevision_id_key\" ON \"public\".\"RolloutRevision\" (\"id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"RolloutRevision_id_key\" exists on \"RolloutRevision\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"RolloutRevision_id_key\"",
+          "i",
+          "I",
+          "\"public\".\"RolloutRevision\"",
+          "btree",
+          "[\"id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.RolloutRevision.RolloutRevision_staffId_requestKey_key",
+    "label": "Create index \"RolloutRevision_staffId_requestKey_key\" on \"RolloutRevision\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "RolloutRevision_staffId_requestKey_key",
+        "table": "RolloutRevision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"RolloutRevision_staffId_requestKey_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"RolloutRevision_staffId_requestKey_key\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"RolloutRevision_staffId_requestKey_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"RolloutRevision_staffId_requestKey_key\"",
+        "sql": "CREATE UNIQUE INDEX \"RolloutRevision_staffId_requestKey_key\" ON \"public\".\"RolloutRevision\" (\"staffId\", \"requestKey\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"RolloutRevision_staffId_requestKey_key\" exists on \"RolloutRevision\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"RolloutRevision_staffId_requestKey_key\"",
+          "i",
+          "I",
+          "\"public\".\"RolloutRevision\"",
+          "btree",
+          "[\"staffId\",\"requestKey\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.SignInIdentity.SignInIdentity_accountId_provider_key",
+    "label": "Create index \"SignInIdentity_accountId_provider_key\" on \"SignInIdentity\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "SignInIdentity_accountId_provider_key",
+        "table": "SignInIdentity"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"SignInIdentity_accountId_provider_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"SignInIdentity_accountId_provider_key\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"SignInIdentity_accountId_provider_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"SignInIdentity_accountId_provider_key\"",
+        "sql": "CREATE UNIQUE INDEX \"SignInIdentity_accountId_provider_key\" ON \"public\".\"SignInIdentity\" (\"accountId\", \"provider\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"SignInIdentity_accountId_provider_key\" exists on \"SignInIdentity\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"SignInIdentity_accountId_provider_key\"",
+          "i",
+          "I",
+          "\"public\".\"SignInIdentity\"",
+          "btree",
+          "[\"accountId\",\"provider\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.SignInIdentity.SignInIdentity_issuer_subject_key",
+    "label": "Create index \"SignInIdentity_issuer_subject_key\" on \"SignInIdentity\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "SignInIdentity_issuer_subject_key",
+        "table": "SignInIdentity"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"SignInIdentity_issuer_subject_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"SignInIdentity_issuer_subject_key\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"SignInIdentity_issuer_subject_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"SignInIdentity_issuer_subject_key\"",
+        "sql": "CREATE UNIQUE INDEX \"SignInIdentity_issuer_subject_key\" ON \"public\".\"SignInIdentity\" (\"issuer\", \"subject\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"SignInIdentity_issuer_subject_key\" exists on \"SignInIdentity\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"SignInIdentity_issuer_subject_key\"",
+          "i",
+          "I",
+          "\"public\".\"SignInIdentity\"",
+          "btree",
+          "[\"issuer\",\"subject\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.SignInIdentity.SignInIdentity_one_original",
+    "label": "Create index \"SignInIdentity_one_original\" on \"SignInIdentity\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "SignInIdentity_one_original",
+        "table": "SignInIdentity"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"SignInIdentity_one_original\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"SignInIdentity_one_original\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"SignInIdentity_one_original\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"SignInIdentity_one_original\"",
+        "sql": "CREATE UNIQUE INDEX \"SignInIdentity_one_original\" ON \"public\".\"SignInIdentity\" (\"accountId\") WHERE (original)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"SignInIdentity_one_original\" exists on \"SignInIdentity\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NOT NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"SignInIdentity_one_original\"",
+          "i",
+          "I",
+          "\"public\".\"SignInIdentity\"",
+          "btree",
+          "[\"accountId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.StaffChallenge.StaffChallenge_expiresAt_idx",
+    "label": "Create index \"StaffChallenge_expiresAt_idx\" on \"StaffChallenge\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "StaffChallenge_expiresAt_idx",
+        "table": "StaffChallenge"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"StaffChallenge_expiresAt_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"StaffChallenge_expiresAt_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"StaffChallenge_expiresAt_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"StaffChallenge_expiresAt_idx\"",
+        "sql": "CREATE INDEX \"StaffChallenge_expiresAt_idx\" ON \"public\".\"StaffChallenge\" (\"expiresAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"StaffChallenge_expiresAt_idx\" exists on \"StaffChallenge\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"StaffChallenge_expiresAt_idx\"",
+          "i",
+          "I",
+          "\"public\".\"StaffChallenge\"",
+          "btree",
+          "[\"expiresAt\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.StaffIdentity.StaffIdentity_handle_key",
+    "label": "Create index \"StaffIdentity_handle_key\" on \"StaffIdentity\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "StaffIdentity_handle_key",
+        "table": "StaffIdentity"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"StaffIdentity_handle_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"StaffIdentity_handle_key\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"StaffIdentity_handle_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"StaffIdentity_handle_key\"",
+        "sql": "CREATE UNIQUE INDEX \"StaffIdentity_handle_key\" ON \"public\".\"StaffIdentity\" (\"handle\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"StaffIdentity_handle_key\" exists on \"StaffIdentity\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"StaffIdentity_handle_key\"",
+          "i",
+          "I",
+          "\"public\".\"StaffIdentity\"",
+          "btree",
+          "[\"handle\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.StaffReadAudit.StaffReadAudit_occurredAt_idx",
+    "label": "Create index \"StaffReadAudit_occurredAt_idx\" on \"StaffReadAudit\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "StaffReadAudit_occurredAt_idx",
+        "table": "StaffReadAudit"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"StaffReadAudit_occurredAt_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"StaffReadAudit_occurredAt_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"StaffReadAudit_occurredAt_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"StaffReadAudit_occurredAt_idx\"",
+        "sql": "CREATE INDEX \"StaffReadAudit_occurredAt_idx\" ON \"public\".\"StaffReadAudit\" (\"occurredAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"StaffReadAudit_occurredAt_idx\" exists on \"StaffReadAudit\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"StaffReadAudit_occurredAt_idx\"",
+          "i",
+          "I",
+          "\"public\".\"StaffReadAudit\"",
+          "btree",
+          "[\"occurredAt\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.StaffSession.StaffSession_accessHash_key",
+    "label": "Create index \"StaffSession_accessHash_key\" on \"StaffSession\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "StaffSession_accessHash_key",
+        "table": "StaffSession"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"StaffSession_accessHash_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"StaffSession_accessHash_key\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"StaffSession_accessHash_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"StaffSession_accessHash_key\"",
+        "sql": "CREATE UNIQUE INDEX \"StaffSession_accessHash_key\" ON \"public\".\"StaffSession\" (\"accessHash\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"StaffSession_accessHash_key\" exists on \"StaffSession\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"StaffSession_accessHash_key\"",
+          "i",
+          "I",
+          "\"public\".\"StaffSession\"",
+          "btree",
+          "[\"accessHash\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.StaffSession.StaffSession_expiresAt_idx",
+    "label": "Create index \"StaffSession_expiresAt_idx\" on \"StaffSession\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "StaffSession_expiresAt_idx",
+        "table": "StaffSession"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"StaffSession_expiresAt_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"StaffSession_expiresAt_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"StaffSession_expiresAt_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"StaffSession_expiresAt_idx\"",
+        "sql": "CREATE INDEX \"StaffSession_expiresAt_idx\" ON \"public\".\"StaffSession\" (\"expiresAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"StaffSession_expiresAt_idx\" exists on \"StaffSession\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"StaffSession_expiresAt_idx\"",
+          "i",
+          "I",
+          "\"public\".\"StaffSession\"",
+          "btree",
+          "[\"expiresAt\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.StaffSession.StaffSession_staffId_idx",
+    "label": "Create index \"StaffSession_staffId_idx\" on \"StaffSession\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "StaffSession_staffId_idx",
+        "table": "StaffSession"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"StaffSession_staffId_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"StaffSession_staffId_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"StaffSession_staffId_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"StaffSession_staffId_idx\"",
+        "sql": "CREATE INDEX \"StaffSession_staffId_idx\" ON \"public\".\"StaffSession\" (\"staffId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"StaffSession_staffId_idx\" exists on \"StaffSession\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"StaffSession_staffId_idx\"",
+          "i",
+          "I",
+          "\"public\".\"StaffSession\"",
+          "btree",
+          "[\"staffId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.AppSession.AppSession_accountId_fkey",
+    "label": "Add foreign key \"AppSession_accountId_fkey\" on \"AppSession\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "AppSession_accountId_fkey",
+        "table": "AppSession"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"AppSession_accountId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": ["AppSession_accountId_fkey", "public", "\"public\".\"AppSession\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"AppSession_accountId_fkey\" on \"AppSession\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"AppSession_accountId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"AppSession\"\nADD CONSTRAINT \"AppSession_accountId_fkey\"\nFOREIGN KEY (\"accountId\")\nREFERENCES \"public\".\"AppAccount\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"AppSession_accountId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "AppSession_accountId_fkey",
+          "public",
+          "\"public\".\"AppSession\"",
+          "f",
+          "[\"accountId\"]",
+          "\"public\".\"AppAccount\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.AppSession.AppSession_identityId_fkey",
+    "label": "Add foreign key \"AppSession_identityId_fkey\" on \"AppSession\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "AppSession_identityId_fkey",
+        "table": "AppSession"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"AppSession_identityId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": ["AppSession_identityId_fkey", "public", "\"public\".\"AppSession\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"AppSession_identityId_fkey\" on \"AppSession\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"AppSession_identityId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"AppSession\"\nADD CONSTRAINT \"AppSession_identityId_fkey\"\nFOREIGN KEY (\"identityId\")\nREFERENCES \"public\".\"SignInIdentity\" (\"id\")\nON DELETE SET NULL\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"AppSession_identityId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "AppSession_identityId_fkey",
+          "public",
+          "\"public\".\"AppSession\"",
+          "f",
+          "[\"identityId\"]",
+          "\"public\".\"SignInIdentity\"",
+          "[\"id\"]",
+          "n",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.DeletionStep.DeletionStep_requestId_fkey",
+    "label": "Add foreign key \"DeletionStep_requestId_fkey\" on \"DeletionStep\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "DeletionStep_requestId_fkey",
+        "table": "DeletionStep"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"DeletionStep_requestId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": ["DeletionStep_requestId_fkey", "public", "\"public\".\"DeletionStep\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"DeletionStep_requestId_fkey\" on \"DeletionStep\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"DeletionStep_requestId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"DeletionStep\"\nADD CONSTRAINT \"DeletionStep_requestId_fkey\"\nFOREIGN KEY (\"requestId\")\nREFERENCES \"public\".\"DeletionRequest\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"DeletionStep_requestId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "DeletionStep_requestId_fkey",
+          "public",
+          "\"public\".\"DeletionStep\"",
+          "f",
+          "[\"requestId\"]",
+          "\"public\".\"DeletionRequest\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.DeletionSupportRequest.DeletionSupportRequest_accountId_fkey",
+    "label": "Add foreign key \"DeletionSupportRequest_accountId_fkey\" on \"DeletionSupportRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "DeletionSupportRequest_accountId_fkey",
+        "table": "DeletionSupportRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"DeletionSupportRequest_accountId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "DeletionSupportRequest_accountId_fkey",
+          "public",
+          "\"public\".\"DeletionSupportRequest\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"DeletionSupportRequest_accountId_fkey\" on \"DeletionSupportRequest\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"DeletionSupportRequest_accountId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"DeletionSupportRequest\"\nADD CONSTRAINT \"DeletionSupportRequest_accountId_fkey\"\nFOREIGN KEY (\"accountId\")\nREFERENCES \"public\".\"AppAccount\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"DeletionSupportRequest_accountId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "DeletionSupportRequest_accountId_fkey",
+          "public",
+          "\"public\".\"DeletionSupportRequest\"",
+          "f",
+          "[\"accountId\"]",
+          "\"public\".\"AppAccount\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.HostedSync.HostedSync_accountId_fkey",
+    "label": "Add foreign key \"HostedSync_accountId_fkey\" on \"HostedSync\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "HostedSync_accountId_fkey",
+        "table": "HostedSync"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"HostedSync_accountId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": ["HostedSync_accountId_fkey", "public", "\"public\".\"HostedSync\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"HostedSync_accountId_fkey\" on \"HostedSync\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"HostedSync_accountId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"HostedSync\"\nADD CONSTRAINT \"HostedSync_accountId_fkey\"\nFOREIGN KEY (\"accountId\")\nREFERENCES \"public\".\"AppAccount\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"HostedSync_accountId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "HostedSync_accountId_fkey",
+          "public",
+          "\"public\".\"HostedSync\"",
+          "f",
+          "[\"accountId\"]",
+          "\"public\".\"AppAccount\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.HostedVersion.HostedVersion_accountId_fkey",
+    "label": "Add foreign key \"HostedVersion_accountId_fkey\" on \"HostedVersion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "HostedVersion_accountId_fkey",
+        "table": "HostedVersion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"HostedVersion_accountId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": ["HostedVersion_accountId_fkey", "public", "\"public\".\"HostedVersion\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"HostedVersion_accountId_fkey\" on \"HostedVersion\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"HostedVersion_accountId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"HostedVersion\"\nADD CONSTRAINT \"HostedVersion_accountId_fkey\"\nFOREIGN KEY (\"accountId\")\nREFERENCES \"public\".\"HostedSync\" (\"accountId\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"HostedVersion_accountId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "HostedVersion_accountId_fkey",
+          "public",
+          "\"public\".\"HostedVersion\"",
+          "f",
+          "[\"accountId\"]",
+          "\"public\".\"HostedSync\"",
+          "[\"accountId\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.IdentityDeletionGuard.IdentityDeletionGuard_requestId_fkey",
+    "label": "Add foreign key \"IdentityDeletionGuard_requestId_fkey\" on \"IdentityDeletionGuard\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "IdentityDeletionGuard_requestId_fkey",
+        "table": "IdentityDeletionGuard"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"IdentityDeletionGuard_requestId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "IdentityDeletionGuard_requestId_fkey",
+          "public",
+          "\"public\".\"IdentityDeletionGuard\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"IdentityDeletionGuard_requestId_fkey\" on \"IdentityDeletionGuard\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"IdentityDeletionGuard_requestId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"IdentityDeletionGuard\"\nADD CONSTRAINT \"IdentityDeletionGuard_requestId_fkey\"\nFOREIGN KEY (\"requestId\")\nREFERENCES \"public\".\"DeletionRequest\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"IdentityDeletionGuard_requestId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "IdentityDeletionGuard_requestId_fkey",
+          "public",
+          "\"public\".\"IdentityDeletionGuard\"",
+          "f",
+          "[\"requestId\"]",
+          "\"public\".\"DeletionRequest\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.PendingSignInLink.PendingSignInLink_accountId_fkey",
+    "label": "Add foreign key \"PendingSignInLink_accountId_fkey\" on \"PendingSignInLink\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "PendingSignInLink_accountId_fkey",
+        "table": "PendingSignInLink"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"PendingSignInLink_accountId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "PendingSignInLink_accountId_fkey",
+          "public",
+          "\"public\".\"PendingSignInLink\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"PendingSignInLink_accountId_fkey\" on \"PendingSignInLink\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"PendingSignInLink_accountId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"PendingSignInLink\"\nADD CONSTRAINT \"PendingSignInLink_accountId_fkey\"\nFOREIGN KEY (\"accountId\")\nREFERENCES \"public\".\"AppAccount\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"PendingSignInLink_accountId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "PendingSignInLink_accountId_fkey",
+          "public",
+          "\"public\".\"PendingSignInLink\"",
+          "f",
+          "[\"accountId\"]",
+          "\"public\".\"AppAccount\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ProtectedChallenge.ProtectedChallenge_accountId_fkey",
+    "label": "Add foreign key \"ProtectedChallenge_accountId_fkey\" on \"ProtectedChallenge\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ProtectedChallenge_accountId_fkey",
+        "table": "ProtectedChallenge"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ProtectedChallenge_accountId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ProtectedChallenge_accountId_fkey",
+          "public",
+          "\"public\".\"ProtectedChallenge\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ProtectedChallenge_accountId_fkey\" on \"ProtectedChallenge\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ProtectedChallenge_accountId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ProtectedChallenge\"\nADD CONSTRAINT \"ProtectedChallenge_accountId_fkey\"\nFOREIGN KEY (\"accountId\")\nREFERENCES \"public\".\"AppAccount\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ProtectedChallenge_accountId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ProtectedChallenge_accountId_fkey",
+          "public",
+          "\"public\".\"ProtectedChallenge\"",
+          "f",
+          "[\"accountId\"]",
+          "\"public\".\"AppAccount\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.SignInIdentity.SignInIdentity_accountId_fkey",
+    "label": "Add foreign key \"SignInIdentity_accountId_fkey\" on \"SignInIdentity\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "SignInIdentity_accountId_fkey",
+        "table": "SignInIdentity"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"SignInIdentity_accountId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": ["SignInIdentity_accountId_fkey", "public", "\"public\".\"SignInIdentity\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"SignInIdentity_accountId_fkey\" on \"SignInIdentity\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"SignInIdentity_accountId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"SignInIdentity\"\nADD CONSTRAINT \"SignInIdentity_accountId_fkey\"\nFOREIGN KEY (\"accountId\")\nREFERENCES \"public\".\"AppAccount\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"SignInIdentity_accountId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "SignInIdentity_accountId_fkey",
+          "public",
+          "\"public\".\"SignInIdentity\"",
+          "f",
+          "[\"accountId\"]",
+          "\"public\".\"AppAccount\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.StaffPermissionGrant.StaffPermissionGrant_staffId_fkey",
+    "label": "Add foreign key \"StaffPermissionGrant_staffId_fkey\" on \"StaffPermissionGrant\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "StaffPermissionGrant_staffId_fkey",
+        "table": "StaffPermissionGrant"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"StaffPermissionGrant_staffId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "StaffPermissionGrant_staffId_fkey",
+          "public",
+          "\"public\".\"StaffPermissionGrant\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"StaffPermissionGrant_staffId_fkey\" on \"StaffPermissionGrant\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"StaffPermissionGrant_staffId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"StaffPermissionGrant\"\nADD CONSTRAINT \"StaffPermissionGrant_staffId_fkey\"\nFOREIGN KEY (\"staffId\")\nREFERENCES \"public\".\"StaffIdentity\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"StaffPermissionGrant_staffId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "StaffPermissionGrant_staffId_fkey",
+          "public",
+          "\"public\".\"StaffPermissionGrant\"",
+          "f",
+          "[\"staffId\"]",
+          "\"public\".\"StaffIdentity\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.StaffSession.StaffSession_staffId_fkey",
+    "label": "Add foreign key \"StaffSession_staffId_fkey\" on \"StaffSession\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "StaffSession_staffId_fkey",
+        "table": "StaffSession"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"StaffSession_staffId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": ["StaffSession_staffId_fkey", "public", "\"public\".\"StaffSession\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"StaffSession_staffId_fkey\" on \"StaffSession\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"StaffSession_staffId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"StaffSession\"\nADD CONSTRAINT \"StaffSession_staffId_fkey\"\nFOREIGN KEY (\"staffId\")\nREFERENCES \"public\".\"StaffIdentity\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"StaffSession_staffId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "StaffSession_staffId_fkey",
+          "public",
+          "\"public\".\"StaffSession\"",
+          "f",
+          "[\"staffId\"]",
+          "\"public\".\"StaffIdentity\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  }
+]

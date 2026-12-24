@@ -2,7 +2,7 @@ import { Catch, HttpException, type ArgumentsHost, type ExceptionFilter } from "
 import type { NodeRequest, NodeResponse } from "@nestjs/platform-node";
 import type { ApiErrorCode } from "@tallylane/contracts";
 import { randomUUID } from "node:crypto";
-import { Prisma } from "../generated/prisma/client.js";
+import { isSqlState } from "../prisma/errors.js";
 
 const safeErrors = {
   INVALID_REQUEST: [400, "The request is invalid."],
@@ -24,9 +24,27 @@ export function safeErrorCode(status: number) {
 
 function databaseIsUnavailable(error: unknown) {
   return (
-    error instanceof Prisma.PrismaClientInitializationError ||
-    (error instanceof Prisma.PrismaClientKnownRequestError &&
-      ["P1001", "P1002", "P1008", "P1017", "P2024", "P2037"].includes(error.code))
+    (typeof error === "object" &&
+      error !== null &&
+      "kind" in error &&
+      (error as { kind?: unknown }).kind === "sql_connection") ||
+    [
+      "08000",
+      "08003",
+      "08006",
+      "08001",
+      "08004",
+      "08007",
+      "08P01",
+      "53300",
+      "57P01",
+      "57P02",
+      "57P03",
+    ].some((state) => isSqlState(error, state)) ||
+    (error instanceof Error &&
+      ["DRIVER.CONNECTION_FAILED", "DRIVER.CLOSED", "RUNTIME.ABORTED"].some((code) =>
+        error.message.includes(code),
+      ))
   );
 }
 

@@ -4,7 +4,7 @@
   "packageManager": "bun@1.5.0",
   "engines": {
     "bun": ">=1.5.0",
-    "node": ">=22"
+    "node": ">=22.18.0"
   },
   "devEngines": {
     "packageManager": {
@@ -32,7 +32,24 @@
     "eslint": "^10.17.0",
     "oxlint": "^1.98.0",
     "prettier": "^3.10.3",
+    "prisma": "^8.0.1",
     "turbo": "^2.11.17",
     "typescript-eslint": "^8.76.0"
+  },
+  "trustedDependencies": [
+    "@prisma/engines",
+    "@swc/core",
+    "prisma"
+  ],
+  "dependencies": {
+    "@prisma/orm-family-sql": "^8.0.1",
+    "@prisma/orm-framework": "^8.0.1",
+    "@prisma/orm-postgres": "^8.0.1",
+    "@prisma/orm-target-postgres": "^8.0.1",
+    "@prisma/orm-toolchain": "^8.0.1",
+    "@types/pg": "^8.23.1",
+    "dotenv": "^18.0.10",
+    "pg": "^8.23.1",
+    "temporal-polyfill": "^1.0.9"
   }
 }

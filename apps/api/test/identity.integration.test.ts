@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { Pool } from "pg";
 import { ok } from "node:assert/strict";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SignJWT } from "jose";
@@ -11,6 +12,29 @@ import {
   type CloudAutomationReply,
 } from "@tallylane/contracts";
 import { Database } from "../src/database.js";
+
+async function adminSql(url: string, statement: string) {
+  const pool = new Pool({ connectionString: url });
+  try {
+    await pool.query(statement);
+  } finally {
+    await pool.end();
+  }
+}
+
+async function createStaffWithPermissions(
+  database: Database,
+  permissions: readonly { permission: import("../src/prisma/enums.js").StaffPermission }[],
+) {
+  const staff = await database.orm.public.StaffIdentity.create({ handle: crypto.randomUUID() });
+  if (permissions.length) {
+    await database.orm.public.StaffPermissionGrant.createAll(
+      permissions.map(({ permission }) => ({ staffId: staff.id, permission })),
+    );
+  }
+  return staff;
+}
+
 import { readConfiguration } from "../src/configuration.js";
 import { credentialHash } from "../src/identity/credentials.js";
 import {
@@ -503,18 +527,11 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
   });
 
   it("applies a rollout revision once and isolates operations and support audit grants", async () => {
-    const staff = await app.get(Database).staffIdentity.create({
-      data: {
-        handle: crypto.randomUUID(),
-        permissions: {
-          create: [
-            { permission: "read_operations" },
-            { permission: "change_rollout" },
-            { permission: "read_operations_audit" },
-          ],
-        },
-      },
-    });
+    const staff = await createStaffWithPermissions(app.get(Database), [
+      { permission: "read_operations" },
+      { permission: "change_rollout" },
+      { permission: "read_operations_audit" },
+    ]);
     const token = await staffSignIn(await prepareStaff(staff.handle));
     expect((await protectedRequest(token, "/v1/admin/service-status")).status).toBe(200);
     expect((await protectedRequest(token, "/v1/admin/audit-events?domain=support")).status).toBe(
@@ -576,18 +593,11 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     expect(
       (await protectedRequest(accessToken, preparePath, { supportReference: reference })).status,
     ).toBe(404);
-    const staff = await app.get(Database).staffIdentity.create({
-      data: {
-        handle: crypto.randomUUID(),
-        permissions: {
-          create: [
-            { permission: "verify_support_case" },
-            { permission: "assign_support_case" },
-            { permission: "read_support_queue" },
-          ],
-        },
-      },
-    });
+    const staff = await createStaffWithPermissions(app.get(Database), [
+      { permission: "verify_support_case" },
+      { permission: "assign_support_case" },
+      { permission: "read_support_queue" },
+    ]);
     const staffToken = await staffSignIn(await prepareStaff(staff.handle));
     const decisionInput = { reference, decision: "verify", reason: "eligible_secondary_proof" };
     const decisionPath = "/v1/admin/support-requests/decision";
@@ -765,7 +775,7 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     const attempt = await prepareStaff(handle);
     const db = app.get(Database);
     expect((await post("/v1/admin/auth/exchange", attempt)).status).toBe(401);
-    const staff = await db.staffIdentity.create({ data: { handle } });
+    const staff = await db.orm.public.StaffIdentity.create({ handle });
     const lookup = (token: string) =>
       protectedRequest(token, "/v1/admin/support-requests/lookup", {
         reference,
@@ -777,8 +787,9 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     expect((await post("/v1/admin/auth/exchange", attempt)).status).toBe(401);
     expect((await profile(token)).status).toBe(401);
     expect((await lookup(token)).status).toBe(403);
-    await db.staffPermissionGrant.create({
-      data: { staffId: staff.id, permission: "read_support_case" },
+    await db.orm.public.StaffPermissionGrant.create({
+      staffId: staff.id,
+      permission: "read_support_case",
     });
     const result = await lookup(token);
     expect(result.status).toBe(200);
@@ -790,8 +801,8 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
       expiresAt: expect.any(String),
       closedAt: null,
     });
-    const request = await db.deletionSupportRequest.findUniqueOrThrow({ where: { reference } });
-    expect(await db.staffReadAudit.findMany({ where: { staffId: staff.id } })).toEqual([
+    const request = await db.orm.public.DeletionSupportRequest.where({ reference }).firstOrThrow();
+    expect(await db.orm.public.StaffReadAudit.where({ staffId: staff.id }).all()).toEqual([
       {
         id: expect.any(String),
         staffId: staff.id,
@@ -802,7 +813,7 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
         occurredAt: expect.any(Date),
       },
     ]);
-    await db.staffPermissionGrant.deleteMany({ where: { staffId: staff.id } });
+    await db.orm.public.StaffPermissionGrant.where({ staffId: staff.id }).deleteAll();
     expect((await lookup(token)).status).toBe(403);
     expect(
       (await protectedRequest(token, "/v1/admin/sessions/current", undefined, "DELETE")).status,
@@ -812,9 +823,8 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     seconds += 900;
     expect((await lookup(expiring)).status).toBe(401);
     const disabled = await staffSignIn(await prepareStaff(staff.handle));
-    await db.staffIdentity.update({
-      where: { id: staff.id },
-      data: { disabledAt: new Date(start + seconds * 1_000) },
+    await db.orm.public.StaffIdentity.where({ id: staff.id }).updateFirst({
+      disabledAt: new Date(start + seconds * 1_000),
     });
     expect((await lookup(disabled)).status).toBe(401);
     expect((await post("/v1/admin/auth/exchange", await prepareStaff(staff.handle))).status).toBe(
@@ -822,9 +832,21 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     );
     seconds += 30 * 24 * 60 * 60;
     await expect
-      .poll(() => db.staffReadAudit.count({ where: { staffId: staff.id } }), { timeout: 3_000 })
+      .poll(
+        () =>
+          db.orm.public.StaffReadAudit.where({ staffId: staff.id })
+            .aggregate((a) => ({ total: a.count() }))
+            .then((r) => r.total),
+        { timeout: 3_000 },
+      )
       .toBe(0);
-    await expect.poll(() => db.deletionSupportRequest.count({ where: { reference } })).toBe(0);
+    await expect
+      .poll(() =>
+        db.orm.public.DeletionSupportRequest.where({ reference })
+          .aggregate((a) => ({ total: a.count() }))
+          .then((r) => r.total),
+      )
+      .toBe(0);
   });
 
   it("withholds case details when the audit insert fails and when self-service deletion wins", async () => {
@@ -840,14 +862,9 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     expect(opened.status).toBe(201);
     const { reference } = (await opened.json()) as { reference: string };
     const db = app.get(Database);
-    const record = await db.deletionSupportRequest.findUniqueOrThrow({ where: { reference } });
+    const record = await db.orm.public.DeletionSupportRequest.where({ reference }).firstOrThrow();
     expect(record.originalUnavailableDeclaredAt).toEqual(record.openedAt);
-    const staff = await db.staffIdentity.create({
-      data: {
-        handle: crypto.randomUUID(),
-        permissions: { create: { permission: "read_support_case" } },
-      },
-    });
+    const staff = await createStaffWithPermissions(db, [{ permission: "read_support_case" }]);
     const token = await staffSignIn(await prepareStaff(staff.handle));
     const lookup = (credential = token) =>
       protectedRequest(credential, "/v1/admin/support-requests/lookup", {
@@ -859,7 +876,8 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     ok(/^[A-Za-z0-9_]+$/.test(schema));
     ok(/^[0-9a-f-]{36}$/.test(record.id));
     const table = `"${schema}"."StaffReadAudit"`;
-    await db.$executeRawUnsafe(
+    await adminSql(
+      databaseUrl,
       `ALTER TABLE ${table} ADD CONSTRAINT support_audit_test_guard CHECK ("caseId" <> '${record.id}'::uuid) NOT VALID`,
     );
     try {
@@ -870,9 +888,13 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
         message: "The service is unavailable.",
         requestId: expect.any(String),
       });
-      expect(await db.staffReadAudit.count({ where: { caseId: record.id } })).toBe(0);
+      expect(
+        await db.orm.public.StaffReadAudit.where({ caseId: record.id })
+          .aggregate((a) => ({ total: a.count() }))
+          .then((r) => r.total),
+      ).toBe(0);
     } finally {
-      await db.$executeRawUnsafe(`ALTER TABLE ${table} DROP CONSTRAINT support_audit_test_guard`);
+      await adminSql(databaseUrl, `ALTER TABLE ${table} DROP CONSTRAINT support_audit_test_guard`);
     }
     const preparation = await protectedRequest(accessToken, "/v1/me/deletion-requests", {});
     const { id, receipt } = (await preparation.json()) as { id: string; receipt: string };
@@ -880,16 +902,22 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     const approve = await protectedProof(accessToken, "deletion_confirm", "apple", apple, id);
     const release = Promise.withResolvers<void>();
     const held = Promise.withResolvers<void>();
-    const holdAudit = db.$transaction(async (tx) => {
-      await tx.$executeRaw`LOCK TABLE ${db.table("StaffReadAudit")} IN SHARE MODE`;
+    const holdAudit = db.client.transaction(async (tx) => {
+      await tx.execute(
+        tx.raw.sql`LOCK TABLE "public"."StaffReadAudit" IN SHARE MODE`.affectedCount().build(),
+      );
       held.resolve();
       await release.promise;
     });
     const waitingForLock = async (pattern: string) => {
-      const [wait] = await db.$queryRaw<{ waiting: boolean }[]>`
-        SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE pid <> pg_backend_pid()
-        AND datname = current_database() AND wait_event_type = 'Lock' AND query LIKE ${pattern}) AS waiting
-      `;
+      const [wait] = await db.client.query(
+        db.client.raw.sql`
+          SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE pid <> pg_backend_pid()
+          AND datname = current_database() AND wait_event_type = 'Lock' AND query LIKE ${pattern}) AS waiting
+        `
+          .returnsRow({ waiting: "pg/bool@1" })
+          .build(),
+      );
       return wait.waiting;
     };
     await Promise.race([held.promise, holdAudit]);
@@ -922,8 +950,18 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     expect(
       (await protectedRequest(accessToken, `/v1/me/support-requests/${reference}`)).status,
     ).toBe(401);
-    await expect.poll(() => db.deletionSupportRequest.count({ where: { reference } })).toBe(0);
-    expect(await db.staffReadAudit.count({ where: { caseId: record.id } })).toBe(1);
+    await expect
+      .poll(() =>
+        db.orm.public.DeletionSupportRequest.where({ reference })
+          .aggregate((a) => ({ total: a.count() }))
+          .then((r) => r.total),
+      )
+      .toBe(0);
+    expect(
+      await db.orm.public.StaffReadAudit.where({ caseId: record.id })
+        .aggregate((a) => ({ total: a.count() }))
+        .then((r) => r.total),
+    ).toBe(1);
   });
 
   it("enforces case ownership, expiration and cancellation independently of retention cleanup", async () => {
@@ -1166,8 +1204,8 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     let instance: Awaited<ReturnType<typeof createApi>> | undefined;
     let restoreDatabase: Database | undefined;
     try {
-      await admin.$executeRawUnsafe('CREATE DATABASE "' + name + '"');
-      execFileSync(process.execPath, ["x", "--bun", "prisma", "migrate", "deploy"], {
+      await adminSql(databaseUrl, 'CREATE DATABASE "' + name + '"');
+      execFileSync(process.execPath, ["x", "--bun", "prisma", "db", "init", "--db", source.href], {
         cwd: new URL("..", import.meta.url),
         env: { ...process.env, DATABASE_URL: source.href },
         stdio: "pipe",
@@ -1189,12 +1227,9 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
       const opened = await submitSupport(accessToken, supportProof);
       expect(opened.status).toBe(201);
       const { reference } = (await opened.json()) as { reference: string };
-      const staff = await instance.get(Database).staffIdentity.create({
-        data: {
-          handle: crypto.randomUUID(),
-          permissions: { create: { permission: "read_support_case" } },
-        },
-      });
+      const staff = await createStaffWithPermissions(instance.get(Database), [
+        { permission: "read_support_case" },
+      ]);
       const staffToken = await staffSignIn(await prepareStaff(staff.handle));
       const lookup = () =>
         protectedRequest(staffToken, "/v1/admin/support-requests/lookup", {
@@ -1207,9 +1242,7 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
       const lateRegistration = await prepare("apple", "register", lateSubject);
       await instance.close();
       instance = undefined;
-      await admin.$executeRawUnsafe(
-        'CREATE DATABASE "' + restoredName + '" TEMPLATE "' + name + '"',
-      );
+      await adminSql(databaseUrl, 'CREATE DATABASE "' + restoredName + '" TEMPLATE "' + name + '"');
 
       instance = await createApi(sourceConfig);
       await instance.listen(0, "127.0.0.1");
@@ -1300,7 +1333,11 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
             ).status,
         )
         .toBe("completed");
-      expect(await restoreDatabase.deletionSupportRequest.count({ where: { reference } })).toBe(0);
+      expect(
+        await restoreDatabase.orm.public.DeletionSupportRequest.where({ reference })
+          .aggregate((a) => ({ total: a.count() }))
+          .then((r) => r.total),
+      ).toBe(0);
       const fresh = await exchange(await prepare("apple", "register", subject));
       expect(await accountId(fresh.accessToken)).not.toBe(originalId);
       expect((await post("/v1/auth/exchange", lateRegistration)).status).toBe(401);
@@ -1322,10 +1359,10 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     } finally {
       baseUrl = previousUrl;
       await instance?.close();
-      await restoreDatabase?.$disconnect();
-      await admin.$executeRawUnsafe('DROP DATABASE IF EXISTS "' + restoredName + '"');
-      await admin.$executeRawUnsafe('DROP DATABASE IF EXISTS "' + name + '"');
-      await admin.$disconnect();
+      await restoreDatabase?.client.close();
+      await adminSql(databaseUrl, 'DROP DATABASE IF EXISTS "' + restoredName + '"');
+      await adminSql(databaseUrl, 'DROP DATABASE IF EXISTS "' + name + '"');
+      await admin.client.close();
     }
   }, 20_000);
 
@@ -1491,12 +1528,9 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
           const opened = await submitSupport(owner.accessToken, supportProof);
           expect(opened.status).toBe(201);
           const { reference } = (await opened.json()) as { reference: string };
-          const staff = await app.get(Database).staffIdentity.create({
-            data: {
-              handle: crypto.randomUUID(),
-              permissions: { create: { permission: "read_support_case" } },
-            },
-          });
+          const staff = await createStaffWithPermissions(app.get(Database), [
+            { permission: "read_support_case" },
+          ]);
           const staffToken = await staffSignIn(await prepareStaff(staff.handle));
           const lookup = () =>
             protectedRequest(staffToken, "/v1/admin/support-requests/lookup", {
@@ -1505,10 +1539,11 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
             });
           expect((await lookup()).status).toBe(200);
           const staffDb = app.get(Database);
-          await staffDb.staffPermissionGrant.deleteMany({ where: { staffId: staff.id } });
+          await staffDb.orm.public.StaffPermissionGrant.where({ staffId: staff.id }).deleteAll();
           expect((await lookup()).status).toBe(403);
-          await staffDb.staffPermissionGrant.create({
-            data: { staffId: staff.id, permission: "read_support_case" },
+          await staffDb.orm.public.StaffPermissionGrant.create({
+            staffId: staff.id,
+            permission: "read_support_case",
           });
           excludeFromLogs(reference, staffToken, supportProof.proof, staff.handle);
           const deletion = await protectedRequest(

@@ -1,5 +1,8 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { Prisma, StaffPermission } from "../generated/prisma/client.js";
+import { and, type ModelAccessor } from "@prisma/orm-postgres/orm-client";
+import type { StaffPermission } from "../prisma/enums.js";
+import type { Contract } from "../prisma/contract.d.js";
+import type { OrmClient } from "../prisma/types.js";
 import { opaqueTokenSchema, type ExchangeRequest } from "@tallylane/contracts";
 import { errors, jwtVerify } from "jose";
 import { z } from "zod";
@@ -15,35 +18,31 @@ import { credentialHash, newCredential } from "../identity/credentials.js";
 import { retrySerializableTransaction } from "../identity/identity-transaction.js";
 
 const claims = z.object({ sub: z.string().min(1).max(128), nonce: opaqueTokenSchema });
-const activeStaffSession = (now: Date) => ({
-  expiresAt: { gt: now },
-  revokedAt: null,
-  staff: { disabledAt: null },
-});
+const activeStaffSession = (now: Date) => (s: ModelAccessor<Contract, "StaffSession", "public">) =>
+  and(
+    s.expiresAt.gt(now),
+    s.revokedAt.isNull(),
+    s.staff.some((i) => i.disabledAt.isNull()),
+  );
 
 export type StaffPrincipal = { id: string; staffId: string };
 
-export async function requireStaffSession(
-  tx: Prisma.TransactionClient,
-  staff: StaffPrincipal,
-  now: Date,
-) {
-  const current = await tx.staffSession.findFirst({
-    where: { ...staff, ...activeStaffSession(now) },
-    select: { id: true },
-  });
+export async function requireStaffSession(orm: OrmClient, staff: StaffPrincipal, now: Date) {
+  const current = await orm.public.StaffSession.where({ ...staff, revokedAt: null })
+    .where(activeStaffSession(now))
+    .select("id")
+    .first();
   if (!current) throw new ApiError("UNAUTHORIZED");
 }
 
 export async function requireStaffPermission(
-  tx: Prisma.TransactionClient,
+  orm: OrmClient,
   staffId: string,
   permission: StaffPermission,
 ) {
-  const grant = await tx.staffPermissionGrant.findUnique({
-    where: { staffId_permission: { staffId, permission } },
-    select: { staffId: true },
-  });
+  const grant = await orm.public.StaffPermissionGrant.where({ staffId, permission })
+    .select("staffId")
+    .first();
   if (!grant) throw new ApiError("FORBIDDEN");
 }
 
@@ -57,8 +56,9 @@ export class StaffSessions {
 
   async challenge() {
     this.requireProofKey();
-    const challenge = await this.database.staffChallenge.create({
-      data: { nonce: newCredential(), expiresAt: new Date(this.clock().getTime() + 120_000) },
+    const challenge = await this.database.orm.public.StaffChallenge.create({
+      nonce: newCredential(),
+      expiresAt: new Date(this.clock().getTime() + 120_000),
     });
     return {
       challengeId: challenge.id,
@@ -70,10 +70,13 @@ export class StaffSessions {
   async exchange(input: ExchangeRequest) {
     const key = this.requireProofKey();
     const now = this.clock();
-    const challenge = await this.database.staffChallenge.findFirst({
-      where: { id: input.challengeId, expiresAt: { gt: now }, consumedAt: null },
-      select: { id: true, nonce: true },
-    });
+    const challenge = await this.database.orm.public.StaffChallenge.where({
+      id: input.challengeId,
+      consumedAt: null,
+    })
+      .where((c) => c.expiresAt.gt(now))
+      .select("id", "nonce")
+      .first();
     if (!challenge) throw new ApiError("UNAUTHORIZED");
     const handle = await this.verifyStaffProof(input.proof, key, challenge.nonce, now);
     return this.issue(handle, challenge.id);
@@ -84,20 +87,27 @@ export class StaffSessions {
     const accessHash = await credentialHash(accessToken);
     return retrySerializableTransaction(this.database, async (tx) => {
       const at = this.clock();
-      const staff = await tx.staffIdentity.findUnique({
-        where: { handle, disabledAt: null, ...(!challengeId && { permissions: { some: {} } }) },
-        select: { id: true },
-      });
+      const staff = await tx.orm.public.StaffIdentity.where((i) =>
+        and(
+          i.handle.eq(handle),
+          i.disabledAt.isNull(),
+          ...(challengeId ? [] : [i.staffPermissionGrants.some()]),
+        ),
+      )
+        .select("id")
+        .first();
       if (!staff) throw new ApiError("UNAUTHORIZED");
       if (challengeId) {
-        const consumed = await tx.staffChallenge.updateMany({
-          where: { id: challengeId, consumedAt: null, expiresAt: { gt: at } },
-          data: { consumedAt: at },
-        });
-        if (consumed.count !== 1) throw new ApiError("UNAUTHORIZED");
+        const consumed = await tx.orm.public.StaffChallenge.where({
+          id: challengeId,
+          consumedAt: null,
+        })
+          .where((c) => c.expiresAt.gt(at))
+          .updateAndCount({ consumedAt: at });
+        if (consumed !== 1) throw new ApiError("UNAUTHORIZED");
       }
       const expiresAt = new Date(at.getTime() + 900_000);
-      await tx.staffSession.create({ data: { staffId: staff.id, accessHash, expiresAt } });
+      await tx.orm.public.StaffSession.create({ staffId: staff.id, accessHash, expiresAt });
       return { accessToken, expiresAt: expiresAt.toISOString() };
     });
   }
@@ -106,22 +116,22 @@ export class StaffSessions {
     if (!this.config.SYNTHETIC_STAFF_PROOF_SECRET && !this.config.STAFF_GOOGLE_CLIENT_ID) {
       throw new ApiError("UNAVAILABLE");
     }
-    const session = await this.database.staffSession.findUnique({
-      where: { accessHash: await credentialHash(credentials), ...activeStaffSession(this.clock()) },
-      select: { id: true, staffId: true },
-    });
+    const session = await this.database.orm.public.StaffSession.where(
+      activeStaffSession(this.clock()),
+    )
+      .select("id", "staffId")
+      .first({ accessHash: await credentialHash(credentials) });
     if (!session) throw new ApiError("UNAUTHORIZED");
-    if (permission) await requireStaffPermission(this.database, session.staffId, permission);
+    if (permission) await requireStaffPermission(this.database.orm, session.staffId, permission);
     return session;
   }
 
   async logout(staff: StaffPrincipal) {
     const now = this.clock();
-    const result = await this.database.staffSession.updateMany({
-      where: { ...staff, ...activeStaffSession(now) },
-      data: { revokedAt: now },
-    });
-    if (result.count !== 1) throw new ApiError("UNAUTHORIZED");
+    const result = await this.database.orm.public.StaffSession.where({ ...staff, revokedAt: null })
+      .where(activeStaffSession(now))
+      .updateAndCount({ revokedAt: now });
+    if (result !== 1) throw new ApiError("UNAUTHORIZED");
   }
 
   private requireProofKey() {

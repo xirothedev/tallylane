@@ -1,40 +1,51 @@
 import { Inject, Injectable, type OnApplicationShutdown } from "@nestjs/common";
-import { PrismaPg } from "@prisma/adapter-pg";
+import { Pool } from "pg";
+import postgres from "@prisma/orm-postgres/runtime";
+import { contractFromJson } from "@prisma/orm-postgres/static";
 import { API_CONFIGURATION, type ApiConfiguration } from "./configuration.js";
-import { Prisma, PrismaClient } from "./generated/prisma/client.js";
+import contractJson from "./prisma/contract.json" with { type: "json" };
+import type { Contract } from "./prisma/contract.d.js";
 
-function quoteIdentifier(identifier: string) {
-  return `"${identifier.replaceAll('"', '""')}"`;
+export const contract = contractFromJson<Contract>(contractJson);
+
+function createClient(config: ApiConfiguration) {
+  if (config.DATABASE_CA_PEM) {
+    const pool = new Pool({
+      connectionString: config.DATABASE_URL,
+      ssl: { ca: config.DATABASE_CA_PEM, rejectUnauthorized: true },
+      max: config.local ? 10 : 2,
+      idleTimeoutMillis: config.local ? 10_000 : 5_000,
+      connectionTimeoutMillis: 1_500,
+      query_timeout: 1_500,
+    });
+    return postgres({ contract, pg: pool });
+  }
+  return postgres({
+    contract,
+    url: config.DATABASE_URL,
+    poolOptions: {
+      max: config.local ? 10 : 2,
+      idleTimeoutMillis: config.local ? 10_000 : 5_000,
+      connectionTimeoutMillis: 1_500,
+    },
+  });
 }
 
+export type Client = ReturnType<typeof createClient>;
+
 @Injectable()
-export class Database extends PrismaClient implements OnApplicationShutdown {
-  private readonly schema: string;
+export class Database implements OnApplicationShutdown {
+  readonly client: Client;
+  readonly orm: Client["orm"];
+  readonly transaction: Client["transaction"];
 
   constructor(@Inject(API_CONFIGURATION) config: ApiConfiguration) {
-    const schema = new URL(config.DATABASE_URL).searchParams.get("schema") ?? "public";
-    super({
-      adapter: new PrismaPg(
-        {
-          connectionString: config.DATABASE_URL,
-          ...(config.DATABASE_CA_PEM && {
-            ssl: { ca: config.DATABASE_CA_PEM, rejectUnauthorized: true },
-          }),
-          ...(!config.local && { max: 2, idleTimeoutMillis: 5_000 }),
-          connectionTimeoutMillis: 1_500,
-          query_timeout: 1_500,
-        },
-        { schema },
-      ),
-    });
-    this.schema = schema;
-  }
-
-  table(name: string) {
-    return Prisma.raw(`${quoteIdentifier(this.schema)}.${quoteIdentifier(name)}`);
+    this.client = createClient(config);
+    this.orm = this.client.orm;
+    this.transaction = this.client.transaction;
   }
 
   async onApplicationShutdown() {
-    await this.$disconnect();
+    await this.client.close();
   }
 }

@@ -9,7 +9,7 @@ import {
 import { Reflector } from "@nestjs/core";
 import type { NodeRequest } from "@nestjs/platform-node";
 import { ApiExtension } from "@nestjs/swagger";
-import type { StaffPermission } from "../generated/prisma/client.js";
+import type { StaffPermission } from "../prisma/enums.js";
 import { API_ROUTES, opaqueTokenSchema, staffTokenSchema } from "@tallylane/contracts";
 import { ApiError } from "../http/api-error.filter.js";
 import { ServingState } from "../http/serving-state.js";
