@@ -1,9 +1,10 @@
 import { and } from "@prisma/orm-postgres/orm-client";
-import type { OrmClient } from "../prisma/types.js";
+import type { PostgresClient } from "@prisma/orm-postgres/runtime";
+import type { Contract } from "../prisma/contract.d.js";
 import { ApiError } from "../http/api-error.filter.js";
 
 export async function requireVerifiedSupport(
-  orm: OrmClient,
+  orm: PostgresClient<Contract>["orm"],
   accountId: string,
   target: { id: string } | { reference: string },
   now: Date,

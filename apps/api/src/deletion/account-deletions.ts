@@ -1,6 +1,10 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { DeletionRequest, DeletionStep } from "../prisma/models.js";
-import type { TransactionClient } from "../prisma/types.js";
+import type { Scalars } from "@prisma/orm-postgres/components/runtime";
+import type { Models } from "../prisma/contract.d.js";
+type DeletionRequest = Scalars<Models.public_DeletionRequest>;
+type DeletionStep = Scalars<Models.public_DeletionStep>;
+import type { PostgresTransactionContext } from "@prisma/orm-postgres/runtime";
+import type { Contract } from "../prisma/contract.d.js";
 import type { ApprovalRequest, DeletionStatus, PrepareDeletionRequest } from "@tallylane/contracts";
 import {
   API_CLOCK,
@@ -10,7 +14,6 @@ import {
 } from "../configuration.js";
 import { Database } from "../database.js";
 import { ApiError } from "../http/api-error.filter.js";
-import { requireRow } from "../prisma/errors.js";
 import { credentialHash, newCredential } from "../identity/credentials.js";
 import {
   candidateKey,
@@ -40,7 +43,7 @@ function deletionStatus(
 }
 
 export async function fenceAccount(
-  tx: TransactionClient,
+  tx: PostgresTransactionContext<Contract>,
   requestId: string,
   accountId: string,
   now: Date,
@@ -49,11 +52,12 @@ export async function fenceAccount(
     .select("issuer", "subject")
     .all();
   if (bindings.length === 0) throw new ApiError("NOT_FOUND");
-  await requireRow(
-    await tx.orm.public.AppAccount.where({ id: accountId }).updateFirst({
+  {
+    const required3 = await tx.orm.public.AppAccount.where({ id: accountId }).updateFirst({
       deletionConfirmedAt: now,
-    }),
-  );
+    });
+    if (required3 === null) throw new Error("Record not found");
+  }
   await tx.orm.public.AppSession.where({ accountId, revokedAt: null }).updateAndCount({
     revokedAt: now,
   });
@@ -76,7 +80,11 @@ export async function fenceAccount(
   }
 }
 
-export async function queueCleanup(tx: TransactionClient, requestId: string, now: Date) {
+export async function queueCleanup(
+  tx: PostgresTransactionContext<Contract>,
+  requestId: string,
+  now: Date,
+) {
   await tx.orm.public.DeletionStep.createAll(
     cleanupKinds.map((kind) => ({ requestId, kind, nextAttemptAt: now })),
     { onConflict: "skip", conflictOn: ["requestId", "kind"] },
@@ -84,7 +92,7 @@ export async function queueCleanup(tx: TransactionClient, requestId: string, now
 }
 
 export async function fenceIdentity(
-  tx: TransactionClient,
+  tx: PostgresTransactionContext<Contract>,
   requestId: string,
   key: string,
   now: Date,
@@ -133,9 +141,12 @@ export class AccountDeletions {
         })
           .where((c) => c.intent.in(["deletion_confirm", "support_deletion_confirm"]))
           .deleteAll();
-        await requireRow(
-          await tx.orm.public.DeletionRequest.where({ id: existing.id }).deleteFirst(),
-        );
+        {
+          const required2 = await tx.orm.public.DeletionRequest.where({
+            id: existing.id,
+          }).deleteFirst();
+          if (required2 === null) throw new Error("Record not found");
+        }
       }
       const expiresAt = new Date(
         Math.min(
@@ -171,12 +182,13 @@ export class AccountDeletions {
         .where((r) => r.expiresAt.gt(now))
         .first();
       if (!request) throw new ApiError("NOT_FOUND");
-      await requireRow(
-        await tx.orm.public.DeletionRequest.where({ id }).updateFirst({
+      {
+        const required1 = await tx.orm.public.DeletionRequest.where({ id }).updateFirst({
           confirmedAt: now,
           expiresAt: new Date(now.getTime() + receiptDuration),
-        }),
-      );
+        });
+        if (required1 === null) throw new Error("Record not found");
+      }
       await fenceAccount(tx, id, session.accountId, now);
       return {
         id,

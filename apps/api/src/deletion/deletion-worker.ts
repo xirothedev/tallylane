@@ -6,7 +6,9 @@ import {
   type OnApplicationBootstrap,
 } from "@nestjs/common";
 import { and, or } from "@prisma/orm-postgres/orm-client";
-import type { DeletionStep } from "../prisma/models.js";
+import type { Scalars } from "@prisma/orm-postgres/components/runtime";
+import type { Models } from "../prisma/contract.d.js";
+type DeletionStep = Scalars<Models.public_DeletionStep>;
 import {
   API_CLOCK,
   API_CONFIGURATION,
@@ -16,7 +18,6 @@ import {
 import { Database } from "../database.js";
 import { HostedSyncService } from "../sync/hosted-sync.js";
 import { ServingState } from "../http/serving-state.js";
-import { requireRow } from "../prisma/errors.js";
 import { retrySerializableTransaction } from "../identity/identity-transaction.js";
 
 export const SYNTHETIC_CLEANUP = Symbol("SYNTHETIC_CLEANUP");
@@ -90,23 +91,28 @@ export class DeletionWorker implements OnApplicationBootstrap, BeforeApplication
         .first();
       if (!available) return null;
       if (available.attempts >= maximumAttempts) {
-        await requireRow(
-          await tx.orm.public.DeletionStep.where({ id: available.id }).updateFirst({
+        {
+          const required5 = await tx.orm.public.DeletionStep.where({
+            id: available.id,
+          }).updateFirst({
             state: "failed",
             leaseUntil: null,
             leaseToken: null,
-          }),
-        );
+          });
+          if (required5 === null) throw new Error("Record not found");
+        }
         return null;
       }
-      return requireRow(
-        await tx.orm.public.DeletionStep.where({ id: available.id }).updateFirst((s, { fns }) => ({
+      const required4 = await tx.orm.public.DeletionStep.where({ id: available.id }).updateFirst(
+        (s, { fns }) => ({
           state: "running" as const,
           leaseToken,
           leaseUntil: new Date(now.getTime() + leaseDuration),
           attempts: fns.raw`${s.attempts} + 1`.returns("pg/int4@1"),
-        })),
+        }),
       );
+      if (required4 === null) throw new Error("Record not found");
+      return required4;
     });
     if (!step) return;
 
@@ -121,11 +127,10 @@ export class DeletionWorker implements OnApplicationBootstrap, BeforeApplication
         ]);
       }
       if (step.kind === "hosted_storage") {
-        const request = requireRow(
-          await this.database.orm.public.DeletionRequest.select("accountId")
-            .where({ id: step.requestId })
-            .first(),
-        );
+        const request = await this.database.orm.public.DeletionRequest.select("accountId")
+          .where({ id: step.requestId })
+          .first();
+        if (request === null) throw new Error("Record not found");
         await this.hostedSync.purge(request.accountId, AbortSignal.timeout(cleanupDeadline));
       }
       await this.finish(step, leaseToken);
@@ -152,20 +157,22 @@ export class DeletionWorker implements OnApplicationBootstrap, BeforeApplication
         leaseToken,
       }).updateAndCount({ state: "completed", leaseToken: null, leaseUntil: null });
       if (!result || step.kind !== "account_data") return;
-      const request = requireRow(
-        await tx.orm.public.DeletionRequest.where({ id: step.requestId }).first(),
-      );
+      const request = await tx.orm.public.DeletionRequest.where({ id: step.requestId }).first();
+      if (request === null) throw new Error("Record not found");
       await tx.orm.public.AppAccount.where({ id: request.accountId })
         .where((a) => a.deletionConfirmedAt.isNotNull())
         .deleteAll();
       await tx.orm.public.IdentityDeletionGuard.where({ requestId: request.id }).updateAndCount({
         releasedAt: now,
       });
-      await requireRow(
-        await tx.orm.public.DeletionRequest.where({ id: request.id }).updateFirst({
-          completedAt: now,
-        }),
-      );
+      {
+        const required1 = await tx.orm.public.DeletionRequest.where({ id: request.id }).updateFirst(
+          {
+            completedAt: now,
+          },
+        );
+        if (required1 === null) throw new Error("Record not found");
+      }
     });
   }
 }

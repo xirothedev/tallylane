@@ -1,8 +1,9 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, type ModelAccessor } from "@prisma/orm-postgres/orm-client";
-import type { StaffPermission } from "../prisma/enums.js";
+import type { db } from "../prisma/db.js";
+type StaffPermission = typeof db.nativeEnums.public.StaffPermission.Value;
 import type { Contract } from "../prisma/contract.d.js";
-import type { OrmClient } from "../prisma/types.js";
+import type { PostgresClient } from "@prisma/orm-postgres/runtime";
 import { opaqueTokenSchema, type ExchangeRequest } from "@tallylane/contracts";
 import { errors, jwtVerify } from "jose";
 import { z } from "zod";
@@ -27,7 +28,11 @@ const activeStaffSession = (now: Date) => (s: ModelAccessor<Contract, "StaffSess
 
 export type StaffPrincipal = { id: string; staffId: string };
 
-export async function requireStaffSession(orm: OrmClient, staff: StaffPrincipal, now: Date) {
+export async function requireStaffSession(
+  orm: PostgresClient<Contract>["orm"],
+  staff: StaffPrincipal,
+  now: Date,
+) {
   const current = await orm.public.StaffSession.where({ ...staff, revokedAt: null })
     .where(activeStaffSession(now))
     .select("id")
@@ -36,7 +41,7 @@ export async function requireStaffSession(orm: OrmClient, staff: StaffPrincipal,
 }
 
 export async function requireStaffPermission(
-  orm: OrmClient,
+  orm: PostgresClient<Contract>["orm"],
   staffId: string,
   permission: StaffPermission,
 ) {

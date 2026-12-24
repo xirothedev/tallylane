@@ -1,6 +1,8 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and } from "@prisma/orm-postgres/orm-client";
-import type { RolloutRevision } from "../prisma/models.js";
+import type { Scalars } from "@prisma/orm-postgres/components/runtime";
+import type { Models } from "../prisma/contract.d.js";
+type RolloutRevision = Scalars<Models.public_RolloutRevision>;
 import {
   auditEventsSchema,
   capabilitySchema,

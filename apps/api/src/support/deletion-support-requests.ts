@@ -1,13 +1,13 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, or, type ModelAccessor } from "@prisma/orm-postgres/orm-client";
-import type { DeletionSupportRequest } from "../prisma/models.js";
-import type { TransactionClient } from "../prisma/types.js";
-import type { Contract } from "../prisma/contract.d.js";
+import type { Scalars } from "@prisma/orm-postgres/components/runtime";
+import type { Contract, Models } from "../prisma/contract.d.js";
+type DeletionSupportRequest = Scalars<Models.public_DeletionSupportRequest>;
+import type { PostgresTransactionContext } from "@prisma/orm-postgres/runtime";
 import type { OpenSupportRequest, SupportRequest } from "@tallylane/contracts";
 import { API_CLOCK, type ApiClock } from "../configuration.js";
 import { Database } from "../database.js";
 import { ApiError } from "../http/api-error.filter.js";
-import { requireRow } from "../prisma/errors.js";
 import { retrySerializableTransaction } from "../identity/identity-transaction.js";
 import type { SessionPrincipal } from "../identity/identity.service.js";
 import { ProtectedProofs, requireCurrentSession } from "../identity/protected-proofs.js";
@@ -75,11 +75,15 @@ export class DeletionSupportRequests {
         return { created: false, request: customerCase(existing, now) };
       }
       if (existing) {
-        await requireRow(
-          await tx.orm.public.DeletionSupportRequest.where({ id: existing.id, status: "open" })
+        {
+          const required2 = await tx.orm.public.DeletionSupportRequest.where({
+            id: existing.id,
+            status: "open",
+          })
             .where((r) => r.expiresAt.lte(now))
-            .updateFirst({ status: "expired", closedAt: existing.expiresAt }),
-        );
+            .updateFirst({ status: "expired", closedAt: existing.expiresAt });
+          if (required2 === null) throw new Error("Record not found");
+        }
       }
       const request = await tx.orm.public.DeletionSupportRequest.select(
         ...customerCaseSelect,
@@ -149,16 +153,20 @@ export class DeletionSupportRequests {
         .first();
       if (!request) throw new ApiError("NOT_FOUND");
       if (request.status === "open" && request.expiresAt > now) {
-        await requireRow(
-          await tx.orm.public.DeletionSupportRequest.where({ id: request.id, status: "open" })
+        {
+          const required1 = await tx.orm.public.DeletionSupportRequest.where({
+            id: request.id,
+            status: "open",
+          })
             .where((r) => r.expiresAt.gt(now))
-            .updateFirst({ status: "canceled", closedAt: now }),
-        );
+            .updateFirst({ status: "canceled", closedAt: now });
+          if (required1 === null) throw new Error("Record not found");
+        }
       }
     });
   }
 
-  private async lockActiveAccount(tx: TransactionClient, accountId: string) {
+  private async lockActiveAccount(tx: PostgresTransactionContext<Contract>, accountId: string) {
     const rows = await tx.orm.public.AppAccount.where((a) =>
       and(a.id.eq(accountId), a.deletionConfirmedAt.isNull()),
     )

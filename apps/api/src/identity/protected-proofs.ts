@@ -1,8 +1,12 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and } from "@prisma/orm-postgres/orm-client";
-import type { ProtectedIntent } from "../prisma/enums.js";
-import type { ProtectedChallenge } from "../prisma/models.js";
-import type { OrmClient, TransactionClient } from "../prisma/types.js";
+import type { db } from "../prisma/db.js";
+type ProtectedIntent = typeof db.nativeEnums.public.ProtectedIntent.Value;
+import type { Scalars } from "@prisma/orm-postgres/components/runtime";
+import type { Contract, Models } from "../prisma/contract.d.js";
+type ProtectedChallenge = Scalars<Models.public_ProtectedChallenge>;
+import type { PostgresClient } from "@prisma/orm-postgres/runtime";
+import type { PostgresTransactionContext } from "@prisma/orm-postgres/runtime";
 import type { ExchangeRequest, ProtectedChallengeRequest } from "@tallylane/contracts";
 import { API_CLOCK, type ApiClock } from "../configuration.js";
 import { Database } from "../database.js";
@@ -18,7 +22,11 @@ function approvalBinding(intent: ProtectedIntent, targetId: string | null) {
   return { id: targetId, original: false };
 }
 
-export async function requireCurrentSession(orm: OrmClient, session: SessionPrincipal, now: Date) {
+export async function requireCurrentSession(
+  orm: PostgresClient<Contract>["orm"],
+  session: SessionPrincipal,
+  now: Date,
+) {
   const active = await orm.public.AppSession.where({ ...session, revokedAt: null })
     .where((s) =>
       and(
@@ -91,7 +99,7 @@ export class ProtectedProofs {
   }
 
   private async approvalBinding(
-    tx: TransactionClient,
+    tx: PostgresTransactionContext<Contract>,
     accountId: string,
     intent: ProtectedIntent,
     targetId: string | null,
@@ -120,7 +128,7 @@ export class ProtectedProofs {
   }
 
   private async requireTarget(
-    tx: TransactionClient,
+    tx: PostgresTransactionContext<Contract>,
     accountId: string,
     intent: ProtectedIntent,
     id: string,
@@ -168,7 +176,7 @@ export class ProtectedProofs {
   }
 
   async consume(
-    tx: TransactionClient,
+    tx: PostgresTransactionContext<Contract>,
     session: SessionPrincipal,
     proof: { challenge: ProtectedChallenge; identity: { issuer: string; subject: string } },
     now: Date,

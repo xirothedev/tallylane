@@ -1,4 +1,4 @@
-import type { Models } from "../prisma/types.js";
+import type { Models } from "../prisma/contract.d.js";
 
 export const signInIdentitySelect = {
   accountBinding: [

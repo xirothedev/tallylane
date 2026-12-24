@@ -1,11 +1,12 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, or } from "@prisma/orm-postgres/orm-client";
-import type { PendingSignInLink } from "../prisma/models.js";
+import type { Scalars } from "@prisma/orm-postgres/components/runtime";
+import type { Models } from "../prisma/contract.d.js";
+type PendingSignInLink = Scalars<Models.public_PendingSignInLink>;
 import type { ApprovalRequest, ExchangeRequest, LinkResponse } from "@tallylane/contracts";
 import { API_CLOCK, type ApiClock } from "../configuration.js";
 import { Database } from "../database.js";
 import { ApiError } from "../http/api-error.filter.js";
-import { requireRow } from "../prisma/errors.js";
 import type { SessionPrincipal } from "./identity.service.js";
 import {
   candidateKey,
@@ -104,13 +105,14 @@ export class SignInLinks {
         .select("id")
         .first();
       if (existing) {
-        await requireRow(
-          await tx.orm.public.PendingSignInLink.where({ id }).updateFirst({
+        {
+          const required4 = await tx.orm.public.PendingSignInLink.where({ id }).updateFirst({
             status: "conflict",
             issuer: null,
             subject: null,
-          }),
-        );
+          });
+          if (required4 === null) throw new Error("Record not found");
+        }
         return null;
       }
       await tx.orm.public.SignInIdentity.create({
@@ -121,13 +123,12 @@ export class SignInLinks {
         original: false,
       });
       await invalidateCandidate(tx.orm, link.candidateKey, now, id);
-      const confirmed = requireRow(
-        await tx.orm.public.PendingSignInLink.where({ id }).updateFirst({
-          status: "confirmed",
-          issuer: null,
-          subject: null,
-        }),
-      );
+      const confirmed = await tx.orm.public.PendingSignInLink.where({ id }).updateFirst({
+        status: "confirmed",
+        issuer: null,
+        subject: null,
+      });
+      if (confirmed === null) throw new Error("Record not found");
       return linkResponse(confirmed, now);
     });
     if (!result) throw new ApiError("CONFLICT");
@@ -145,13 +146,14 @@ export class SignInLinks {
       if (!link) throw new ApiError("NOT_FOUND");
       if (link.status === "canceled") return;
       if (link.status !== "pending" || link.expiresAt <= now) throw new ApiError("CONFLICT");
-      await requireRow(
-        await tx.orm.public.PendingSignInLink.where({ id }).updateFirst({
+      {
+        const required2 = await tx.orm.public.PendingSignInLink.where({ id }).updateFirst({
           status: "canceled",
           issuer: null,
           subject: null,
-        }),
-      );
+        });
+        if (required2 === null) throw new Error("Record not found");
+      }
     });
   }
 
@@ -178,7 +180,10 @@ export class SignInLinks {
       })
         .where((r) => r.expiresAt.gt(now))
         .updateAndCount({ status: "canceled", closedAt: now });
-      await requireRow(await tx.orm.public.SignInIdentity.where({ id }).deleteFirst());
+      {
+        const required1 = await tx.orm.public.SignInIdentity.where({ id }).deleteFirst();
+        if (required1 === null) throw new Error("Record not found");
+      }
     });
   }
 }

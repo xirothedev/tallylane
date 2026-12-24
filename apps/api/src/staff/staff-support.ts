@@ -1,7 +1,9 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, or } from "@prisma/orm-postgres/orm-client";
-import type { StaffPermission } from "../prisma/enums.js";
-import type { TransactionClient } from "../prisma/types.js";
+import type { db } from "../prisma/db.js";
+type StaffPermission = typeof db.nativeEnums.public.StaffPermission.Value;
+import type { PostgresTransactionContext } from "@prisma/orm-postgres/runtime";
+import type { Contract } from "../prisma/contract.d.js";
 import type {
   StaffSupportCase,
   StaffSupportDecision,
@@ -16,7 +18,6 @@ import {
 } from "../configuration.js";
 import { Database } from "../database.js";
 import { ApiError } from "../http/api-error.filter.js";
-import { requireRow } from "../prisma/errors.js";
 import { retrySerializableTransaction } from "../identity/identity-transaction.js";
 import { supportCaseDates, visibleSupportCases } from "../support/deletion-support-requests.js";
 import {
@@ -66,7 +67,7 @@ export class StaffSupport {
   }
 
   private async lockLookupRows(
-    tx: TransactionClient,
+    tx: PostgresTransactionContext<Contract>,
     staff: StaffPrincipal,
     caseId: string,
     permission: StaffPermission,
@@ -120,13 +121,14 @@ export class StaffSupport {
       await this.lockCaseAccounts(tx, [request.accountId]);
       if (request.assignedStaffId === staff.staffId) return;
       if (request.assignedStaffId) throw new ApiError("CONFLICT");
-      await requireRow(
-        await tx.orm.public.DeletionSupportRequest.where({
+      {
+        const required2 = await tx.orm.public.DeletionSupportRequest.where({
           id: request.id,
           assignedStaffId: null,
           status: "open",
-        }).updateFirst({ assignedStaffId: staff.staffId }),
-      );
+        }).updateFirst({ assignedStaffId: staff.staffId });
+        if (required2 === null) throw new Error("Record not found");
+      }
       await tx.orm.public.StaffReadAudit.create({
         staffId: staff.staffId,
         caseId: request.id,
@@ -226,7 +228,7 @@ export class StaffSupport {
     }
   }
 
-  private async lockCaseAccounts(tx: TransactionClient, accountIds: string[]) {
+  private async lockCaseAccounts(tx: PostgresTransactionContext<Contract>, accountIds: string[]) {
     const ids = [...new Set(accountIds)];
     const locked = await tx.orm.public.AppAccount.where((a) =>
       and(a.id.in(ids), a.deletionConfirmedAt.isNull()),
@@ -239,7 +241,7 @@ export class StaffSupport {
   }
 
   private async lockStaffGrant(
-    tx: TransactionClient,
+    tx: PostgresTransactionContext<Contract>,
     staff: StaffPrincipal,
     permission: StaffPermission,
     now: Date,
@@ -293,8 +295,8 @@ export class StaffSupport {
         .select("id")
         .first();
       if (!binding) throw new ApiError("NOT_FOUND");
-      await requireRow(
-        await tx.orm.public.DeletionSupportRequest.where({
+      {
+        const required1 = await tx.orm.public.DeletionSupportRequest.where({
           id: request.id,
           status: "open",
         }).updateFirst(
@@ -305,8 +307,9 @@ export class StaffSupport {
                 ),
               }
             : { status: "denied", closedAt: now },
-        ),
-      );
+        );
+        if (required1 === null) throw new Error("Record not found");
+      }
       await tx.orm.public.StaffReadAudit.create({
         staffId: staff.staffId,
         caseId: request.id,

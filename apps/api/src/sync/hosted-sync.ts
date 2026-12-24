@@ -1,13 +1,14 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and } from "@prisma/orm-postgres/orm-client";
-import type { HostedVersion } from "../prisma/models.js";
-import type { TransactionClient } from "../prisma/types.js";
+import type { Scalars } from "@prisma/orm-postgres/components/runtime";
+import type { Contract, Models } from "../prisma/contract.d.js";
+type HostedVersion = Scalars<Models.public_HostedVersion>;
+import type { PostgresClient, PostgresTransactionContext } from "@prisma/orm-postgres/runtime";
 import { syncChangeSchema, type SyncKind } from "@tallylane/contracts";
 import { createHash } from "node:crypto";
 import { API_CLOCK, type ApiClock } from "../configuration.js";
 import { Database } from "../database.js";
 import { ApiError } from "../http/api-error.filter.js";
-import { requireRow } from "../prisma/errors.js";
 import { retrySerializableTransaction } from "../identity/identity-transaction.js";
 import type { SessionPrincipal } from "../identity/identity.service.js";
 import { requireCurrentSession } from "../identity/protected-proofs.js";
@@ -101,11 +102,11 @@ export class HostedSyncService {
         if (existing.revision !== null) return existing;
         if (existing.writingUntil && existing.writingUntil > this.clock())
           throw new ApiError("CONFLICT");
-        return requireRow(
-          await tx.orm.public.HostedVersion.where({ id: existing.id }).updateFirst({
-            writingUntil,
-          }),
-        );
+        const required4 = await tx.orm.public.HostedVersion.where({ id: existing.id }).updateFirst({
+          writingUntil,
+        });
+        if (required4 === null) throw new Error("Record not found");
+        return required4;
       }
       if (resolvesId) {
         await this.requireConflict(tx, session.accountId, record, resolvesId, base, current);
@@ -143,33 +144,29 @@ export class HostedSyncService {
       }
       const current = await this.head(tx.orm, session.accountId, record);
       if (current?.state === "deleted") {
-        return (
-          requireRow(
-            await tx.orm.public.HostedVersion.where({ id: version.id }).updateFirst({
-              state: "discarded",
-              writingUntil: null,
-            }),
-          ) && null
-        );
+        const discarded = await tx.orm.public.HostedVersion.where({ id: version.id }).updateFirst({
+          state: "discarded",
+          writingUntil: null,
+        });
+        if (discarded === null) throw new Error("Record not found");
+        return null;
       }
       if (resolvesId && base !== (current?.revision ?? 0)) {
-        return (
-          requireRow(
-            await tx.orm.public.HostedVersion.where({ id: version.id }).updateFirst({
-              state: "discarded",
-              writingUntil: null,
-            }),
-          ) && null
-        );
+        const discarded = await tx.orm.public.HostedVersion.where({ id: version.id }).updateFirst({
+          state: "discarded",
+          writingUntil: null,
+        });
+        if (discarded === null) throw new Error("Record not found");
+        return null;
       }
       const revision = await this.advance(tx, session.accountId);
-      return requireRow(
-        await tx.orm.public.HostedVersion.where({ id: version.id }).updateFirst({
-          revision,
-          state: base === (current?.revision ?? 0) ? "current" : "conflict",
-          writingUntil: null,
-        }),
-      );
+      const required3 = await tx.orm.public.HostedVersion.where({ id: version.id }).updateFirst({
+        revision,
+        state: base === (current?.revision ?? 0) ? "current" : "conflict",
+        writingUntil: null,
+      });
+      if (required3 === null) throw new Error("Record not found");
+      return required3;
     });
     if (!result) {
       await this.purgeObject(version);
@@ -294,7 +291,7 @@ export class HostedSyncService {
   }
 
   private async requireConflict(
-    tx: TransactionClient,
+    tx: PostgresTransactionContext<Contract>,
     accountId: string,
     record: RecordKey,
     resolvesId: string,
@@ -315,32 +312,33 @@ export class HostedSyncService {
     const prior = await tx.orm.public.HostedVersion.where({ accountId, resolvesId }).first();
     if (!prior) return;
     if (prior.state !== "discarded") throw new ApiError("CONFLICT");
-    await requireRow(
-      await tx.orm.public.HostedVersion.where({ id: prior.id }).updateFirst({ resolvesId: null }),
-    );
+    {
+      const required2 = await tx.orm.public.HostedVersion.where({ id: prior.id }).updateFirst({
+        resolvesId: null,
+      });
+      if (required2 === null) throw new Error("Record not found");
+    }
   }
 
-  private async requireSync(
-    orm: import("../prisma/types.js").OrmClient,
-    session: SessionPrincipal,
-  ) {
+  private async requireSync(orm: PostgresClient<Contract>["orm"], session: SessionPrincipal) {
     this.objects.requireEnabled();
     if (!(await orm.public.HostedSync.where({ accountId: session.accountId }).first()))
       throw new ApiError("NOT_FOUND");
     await requireCurrentSession(orm, session, this.clock());
   }
 
-  private async advance(tx: TransactionClient, accountId: string) {
-    const updated = requireRow(
-      await tx.orm.public.HostedSync.where({ accountId }).updateFirst((s, { fns }) => ({
+  private async advance(tx: PostgresTransactionContext<Contract>, accountId: string) {
+    const updated = await tx.orm.public.HostedSync.where({ accountId }).updateFirst(
+      (s, { fns }) => ({
         revision: fns.raw`${s.revision} + 1`.returns("pg/int4@1"),
-      })),
+      }),
     );
+    if (updated === null) throw new Error("Record not found");
     return updated.revision;
   }
 
   private head(
-    orm: import("../prisma/types.js").OrmClient,
+    orm: PostgresClient<Contract>["orm"],
     accountId: string,
     record: { id: string; kind: string },
   ) {
@@ -350,7 +348,7 @@ export class HostedSyncService {
       .first();
   }
 
-  private async lockAccount(tx: TransactionClient, session: SessionPrincipal) {
+  private async lockAccount(tx: PostgresTransactionContext<Contract>, session: SessionPrincipal) {
     await requireCurrentSession(tx.orm, session, this.clock());
     const locked = await tx.orm.public.AppAccount.where((a) =>
       and(a.id.eq(session.accountId), a.deletionConfirmedAt.isNull()),

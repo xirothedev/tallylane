@@ -24,7 +24,9 @@ async function adminSql(url: string, statement: string) {
 
 async function createStaffWithPermissions(
   database: Database,
-  permissions: readonly { permission: import("../src/prisma/enums.js").StaffPermission }[],
+  permissions: readonly {
+    permission: typeof import("../src/prisma/db.js").db.nativeEnums.public.StaffPermission.Value;
+  }[],
 ) {
   const staff = await database.orm.public.StaffIdentity.create({ handle: crypto.randomUUID() });
   if (permissions.length) {
