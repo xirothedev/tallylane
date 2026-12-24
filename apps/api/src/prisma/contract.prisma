@@ -32,6 +32,7 @@ namespace public {
     @@index([accountId, provider], map: "SignInIdentity_accountId_provider_key", unique: true)
     @@index([issuer, subject], map: "SignInIdentity_issuer_subject_key", unique: true)
     @@index([accountId], map: "SignInIdentity_one_original", where: sql`original`, unique: true)
+  @@check(expression: sql`issuer <> '' AND subject <> ''`, name: "sign_in_identity_non_empty")
   }
 
   model AppSession {
@@ -51,6 +52,7 @@ namespace public {
     @@index([identityId], map: "AppSession_identityId_idx")
     @@index([refreshExpiresAt], map: "AppSession_refreshExpiresAt_idx")
     @@index([refreshHash], map: "AppSession_refreshHash_key", unique: true)
+  @@check(expression: sql`"accessHash" <> '' AND "refreshHash" <> '' AND "accessExpiresAt" <= "refreshExpiresAt"`, name: "app_session_credentials")
   }
 
   model AuthChallenge {
@@ -63,10 +65,12 @@ namespace public {
     createdAt  DateTime                             @default(now()) @onCreate(now())
 
     @@index([expiresAt], map: "AuthChallenge_expiresAt_idx")
+  @@check(expression: sql`nonce <> '' AND "expiresAt" >= "createdAt"`, name: "auth_challenge_valid")
   }
 
   model DeletionRecovery {
     digest String(storage: char, length: 64) @id(map: "DeletionRecovery_pkey")
+  @@check(expression: sql`digest <> ''`, name: "deletion_recovery_digest_non_empty")
   }
 
   model DeletionRequest {
@@ -83,6 +87,7 @@ namespace public {
     @@index([accountId], map: "DeletionRequest_accountId_key", unique: true)
     @@index([expiresAt], map: "DeletionRequest_expiresAt_idx")
     @@index([receiptHash], map: "DeletionRequest_receiptHash_key", unique: true)
+  @@check(expression: sql`"completedAt" IS NULL OR "confirmedAt" IS NULL OR "completedAt" >= "confirmedAt"`, name: "deletion_request_completion_order")
   }
 
   model DeletionStep {
@@ -98,6 +103,8 @@ namespace public {
 
     @@index([requestId, kind], map: "DeletionStep_requestId_kind_key", unique: true)
     @@index([state, nextAttemptAt], map: "DeletionStep_state_nextAttemptAt_idx")
+  @@check(expression: sql`attempts >= 0`, name: "deletion_step_attempts_non_negative")
+  @@check(expression: sql`("leaseToken" IS NULL) = ("leaseUntil" IS NULL)`, name: "deletion_step_lease_pair")
   }
 
   model DeletionSupportRequest {
@@ -121,7 +128,10 @@ namespace public {
     @@index([accountId], map: "DeletionSupportRequest_one_open", where: sql`(status = 'open'::"SupportRequestStatus")`, unique: true)
     @@index([reference], map: "DeletionSupportRequest_reference_key", unique: true)
     @@index([status, expiresAt], map: "DeletionSupportRequest_status_expiresAt_idx")
-    @@check(expression: sql`((status = 'open'::"SupportRequestStatus") = ("closedAt" IS NULL))`, map: "DeletionSupportRequest_closure")
+    @@check(expression: sql`((status = 'open'::"SupportRequestStatus") = ("closedAt" IS NULL))`, name: "deletion_support_request_closure")
+  @@check(expression: sql`"openedAt" <= "expiresAt"`, name: "deletion_support_request_expiry_order")
+  @@check(expression: sql`"closedAt" IS NULL OR "closedAt" >= "openedAt"`, name: "deletion_support_request_closure_order")
+  @@check(expression: sql`"verificationExpiresAt" IS NULL OR "verificationExpiresAt" <= "expiresAt"`, name: "deletion_support_request_verification_order")
   }
 
   model HostedSync {
@@ -130,7 +140,7 @@ namespace public {
     hostedVersions HostedVersion[]
     account        AppAccount      @relation(fields: [accountId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "HostedSync_accountId_fkey")
 
-    @@check(expression: sql`(revision >= 0)`, map: "HostedSync_revision_check")
+    @@check(expression: sql`(revision >= 0)`, name: "hosted_sync_revision_non_negative")
   }
 
   model HostedVersion {
@@ -152,9 +162,10 @@ namespace public {
     @@index([accountId, requestId], map: "HostedVersion_accountId_requestId_key", unique: true)
     @@index([accountId, resolvesId], map: "HostedVersion_accountId_resolvesId_key", unique: true)
     @@index([accountId, revision], map: "HostedVersion_accountId_revision_key", unique: true)
-    @@check(expression: sql`(((state)::text = ANY ((ARRAY['pending'::character varying, 'discarded'::character varying])::text[])) = (revision IS NULL))`, map: "HostedVersion_check")
-    @@check(expression: sql`((kind)::text = ANY ((ARRAY['transactions'::character varying, 'spending_accounts'::character varying])::text[]))`, map: "HostedVersion_kind_check")
-    @@check(expression: sql`((state)::text = ANY ((ARRAY['pending'::character varying, 'current'::character varying, 'conflict'::character varying, 'deleted'::character varying, 'discarded'::character varying])::text[]))`, map: "HostedVersion_state_check")
+    @@check(expression: sql`(((state)::text = ANY ((ARRAY['pending'::character varying, 'discarded'::character varying])::text[])) = (revision IS NULL))`, name: "hosted_version_pending_revision")
+    @@check(expression: sql`((kind)::text = ANY ((ARRAY['transactions'::character varying, 'spending_accounts'::character varying])::text[]))`, name: "hosted_version_kind_enum")
+    @@check(expression: sql`((state)::text = ANY ((ARRAY['pending'::character varying, 'current'::character varying, 'conflict'::character varying, 'deleted'::character varying, 'discarded'::character varying])::text[]))`, name: "hosted_version_state_enum")
+  @@check(expression: sql`"baseRevision" >= 0 AND (revision IS NULL OR revision > 0)`, name: "hosted_version_revisions")
   }
 
   model IdentityDeletionGuard {
@@ -164,6 +175,7 @@ namespace public {
     request      DeletionRequest                   @relation(fields: [requestId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "IdentityDeletionGuard_requestId_fkey")
 
     @@index([requestId], map: "IdentityDeletionGuard_requestId_idx")
+  @@check(expression: sql`"candidateKey" <> ''`, name: "identity_deletion_guard_candidate")
   }
 
   model OperationsIncident {
@@ -173,7 +185,8 @@ namespace public {
     openedAt   DateTime
     updatedAt  DateTime
 
-    @@check(expression: sql`(((status)::text = ANY ((ARRAY['investigating'::character varying, 'monitoring'::character varying, 'resolved'::character varying])::text[])) AND ((dependency)::text = ANY ((ARRAY['api'::character varying, 'database'::character varying, 'identity'::character varying, 'diagnostics'::character varying, 'sync'::character varying])::text[])))`, map: "OperationsIncident_valid")
+    @@check(expression: sql`(((status)::text = ANY ((ARRAY['investigating'::character varying, 'monitoring'::character varying, 'resolved'::character varying])::text[])) AND ((dependency)::text = ANY ((ARRAY['api'::character varying, 'database'::character varying, 'identity'::character varying, 'diagnostics'::character varying, 'sync'::character varying])::text[])))`, name: "operations_incident_valid")
+  @@check(expression: sql`"openedAt" <= "updatedAt"`, name: "operations_incident_time_order")
   }
 
   model PendingSignInLink {
@@ -190,6 +203,7 @@ namespace public {
     @@index([accountId, provider, status], map: "PendingSignInLink_accountId_provider_status_idx")
     @@index([candidateKey, status], map: "PendingSignInLink_candidateKey_status_idx")
     @@index([accountId, provider], map: "PendingSignInLink_one_pending", where: sql`(status = 'pending'::"LinkStatus")`, unique: true)
+  @@check(expression: sql`"candidateKey" <> ''`, name: "pending_sign_in_link_candidate")
   }
 
   model ProtectedChallenge {
@@ -206,6 +220,7 @@ namespace public {
 
     @@index([accountId], map: "ProtectedChallenge_accountId_idx")
     @@index([expiresAt], map: "ProtectedChallenge_expiresAt_idx")
+  @@check(expression: sql`nonce <> '' AND "expiresAt" >= "createdAt"`, name: "protected_challenge_valid")
   }
 
   model RolloutRevision {
@@ -223,7 +238,8 @@ namespace public {
     @@id([capability, revision], map: "RolloutRevision_pkey")
     @@index([id], map: "RolloutRevision_id_key", unique: true)
     @@index([staffId, requestKey], map: "RolloutRevision_staffId_requestKey_key", unique: true)
-    @@check(expression: sql`((revision > 0) AND (enabled = ("expiresAt" IS NOT NULL)) AND ((capability)::text = ANY ((ARRAY['google_sign_in'::character varying, 'remote_diagnostics'::character varying, 'hosted_sync'::character varying])::text[])) AND ((reason)::text = ANY ((ARRAY['release_validation'::character varying, 'incident_response'::character varying, 'restore_previous'::character varying])::text[])))`, map: "RolloutRevision_valid")
+    @@check(expression: sql`((revision > 0) AND (enabled = ("expiresAt" IS NOT NULL)) AND ((capability)::text = ANY ((ARRAY['google_sign_in'::character varying, 'remote_diagnostics'::character varying, 'hosted_sync'::character varying])::text[])) AND ((reason)::text = ANY ((ARRAY['release_validation'::character varying, 'incident_response'::character varying, 'restore_previous'::character varying])::text[])))`, name: "rollout_revision_valid")
+  @@check(expression: sql`"requestDigest" IS NULL OR "requestDigest" <> ''`, name: "rollout_revision_digest_non_empty")
   }
 
   model StaffChallenge {
@@ -233,6 +249,7 @@ namespace public {
     consumedAt DateTime?
 
     @@index([expiresAt], map: "StaffChallenge_expiresAt_idx")
+  @@check(expression: sql`nonce <> ''`, name: "staff_challenge_nonce_non_empty")
   }
 
   model StaffIdentity {
@@ -243,6 +260,7 @@ namespace public {
     staffSessions         StaffSession[]
 
     @@index([handle], map: "StaffIdentity_handle_key", unique: true)
+  @@check(expression: sql`handle <> ''`, name: "staff_identity_handle_non_empty")
   }
 
   model StaffPermissionGrant {
@@ -276,6 +294,7 @@ namespace public {
     @@index([accessHash], map: "StaffSession_accessHash_key", unique: true)
     @@index([expiresAt], map: "StaffSession_expiresAt_idx")
     @@index([staffId], map: "StaffSession_staffId_idx")
+  @@check(expression: sql`"accessHash" <> ''`, name: "staff_session_access_hash_non_empty")
   }
 
   native_enum AuthIntent {

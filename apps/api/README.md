@@ -2,12 +2,12 @@
 
 Run the API on the repository's pinned Bun release with a separate local PostgreSQL 17 database for synthetic data. Install the workspace dependencies from the repository root with `bun install --frozen-lockfile`.
 
-From `apps/api`, set `DATABASE_URL` to the disposable database, then generate and apply the checked-in migration and build the API. The same database URL can be assigned to `TEST_DATABASE_URL` for the HTTP integration suite. The restore test uses a disposable PostgreSQL role with `CREATEDB` to create and remove two temporary databases.
+From `apps/api`, set `DATABASE_URL` to the disposable database, then apply the checked-in migrations and build the API. The same database URL can be assigned to `TEST_DATABASE_URL` for the HTTP integration suite. The restore test uses a disposable PostgreSQL role with `CREATEDB` to create and remove two temporary databases.
 
 ```sh
 export DATABASE_URL='postgresql://tallylane_test:tallylane_test@127.0.0.1:5432/tallylane_test?schema=api_integration'
 export TEST_DATABASE_URL="$DATABASE_URL"
-bunx --bun prisma migrate deploy
+bun run db:migrate
 (
   cd ../..
   bun run build
