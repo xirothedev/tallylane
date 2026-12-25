@@ -272,6 +272,10 @@ extension ChatPlaceholderView {
     return composerEditorWidth - reserved - 8
   }
 
+  var composerIdentifier: String {
+    openThreadID == nil && threadID == nil ? "chat.composer" : "chat.thread.composer"
+  }
+
   var composerTextField: some View {
     Group {
       #if canImport(UIKit)
@@ -288,6 +292,7 @@ extension ChatPlaceholderView {
               store.setChatCompositionActive($0)
             }
           ),
+          identifier: composerIdentifier,
           onFocusChange: { nativeComposerFocused = $0 },
           measureWidth: compactComposerTextWidth,
           onLineCountChange: updateComposerExpansion
@@ -299,7 +304,7 @@ extension ChatPlaceholderView {
           .focused($composing)
           .submitLabel(.send)
           .onSubmit(send)
-          .accessibilityIdentifier("chat.composer")
+          .accessibilityIdentifier(composerIdentifier)
       #endif
     }
   }
