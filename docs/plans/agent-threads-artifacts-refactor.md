@@ -101,7 +101,7 @@ Acceptance: portable/unit tests pass; no UI changes required yet; every new stat
 
 ### Stage 2 — Agent orchestration, complexity classification, todo progress, and AFM integration
 
-Status: portable classifier, scripted orchestrator, and Automation run threads implemented. Real Simulator AFM remains unverified until Stage 7.
+Status: portable classifier, scripted orchestrator, and Automation run threads implemented. On the iOS 27.2 iPhone Simulator, Foundation Models reports available for `vi_VN` and `en_US`, but inference fails with `Simulator is not supported`. Classification falls back to the deterministic rule. Main-chat send still classifies with that deterministic rule; the Foundation Models orchestrator is not on the live send path.
 
 Chosen complexity rule: a step is a numbered item, sequential/comma clause, or distinct operation (gather, compare, calculate, Artifact, confirm, summarize, automate). The deterministic count is the maximum of those signals. Spawn an Agent thread when that count is at least 3. A model proposal may raise the count by at most one, and only when the deterministic count is already at least 2.
 
@@ -117,7 +117,7 @@ Acceptance: unit tests for threshold boundary/fallback, thread creation/completi
 
 ### Stage 3 — Composer, conversation components, welcome, and thread UI
 
-Status: iPhone Simulator UI for welcome, compact composer, question/review cards, and thread chip → reply → summary is implemented. Regular-width thread panel is implemented in code; iPad, light/dark screenshots, and VoiceOver audits remain unverified until Stage 7.
+Status: iPhone and iPad 27.2 Simulator UI for welcome, compact composer, question/review cards, and thread chip → reply → summary passed on 2026-12-25. The iPad thread panel composer is identified as `chat.thread.composer`. Light/dark screenshots of the thread flow and spoken VoiceOver remain unverified.
 
 Outcomes:
 - Rebuild the composer as compact pill + `+` popup matching reference layout with Tallylane tokens; removable context/Automation chips; contextual placeholder; preserve marked-text guards, draft retention, keyboard send, keyboard-hide control. Remove always-visible cloud/cancel clutter; put Cloud AI choice in the Automation chip/menu as appropriate.
@@ -131,7 +131,7 @@ Acceptance: UI tests cover compact composer, action rendering, Ask User Question
 
 ### Stage 4 — Work, Inbox, and Automation thread integration
 
-Status: Work, Inbox, and document detail list bound threads; Automation run threads open from Work detail; the thread header opens the bound Work item. iPad panel presentation of that path remains unverified.
+Status: Work, Inbox, and document detail list bound threads; Automation run threads open from Work detail; the thread header opens the bound Work item. The Automation run thread path passed on the iPad 27.2 Simulator on 2026-12-25.
 
 Outcomes:
 - Work detail, Inbox detail, and Artifact detail show bound threads; thread header opens bound Work/Inbox/Artifact items; deep links in responses resolve to those destinations.
@@ -141,7 +141,7 @@ Outcomes:
 
 ### Stage 5 — Artifacts rename, expansion, and detailed page
 
-Status: iPhone Simulator UI renames Documents to Artifacts, keeps legacy Document snapshots readable, and shows the Artifact page with tabs, summary, kind preview, share/export, and honest local comments/history/browser states. Saving from a project no longer disables the editor form, because that resign-first-responder cycle hung the sheet. iPad, light/dark, VoiceOver, and routing a confirmed change request into an Agent thread remain unverified or unfinished.
+Status: iPhone Simulator UI renames Documents to Artifacts, keeps legacy Document snapshots readable, and shows the Artifact page with tabs, summary, kind preview, share/export, and honest local comments/history/browser states. Saving from a project no longer disables the editor form, because that resign-first-responder cycle hung the sheet. On iPad 27.2, the library opened from the sidebar. The Artifact page itself skipped on wide iPad because that UI test uses the compact dock. Light/dark, VoiceOver, and routing a confirmed change request into an Agent thread remain unverified or unfinished.
 
 Outcomes:
 - Rename Documents → Artifacts across iOS copy/localization/navigation/models; update `PersonalWork`/GRDB schema with a non-destructive migration or compatibility layer; keep Tasks/Projects/links/search working; tests for migration/backup behavior.
@@ -152,7 +152,7 @@ Outcomes:
 
 ### Stage 6 — Basic connectors/skills/file via Tallylane API server
 
-Status: Shared connector contracts, NestJS list/link/revoke/skills routes, and an iOS settings plus `+` menu path are in place. The default authorizer stays unavailable, so no provider credentials or external data leave the device. Link state is in-memory on the API process and is not persisted. Without a debug API base URL, iOS shows the local unavailable catalog and an empty skill list. File attach stays on device and uses the existing 20 MiB regular-file limit. Real Google/MCP authorization, persisted links, authenticated HTTP against PostgreSQL, iPad, and attaching a file through the system picker remain unverified.
+Status: Shared connector contracts, NestJS list/link/revoke/skills routes, and an iOS settings plus `+` menu path are in place. The default authorizer stays unavailable, so no provider credentials or external data leave the device. Link state is in-memory on the API process and is not persisted. Without a debug API base URL, iOS shows the local unavailable catalog and an empty skill list. File attach stays on device and uses the existing 20 MiB regular-file limit. The `+` connector menu passed on the iPad 27.2 Simulator on 2026-12-25. Real Google/MCP authorization, persisted links, authenticated HTTP against PostgreSQL, and attaching a file through the system picker remain unverified.
 
 Outcomes:
 - API/contracts: add a small connector-link domain (Google services, MCP servers such as Context7) with shared schemas in `packages/contracts`, NestJS routes/controllers/services/guards, migrations if persisted, token/link storage boundaries, scope allowlists, revocation, redaction/log limits, and mock/fake-provider tests. No secrets in repo; follow `docs/handoffs/nestjs-api.md` and `COMPLIANCE.md`.
@@ -161,6 +161,8 @@ Outcomes:
 - Tests: contract/API tests, iOS client tests with stubbed transport, UI tests for menu/connector cards/errors; privacy/security checklist in QA notes. Do not deploy or use real third-party credentials as part of this plan unless explicitly authorized.
 
 ### Stage 7 — Real AFM QA, regression, accessibility, and evidence
+
+Status: iPhone Simulator unit tests and the Chat, Automation, bound-thread, Artifact, connector, Work, Inbox, and accessibility suites listed in the Stage 7 note passed. Foundation Models inference on this Simulator is unavailable despite `isAvailable`. Automation intake now maps a failed model call to the existing unavailable state. The 2026-12-25 iPad 27.2 Simulator suite passed after the process-limit retry, including thread reply in the side panel. Light iPad screenshots, iPhone light/dark screenshots, spoken VoiceOver, device AFM, the Artifact page on wide iPad, and the pre-existing synthetic manual-entry UI failures remain open. See [DEVICE-FINDINGS](../DEVICE-FINDINGS.md).
 
 Outcomes:
 - Run real Apple Foundation Models paths on Simulator for thread orchestration/complexity/todo tool flow and automation draft intake where availability permits; record SDK/simulator/locale, actual outcomes, and any [U] gaps.
