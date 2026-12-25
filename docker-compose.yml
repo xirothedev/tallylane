@@ -2,7 +2,7 @@ name: tallylane
 
 services:
   postgres:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_USER: tallylane
       POSTGRES_PASSWORD: tallylane
@@ -23,7 +23,7 @@ services:
       target: build
     command: ["sh", "-c", 'cd apps/api && bunx --bun prisma db init --db "$DATABASE_URL" --no-advance-ref && bunx --bun prisma db verify --db "$DATABASE_URL"']
     environment:
-      DATABASE_URL: postgresql://tallylane:tallylane@postgres:5432/tallylane?schema=public
+      DATABASE_URL: postgresql://tallylane:tallylane@postgres:19/tallylane?schema=public
     depends_on:
       postgres:
         condition: service_healthy
@@ -36,7 +36,7 @@ services:
       NODE_ENV: production
       API_ENV: production
       PORT: 3000
-      DATABASE_URL: postgresql://tallylane:tallylane@postgres:5432/tallylane?schema=public
+      DATABASE_URL: postgresql://tallylane:tallylane@postgres:19/tallylane?schema=public
     ports:
       - "3201:3000"
     depends_on:
