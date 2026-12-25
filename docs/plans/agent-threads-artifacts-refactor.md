@@ -101,6 +101,10 @@ Acceptance: portable/unit tests pass; no UI changes required yet; every new stat
 
 ### Stage 2 — Agent orchestration, complexity classification, todo progress, and AFM integration
 
+Status: portable classifier, scripted orchestrator, and Automation run threads implemented. Real Simulator AFM remains unverified until Stage 7.
+
+Chosen complexity rule: a step is a numbered item, sequential/comma clause, or distinct operation (gather, compare, calculate, Artifact, confirm, summarize, automate). The deterministic count is the maximum of those signals. Spawn an Agent thread when that count is at least 3. A model proposal may raise the count by at most one, and only when the deterministic count is already at least 2.
+
 Outcomes:
 - Define an injectable `AgentOrchestrator`/thread runner boundary with a real `FoundationModels` implementation (guarded by availability/locale and iOS version) plus deterministic/scripted fallback for tests.
 - Implement complexity evaluation for incoming main-chat requests: research/define step counting and signals; enforce the ≥3-step threshold for Agent thread creation (model proposes, deterministic validation decides; calibrate with synthetic Vietnamese/English cases and record the chosen rule).
