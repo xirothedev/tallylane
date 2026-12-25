@@ -9,18 +9,13 @@ import TallylanePrototype
 
 extension ChatPlaceholderView {
   var canSend: Bool {
-    questionFlow == nil && reviewDraft == nil && !composerHasMarkedText && !automationPending
+    !composerHasMarkedText && !automationPending
       && attachmentIsReady
       && !input.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
   }
 
   @ViewBuilder var composerExtension: some View {
-    if let flow = questionFlow {
-      AskQuestionCard(
-        flow: flow, automationID: automationID, hasMarkedText: $composerHasMarkedText
-      )
-      .transition(.opacity)
-    } else if let mention = activeMention {
+    if let mention = activeMention {
       ChatMentionPicker(
         current: automationID.map { .work($0) } ?? activeContext, search: mention.search
       ) { selected in
@@ -36,35 +31,6 @@ extension ChatPlaceholderView {
         guard !composerHasMarkedText, proposeAttachment(selected) != .invalid else { return }
         showsAttachmentPicker = false
       }
-    } else if let pendingIntakeQuestion,
-      case .automationIntakeQuestion(let question) =
-        pendingIntakeQuestion.content
-    {
-      Text(verbatim: question)
-        .font(.headline)
-        .padding(.vertical, 8)
-        .modifier(ChatComposerExtensionContent())
-        .accessibilityIdentifier("chat.automation.question")
-    } else if let reviewDraft {
-      AutomationReviewQuestion(
-        item: reviewDraft,
-        onRevision: { request in requestDraftRevision(request, for: reviewDraft.id) },
-        onClose: {
-          withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) {
-            reviewDraftID = nil
-            automationError = nil
-            retryAutomationInput = nil
-            revisingAutomationID = nil
-          }
-        },
-        revisionPending: automationPending,
-        revisionError: automationError,
-        hasMarkedText: $composerHasMarkedText
-      )
-      .id(reviewDraft.id)
-      .modifier(ChatComposerExtensionContent())
-      .accessibilityElement(children: .contain)
-      .accessibilityIdentifier("chat.composer.draftReview")
     }
   }
 
@@ -183,12 +149,10 @@ extension ChatPlaceholderView {
     let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
     return VStack(spacing: 0) {
       composerExtension
-      if questionFlow == nil, reviewDraft == nil {
-        if hasComposerExtension {
-          Divider().padding(.horizontal, 12)
-        }
-        composerInput
+      if hasComposerExtension {
+        Divider().padding(.horizontal, 12)
       }
+      composerInput
     }
     .padding(4)
     .modifier(GlassControlSurface(shape: shape, interactive: false))
@@ -215,14 +179,39 @@ extension ChatPlaceholderView {
 
   var attachmentMenu: some View {
     Menu {
-      Button("chat.attachment.addContext", systemImage: "link", action: toggleContextPicker)
-        .accessibilityIdentifier("chat.attachment.context")
       Button(photo == nil ? "chat.photo.add" : "chat.photo.replace", systemImage: "photo") {
         selectingPhoto = true
       }
       .accessibilityIdentifier("chat.attachment.photo")
+      Button("chat.plus.file", systemImage: "doc") {}
+        .disabled(true)
+        .accessibilityIdentifier("chat.plus.file")
+      Divider()
+      Button("chat.attachment.addContext", systemImage: "link", action: toggleContextPicker)
+        .accessibilityIdentifier("chat.attachment.context")
+      Button("chat.plus.connectors", systemImage: "link.badge.plus") {}
+        .disabled(true)
+        .accessibilityIdentifier("chat.plus.connectors")
+      Button("chat.plus.skills", systemImage: "sparkles") {}
+        .disabled(true)
+        .accessibilityIdentifier("chat.plus.skills")
+      Button("chat.plus.automation", systemImage: "bolt") {
+        beginAutomation()
+      }
+      .accessibilityIdentifier("chat.plus.automation")
+      if automationMode, CloudAutomationConfiguration.isAvailable {
+        Button("automation.cloud.use", systemImage: "cloud") {
+          let instruction = editingText.trimmingCharacters(in: .whitespacesAndNewlines)
+          if instruction.isEmpty {
+            automationError = "automation.prompt"
+          } else {
+            presentCloudDraft(instruction)
+          }
+        }
+        .accessibilityIdentifier("chat.automation.cloud")
+      }
     } label: {
-      Image(systemName: "paperclip")
+      Image(systemName: "plus")
         .font(.system(size: 16, weight: .semibold))
         .frame(width: 44, height: 44)
         .contentShape(Rectangle())
@@ -230,7 +219,7 @@ extension ChatPlaceholderView {
     .buttonStyle(.plain)
     .foregroundStyle(PrototypeTheme.secondaryText)
     .disabled(composerHasMarkedText)
-    .accessibilityLabel(Text("chat.attachment.menu"))
+    .accessibilityLabel(Text("chat.plus.menu"))
     .accessibilityIdentifier("chat.attachment.add")
   }
 
@@ -243,6 +232,7 @@ extension ChatPlaceholderView {
           .accessibilityIdentifier("chat.automation.error")
       }
       attachmentControls
+      automationModeChip
       photoControls
       composerEditor
         .padding(.trailing, automationMode && !automationPending ? 0 : 4)
@@ -280,10 +270,6 @@ extension ChatPlaceholderView {
   var compactComposerTextWidth: CGFloat {
     var reserved: CGFloat = 44
     if showsKeyboardTools { reserved += 44 }
-    if automationMode && !automationPending {
-      reserved += 44
-      if CloudAutomationConfiguration.isAvailable { reserved += 44 }
-    }
     guard composerEditorWidth > reserved + 48 else { return 0 }
     return composerEditorWidth - reserved - 8
   }
@@ -331,40 +317,27 @@ extension ChatPlaceholderView {
       .accessibilityIdentifier("chat.keyboard.dismiss")
       .disabled(composerHasMarkedText)
     }
-    if automationMode && !automationPending && CloudAutomationConfiguration.isAvailable {
-      Button {
-        let instruction = editingText.trimmingCharacters(in: .whitespacesAndNewlines)
-        if instruction.isEmpty {
-          automationError = "automation.prompt"
-        } else {
-          presentCloudDraft(instruction)
-        }
-      } label: {
-        Label("automation.cloud.use", systemImage: "cloud")
-          .labelStyle(.iconOnly)
-          .font(.system(size: 14, weight: .semibold))
-          .frame(width: 44, height: 44)
-          .contentShape(Rectangle())
-      }
-      .buttonStyle(.plain)
-      .foregroundStyle(PrototypeTheme.secondaryText)
-      .disabled(composerHasMarkedText)
-      .accessibilityIdentifier("chat.automation.cloud")
-    }
+  }
+
+  @ViewBuilder var automationModeChip: some View {
     if automationMode && !automationPending {
-      Button {
-        cancelAutomationIntake()
-      } label: {
-        Label("automation.cancelIntake", systemImage: "xmark")
-          .labelStyle(.iconOnly)
-          .font(.system(size: 14, weight: .semibold))
-          .frame(width: 44, height: 44)
-          .contentShape(Rectangle())
+      HStack(spacing: 8) {
+        Label("chat.automation.mode", systemImage: "bolt")
+          .font(.subheadline)
+        Spacer(minLength: 0)
+        Button {
+          cancelAutomationIntake()
+        } label: {
+          responseIcon("xmark")
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("automation.cancelIntake"))
+        .disabled(composerHasMarkedText)
+        .accessibilityIdentifier("chat.automation.cancel")
       }
-      .buttonStyle(.plain)
-      .foregroundStyle(PrototypeTheme.secondaryText)
-      .disabled(composerHasMarkedText)
-      .accessibilityIdentifier("chat.automation.cancel")
+      .padding(.leading, 12)
+      .padding(.trailing, 4)
+      .accessibilityIdentifier("chat.automation.mode")
     }
   }
 

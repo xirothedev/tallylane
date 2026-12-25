@@ -58,7 +58,7 @@ final class PrototypeFlowTests: XCTestCase {
     let composer = element("chat.composer", in: app)
     XCTAssertTrue(panel.waitForExistence(timeout: 5))
     assertDraftReviewChoices(in: panel)
-    XCTAssertFalse(composer.exists)
+    XCTAssertTrue(composer.exists)
     capture("chat-draft-dark", app: app)
     app.buttons["draft.review.close"].tap()
     XCTAssertFalse(panel.exists)
@@ -69,7 +69,7 @@ final class PrototypeFlowTests: XCTestCase {
     panel.buttons["draft.edit.chat-draft"].tap()
     let titleField = panel.buttons["draft.editor.field.title"]
     XCTAssertTrue(titleField.waitForExistence(timeout: 5))
-    XCTAssertFalse(composer.exists)
+    XCTAssertTrue(composer.exists)
     XCTAssertFalse(panel.descendants(matching: .any)["draft.revise.prompt"].exists)
     titleField.tap()
     let prompt = panel.staticTexts["draft.editor.prompt.title"]
@@ -83,7 +83,7 @@ final class PrototypeFlowTests: XCTestCase {
     panel.buttons["draft.editor.save"].tap()
     XCTAssertTrue(panel.buttons["draft.approve.chat-draft"].waitForExistence(timeout: 5))
     assertDraftReviewChoices(in: panel)
-    XCTAssertFalse(composer.exists)
+    XCTAssertTrue(composer.exists)
     XCTAssertFalse(panel.buttons["draft.editor.save"].exists)
     capture("chat-draft-review-after-save", app: app)
     XCTAssertFalse(app.buttons["chat.history"].exists)

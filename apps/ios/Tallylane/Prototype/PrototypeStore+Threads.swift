@@ -102,10 +102,54 @@ extension PrototypeStore {
     agentThreads[id]?.defaultContext
   }
 
+  /// Propose Agent Thread Attachment.
+  @discardableResult
+  public func proposeAgentThreadAttachment(_ context: ChatContext, id: String)
+    -> UnifiedChatSession.AttachmentProposal
+  {
+    guard var thread = agentThreads[id], chatContextAvailable(context) else { return .invalid }
+    let result = thread.session.proposeAttachment(context)
+    agentThreads[id] = thread
+    return result
+  }
+
+  /// Resolve Agent Thread Attachment Replacement.
+  public func resolveAgentThreadAttachmentReplacement(accept: Bool, id: String) {
+    guard var thread = agentThreads[id] else { return }
+    thread.session.resolveReplacement(accept: accept)
+    if accept, let attachment = thread.session.attachment {
+      switch attachment {
+      case .work(let workID): thread.defaultContext = .work(workID)
+      case .inbox(let inboxID): thread.defaultContext = .inbox(inboxID)
+      case .general: break
+      }
+    }
+    agentThreads[id] = thread
+  }
+
+  /// Remove Agent Thread Attachment without dropping lookup bindings.
+  public func removeAgentThreadAttachment(id: String) {
+    guard var thread = agentThreads[id] else { return }
+    thread.session.removeAttachment()
+    thread.defaultContext = nil
+    agentThreads[id] = thread
+  }
+
+  /// Agent Thread Attachment Available.
+  public func agentThreadAttachmentAvailable(id: String) -> Bool {
+    guard let thread = agentThreads[id] else { return false }
+    guard let context = thread.session.attachment else { return true }
+    return chatContextAvailable(context)
+  }
+
   /// Send a reply in an Agent thread without writing into the parent conversation.
   @discardableResult
   public func sendAgentThread(_ text: String, id: String, at time: Date = Date()) -> Bool {
     guard var thread = agentThreads[id], !thread.status.isTerminal else { return false }
+    guard agentThreadAttachmentAvailable(id: id) else {
+      feedbackKey = "chat.attachment.unavailable"
+      return false
+    }
     let priorDraft = thread.session.draft
     thread.session.draft = text
     guard thread.session.send(), let turn = thread.session.turns.last else {
@@ -115,7 +159,6 @@ extension PrototypeStore {
     }
     if priorDraft != text { thread.session.draft = priorDraft }
     thread.messages.append(.init(content: .user(turn.text), attachment: turn.attachment))
-    thread.messages.append(.init(content: .sampleReply, attachment: nil))
     thread.updatedAt = time
     agentThreads[id] = thread
     return true

@@ -117,4 +117,17 @@ final class AutomationRunThreadTests: XCTestCase {
     XCTAssertFalse(store.mockRun("rent-draft"))
     XCTAssertTrue(store.agentThreadList().isEmpty)
   }
+
+  func testMainChatSendSpawnsAThreadOnlyForComplexRequests() {
+    let store = PrototypeStore()
+    XCTAssertTrue(store.sendMainChatRequest("Số dư hiện tại là bao nhiêu?"))
+    XCTAssertEqual(store.messages.count, 2)
+    XCTAssertTrue(store.agentThreadList().isEmpty)
+    XCTAssertTrue(
+      store.sendMainChatRequest(
+        "Thu thập giao dịch tiền thuê, đối chiếu với tháng trước, rồi tóm tắt chênh lệch."))
+    XCTAssertEqual(store.agentThreadList(parent: .mainChat).count, 1)
+    XCTAssertEqual(
+      store.messages.filter { if case .user = $0.content { true } else { false } }.count, 2)
+  }
 }

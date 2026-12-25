@@ -38,11 +38,13 @@ extension ChatPlaceholderView {
 
   func handleChatAppear() {
     activeContext = context
-    if let automationID {
+    if let openThreadID {
+      editingText = store.agentThreadDraft(id: openThreadID)
+    } else if let automationID {
       editingText = store.automationDraft(id: automationID)
     } else {
       editingText = store.draft(for: activeContext)
-      _ = store.visitMainChat()
+      if !embedded { _ = store.visitMainChat() }
       if startAutomation { beginAutomation() }
     }
     if let automationID {
@@ -132,6 +134,7 @@ extension ChatPlaceholderView {
           saveManualAutomation(draft, title: $0, instructions: $1)
         }
       }
+      .sheet(isPresented: $showsThreadList) { threadListSheet }
       .sheet(item: $cloudAutomation) { sheet in
         AutomationCloudIntakeSheet(
           input: sheet.input,

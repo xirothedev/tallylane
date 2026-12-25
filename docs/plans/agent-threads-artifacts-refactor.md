@@ -117,6 +117,8 @@ Acceptance: unit tests for threshold boundary/fallback, thread creation/completi
 
 ### Stage 3 — Composer, conversation components, welcome, and thread UI
 
+Status: iPhone Simulator UI for welcome, compact composer, question/review cards, and thread chip → reply → summary is implemented. Regular-width thread panel is implemented in code; iPad, light/dark screenshots, and VoiceOver audits remain unverified until Stage 7.
+
 Outcomes:
 - Rebuild the composer as compact pill + `+` popup matching reference layout with Tallylane tokens; removable context/Automation chips; contextual placeholder; preserve marked-text guards, draft retention, keyboard send, keyboard-hide control. Remove always-visible cloud/cancel clutter; put Cloud AI choice in the Automation chip/menu as appropriate.
 - Render `Agent action` components independently in main chat, Agent threads, and Automation conversations; move `AutomationReviewQuestion` to the field-card review layout (Tên / Lịch chạy / Hướng dẫn + Nguồn/Citations + Hành động + scope, `Để sau`, explicit approval confirmation, `Chỉnh các trường`, revision composer); keep session-only approval messaging.
