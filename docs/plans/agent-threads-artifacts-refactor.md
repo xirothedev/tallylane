@@ -131,6 +131,8 @@ Acceptance: UI tests cover compact composer, action rendering, Ask User Question
 
 ### Stage 4 — Work, Inbox, and Automation thread integration
 
+Status: Work, Inbox, and document detail list bound threads; Automation run threads open from Work detail; the thread header opens the bound Work item. iPad panel presentation of that path remains unverified.
+
 Outcomes:
 - Work detail, Inbox detail, and Artifact detail show bound threads; thread header opens bound Work/Inbox/Artifact items; deep links in responses resolve to those destinations.
 - Automation conversation shows draft plus run thread chips/actions; run history links to each run's Agent thread; binding max 3 per kind enforced in UI and store; default context preloaded with replacement/removal confirmation.

@@ -170,6 +170,22 @@ extension ChatPlaceholderView {
       .navigationBarTitleDisplayMode(.inline)
       .accessibilityElement(children: .contain)
       .accessibilityIdentifier("chat.content")
+      .sheet(
+        isPresented: Binding(
+          get: { boundRoute != nil },
+          set: { if !$0 { boundRoute = nil } })
+      ) {
+        if let boundRoute {
+          NavigationStack {
+            boundDestination(boundRoute)
+              .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                  Button("action.close") { self.boundRoute = nil }
+                }
+              }
+          }
+        }
+      }
       .toolbar {
         if automationID != nil {
           ToolbarItem(placement: .topBarTrailing) {

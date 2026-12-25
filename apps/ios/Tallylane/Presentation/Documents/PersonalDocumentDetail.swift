@@ -34,6 +34,7 @@ struct PersonalDocumentDetail: View {
             if !document.body.isEmpty {
               MarkdownProse(document.body).textSelection(.enabled)
             }
+            BoundThreadList(binding: .artifact(document.id))
           }
           if !document.attachments.isEmpty {
             Section("document.attachments") {
