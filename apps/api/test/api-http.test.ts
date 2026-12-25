@@ -62,6 +62,14 @@ describe("API HTTP contract", () => {
     expect(response.headers.get("www-authenticate")).toBe("Bearer");
   });
 
+  it("requires an App session before listing connectors or skills", async () => {
+    for (const path of ["/v1/me/connectors", "/v1/me/skills"]) {
+      const response = await fetch(new URL(path, base));
+      expect(response.status).toBe(401);
+      expect(apiErrorSchema.parse(await response.json()).code).toBe("UNAUTHORIZED");
+    }
+  });
+
   it("maps an unavailable database to a typed identity error", async () => {
     const response = await challenge('{"provider":"apple","intent":"register"}');
     expect(response.status).toBe(503);

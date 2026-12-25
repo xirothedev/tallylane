@@ -158,21 +158,38 @@ extension PrototypeStore {
       return false
     }
     let resultID = "mock-run-\(id)"
+    let hasFinding = item.automation?.actions.contains(.notifyInbox) ?? true
     if item.automation?.actions.contains(.showInAgent) == true {
       var chat = automationChats[id] ?? AutomationChat()
       chat.messages.append(.init(content: .automationReply, attachment: nil))
       automationChats[id] = chat
     }
-    if item.automation?.actions.contains(.notifyInbox) ?? true,
-      !inbox.contains(where: { $0.id == resultID })
-    {
+    if hasFinding, !inbox.contains(where: { $0.id == resultID }) {
       inbox.insert(
         .init(
           id: resultID, kind: .result, titleKey: "inbox.mockRun.title",
           bodyKey: "inbox.mockRun.body", sourceIDs: item.sourceIDs,
           workID: id, publishedAt: Date()), at: 0)
     }
+    createAutomationRunThread(for: item, hasFinding: hasFinding)
     feedbackKey = nil
     return true
+  }
+
+  /// Every Automation run creates one Agent thread bound to the Automation Work item.
+  ///
+  /// Quiet runs keep the thread in run history and do not create Inbox or chat messages.
+  func createAutomationRunThread(for item: PrototypeWorkItem, hasFinding: Bool) {
+    let title = item.customTitle ?? item.id
+    guard
+      let thread = createAgentThread(
+        parent: .automation(item.id), prompt: "Automation run: \(title)", title: title)
+    else { return }
+    _ = bindAgentThread(thread.id, to: .work(item.id))
+    let summary =
+      hasFinding
+      ? "Automation run completed with a finding."
+      : "Automation run completed with nothing to report."
+    _ = AgentThreadRunner.finishThread(id: thread.id, store: self, summary: summary)
   }
 }

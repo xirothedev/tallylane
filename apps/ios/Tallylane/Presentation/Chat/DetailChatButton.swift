@@ -4,6 +4,7 @@ import TallylanePrototype
 enum DetailChatRoute: Hashable, Identifiable {
   case context(ChatContext)
   case automation(String)
+  case thread(String)
 
   var id: Self { self }
 
@@ -13,6 +14,8 @@ enum DetailChatRoute: Hashable, Identifiable {
       ChatPlaceholderView(context: context, focusOnOpen: focusOnOpen, onClose: onClose)
     case .automation(let id):
       ChatPlaceholderView(automationID: id, focusOnOpen: focusOnOpen, onClose: onClose)
+    case .thread(let id):
+      ChatPlaceholderView(threadID: id, focusOnOpen: focusOnOpen, onClose: onClose)
     }
   }
 }

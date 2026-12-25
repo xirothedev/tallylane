@@ -117,7 +117,9 @@ public struct PersonalProject: Identifiable, Codable, Equatable, Sendable {
   }
 }
 
-/// Personal Document.
+/// Personal Artifact.
+///
+/// Document remains one Artifact kind.
 public struct PersonalDocument: Identifiable, Codable, Equatable, Sendable {
   /// Attachment.
   public struct Attachment: Identifiable, Codable, Equatable, Sendable {
@@ -150,18 +152,66 @@ public struct PersonalDocument: Identifiable, Codable, Equatable, Sendable {
   public var attachments: [Attachment]
   /// Linked Document IDs.
   public var linkedDocumentIDs: [UUID]
+  /// Artifact kind.
+  ///
+  /// Legacy Documents decode as Document.
+  public var kind: ArtifactKind
+  /// Optional summary shown on the Artifact page.
+  public var summary: String
+  /// Tabs.
+  ///
+  /// A legacy Document becomes one tab.
+  public var tabs: [ArtifactTab]
+  /// Local owner label.
+  ///
+  /// Empty means the current profile.
+  public var ownerName: String
+  /// Created At.
+  public var createdAt: Date
 
   /// Creates a value.
-  public init(id: UUID = UUID(), projectID: UUID? = nil) {
+  public init(id: UUID = UUID(), projectID: UUID? = nil, kind: ArtifactKind = .document) {
     self.id = id
     self.projectID = projectID
+    self.kind = kind
     title = ""
-    body = ""
+    body = artifactStarterBody(for: kind)
+    summary = ""
     updatedAt = .now
+    createdAt = updatedAt
     attachments = []
     linkedDocumentIDs = []
+    tabs = [ArtifactTab(body: body)]
+    ownerName = ""
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case id, title, body, projectID, updatedAt, attachments, linkedDocumentIDs
+    case kind, summary, tabs, ownerName, createdAt
+  }
+
+  /// Creates a value.
+  public init(from decoder: Decoder) throws {
+    let fields = try decoder.container(keyedBy: CodingKeys.self)
+    id = try fields.decode(UUID.self, forKey: .id)
+    title = try fields.decode(String.self, forKey: .title)
+    body = try fields.decode(String.self, forKey: .body)
+    projectID = try fields.decodeIfPresent(UUID.self, forKey: .projectID)
+    updatedAt = try fields.decode(Date.self, forKey: .updatedAt)
+    attachments = try fields.decodeIfPresent([Attachment].self, forKey: .attachments) ?? []
+    linkedDocumentIDs =
+      try fields.decodeIfPresent([UUID].self, forKey: .linkedDocumentIDs) ?? []
+    kind = try fields.decodeIfPresent(ArtifactKind.self, forKey: .kind) ?? .document
+    summary = try fields.decodeIfPresent(String.self, forKey: .summary) ?? ""
+    tabs = try fields.decodeIfPresent([ArtifactTab].self, forKey: .tabs) ?? []
+    ownerName = try fields.decodeIfPresent(String.self, forKey: .ownerName) ?? ""
+    createdAt = try fields.decodeIfPresent(Date.self, forKey: .createdAt) ?? updatedAt
+    normalizeArtifactContent()
   }
 }
+
+/// Artifact is the personal-work name for a stored Document record.
+public typealias Artifact = PersonalDocument
 
 /// Document Attachment Input.
 public struct DocumentAttachmentInput: Sendable {
@@ -202,7 +252,9 @@ public struct PersonalWorkSnapshot: Codable, Sendable {
   public internal(set) var removedFixtureTaskIDs: Set<String> = []
   /// Projects.
   public internal(set) var projects: [PersonalProject] = []
-  /// Documents.
+  /// Documents stored as Artifact records.
+  ///
+  /// The snapshot key stays `documents`.
   public internal(set) var documents: [PersonalDocument] = []
 
   /// Creates a value.

@@ -126,6 +126,7 @@
       applyExternalText(
         view, tokenChanged: tokenChanged, markedActive: markedActive)
       refreshPlaceholder(view)
+      view.accessibilityIdentifier = identifier
       view.accessibilityLabel = prompt
       applyFocus(view, context: context, tokenChanged: tokenChanged, markedActive: markedActive)
     }

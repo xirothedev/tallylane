@@ -13,7 +13,7 @@ extension PersonalWorkUITests {
     let add = app.buttons["task.documents.add"]
     XCTAssertTrue(add.waitForExistence(timeout: 8))
     add.tap()
-    app.buttons["Create Document"].firstMatch.tap()
+    app.buttons["Create Artifact"].firstMatch.tap()
     let personal = app.buttons["document.location.personal"]
     XCTAssertTrue(personal.waitForExistence(timeout: 5))
     personal.tap()

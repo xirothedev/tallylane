@@ -28,7 +28,7 @@ final class ChatQuestionFlowUITests: XCTestCase {
       .firstMatch
     XCTAssertTrue(answer.exists)
     XCTAssertEqual(answer.label, "Nhập câu trả lời khác…")
-    XCTAssertFalse(composer.exists)
+    XCTAssertTrue(composer.exists)
     let screenshot = XCTAttachment(screenshot: app.screenshot())
     screenshot.name = "ask-question-liquid-glass"
     screenshot.lifetime = .keepAlways
@@ -37,8 +37,12 @@ final class ChatQuestionFlowUITests: XCTestCase {
     XCTAssertTrue(weekly.waitForExistence(timeout: 5))
     weekly.tap()
     app.buttons["chat.questions.next"].tap()
-    app.buttons["chat.questions.option.sources"].tap()
-    app.buttons["chat.questions.send"].tap()
+    let sources = app.buttons["chat.questions.option.sources"]
+    XCTAssertTrue(sources.waitForExistence(timeout: 5))
+    sources.tap()
+    let sendQuestions = app.buttons["chat.questions.send"]
+    XCTAssertTrue(sendQuestions.waitForExistence(timeout: 5))
+    sendQuestions.tap()
     XCTAssertTrue(app.staticTexts["Hằng tuần"].waitForExistence(timeout: 5))
     XCTAssertFalse(panel.exists)
     XCTAssertTrue(composer.exists)
