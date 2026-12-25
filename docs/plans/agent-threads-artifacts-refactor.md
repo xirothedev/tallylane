@@ -141,6 +141,8 @@ Outcomes:
 
 ### Stage 5 — Artifacts rename, expansion, and detailed page
 
+Status: iPhone Simulator UI renames Documents to Artifacts, keeps legacy Document snapshots readable, and shows the Artifact page with tabs, summary, kind preview, share/export, and honest local comments/history/browser states. Saving from a project no longer disables the editor form, because that resign-first-responder cycle hung the sheet. iPad, light/dark, VoiceOver, and routing a confirmed change request into an Agent thread remain unverified or unfinished.
+
 Outcomes:
 - Rename Documents → Artifacts across iOS copy/localization/navigation/models; update `PersonalWork`/GRDB schema with a non-destructive migration or compatibility layer; keep Tasks/Projects/links/search working; tests for migration/backup behavior.
 - Add Artifact kinds (Document, Sheet, Slide, Chart, image/model) with basic creation/editing/preview appropriate to each kind; Artifact card component in messages/threads (thumbnail, title, updated time, open).

@@ -138,12 +138,10 @@ struct SearchView<Detail: View>: View {
           customTitle: item.customTitle))
     }
     for document in store.documents
-    where document.title.localizedStandardContains(needle)
-      || document.body.localizedStandardContains(needle)
-    {
+    where document.matchesSearch(needle) {
       hits.append(
         .init(
-          kind: .document(document.id), titleKey: "", symbol: "doc.text",
+          kind: .document(document.id), titleKey: "", symbol: document.kind.symbol,
           customTitle: document.title))
     }
     for project in store.projects where project.title.localizedStandardContains(needle) {

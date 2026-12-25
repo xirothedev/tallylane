@@ -23,6 +23,23 @@ extension ChatPlaceholderView {
     }
   }
 
+  @ViewBuilder func threadArtifactCards(_ thread: AgentThread) -> some View {
+    let artifacts = thread.bindings.compactMap { record -> PersonalDocument? in
+      guard case .artifact(let id) = record.binding, record.availability == .available
+      else { return nil }
+      return store.document(id)
+    }
+    if !artifacts.isEmpty {
+      VStack(alignment: .leading, spacing: 8) {
+        ForEach(artifacts) { document in
+          ArtifactCard(document: document) { boundRoute = .document(document.id) }
+        }
+      }
+      .accessibilityElement(children: .contain)
+      .accessibilityIdentifier("chat.thread.artifacts")
+    }
+  }
+
   func route(for link: DeepLink) -> PrototypeRoute? {
     switch link {
     case .work(let id): .work(id)

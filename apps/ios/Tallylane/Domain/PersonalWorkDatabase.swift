@@ -43,6 +43,9 @@ struct PersonalWorkDatabase: PersonalWorkPersistence {
           );
           """)
     }
+    migrator.registerMigration("personalWork.v2.artifacts") { _ in
+      // Snapshot blobs stay in place. Artifact fields decode with Document defaults.
+    }
     try migrator.migrate(database)
   }
 
