@@ -2,7 +2,7 @@
 
 Status: owner decisions from 2026-12-25 design interview. This spec extends [design README](README.md); where the older single-conversation and "composer expands for Ask User Question / Automation review" wording conflicts, this document and [ADR 0023](../adr/0023-agent-threads-and-conversation-components.md) / [ADR 0024](../adr/0024-artifacts-and-basic-connectors.md) take precedence.
 
-References: all 30 Claude Duet desktop/mobile screenshots supplied by the owner are stored in [`docs/temp/`](../../temp/README.md) (artifact screenshots are `26-mobile-artifact-page.png`–`30-mobile-artifact-more-menu.png`). Only layout, component, interaction, and experience patterns are borrowed. Colors, spacing, padding, gaps, typography, icons, and copy remain Tallylane's (`PrototypeTheme` tokens, existing shared row/glass rules, Vietnamese-first with English localization). Light and dark use the same structure.
+References: all 30 Claude Duet desktop/mobile screenshots supplied by the owner are stored in [`docs/design/claude/duet/`](claude/duet/README.md) (artifact screenshots are `26-mobile-artifact-page.png`–`30-mobile-artifact-more-menu.png`). Only layout, component, interaction, and experience patterns are borrowed. Colors, spacing, padding, gaps, typography, icons, and copy remain Tallylane's (`PrototypeTheme` tokens, existing shared row/glass rules, Vietnamese-first with English localization). Light and dark use the same structure.
 
 ## Conversation model and surfaces
 
@@ -28,7 +28,7 @@ Use the Duet field-card layout with Tallylane tokens and semantics: header quest
 
 - Replace the Documents destination/concept with **Artifacts**. Document is one small kind alongside Sheet, Slide, Chart, and image; existing personal Documents data and links must stay usable through a migration/compatibility path.
 - **Artifact card** in a message/thread: thumbnail/page preview, title, kind/updated time, and open control; attached to the assistant message or thread and deep-linkable.
-- **Artifact detail page** (layout from `docs/temp/26-mobile-artifact-page.png`–`docs/temp/30-mobile-artifact-more-menu.png`):
+- **Artifact detail page** (layout from `docs/design/claude/duet/26-mobile-artifact-page.png`–`30-mobile-artifact-more-menu.png`):
   - top: circular close button; glass capsule with chat/log, share, overflow; tab dropdown chip (`Tab 1`);
   - page: large title, date and owner chips, collapsible summary with chevron, content, floating pencil edit control;
   - tab manager bottom sheet: tabs with selected checkmark and "Thẻ mới…" row;

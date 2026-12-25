@@ -1,6 +1,6 @@
 # Plan: Agent threads, actions, Artifacts, and basic connectors refactor
 
-Status: planned, staged handoff. Decisions taken by the owner on 2026-12-25 after a two-round design interview based on Claude Duet references. All 30 reference screenshots are stored in [`docs/temp/`](../temp/README.md) with a manifest. This plan is the implementation handoff; read the [pre-research](../research/agent-threads-artifacts-pre-research-2026-12-25.md) and [design spec](../design/agent-threads-and-artifacts.md) first.
+Status: planned, staged handoff. Decisions taken by the owner on 2026-12-25 after a two-round design interview based on Claude Duet references. All 30 reference screenshots are stored in [`docs/design/claude/duet/`](../design/claude/duet/README.md) with a manifest. This plan is the implementation handoff; read the [pre-research](../research/agent-threads-artifacts-pre-research-2026-12-25.md) and [design spec](../design/agent-threads-and-artifacts.md) first.
 
 Related decisions: [ADR 0023](../adr/0023-agent-threads-and-conversation-components.md), [ADR 0024](../adr/0024-artifacts-and-basic-connectors.md), updates to [GLOSSARY.md](../../GLOSSARY.md), [PRODUCT.md](../../PRODUCT.md), [design README](../design/README.md), and [Agent threads/Artifacts design](../design/agent-threads-and-artifacts.md).
 
@@ -84,7 +84,7 @@ Each stage must leave the build green, add/update tests, and report verified vs 
 ### Stage 0 — Documentation baseline and research setup (partly done 2026-12-25)
 
 - Done in this session: ADR 0023, ADR 0024, GLOSSARY updates, design spec + README pointer, pre-research note, this plan, PRODUCT edits, temp handoff.
-- Next agent: read the handoff and `docs/temp/README.md`, verify open ambiguities, and use the reference screenshots stored in `docs/temp/`; do not copy Duet brand assets/service logos into product.
+- Next agent: read the handoff and `docs/design/claude/duet/README.md`, verify open ambiguities, and use the reference screenshots stored in `docs/design/claude/duet/`; do not copy Duet brand assets/service logos into product.
 
 ### Stage 1 — Thread/action/binding domain model and store (portable first)
 

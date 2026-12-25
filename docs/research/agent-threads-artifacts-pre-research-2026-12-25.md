@@ -4,7 +4,7 @@ Date: 2026-12-25. Scope: preparation for the staged Claude Duet-informed refacto
 
 ## 1. Owner-provided references
 
-All 30 owner-provided Claude Duet reference screenshots from the 2026-12-25 interview are stored in [`docs/temp/`](../../temp/README.md), with a manifest in [`docs/temp/README.md`](../../temp/README.md). The five artifact screenshots are `docs/temp/26-mobile-artifact-page.png`–`docs/temp/30-mobile-artifact-more-menu.png`. These are visual references only; do not copy brand assets, service logos, or user content. Tallylane keeps its own colors, spacing, padding, typography, and localized copy (owner decision, Q6).
+All 30 owner-provided Claude Duet reference screenshots from the 2026-12-25 interview are stored in [`docs/design/claude/duet/`](../design/claude/duet/README.md), with a manifest in [`docs/design/claude/duet/README.md`](../design/claude/duet/README.md). The five artifact screenshots are `docs/design/claude/duet/26-mobile-artifact-page.png`–`30-mobile-artifact-more-menu.png`. These are visual references only; do not copy brand assets, service logos, or user content. Tallylane keeps its own colors, spacing, padding, typography, and localized copy (owner decision, Q6).
 
 ### Observed patterns
 

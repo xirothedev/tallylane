@@ -1,6 +1,6 @@
 # Claude Duet reference images (session 2026-12-25)
 
-Owner-provided visual references for the Agent threads, actions, Artifacts, and basic connectors refactor. They are kept here so a cloud agent can inspect them while implementing [the refactor plan](../plans/agent-threads-artifacts-refactor.md). Use them only as layout, component, interaction, and experience references. Do not copy brand assets, service logos, or user content into the product; keep Tallylane's color tokens, padding, gaps, typography, and localized copy.
+Owner-provided visual references for the Agent threads, actions, Artifacts, and basic connectors refactor. They are kept here so a cloud agent can inspect them while implementing [the refactor plan](../../../plans/agent-threads-artifacts-refactor.md). Use them only as layout, component, interaction, and experience references. Do not copy brand assets, service logos, or user content into the product; keep Tallylane's color tokens, padding, gaps, typography, and localized copy.
 
 | File | What it shows |
 | --- | --- |
