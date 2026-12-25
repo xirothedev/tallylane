@@ -38,7 +38,7 @@ final class ChatThreadFlowUITests: XCTestCase {
     let header = app.descendants(matching: .any)["chat.thread.header"]
     XCTAssertTrue(header.waitForExistence(timeout: 5))
     XCTAssertTrue(app.descendants(matching: .any)["chat.thread.progress"].exists)
-    let reply = app.descendants(matching: .any)["chat.composer"].firstMatch
+    let reply = app.descendants(matching: .any)["chat.thread.composer"].firstMatch
     XCTAssertTrue(reply.waitForExistence(timeout: 5))
     reply.tap()
     reply.typeText("Tiếp tục trong luồng\n")
