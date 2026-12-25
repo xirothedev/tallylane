@@ -31,12 +31,12 @@ The connected API and its companion landing data can advance independently of th
 
 ## First milestone · Local synthetic identity
 
-The deliverable is a compiled NestJS API running on Bun with the Node adapter, a migrated local PostgreSQL database managed by Prisma 7, and synthetic Apple and Google proof adapters. Share the HTTP contract through `packages/contracts` and a versioned OpenAPI artifact. Reject synthetic authentication configuration in staging and production.
+The deliverable is a compiled NestJS API running on Bun with the Node adapter, a migrated local PostgreSQL database managed by the native Prisma 8 contract, and synthetic Apple and Google proof adapters. Share the HTTP contract through `packages/contracts` and a versioned OpenAPI artifact. Reject synthetic authentication configuration in staging and production.
 
 ### Implementation order
 
 1. Wire the Node adapter into the compiled Nest bootstrap and HTTP test application. Check the compatible health payload, readiness, content limits, structured errors, and shutdown on pinned Bun.
-2. Add Prisma 7 in the API workspace. Establish one isolated PostgreSQL database per test worker, create the baseline migration and client generation step, and run the schema drift check in CI.
+2. Add the native Prisma 8 contract in the API workspace. Establish one isolated PostgreSQL database per test worker, initialize or migrate it from the emitted contract, and run the schema drift check in CI.
 3. Define public request and response schemas, error codes and fixture examples for challenge, exchange, refresh, logout and profile. Test runtime imports from the built contracts package.
 4. Implement synthetic provider verification with the production-shaped proof interface. Persist expiring, one-use challenges, App accounts, verified identity bindings and durable sessions. Enforce registration intent and atomic resolution when two requests present the same provider identity.
 5. Run the real HTTP stack against the migrated database. Verify registering and signing in, missing or consumed proofs, concurrent same-subject attempts, matching email on distinct identities, refresh rotation, revoked access, logout and profile field limits. Exercise the bootstrap, migration and contract checks in CI before the first live provider integration.
@@ -164,9 +164,9 @@ Run Nest's Node adapter under Bun. Align the project's Bun pin with CI and verif
 
 Current local evidence [V-local]. The compiled Node adapter serves HTTP on Bun 1.4.5. Prisma connectivity and graceful drain have been exercised against PostgreSQL 17.12. The latest milestone recorded 53 passing tests and one optional redaction-model skip. Passport callbacks and real R2 operations have separate acceptance checks. [Recorded verification](../../apps/api/README.md#local-verification)
 
-Use PostgreSQL and a pinned stable Prisma 7 release with matching client, CLI, and PostgreSQL adapter versions. The official `prisma-cli` skill targets Prisma 7. Verify release tags and Bun compatibility before locking patch versions. Keep `prisma.config.ts`, schema, and checked-in migrations in `apps/api`. Generate the ESM client into the source tree during build or CI, use one Nest-managed client backed by the supported PostgreSQL adapter, and verify generated imports in the compiled application. Follow the team Prisma rules for project structure and migration drift. [Prisma CLI skill](https://github.com/prisma/skills/tree/main/prisma-cli) · [NestJS Prisma guide](https://docs.nestjs.com/recipes/prisma)
+Use PostgreSQL and a pinned stable Prisma 8 release with the matching CLI and `@prisma/orm-*` packages. Verify release tags and Bun compatibility before locking patch versions. Keep `prisma.config.ts`, the emitted contract (`src/prisma/contract.json` and `contract.prisma`), and checked-in migrations in `apps/api`. Copy `contract.json` into `dist/prisma/` during build and verify the compiled imports. Follow the team Prisma rules for project structure and migration drift. [Prisma docs](https://www.prisma.io/docs/orm)
 
-For a Prisma 7 setup, run the project-pinned CLI with `bunx --bun prisma` from `apps/api`. Validate and generate explicitly. Author and review migrations using `migrate dev --create-only` against disposable local PostgreSQL. In CI, apply checked-in migrations to a fresh isolated database, check schema drift, and run a query and concurrency smoke with the compiled application. In staging, apply migrations in a separate authorized release step. Keep network calls outside database transactions and use database constraints plus conditional writes to enforce identity uniqueness and lifecycle transitions. [Prisma CLI skill](https://github.com/prisma/skills/tree/main/prisma-cli) · [Prisma transactions](https://www.prisma.io/docs/orm/fundamentals/transactions)
+For the native Prisma 8 contract, run the project-pinned CLI with `bunx --bun prisma` from `apps/api`. Emit and verify the contract explicitly (`prisma contract emit`, `prisma db verify`). Author and review migrations with `prisma migration plan` against disposable local PostgreSQL. In CI, initialize a fresh isolated database with `prisma db init --no-advance-ref`, check drift with `prisma db verify`, and run a query and concurrency smoke with the compiled application. In staging, apply migrations in a separate authorized release step. Keep network calls outside database transactions and use database constraints plus conditional writes to enforce identity uniqueness and lifecycle transitions. [Prisma transactions](https://www.prisma.io/docs/orm/fundamentals/transactions)
 
 | Concern | Reuse candidate and acceptance check |
 | --- | --- |
@@ -312,7 +312,7 @@ Allow only fixed reporting dimensions and suppress low-volume cells before any r
 
 Round one confirmed a synthetic local identity milestone, Tallylane ownership of account identity and linking, PostgreSQL, strict runtime contracts and OpenAPI, verified deletion as the first lost-original-provider support workflow, and short-lived anonymous diagnostics deduplication. [Identity ADR](../adr/0015-tallylane-owned-app-account-identity.md)
 
-Round two confirmed Prisma 7, Bun with the NestJS Node adapter, provider-specific Passport strategies, explicit registration intent, and evaluation of durable NestJS sessions with refresh rotation and live revocation.
+Round two confirmed Prisma ORM, Bun with the NestJS Node adapter, provider-specific Passport strategies, explicit registration intent, and evaluation of durable NestJS sessions with refresh rotation and live revocation.
 
 Round three confirmed opt-in Tallylane-hosted sync as a third primary destination, client-side key custody, Transactions and Spending accounts as the first scope, and a 30-calendar-day purge deadline from confirmed deletion. GitHub was evaluated as a staff-only OAuth candidate. The approved follow-on uses a dedicated Google staff OAuth client. Keep external setup and deployment subject to the authorizations in the handoff. [Hosted sync decision](../adr/0016-opt-in-tallylane-hosted-encrypted-sync.md)
 

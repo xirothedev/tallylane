@@ -4,15 +4,18 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "bun run db:generate && bun --bun nest build",
+    "build": "bun --bun nest build && cp src/prisma/contract.json dist/prisma/contract.json",
     "dev": "bun --watch src/main.ts",
     "start": "bun dist/main.js",
-    "db:generate": "bunx --bun prisma generate",
     "openapi": "bun dist/openapi.js",
     "lint": "eslint .",
     "eval:automation": "bun eval/run-automation.ts",
     "typecheck": "tsc --noEmit",
-    "test": "bun --bun vitest run"
+    "test": "bun --bun vitest run",
+    "db:emit": "bunx --bun prisma contract emit",
+    "db:plan": "bunx --bun prisma migration plan",
+    "db:migrate": "bunx --bun prisma db migrate",
+    "db:verify": "bunx --bun prisma db verify"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "3.0.109",
@@ -24,8 +27,6 @@
     "@nestjs/swagger": "12.1.3",
     "@nestjs/throttler": "6.8.0",
     "@newmean-ai/pii": "^1.7.2",
-    "@prisma/adapter-pg": "7.10.1",
-    "@prisma/client": "7.10.1",
     "@tallylane/contracts": "workspace:*",
     "ai": "7.1.14",
     "jose": "^6.1.3",
@@ -47,7 +48,6 @@
     "@types/node": "^26.6.11",
     "@types/passport": "1.0.17",
     "@types/passport-google-oauth20": "2.0.17",
-    "prisma": "7.10.1",
     "typescript": "^6.0.0",
     "vitest": "^5.1.2"
   }

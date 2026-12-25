@@ -1,6 +1,13 @@
-import type { Prisma } from "../generated/prisma/client.js";
+import type { Models } from "../prisma/contract.d.js";
 
 export const signInIdentitySelect = {
-  accountBinding: { accountId: true, id: true },
-  summary: { id: true, provider: true, original: true },
-} satisfies Record<string, Prisma.SignInIdentitySelect>;
+  accountBinding: [
+    "accountId",
+    "id",
+  ] as const satisfies readonly (keyof Models.public_SignInIdentity)[],
+  summary: [
+    "id",
+    "provider",
+    "original",
+  ] as const satisfies readonly (keyof Models.public_SignInIdentity)[],
+};

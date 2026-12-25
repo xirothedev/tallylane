@@ -21,7 +21,7 @@ FROM deps AS pruned
 COPY . .
 RUN bunx turbo prune @tallylane/api --docker --out-dir /pruned
 
-# prisma generate + nest build (SWC) through Turbo, including @tallylane/contracts.
+# nest build (SWC) through Turbo, including @tallylane/contracts and the Prisma 8 contract.
 FROM deps AS build
 COPY . .
 RUN bunx turbo run build --filter=@tallylane/api
@@ -41,7 +41,7 @@ ENV NODE_ENV=production \
 # Hoisted production node_modules (includes the workspace links to apps/api and packages/contracts).
 COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=prod-deps /app/apps/api/package.json ./apps/api/package.json
-# Compiled API: dist already contains the generated Prisma client (src/generated/prisma).
+# Compiled API: dist/prisma/contract.json ships the native Prisma 8 contract.
 COPY --from=build /app/apps/api/dist ./apps/api/dist
 COPY --from=build /app/packages/contracts/package.json ./packages/contracts/package.json
 COPY --from=build /app/packages/contracts/dist ./packages/contracts/dist

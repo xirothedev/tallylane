@@ -30,22 +30,23 @@ registry access; emulator requests are restricted by this check to loopback.
 
 ## Dependency and runtime review (2026-12-09)
 
-Checked on macOS arm64 with Node 22.23.4 and npm 10.9.9, installing only into a
-fresh temporary directory with a fresh `HOME` and `npm ci --ignore-scripts`.
-Commands: `npm ci --ignore-scripts`, `npm ls --all`, `npm audit --json`,
-`npm test`, an instrumented `npm test` wrapping `fetch`, `http(s).request`
+Checked on macOS arm64 with Node 22.23.4 and npm 10.9.9 (the toolchain
+the workflow used on 2026-12-09; it now runs Bun), installing only into a fresh
+temporary directory with a fresh `HOME` and an ignored-scripts install.
+Commands: ignored-scripts install, the full dependency tree, the audit JSON,
+the test suite, an instrumented test run wrapping `fetch`, `http(s).request`
 and `net.connect`, `git ls-remote` for the action tags, and a script comparing
 every workflow's `uses:` entries with `actions.lock`.
 
 - Licenses: `emulate` 0.15.0 is Apache-2.0; `commander` 14.0.3 is MIT;
   `picocolors` 1.1.1 and `yaml` 2.9.1 are ISC. Each package ships its LICENSE
   file, and `emulate` also ships `THIRD_PARTY_NOTICES.md` for Hono (MIT).
-- Integrity: every `sha512` in `package-lock.json` matches the public npm
+- Integrity: every `sha512` in the lockfile matches the public npm
   registry metadata for the pinned version. The registry lists a SLSA
   provenance attestation for `emulate` 0.15.0; it was not independently
   verified. The registry returned no attestation metadata for the three
   transitive packages.
-- Advisories: `npm audit` reported zero known vulnerabilities for the four
+- Advisories: The dependency audit reported zero known vulnerabilities for the four
   packages. This is a scan of registry advisory data, not an independent
   source security audit.
 - Runtime network: the instrumented run showed only loopback connections to
@@ -54,7 +55,7 @@ every workflow's `uses:` entries with `actions.lock`.
   sources contain no outbound request code, and the synthetic seed configures
   no webhooks or upstreams. The workflow declares no
   `secrets` or `env` entries and only `contents: read`, and the fixtures
-  contain no real credentials. `npm ci` reaches the npm registry and
+  contain no real credentials. The install reaches the npm registry and
   `setup-node` may download Node; the smoke test itself does not.
 - Actions: the pinned `actions/checkout` SHA equals tag v4.2.2 and the
   `actions/setup-node` SHA equals tag v4.4.0 (`git ls-remote`); `actions.lock`

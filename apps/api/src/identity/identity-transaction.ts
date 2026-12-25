@@ -1,4 +1,7 @@
-import { Prisma } from "../generated/prisma/client.js";
+import { and } from "@prisma/orm-postgres/orm-client";
+import type { PostgresClient } from "@prisma/orm-postgres/runtime";
+import type { Contract } from "../prisma/contract.d.js";
+import type { PostgresTransactionContext } from "@prisma/orm-postgres/runtime";
 import type { Database } from "../database.js";
 import { ApiError } from "../http/api-error.filter.js";
 import { credentialHash } from "./credentials.js";
@@ -9,28 +12,17 @@ export function candidateKey(identity: { issuer: string; subject: string }) {
 
 export async function retrySerializableTransaction<T>(
   database: Database,
-  operation: (tx: Prisma.TransactionClient) => Promise<T>,
+  operation: (tx: PostgresTransactionContext<Contract>) => Promise<T>,
 ): Promise<T> {
   for (let attempt = 0; attempt < 6; attempt++) {
     try {
-      return await database.$transaction(operation, {
-        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-      });
+      return await database.client.transaction(operation, { isolationLevel: "Serializable" });
     } catch (error) {
-      const knownConflict =
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        (error.code === "P2002" ||
-          error.code === "P2034" ||
-          (error.code === "P2010" && ["40001", "40P01"].includes(String(error.meta?.code))));
-      // The PostgreSQL adapter can expose a commit conflict directly.
-      const cause =
-        error instanceof Error && error.name === "DriverAdapterError" ? error.cause : undefined;
-      const commitConflict =
-        typeof cause === "object" &&
-        cause !== null &&
-        "kind" in cause &&
-        cause.kind === "TransactionWriteConflict";
-      if (!knownConflict && !commitConflict) throw error;
+      if (!(
+        (error as { sqlState?: unknown })?.sqlState === "40001" ||
+        (error as { sqlState?: unknown })?.sqlState === "40P01"
+      ))
+        throw error;
       await new Promise((resolve) => setTimeout(resolve, 2 ** attempt));
     }
   }
@@ -38,30 +30,28 @@ export async function retrySerializableTransaction<T>(
 }
 
 export function invalidateCandidate(
-  tx: Prisma.TransactionClient,
+  orm: PostgresClient<Contract>["orm"],
   key: string,
   now: Date,
   except?: string,
 ) {
-  return tx.pendingSignInLink.updateMany({
-    where: {
-      candidateKey: key,
-      status: "pending",
-      expiresAt: { gt: now },
-      ...(except && { id: { not: except } }),
-    },
-    data: { status: "conflict", issuer: null, subject: null },
-  });
+  return orm.public.PendingSignInLink.where((l) =>
+    and(
+      l.candidateKey.eq(key),
+      l.status.eq("pending"),
+      l.expiresAt.gt(now),
+      ...(except ? [l.id.neq(except)] : []),
+    ),
+  ).updateAndCount({ status: "conflict", issuer: null, subject: null });
 }
 
 export async function identityIsBlocked(
-  tx: Prisma.TransactionClient,
+  orm: PostgresClient<Contract>["orm"],
   key: string,
   challengeCreatedAt: Date,
 ) {
-  const guard = await tx.identityDeletionGuard.findUnique({
-    where: { candidateKey: key },
-    select: { releasedAt: true },
-  });
+  const guard = await orm.public.IdentityDeletionGuard.select("releasedAt")
+    .where({ candidateKey: key })
+    .first();
   return guard !== null && (guard.releasedAt === null || challengeCreatedAt <= guard.releasedAt);
 }

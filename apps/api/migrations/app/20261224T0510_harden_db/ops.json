@@ -1,0 +1,1488 @@
+[
+  {
+    "id": "dropCheckConstraint.DeletionSupportRequest.DeletionSupportRequest_closure",
+    "label": "Drop check constraint \"DeletionSupportRequest_closure\" on \"DeletionSupportRequest\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "DeletionSupportRequest_closure",
+        "table": "DeletionSupportRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"DeletionSupportRequest_closure\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "DeletionSupportRequest_closure",
+          "public",
+          "\"public\".\"DeletionSupportRequest\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"DeletionSupportRequest_closure\" on \"DeletionSupportRequest\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"DeletionSupportRequest_closure\"",
+        "sql": "ALTER TABLE \"public\".\"DeletionSupportRequest\" DROP CONSTRAINT \"DeletionSupportRequest_closure\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"DeletionSupportRequest_closure\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "DeletionSupportRequest_closure",
+          "public",
+          "\"public\".\"DeletionSupportRequest\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"DeletionSupportRequest_closure\" on \"DeletionSupportRequest\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.HostedSync.HostedSync_revision_check",
+    "label": "Drop check constraint \"HostedSync_revision_check\" on \"HostedSync\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "HostedSync_revision_check",
+        "table": "HostedSync"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"HostedSync_revision_check\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": ["HostedSync_revision_check", "public", "\"public\".\"HostedSync\""],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"HostedSync_revision_check\" on \"HostedSync\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"HostedSync_revision_check\"",
+        "sql": "ALTER TABLE \"public\".\"HostedSync\" DROP CONSTRAINT \"HostedSync_revision_check\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"HostedSync_revision_check\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": ["HostedSync_revision_check", "public", "\"public\".\"HostedSync\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"HostedSync_revision_check\" on \"HostedSync\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.HostedVersion.HostedVersion_check",
+    "label": "Drop check constraint \"HostedVersion_check\" on \"HostedVersion\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "HostedVersion_check",
+        "table": "HostedVersion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"HostedVersion_check\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": ["HostedVersion_check", "public", "\"public\".\"HostedVersion\""],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"HostedVersion_check\" on \"HostedVersion\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"HostedVersion_check\"",
+        "sql": "ALTER TABLE \"public\".\"HostedVersion\" DROP CONSTRAINT \"HostedVersion_check\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"HostedVersion_check\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": ["HostedVersion_check", "public", "\"public\".\"HostedVersion\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"HostedVersion_check\" on \"HostedVersion\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.HostedVersion.HostedVersion_kind_check",
+    "label": "Drop check constraint \"HostedVersion_kind_check\" on \"HostedVersion\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "HostedVersion_kind_check",
+        "table": "HostedVersion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"HostedVersion_kind_check\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": ["HostedVersion_kind_check", "public", "\"public\".\"HostedVersion\""],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"HostedVersion_kind_check\" on \"HostedVersion\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"HostedVersion_kind_check\"",
+        "sql": "ALTER TABLE \"public\".\"HostedVersion\" DROP CONSTRAINT \"HostedVersion_kind_check\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"HostedVersion_kind_check\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": ["HostedVersion_kind_check", "public", "\"public\".\"HostedVersion\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"HostedVersion_kind_check\" on \"HostedVersion\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.HostedVersion.HostedVersion_state_check",
+    "label": "Drop check constraint \"HostedVersion_state_check\" on \"HostedVersion\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "HostedVersion_state_check",
+        "table": "HostedVersion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"HostedVersion_state_check\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": ["HostedVersion_state_check", "public", "\"public\".\"HostedVersion\""],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"HostedVersion_state_check\" on \"HostedVersion\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"HostedVersion_state_check\"",
+        "sql": "ALTER TABLE \"public\".\"HostedVersion\" DROP CONSTRAINT \"HostedVersion_state_check\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"HostedVersion_state_check\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": ["HostedVersion_state_check", "public", "\"public\".\"HostedVersion\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"HostedVersion_state_check\" on \"HostedVersion\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.OperationsIncident.OperationsIncident_valid",
+    "label": "Drop check constraint \"OperationsIncident_valid\" on \"OperationsIncident\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "OperationsIncident_valid",
+        "table": "OperationsIncident"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"OperationsIncident_valid\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": ["OperationsIncident_valid", "public", "\"public\".\"OperationsIncident\""],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"OperationsIncident_valid\" on \"OperationsIncident\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"OperationsIncident_valid\"",
+        "sql": "ALTER TABLE \"public\".\"OperationsIncident\" DROP CONSTRAINT \"OperationsIncident_valid\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"OperationsIncident_valid\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": ["OperationsIncident_valid", "public", "\"public\".\"OperationsIncident\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"OperationsIncident_valid\" on \"OperationsIncident\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.RolloutRevision.RolloutRevision_valid",
+    "label": "Drop check constraint \"RolloutRevision_valid\" on \"RolloutRevision\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "RolloutRevision_valid",
+        "table": "RolloutRevision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"RolloutRevision_valid\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": ["RolloutRevision_valid", "public", "\"public\".\"RolloutRevision\""],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"RolloutRevision_valid\" on \"RolloutRevision\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"RolloutRevision_valid\"",
+        "sql": "ALTER TABLE \"public\".\"RolloutRevision\" DROP CONSTRAINT \"RolloutRevision_valid\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"RolloutRevision_valid\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": ["RolloutRevision_valid", "public", "\"public\".\"RolloutRevision\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"RolloutRevision_valid\" on \"RolloutRevision\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.AppSession.app_session_credentials_ef902880",
+    "label": "Add check constraint \"app_session_credentials_ef902880\" on \"AppSession\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "app_session_credentials_ef902880",
+        "table": "AppSession"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"app_session_credentials_ef902880\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": ["app_session_credentials_ef902880", "public", "\"public\".\"AppSession\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"app_session_credentials_ef902880\" on \"AppSession\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"app_session_credentials_ef902880\"",
+        "sql": "ALTER TABLE \"public\".\"AppSession\" ADD CONSTRAINT \"app_session_credentials_ef902880\" CHECK (\"accessHash\" <> '' AND \"refreshHash\" <> '' AND \"accessExpiresAt\" <= \"refreshExpiresAt\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"app_session_credentials_ef902880\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": ["app_session_credentials_ef902880", "public", "\"public\".\"AppSession\"", "c"]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.AuthChallenge.auth_challenge_valid_62c76d30",
+    "label": "Add check constraint \"auth_challenge_valid_62c76d30\" on \"AuthChallenge\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "auth_challenge_valid_62c76d30",
+        "table": "AuthChallenge"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"auth_challenge_valid_62c76d30\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": ["auth_challenge_valid_62c76d30", "public", "\"public\".\"AuthChallenge\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"auth_challenge_valid_62c76d30\" on \"AuthChallenge\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"auth_challenge_valid_62c76d30\"",
+        "sql": "ALTER TABLE \"public\".\"AuthChallenge\" ADD CONSTRAINT \"auth_challenge_valid_62c76d30\" CHECK (nonce <> '' AND \"expiresAt\" >= \"createdAt\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"auth_challenge_valid_62c76d30\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": ["auth_challenge_valid_62c76d30", "public", "\"public\".\"AuthChallenge\"", "c"]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.DeletionRecovery.deletion_recovery_digest_non_empty_44d31f99",
+    "label": "Add check constraint \"deletion_recovery_digest_non_empty_44d31f99\" on \"DeletionRecovery\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "deletion_recovery_digest_non_empty_44d31f99",
+        "table": "DeletionRecovery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"deletion_recovery_digest_non_empty_44d31f99\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "deletion_recovery_digest_non_empty_44d31f99",
+          "public",
+          "\"public\".\"DeletionRecovery\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"deletion_recovery_digest_non_empty_44d31f99\" on \"DeletionRecovery\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"deletion_recovery_digest_non_empty_44d31f99\"",
+        "sql": "ALTER TABLE \"public\".\"DeletionRecovery\" ADD CONSTRAINT \"deletion_recovery_digest_non_empty_44d31f99\" CHECK (digest <> '')"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"deletion_recovery_digest_non_empty_44d31f99\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "deletion_recovery_digest_non_empty_44d31f99",
+          "public",
+          "\"public\".\"DeletionRecovery\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.DeletionRequest.deletion_request_completion_order_6c376845",
+    "label": "Add check constraint \"deletion_request_completion_order_6c376845\" on \"DeletionRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "deletion_request_completion_order_6c376845",
+        "table": "DeletionRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"deletion_request_completion_order_6c376845\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "deletion_request_completion_order_6c376845",
+          "public",
+          "\"public\".\"DeletionRequest\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"deletion_request_completion_order_6c376845\" on \"DeletionRequest\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"deletion_request_completion_order_6c376845\"",
+        "sql": "ALTER TABLE \"public\".\"DeletionRequest\" ADD CONSTRAINT \"deletion_request_completion_order_6c376845\" CHECK (\"completedAt\" IS NULL OR \"confirmedAt\" IS NULL OR \"completedAt\" >= \"confirmedAt\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"deletion_request_completion_order_6c376845\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "deletion_request_completion_order_6c376845",
+          "public",
+          "\"public\".\"DeletionRequest\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.DeletionStep.deletion_step_attempts_non_negative_b3d879c1",
+    "label": "Add check constraint \"deletion_step_attempts_non_negative_b3d879c1\" on \"DeletionStep\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "deletion_step_attempts_non_negative_b3d879c1",
+        "table": "DeletionStep"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"deletion_step_attempts_non_negative_b3d879c1\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "deletion_step_attempts_non_negative_b3d879c1",
+          "public",
+          "\"public\".\"DeletionStep\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"deletion_step_attempts_non_negative_b3d879c1\" on \"DeletionStep\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"deletion_step_attempts_non_negative_b3d879c1\"",
+        "sql": "ALTER TABLE \"public\".\"DeletionStep\" ADD CONSTRAINT \"deletion_step_attempts_non_negative_b3d879c1\" CHECK (attempts >= 0)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"deletion_step_attempts_non_negative_b3d879c1\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "deletion_step_attempts_non_negative_b3d879c1",
+          "public",
+          "\"public\".\"DeletionStep\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.DeletionStep.deletion_step_lease_pair_1e3a09ac",
+    "label": "Add check constraint \"deletion_step_lease_pair_1e3a09ac\" on \"DeletionStep\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "deletion_step_lease_pair_1e3a09ac",
+        "table": "DeletionStep"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"deletion_step_lease_pair_1e3a09ac\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": ["deletion_step_lease_pair_1e3a09ac", "public", "\"public\".\"DeletionStep\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"deletion_step_lease_pair_1e3a09ac\" on \"DeletionStep\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"deletion_step_lease_pair_1e3a09ac\"",
+        "sql": "ALTER TABLE \"public\".\"DeletionStep\" ADD CONSTRAINT \"deletion_step_lease_pair_1e3a09ac\" CHECK ((\"leaseToken\" IS NULL) = (\"leaseUntil\" IS NULL))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"deletion_step_lease_pair_1e3a09ac\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "deletion_step_lease_pair_1e3a09ac",
+          "public",
+          "\"public\".\"DeletionStep\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.DeletionSupportRequest.deletion_support_request_closure_49d354d1",
+    "label": "Add check constraint \"deletion_support_request_closure_49d354d1\" on \"DeletionSupportRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "deletion_support_request_closure_49d354d1",
+        "table": "DeletionSupportRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"deletion_support_request_closure_49d354d1\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "deletion_support_request_closure_49d354d1",
+          "public",
+          "\"public\".\"DeletionSupportRequest\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"deletion_support_request_closure_49d354d1\" on \"DeletionSupportRequest\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"deletion_support_request_closure_49d354d1\"",
+        "sql": "ALTER TABLE \"public\".\"DeletionSupportRequest\" ADD CONSTRAINT \"deletion_support_request_closure_49d354d1\" CHECK (((status = 'open'::\"SupportRequestStatus\") = (\"closedAt\" IS NULL)))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"deletion_support_request_closure_49d354d1\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "deletion_support_request_closure_49d354d1",
+          "public",
+          "\"public\".\"DeletionSupportRequest\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.DeletionSupportRequest.deletion_support_request_closure_order_9536064a",
+    "label": "Add check constraint \"deletion_support_request_closure_order_9536064a\" on \"DeletionSupportRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "deletion_support_request_closure_order_9536064a",
+        "table": "DeletionSupportRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"deletion_support_request_closure_order_9536064a\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "deletion_support_request_closure_order_9536064a",
+          "public",
+          "\"public\".\"DeletionSupportRequest\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"deletion_support_request_closure_order_9536064a\" on \"DeletionSupportRequest\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"deletion_support_request_closure_order_9536064a\"",
+        "sql": "ALTER TABLE \"public\".\"DeletionSupportRequest\" ADD CONSTRAINT \"deletion_support_request_closure_order_9536064a\" CHECK (\"closedAt\" IS NULL OR \"closedAt\" >= \"openedAt\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"deletion_support_request_closure_order_9536064a\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "deletion_support_request_closure_order_9536064a",
+          "public",
+          "\"public\".\"DeletionSupportRequest\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.DeletionSupportRequest.deletion_support_request_expiry_order_441b6124",
+    "label": "Add check constraint \"deletion_support_request_expiry_order_441b6124\" on \"DeletionSupportRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "deletion_support_request_expiry_order_441b6124",
+        "table": "DeletionSupportRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"deletion_support_request_expiry_order_441b6124\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "deletion_support_request_expiry_order_441b6124",
+          "public",
+          "\"public\".\"DeletionSupportRequest\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"deletion_support_request_expiry_order_441b6124\" on \"DeletionSupportRequest\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"deletion_support_request_expiry_order_441b6124\"",
+        "sql": "ALTER TABLE \"public\".\"DeletionSupportRequest\" ADD CONSTRAINT \"deletion_support_request_expiry_order_441b6124\" CHECK (\"openedAt\" <= \"expiresAt\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"deletion_support_request_expiry_order_441b6124\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "deletion_support_request_expiry_order_441b6124",
+          "public",
+          "\"public\".\"DeletionSupportRequest\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.DeletionSupportRequest.deletion_support_request_verification_order_b5dd2646",
+    "label": "Add check constraint \"deletion_support_request_verification_order_b5dd2646\" on \"DeletionSupportRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "deletion_support_request_verification_order_b5dd2646",
+        "table": "DeletionSupportRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"deletion_support_request_verification_order_b5dd2646\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "deletion_support_request_verification_order_b5dd2646",
+          "public",
+          "\"public\".\"DeletionSupportRequest\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"deletion_support_request_verification_order_b5dd2646\" on \"DeletionSupportRequest\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"deletion_support_request_verification_order_b5dd2646\"",
+        "sql": "ALTER TABLE \"public\".\"DeletionSupportRequest\" ADD CONSTRAINT \"deletion_support_request_verification_order_b5dd2646\" CHECK (\"verificationExpiresAt\" IS NULL OR \"verificationExpiresAt\" <= \"expiresAt\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"deletion_support_request_verification_order_b5dd2646\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "deletion_support_request_verification_order_b5dd2646",
+          "public",
+          "\"public\".\"DeletionSupportRequest\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.HostedSync.hosted_sync_revision_non_negative_9f592808",
+    "label": "Add check constraint \"hosted_sync_revision_non_negative_9f592808\" on \"HostedSync\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "hosted_sync_revision_non_negative_9f592808",
+        "table": "HostedSync"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"hosted_sync_revision_non_negative_9f592808\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "hosted_sync_revision_non_negative_9f592808",
+          "public",
+          "\"public\".\"HostedSync\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"hosted_sync_revision_non_negative_9f592808\" on \"HostedSync\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"hosted_sync_revision_non_negative_9f592808\"",
+        "sql": "ALTER TABLE \"public\".\"HostedSync\" ADD CONSTRAINT \"hosted_sync_revision_non_negative_9f592808\" CHECK ((revision >= 0))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"hosted_sync_revision_non_negative_9f592808\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "hosted_sync_revision_non_negative_9f592808",
+          "public",
+          "\"public\".\"HostedSync\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.HostedVersion.hosted_version_kind_enum_39aef25f",
+    "label": "Add check constraint \"hosted_version_kind_enum_39aef25f\" on \"HostedVersion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "hosted_version_kind_enum_39aef25f",
+        "table": "HostedVersion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"hosted_version_kind_enum_39aef25f\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": ["hosted_version_kind_enum_39aef25f", "public", "\"public\".\"HostedVersion\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"hosted_version_kind_enum_39aef25f\" on \"HostedVersion\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"hosted_version_kind_enum_39aef25f\"",
+        "sql": "ALTER TABLE \"public\".\"HostedVersion\" ADD CONSTRAINT \"hosted_version_kind_enum_39aef25f\" CHECK (((kind)::text = ANY ((ARRAY['transactions'::character varying, 'spending_accounts'::character varying])::text[])))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"hosted_version_kind_enum_39aef25f\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "hosted_version_kind_enum_39aef25f",
+          "public",
+          "\"public\".\"HostedVersion\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.HostedVersion.hosted_version_pending_revision_48145d80",
+    "label": "Add check constraint \"hosted_version_pending_revision_48145d80\" on \"HostedVersion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "hosted_version_pending_revision_48145d80",
+        "table": "HostedVersion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"hosted_version_pending_revision_48145d80\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "hosted_version_pending_revision_48145d80",
+          "public",
+          "\"public\".\"HostedVersion\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"hosted_version_pending_revision_48145d80\" on \"HostedVersion\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"hosted_version_pending_revision_48145d80\"",
+        "sql": "ALTER TABLE \"public\".\"HostedVersion\" ADD CONSTRAINT \"hosted_version_pending_revision_48145d80\" CHECK ((((state)::text = ANY ((ARRAY['pending'::character varying, 'discarded'::character varying])::text[])) = (revision IS NULL)))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"hosted_version_pending_revision_48145d80\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "hosted_version_pending_revision_48145d80",
+          "public",
+          "\"public\".\"HostedVersion\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.HostedVersion.hosted_version_revisions_860da2d0",
+    "label": "Add check constraint \"hosted_version_revisions_860da2d0\" on \"HostedVersion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "hosted_version_revisions_860da2d0",
+        "table": "HostedVersion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"hosted_version_revisions_860da2d0\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": ["hosted_version_revisions_860da2d0", "public", "\"public\".\"HostedVersion\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"hosted_version_revisions_860da2d0\" on \"HostedVersion\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"hosted_version_revisions_860da2d0\"",
+        "sql": "ALTER TABLE \"public\".\"HostedVersion\" ADD CONSTRAINT \"hosted_version_revisions_860da2d0\" CHECK (\"baseRevision\" >= 0 AND (revision IS NULL OR revision > 0))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"hosted_version_revisions_860da2d0\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "hosted_version_revisions_860da2d0",
+          "public",
+          "\"public\".\"HostedVersion\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.HostedVersion.hosted_version_state_enum_72dce35c",
+    "label": "Add check constraint \"hosted_version_state_enum_72dce35c\" on \"HostedVersion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "hosted_version_state_enum_72dce35c",
+        "table": "HostedVersion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"hosted_version_state_enum_72dce35c\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": ["hosted_version_state_enum_72dce35c", "public", "\"public\".\"HostedVersion\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"hosted_version_state_enum_72dce35c\" on \"HostedVersion\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"hosted_version_state_enum_72dce35c\"",
+        "sql": "ALTER TABLE \"public\".\"HostedVersion\" ADD CONSTRAINT \"hosted_version_state_enum_72dce35c\" CHECK (((state)::text = ANY ((ARRAY['pending'::character varying, 'current'::character varying, 'conflict'::character varying, 'deleted'::character varying, 'discarded'::character varying])::text[])))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"hosted_version_state_enum_72dce35c\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "hosted_version_state_enum_72dce35c",
+          "public",
+          "\"public\".\"HostedVersion\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.IdentityDeletionGuard.identity_deletion_guard_candidate_2f128463",
+    "label": "Add check constraint \"identity_deletion_guard_candidate_2f128463\" on \"IdentityDeletionGuard\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "identity_deletion_guard_candidate_2f128463",
+        "table": "IdentityDeletionGuard"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"identity_deletion_guard_candidate_2f128463\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "identity_deletion_guard_candidate_2f128463",
+          "public",
+          "\"public\".\"IdentityDeletionGuard\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"identity_deletion_guard_candidate_2f128463\" on \"IdentityDeletionGuard\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"identity_deletion_guard_candidate_2f128463\"",
+        "sql": "ALTER TABLE \"public\".\"IdentityDeletionGuard\" ADD CONSTRAINT \"identity_deletion_guard_candidate_2f128463\" CHECK (\"candidateKey\" <> '')"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"identity_deletion_guard_candidate_2f128463\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "identity_deletion_guard_candidate_2f128463",
+          "public",
+          "\"public\".\"IdentityDeletionGuard\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.OperationsIncident.operations_incident_time_order_05e70017",
+    "label": "Add check constraint \"operations_incident_time_order_05e70017\" on \"OperationsIncident\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "operations_incident_time_order_05e70017",
+        "table": "OperationsIncident"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"operations_incident_time_order_05e70017\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "operations_incident_time_order_05e70017",
+          "public",
+          "\"public\".\"OperationsIncident\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"operations_incident_time_order_05e70017\" on \"OperationsIncident\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"operations_incident_time_order_05e70017\"",
+        "sql": "ALTER TABLE \"public\".\"OperationsIncident\" ADD CONSTRAINT \"operations_incident_time_order_05e70017\" CHECK (\"openedAt\" <= \"updatedAt\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"operations_incident_time_order_05e70017\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "operations_incident_time_order_05e70017",
+          "public",
+          "\"public\".\"OperationsIncident\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.OperationsIncident.operations_incident_valid_fd731135",
+    "label": "Add check constraint \"operations_incident_valid_fd731135\" on \"OperationsIncident\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "operations_incident_valid_fd731135",
+        "table": "OperationsIncident"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"operations_incident_valid_fd731135\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "operations_incident_valid_fd731135",
+          "public",
+          "\"public\".\"OperationsIncident\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"operations_incident_valid_fd731135\" on \"OperationsIncident\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"operations_incident_valid_fd731135\"",
+        "sql": "ALTER TABLE \"public\".\"OperationsIncident\" ADD CONSTRAINT \"operations_incident_valid_fd731135\" CHECK ((((status)::text = ANY ((ARRAY['investigating'::character varying, 'monitoring'::character varying, 'resolved'::character varying])::text[])) AND ((dependency)::text = ANY ((ARRAY['api'::character varying, 'database'::character varying, 'identity'::character varying, 'diagnostics'::character varying, 'sync'::character varying])::text[]))))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"operations_incident_valid_fd731135\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "operations_incident_valid_fd731135",
+          "public",
+          "\"public\".\"OperationsIncident\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.PendingSignInLink.pending_sign_in_link_candidate_2f128463",
+    "label": "Add check constraint \"pending_sign_in_link_candidate_2f128463\" on \"PendingSignInLink\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "pending_sign_in_link_candidate_2f128463",
+        "table": "PendingSignInLink"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"pending_sign_in_link_candidate_2f128463\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "pending_sign_in_link_candidate_2f128463",
+          "public",
+          "\"public\".\"PendingSignInLink\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"pending_sign_in_link_candidate_2f128463\" on \"PendingSignInLink\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"pending_sign_in_link_candidate_2f128463\"",
+        "sql": "ALTER TABLE \"public\".\"PendingSignInLink\" ADD CONSTRAINT \"pending_sign_in_link_candidate_2f128463\" CHECK (\"candidateKey\" <> '')"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"pending_sign_in_link_candidate_2f128463\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "pending_sign_in_link_candidate_2f128463",
+          "public",
+          "\"public\".\"PendingSignInLink\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.ProtectedChallenge.protected_challenge_valid_62c76d30",
+    "label": "Add check constraint \"protected_challenge_valid_62c76d30\" on \"ProtectedChallenge\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "protected_challenge_valid_62c76d30",
+        "table": "ProtectedChallenge"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"protected_challenge_valid_62c76d30\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "protected_challenge_valid_62c76d30",
+          "public",
+          "\"public\".\"ProtectedChallenge\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"protected_challenge_valid_62c76d30\" on \"ProtectedChallenge\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"protected_challenge_valid_62c76d30\"",
+        "sql": "ALTER TABLE \"public\".\"ProtectedChallenge\" ADD CONSTRAINT \"protected_challenge_valid_62c76d30\" CHECK (nonce <> '' AND \"expiresAt\" >= \"createdAt\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"protected_challenge_valid_62c76d30\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "protected_challenge_valid_62c76d30",
+          "public",
+          "\"public\".\"ProtectedChallenge\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.RolloutRevision.rollout_revision_digest_non_empty_9518c44b",
+    "label": "Add check constraint \"rollout_revision_digest_non_empty_9518c44b\" on \"RolloutRevision\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "rollout_revision_digest_non_empty_9518c44b",
+        "table": "RolloutRevision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"rollout_revision_digest_non_empty_9518c44b\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "rollout_revision_digest_non_empty_9518c44b",
+          "public",
+          "\"public\".\"RolloutRevision\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"rollout_revision_digest_non_empty_9518c44b\" on \"RolloutRevision\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"rollout_revision_digest_non_empty_9518c44b\"",
+        "sql": "ALTER TABLE \"public\".\"RolloutRevision\" ADD CONSTRAINT \"rollout_revision_digest_non_empty_9518c44b\" CHECK (\"requestDigest\" IS NULL OR \"requestDigest\" <> '')"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"rollout_revision_digest_non_empty_9518c44b\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "rollout_revision_digest_non_empty_9518c44b",
+          "public",
+          "\"public\".\"RolloutRevision\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.RolloutRevision.rollout_revision_valid_5d14552e",
+    "label": "Add check constraint \"rollout_revision_valid_5d14552e\" on \"RolloutRevision\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "rollout_revision_valid_5d14552e",
+        "table": "RolloutRevision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"rollout_revision_valid_5d14552e\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": ["rollout_revision_valid_5d14552e", "public", "\"public\".\"RolloutRevision\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"rollout_revision_valid_5d14552e\" on \"RolloutRevision\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"rollout_revision_valid_5d14552e\"",
+        "sql": "ALTER TABLE \"public\".\"RolloutRevision\" ADD CONSTRAINT \"rollout_revision_valid_5d14552e\" CHECK (((revision > 0) AND (enabled = (\"expiresAt\" IS NOT NULL)) AND ((capability)::text = ANY ((ARRAY['google_sign_in'::character varying, 'remote_diagnostics'::character varying, 'hosted_sync'::character varying])::text[])) AND ((reason)::text = ANY ((ARRAY['release_validation'::character varying, 'incident_response'::character varying, 'restore_previous'::character varying])::text[]))))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"rollout_revision_valid_5d14552e\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "rollout_revision_valid_5d14552e",
+          "public",
+          "\"public\".\"RolloutRevision\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.SignInIdentity.sign_in_identity_non_empty_d74eb145",
+    "label": "Add check constraint \"sign_in_identity_non_empty_d74eb145\" on \"SignInIdentity\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "sign_in_identity_non_empty_d74eb145",
+        "table": "SignInIdentity"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"sign_in_identity_non_empty_d74eb145\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "sign_in_identity_non_empty_d74eb145",
+          "public",
+          "\"public\".\"SignInIdentity\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"sign_in_identity_non_empty_d74eb145\" on \"SignInIdentity\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"sign_in_identity_non_empty_d74eb145\"",
+        "sql": "ALTER TABLE \"public\".\"SignInIdentity\" ADD CONSTRAINT \"sign_in_identity_non_empty_d74eb145\" CHECK (issuer <> '' AND subject <> '')"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"sign_in_identity_non_empty_d74eb145\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "sign_in_identity_non_empty_d74eb145",
+          "public",
+          "\"public\".\"SignInIdentity\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.StaffChallenge.staff_challenge_nonce_non_empty_4120976e",
+    "label": "Add check constraint \"staff_challenge_nonce_non_empty_4120976e\" on \"StaffChallenge\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "staff_challenge_nonce_non_empty_4120976e",
+        "table": "StaffChallenge"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"staff_challenge_nonce_non_empty_4120976e\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "staff_challenge_nonce_non_empty_4120976e",
+          "public",
+          "\"public\".\"StaffChallenge\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"staff_challenge_nonce_non_empty_4120976e\" on \"StaffChallenge\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"staff_challenge_nonce_non_empty_4120976e\"",
+        "sql": "ALTER TABLE \"public\".\"StaffChallenge\" ADD CONSTRAINT \"staff_challenge_nonce_non_empty_4120976e\" CHECK (nonce <> '')"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"staff_challenge_nonce_non_empty_4120976e\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "staff_challenge_nonce_non_empty_4120976e",
+          "public",
+          "\"public\".\"StaffChallenge\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.StaffIdentity.staff_identity_handle_non_empty_f35c5f47",
+    "label": "Add check constraint \"staff_identity_handle_non_empty_f35c5f47\" on \"StaffIdentity\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "staff_identity_handle_non_empty_f35c5f47",
+        "table": "StaffIdentity"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"staff_identity_handle_non_empty_f35c5f47\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "staff_identity_handle_non_empty_f35c5f47",
+          "public",
+          "\"public\".\"StaffIdentity\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"staff_identity_handle_non_empty_f35c5f47\" on \"StaffIdentity\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"staff_identity_handle_non_empty_f35c5f47\"",
+        "sql": "ALTER TABLE \"public\".\"StaffIdentity\" ADD CONSTRAINT \"staff_identity_handle_non_empty_f35c5f47\" CHECK (handle <> '')"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"staff_identity_handle_non_empty_f35c5f47\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "staff_identity_handle_non_empty_f35c5f47",
+          "public",
+          "\"public\".\"StaffIdentity\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.StaffSession.staff_session_access_hash_non_empty_b5e9541f",
+    "label": "Add check constraint \"staff_session_access_hash_non_empty_b5e9541f\" on \"StaffSession\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "staff_session_access_hash_non_empty_b5e9541f",
+        "table": "StaffSession"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"staff_session_access_hash_non_empty_b5e9541f\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "staff_session_access_hash_non_empty_b5e9541f",
+          "public",
+          "\"public\".\"StaffSession\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"staff_session_access_hash_non_empty_b5e9541f\" on \"StaffSession\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"staff_session_access_hash_non_empty_b5e9541f\"",
+        "sql": "ALTER TABLE \"public\".\"StaffSession\" ADD CONSTRAINT \"staff_session_access_hash_non_empty_b5e9541f\" CHECK (\"accessHash\" <> '')"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"staff_session_access_hash_non_empty_b5e9541f\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "staff_session_access_hash_non_empty_b5e9541f",
+          "public",
+          "\"public\".\"StaffSession\"",
+          "c"
+        ]
+      }
+    ]
+  }
+]

@@ -100,8 +100,8 @@ jobs:
     permissions:
       contents: read
     env:
-      DATABASE_URL: postgresql://tallylane_test:tallylane_test@127.0.0.1:5432/tallylane_test?schema=api_integration
-      TEST_DATABASE_URL: postgresql://tallylane_test:tallylane_test@127.0.0.1:5432/tallylane_test?schema=api_integration
+      DATABASE_URL: postgresql://tallylane_test:tallylane_test@127.0.0.1:5432/tallylane_test?schema=public
+      TEST_DATABASE_URL: postgresql://tallylane_test:tallylane_test@127.0.0.1:5432/tallylane_test?schema=public
     services:
       postgres:
         image: postgres:17-alpine
@@ -121,7 +121,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2.2.0
         with:
-          bun-version: 1.5.0
+          bun-version-file: package.json
 
       - name: Restore Bun install cache
         uses: actions/cache@v6.1.0
@@ -135,22 +135,21 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Generate Prisma Client and check migrations
+      - name: Initialise Prisma 8 contract database and verify
         working-directory: apps/api
         run: |
-          bun run db:generate
-          bunx --bun prisma validate
-          bunx --bun prisma migrate deploy
-          bunx --bun prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+          bunx --bun prisma db init --db "$DATABASE_URL" --no-advance-ref
+          bunx --bun prisma db verify --db "$DATABASE_URL"
+          bunx --bun prisma db migrate --dry-run
+
+      - name: Format check
+        run: bun run fmt:check
 
       - name: Lint
         run: bun run lint
 
       - name: Typecheck
-        run: bun run typecheck
-
-      - name: Format check
-        run: bun run format:check
+        run: bun run check
 
       - name: Build
         run: bun run build

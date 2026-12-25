@@ -1,0 +1,12 @@
+{
+  "formatVersion": 1,
+  "hash": "bb9cc9f3d6227dabb1fd3707225eaec95292a286aab3944a72fb0c731d073ef4",
+  "invariants": [],
+  "policies": {
+    "change": ["migrate"],
+    "dataProtection": {
+      "dataLoss": "data-loss-forbidden",
+      "accessWidening": "access-widening-forbidden"
+    }
+  }
+}

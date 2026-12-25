@@ -4,6 +4,7 @@ import {
   type BeforeApplicationShutdown,
   type OnApplicationBootstrap,
 } from "@nestjs/common";
+import { and, or } from "@prisma/orm-postgres/orm-client";
 import {
   API_CLOCK,
   API_CONFIGURATION,
@@ -62,34 +63,78 @@ export class SupportRetention implements OnApplicationBootstrap, BeforeApplicati
     const now = this.clock();
     const caseCutoff = new Date(now.getTime() - closedCaseRetention);
     const auditCutoff = new Date(now.getTime() - auditRetention);
+    const expiredCases = await this.database.orm.public.DeletionSupportRequest.where((r) =>
+      or(r.closedAt.lte(caseCutoff), and(r.status.eq("open"), r.expiresAt.lte(caseCutoff))),
+    )
+      .select("id")
+      .limit(batchSize)
+      .all();
+    const expiredAudits = await this.database.orm.public.StaffReadAudit.where((a) =>
+      a.occurredAt.lte(auditCutoff),
+    )
+      .select("id")
+      .limit(batchSize)
+      .all();
+    const expiredRollouts = await this.database.orm.public.RolloutRevision.where((r) =>
+      and(r.changedAt.lte(auditCutoff), r.staffId.isNotNull()),
+    )
+      .select("id")
+      .limit(batchSize)
+      .all();
+    const expiredStaffChallenges = await this.database.orm.public.StaffChallenge.where((c) =>
+      c.expiresAt.lte(now),
+    )
+      .select("id")
+      .limit(batchSize)
+      .all();
+    const expiredStaffSessions = await this.database.orm.public.StaffSession.where((s) =>
+      s.expiresAt.lte(now),
+    )
+      .select("id")
+      .limit(batchSize)
+      .all();
     const results = await Promise.allSettled([
-      this.database.deletionSupportRequest.deleteMany({
-        where: {
-          OR: [
-            { closedAt: { lte: caseCutoff } },
-            { status: "open", expiresAt: { lte: caseCutoff } },
-          ],
-        },
-        limit: batchSize,
-      }),
-      this.database.staffReadAudit.deleteMany({
-        where: { occurredAt: { lte: auditCutoff } },
-        limit: batchSize,
-      }),
-      this.database.rolloutRevision.updateMany({
-        where: { changedAt: { lte: auditCutoff }, staffId: { not: null } },
-        data: { staffId: null, requestKey: null, requestDigest: null, reason: null },
-        limit: batchSize,
-      }),
+      ...(expiredCases.length
+        ? [
+            this.database.orm.public.DeletionSupportRequest.where((r) =>
+              r.id.in(expiredCases.map((r) => r.id)),
+            ).deleteAll(),
+          ]
+        : []),
+      ...(expiredAudits.length
+        ? [
+            this.database.orm.public.StaffReadAudit.where((a) =>
+              a.id.in(expiredAudits.map((r) => r.id)),
+            ).deleteAll(),
+          ]
+        : []),
+      ...(expiredRollouts.length
+        ? [
+            this.database.orm.public.RolloutRevision.where((r) =>
+              r.id.in(expiredRollouts.map((r) => r.id)),
+            ).updateAndCount({
+              staffId: null,
+              requestKey: null,
+              requestDigest: null,
+              reason: null,
+            }),
+          ]
+        : []),
       this.hostedSync.purgeInactiveVersions(),
-      this.database.staffChallenge.deleteMany({
-        where: { expiresAt: { lte: now } },
-        limit: batchSize,
-      }),
-      this.database.staffSession.deleteMany({
-        where: { expiresAt: { lte: now } },
-        limit: batchSize,
-      }),
+      ...(expiredStaffChallenges.length
+        ? [
+            this.database.orm.public.StaffChallenge.where((c) =>
+              c.id.in(expiredStaffChallenges.map((r) => r.id)),
+            ).deleteAll(),
+          ]
+        : []),
+      ...(expiredStaffSessions.length
+        ? [
+            this.database.orm.public.StaffSession.where((s) =>
+              s.id.in(expiredStaffSessions.map((r) => r.id)),
+            ).deleteAll(),
+          ]
+        : []),
     ]);
     if (results.some(({ status }) => status === "rejected")) {
       throw new Error("Retention batch was incomplete");

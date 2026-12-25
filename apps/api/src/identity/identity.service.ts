@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { and } from "@prisma/orm-postgres/orm-client";
 import type {
   AppAccountProfile,
   AppSessionResponse,
@@ -41,8 +42,11 @@ export class IdentityService {
     await this.verifier.requireEnabled(input.provider);
     const createdAt = this.clock();
     const expiresAt = new Date(createdAt.getTime() + this.config.CHALLENGE_TTL_SECONDS * 1_000);
-    const challenge = await this.database.authChallenge.create({
-      data: { ...input, nonce: newCredential(), createdAt, expiresAt },
+    const challenge = await this.database.orm.public.AuthChallenge.create({
+      ...input,
+      nonce: newCredential(),
+      createdAt,
+      expiresAt,
     });
     return {
       challengeId: challenge.id,
@@ -52,48 +56,52 @@ export class IdentityService {
   }
 
   async exchange(input: ExchangeRequest): Promise<AppSessionResponse> {
-    const challenge = await this.database.authChallenge.findUnique({
-      where: { id: input.challengeId },
-    });
+    const challenge = await this.database.orm.public.AuthChallenge.where({
+      id: input.challengeId,
+    }).first();
     const verificationTime = this.clock();
     if (!challenge || challenge.consumedAt || challenge.expiresAt <= verificationTime) {
       throw new ApiError("UNAUTHORIZED");
     }
     const identity = await this.verifier.verify(input.proof, challenge, verificationTime);
-    const issuer_subject = { issuer: identity.issuer, subject: identity.subject };
     const key = await candidateKey(identity);
     const result = await retrySerializableTransaction(this.database, async (tx) => {
       const now = this.clock();
-      const consumed = await tx.authChallenge.updateMany({
-        where: { id: challenge.id, consumedAt: null, expiresAt: { gt: now } },
-        data: { consumedAt: now },
-      });
-      if (consumed.count !== 1 || (await identityIsBlocked(tx, key, challenge.createdAt))) {
+      const consumed = await tx.orm.public.AuthChallenge.where({ id: challenge.id })
+        .where((c) => and(c.consumedAt.isNull(), c.expiresAt.gt(now)))
+        .updateAndCount({ consumedAt: now });
+      if (consumed !== 1 || (await identityIsBlocked(tx.orm, key, challenge.createdAt))) {
         throw new ApiError("UNAUTHORIZED");
       }
-      const existing = await tx.signInIdentity.findUnique({
-        where: { issuer_subject },
-        select: {
-          ...signInIdentitySelect.accountBinding,
-          account: { select: { deletionConfirmedAt: true } },
-        },
-      });
-      if (existing?.account.deletionConfirmedAt) throw new ApiError("UNAUTHORIZED");
-      let binding = existing;
-      if (!binding) {
+      const existing = await tx.orm.public.SignInIdentity.select(
+        ...signInIdentitySelect.accountBinding,
+      )
+        .include("account", (a) => a.select("deletionConfirmedAt"))
+        .where((i) => and(i.issuer.eq(identity.issuer), i.subject.eq(identity.subject)))
+        .first();
+      if (existing?.account?.deletionConfirmedAt) throw new ApiError("UNAUTHORIZED");
+      let binding: { id: string; accountId: string };
+      if (!existing) {
         if (challenge.intent !== "register") return undefined;
-        const account = await tx.appAccount.create({
-          data: {
-            identities: { create: { ...identity, provider: challenge.provider, original: true } },
-          },
-          select: { identities: { select: signInIdentitySelect.accountBinding } },
+        const account = await tx.orm.public.AppAccount.create({});
+        const created = await tx.orm.public.SignInIdentity.select(
+          ...signInIdentitySelect.accountBinding,
+        ).create({
+          accountId: account.id,
+          provider: challenge.provider,
+          ...identity,
+          original: true,
         });
-        binding = { ...account.identities[0], account: { deletionConfirmedAt: null } };
-        await invalidateCandidate(tx, key, now);
+        binding = created;
+        await invalidateCandidate(tx.orm, key, now);
+      } else {
+        binding = existing;
       }
       const session = await issueCredentials(this.config, now);
-      await tx.appSession.create({
-        data: { accountId: binding.accountId, identityId: binding.id, ...session.stored },
+      await tx.orm.public.AppSession.create({
+        accountId: binding.accountId,
+        identityId: binding.id,
+        ...session.stored,
       });
       return session.response;
     });
@@ -103,55 +111,59 @@ export class IdentityService {
 
   async refresh(token: string): Promise<AppSessionResponse> {
     const now = this.clock();
-    const where = {
-      refreshHash: await credentialHash(token),
-      revokedAt: null,
-      identityId: { not: null },
-      account: { deletionConfirmedAt: null },
-      refreshExpiresAt: { gt: now },
-    };
-    const current = await this.database.appSession.findFirst({
-      where,
-      select: appSessionSelect.refresh,
-    });
+    const current = await this.database.orm.public.AppSession.select(...appSessionSelect.refresh)
+      .where((s) =>
+        and(
+          s.revokedAt.isNull(),
+          s.identityId.isNotNull(),
+          s.account.some((a) => a.deletionConfirmedAt.isNull()),
+          s.refreshExpiresAt.gt(now),
+        ),
+      )
+      .first({ refreshHash: await credentialHash(token) });
     if (!current) throw new ApiError("UNAUTHORIZED");
     const credentials = await issueCredentials(this.config, now, current.refreshExpiresAt);
-    const updated = await this.database.appSession.updateMany({
-      where: { ...where, id: current.id, refreshExpiresAt: { gt: this.clock() } },
-      data: credentials.stored,
-    });
-    if (updated.count !== 1) throw new ApiError("UNAUTHORIZED");
+    const updated = await this.database.orm.public.AppSession.where({
+      id: current.id,
+      revokedAt: null,
+    })
+      .where((s) => s.refreshExpiresAt.gt(this.clock()))
+      .updateAndCount(credentials.stored);
+    if (updated !== 1) throw new ApiError("UNAUTHORIZED");
     return credentials.response;
   }
 
   async authenticate(token: string): Promise<SessionPrincipal> {
-    const session = await this.database.appSession.findFirst({
-      where: {
-        accessHash: await credentialHash(token),
-        accessExpiresAt: { gt: this.clock() },
-        revokedAt: null,
-        identityId: { not: null },
-        account: { deletionConfirmedAt: null },
-      },
-      select: appSessionSelect.principal,
-    });
+    const session = await this.database.orm.public.AppSession.select(...appSessionSelect.principal)
+      .where((s) =>
+        and(
+          s.accessExpiresAt.gt(this.clock()),
+          s.revokedAt.isNull(),
+          s.identityId.isNotNull(),
+          s.account.some((a) => a.deletionConfirmedAt.isNull()),
+        ),
+      )
+      .first({ accessHash: await credentialHash(token) });
     if (!session) throw new ApiError("UNAUTHORIZED");
     return session;
   }
 
   async logout(session: SessionPrincipal) {
-    await this.database.appSession.updateMany({
-      where: { id: session.id, accountId: session.accountId, revokedAt: null },
-      data: { revokedAt: this.clock() },
-    });
+    await this.database.orm.public.AppSession.where({
+      id: session.id,
+      accountId: session.accountId,
+      revokedAt: null,
+    }).updateAndCount({ revokedAt: this.clock() });
   }
 
   async profile(session: SessionPrincipal): Promise<AppAccountProfile> {
-    const account = await this.database.appAccount.findUnique({
-      where: { id: session.accountId, deletionConfirmedAt: null },
-      select: appAccountSelect.self,
-    });
+    const account = await this.database.orm.public.AppAccount.select(...appAccountSelect.self)
+      .include("signInIdentities", (i) =>
+        i.select(...signInIdentitySelect.summary).orderBy((i) => i.provider.asc()),
+      )
+      .where((a) => and(a.id.eq(session.accountId), a.deletionConfirmedAt.isNull()))
+      .first();
     if (!account) throw new ApiError("UNAUTHORIZED");
-    return { accountId: account.id, signInMethods: account.identities };
+    return { accountId: account.id, signInMethods: account.signInIdentities };
   }
 }

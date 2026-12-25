@@ -28,5 +28,5 @@ try {
   console.error(JSON.stringify({ event: "deletion_recovery_failed" }));
   process.exitCode = 1;
 } finally {
-  await database?.$disconnect();
+  await database?.client.close();
 }

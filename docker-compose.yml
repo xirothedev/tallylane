@@ -15,13 +15,13 @@ services:
       timeout: 5s
       retries: 10
 
-  # One-shot schema migration; reuses the build stage, which ships the Prisma CLI.
+  # One-shot contract init and verification; reuses the build stage, which ships the Prisma CLI.
   migrate:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
       target: build
-    command: ["sh", "-c", "cd apps/api && bunx --bun prisma migrate deploy"]
+    command: ["sh", "-c", 'cd apps/api && bunx --bun prisma db init --db "$DATABASE_URL" --no-advance-ref && bunx --bun prisma db verify --db "$DATABASE_URL"']
     environment:
       DATABASE_URL: postgresql://tallylane:tallylane@postgres:5432/tallylane?schema=public
     depends_on:

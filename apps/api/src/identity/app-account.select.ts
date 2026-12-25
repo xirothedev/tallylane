@@ -1,10 +1,6 @@
-import type { Prisma } from "../generated/prisma/client.js";
-import { signInIdentitySelect } from "./sign-in-identity.select.js";
+import type { Models } from "../prisma/contract.d.js";
 
 export const appAccountSelect = {
-  identifier: { id: true },
-  self: {
-    id: true,
-    identities: { select: signInIdentitySelect.summary, orderBy: { provider: "asc" } },
-  },
-} satisfies Record<string, Prisma.AppAccountSelect>;
+  identifier: ["id"] as const satisfies readonly (keyof Models.public_AppAccount)[],
+  self: ["id"] as const satisfies readonly (keyof Models.public_AppAccount)[],
+};

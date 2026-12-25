@@ -5,7 +5,10 @@ import {
   type BeforeApplicationShutdown,
   type OnApplicationBootstrap,
 } from "@nestjs/common";
-import type { DeletionStep } from "../generated/prisma/client.js";
+import { and, or } from "@prisma/orm-postgres/orm-client";
+import type { Scalars } from "@prisma/orm-postgres/components/runtime";
+import type { Models } from "../prisma/contract.d.js";
+type DeletionStep = Scalars<Models.public_DeletionStep>;
 import {
   API_CLOCK,
   API_CONFIGURATION,
@@ -67,45 +70,49 @@ export class DeletionWorker implements OnApplicationBootstrap, BeforeApplication
     const now = this.clock();
     const leaseToken = crypto.randomUUID();
     const step = await retrySerializableTransaction(this.database, async (tx) => {
-      const available = await tx.deletionStep.findFirst({
-        where: {
-          OR: [
-            { state: "queued", nextAttemptAt: { lte: now } },
-            { state: "running", leaseUntil: { lte: now } },
-          ],
-          AND: [
-            {
-              OR: [
-                { kind: { not: "account_data" } },
-                {
-                  request: {
-                    steps: { none: { kind: { not: "account_data" }, state: { not: "completed" } } },
-                  },
-                },
-              ],
-            },
-          ],
-          request: { confirmedAt: { not: null } },
-        },
-        orderBy: [{ nextAttemptAt: "asc" }, { kind: "asc" }, { id: "asc" }],
-      });
+      const available = await tx.orm.public.DeletionStep.where((s) =>
+        and(
+          or(
+            and(s.state.eq("queued"), s.nextAttemptAt.lte(now)),
+            and(s.state.eq("running"), s.leaseUntil.lte(now)),
+          ),
+          or(
+            s.kind.neq("account_data"),
+            s.request.some((r) =>
+              r.deletionSteps.none((st) =>
+                and(st.kind.neq("account_data"), st.state.neq("completed")),
+              ),
+            ),
+          ),
+          s.request.some((r) => r.confirmedAt.isNotNull()),
+        ),
+      )
+        .orderBy([(s) => s.nextAttemptAt.asc(), (s) => s.kind.asc(), (s) => s.id.asc()])
+        .first();
       if (!available) return null;
       if (available.attempts >= maximumAttempts) {
-        await tx.deletionStep.update({
-          where: { id: available.id },
-          data: { state: "failed", leaseUntil: null, leaseToken: null },
-        });
+        {
+          const required5 = await tx.orm.public.DeletionStep.where({
+            id: available.id,
+          }).updateFirst({
+            state: "failed",
+            leaseUntil: null,
+            leaseToken: null,
+          });
+          if (required5 === null) throw new Error("Record not found");
+        }
         return null;
       }
-      return tx.deletionStep.update({
-        where: { id: available.id },
-        data: {
-          state: "running",
+      const required4 = await tx.orm.public.DeletionStep.where({ id: available.id }).updateFirst(
+        (s, { fns }) => ({
+          state: "running" as const,
           leaseToken,
           leaseUntil: new Date(now.getTime() + leaseDuration),
-          attempts: { increment: 1 },
-        },
-      });
+          attempts: fns.raw`${s.attempts} + 1`.returns("pg/int4@1"),
+        }),
+      );
+      if (required4 === null) throw new Error("Record not found");
+      return required4;
     });
     if (!step) return;
 
@@ -120,22 +127,23 @@ export class DeletionWorker implements OnApplicationBootstrap, BeforeApplication
         ]);
       }
       if (step.kind === "hosted_storage") {
-        const request = await this.database.deletionRequest.findUniqueOrThrow({
-          where: { id: step.requestId },
-          select: { accountId: true },
-        });
+        const request = await this.database.orm.public.DeletionRequest.select("accountId")
+          .where({ id: step.requestId })
+          .first();
+        if (request === null) throw new Error("Record not found");
         await this.hostedSync.purge(request.accountId, AbortSignal.timeout(cleanupDeadline));
       }
       await this.finish(step, leaseToken);
     } catch {
-      await this.database.deletionStep.updateMany({
-        where: { id: step.id, state: "running", leaseToken },
-        data: {
-          state: step.attempts >= maximumAttempts ? "failed" : "queued",
-          leaseToken: null,
-          leaseUntil: null,
-          nextAttemptAt: new Date(this.clock().getTime() + 1_000 * 2 ** (step.attempts - 1)),
-        },
+      await this.database.orm.public.DeletionStep.where({
+        id: step.id,
+        state: "running",
+        leaseToken,
+      }).updateAndCount({
+        state: step.attempts >= maximumAttempts ? "failed" : "queued",
+        leaseToken: null,
+        leaseUntil: null,
+        nextAttemptAt: new Date(this.clock().getTime() + 1_000 * 2 ** (step.attempts - 1)),
       });
     }
   }
@@ -143,20 +151,28 @@ export class DeletionWorker implements OnApplicationBootstrap, BeforeApplication
   private async finish(step: DeletionStep, leaseToken: string) {
     await retrySerializableTransaction(this.database, async (tx) => {
       const now = this.clock();
-      const result = await tx.deletionStep.updateMany({
-        where: { id: step.id, state: "running", leaseToken },
-        data: { state: "completed", leaseToken: null, leaseUntil: null },
+      const result = await tx.orm.public.DeletionStep.where({
+        id: step.id,
+        state: "running",
+        leaseToken,
+      }).updateAndCount({ state: "completed", leaseToken: null, leaseUntil: null });
+      if (!result || step.kind !== "account_data") return;
+      const request = await tx.orm.public.DeletionRequest.where({ id: step.requestId }).first();
+      if (request === null) throw new Error("Record not found");
+      await tx.orm.public.AppAccount.where({ id: request.accountId })
+        .where((a) => a.deletionConfirmedAt.isNotNull())
+        .deleteAll();
+      await tx.orm.public.IdentityDeletionGuard.where({ requestId: request.id }).updateAndCount({
+        releasedAt: now,
       });
-      if (!result.count || step.kind !== "account_data") return;
-      const request = await tx.deletionRequest.findUniqueOrThrow({ where: { id: step.requestId } });
-      await tx.appAccount.deleteMany({
-        where: { id: request.accountId, deletionConfirmedAt: { not: null } },
-      });
-      await tx.identityDeletionGuard.updateMany({
-        where: { requestId: request.id },
-        data: { releasedAt: now },
-      });
-      await tx.deletionRequest.update({ where: { id: request.id }, data: { completedAt: now } });
+      {
+        const required1 = await tx.orm.public.DeletionRequest.where({ id: request.id }).updateFirst(
+          {
+            completedAt: now,
+          },
+        );
+        if (required1 === null) throw new Error("Record not found");
+      }
     });
   }
 }

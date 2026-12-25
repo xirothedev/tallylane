@@ -30,7 +30,9 @@ export class AppController {
   async ready(@Res({ passthrough: true }) response: NodeResponse) {
     try {
       if (await this.serving.readyForRequests()) {
-        await this.database.$queryRaw`SELECT 1`;
+        await this.database.client.query(
+          this.database.client.raw.sql`SELECT 1 AS one`.returnsRow({ one: "pg/int4@1" }).build(),
+        );
         if (this.serving.acceptingRequests) return { status: "ready" };
       }
     } catch {

@@ -8,7 +8,8 @@
         "$TURBO_ROOT$/docs/handoffs/release-data.v1.json",
         "$TURBO_ROOT$/docs/handoffs/release-data.schema.v1.json"
       ],
-      "outputs": ["out/**"]
+      "outputs": ["out/**"],
+      "env": ["VERCEL_ENV"]
     }
   }
 }

@@ -156,11 +156,12 @@ it.skipIf(!databaseUrl)(
       await start.body?.cancel();
       nonce = redirect.searchParams.get("nonce")!;
       codeChallenge = redirect.searchParams.get("code_challenge")!;
-      await staffApi.get(Database).staffIdentity.create({
-        data: {
-          handle: `google:${createHash("sha256").update(subject).digest("hex")}`,
-          permissions: { create: { permission: "read_support_case" } },
-        },
+      const staff = await staffApi.get(Database).orm.public.StaffIdentity.create({
+        handle: `google:${createHash("sha256").update(subject).digest("hex")}`,
+      });
+      await staffApi.get(Database).orm.public.StaffPermissionGrant.create({
+        staffId: staff.id,
+        permission: "read_support_case",
       });
       const cookie = start.headers.get("set-cookie")!.split(";")[0];
       forged.searchParams.set("code", "fixture-code");
