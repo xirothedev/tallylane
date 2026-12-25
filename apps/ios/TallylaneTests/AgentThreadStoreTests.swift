@@ -19,7 +19,7 @@ final class AgentThreadStoreTests: XCTestCase {
     XCTAssertEqual(store.agentThreadDraft(id: thread.id), "Nháp luồng")
     XCTAssertEqual(store.draft(for: .general), "")
     XCTAssertTrue(store.sendAgentThread("Bước tiếp theo", id: thread.id))
-    XCTAssertEqual(store.agentThreadMessages(id: thread.id).count, 2)
+    XCTAssertEqual(store.agentThreadMessages(id: thread.id).count, 1)
     XCTAssertEqual(store.messages.count, parentCount)
   }
 
@@ -75,6 +75,11 @@ final class AgentThreadStoreTests: XCTestCase {
     XCTAssertNil(store.agentThreadDefaultContext(id: thread.id))
     XCTAssertNil(store.agentThreadSession(id: thread.id)?.attachment)
     XCTAssertEqual(store.agentThread(thread.id)?.bindings.map(\.binding), [.work("rent-draft")])
+    XCTAssertEqual(
+      store.proposeAgentThreadAttachment(.work("rent-draft"), id: thread.id), .attached)
+    store.removeAgentThreadAttachment(id: thread.id)
+    XCTAssertNil(store.agentThreadSession(id: thread.id)?.attachment)
+    XCTAssertEqual(store.agentThread(thread.id)?.bindings.map(\.binding), [.work("rent-draft")])
   }
 
   func testDeletedBoundItemStaysUnavailableWithoutDroppingTheLookup() throws {
@@ -105,7 +110,7 @@ final class AgentThreadStoreTests: XCTestCase {
         id: thread.id, summary: "Đã đối soát xong tiền thuê.", at: Date(timeIntervalSince1970: 50)))
     XCTAssertEqual(store.agentThread(thread.id)?.status, .completed)
     XCTAssertEqual(store.agentThread(thread.id)?.completionSummary, "Đã đối soát xong tiền thuê.")
-    XCTAssertEqual(store.agentThreadMessages(id: thread.id).count, 2)
+    XCTAssertEqual(store.agentThreadMessages(id: thread.id).count, 1)
     XCTAssertEqual(store.mainChatThreadCompletions.map(\.threadID), [thread.id])
     XCTAssertEqual(
       store.mainChatThreadCompletions.first?.summary, "Đã đối soát xong tiền thuê.")
@@ -130,10 +135,10 @@ final class AgentThreadStoreTests: XCTestCase {
     let action = ConversationComponent.agentAction(id: actionID, .progress(threadID: thread.id))
     XCTAssertTrue(store.appendAgentThreadComponent(action, id: thread.id))
     let timeline = store.agentThreadTimeline(id: thread.id)
-    XCTAssertEqual(timeline.count, 3)
-    guard case .message = timeline[0], case .message = timeline[1],
-      case .component(let component) = timeline[2]
-    else { return XCTFail("Expected messages then a standalone component") }
+    XCTAssertEqual(timeline.count, 2)
+    guard case .message = timeline[0],
+      case .component(let component) = timeline[1]
+    else { return XCTFail("Expected a message then a standalone component") }
     XCTAssertEqual(component.id, action.id)
   }
 

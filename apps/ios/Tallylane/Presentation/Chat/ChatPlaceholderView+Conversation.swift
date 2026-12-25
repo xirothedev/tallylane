@@ -8,9 +8,25 @@ import TallylanePrototype
 #endif
 
 extension ChatPlaceholderView {
-  var chatScreen: some View {
-    NavigationStack {
+  @ViewBuilder var chatScreen: some View {
+    if embedded {
       conversationChrome()
+    } else {
+      NavigationStack {
+        HStack(spacing: 0) {
+          conversationChrome()
+          if horizontalSizeClass == .regular, let presentedThreadID {
+            Divider()
+            ChatPlaceholderView(
+              context: activeContext, automationID: automationID, threadID: presentedThreadID,
+              embedded: true, onClose: { self.presentedThreadID = nil }
+            )
+            .id(presentedThreadID)
+            .frame(minWidth: 320, idealWidth: 380, maxWidth: 440)
+            .accessibilityIdentifier("chat.thread.panel")
+          }
+        }
+      }
     }
   }
 
@@ -21,6 +37,12 @@ extension ChatPlaceholderView {
       }
       .onChange(of: automationPending) { _, pending in
         if pending { proxy.scrollTo("chat.bottom", anchor: .bottom) }
+      }
+      .onChange(of: questionFlow != nil) { _, asking in
+        if asking { proxy.scrollTo("chat.composer.questions", anchor: .bottom) }
+      }
+      .onChange(of: reviewDraftID) { _, id in
+        if id != nil { proxy.scrollTo("chat.composer.draftReview", anchor: .bottom) }
       }
       .onChange(of: messages.count) { _, _ in
         handleMessageCountChange(proxy: proxy)
@@ -38,7 +60,10 @@ extension ChatPlaceholderView {
       }
       .background(PrototypeTheme.canvas)
       .safeAreaInset(edge: .top, spacing: 0) {
-        if automationID == nil { UrgentNoticeBanner() }
+        VStack(spacing: 0) {
+          if automationID == nil { UrgentNoticeBanner() }
+          pinnedThreadHeader
+        }
       }
       .safeAreaInset(edge: .bottom, spacing: 0) {
         conversationComposerInset
@@ -50,6 +75,7 @@ extension ChatPlaceholderView {
     VStack(alignment: .leading, spacing: 24) {
       conversationHeader
       conversationMessages
+      conversationComponents
       conversationFooter
     }
     .padding(20)
@@ -86,8 +112,8 @@ extension ChatPlaceholderView {
           .background(PrototypeTheme.surface)
           .accessibilityIdentifier("chat.composition.deferredNotice")
       }
-      if automationID == nil, store.scenario != .failure, !automationMode,
-        editingText.isEmpty, photo == nil, !hasComposerExtension
+      if automationID == nil, openThreadID == nil, store.scenario != .failure, !automationMode,
+        editingText.isEmpty, photo == nil, !hasComposerExtension, hasConversationContent
       {
         agentTips
       }

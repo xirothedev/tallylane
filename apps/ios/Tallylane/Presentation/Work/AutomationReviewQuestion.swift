@@ -56,17 +56,15 @@ struct AutomationReviewQuestion: View {
           .frame(maxWidth: .infinity, alignment: .leading)
           .padding(.top, onClose == nil ? 0 : 11)
         if let onClose {
-          Button(action: onClose) {
-            Label("action.close", systemImage: "xmark")
-              .labelStyle(.iconOnly)
-              .font(.subheadline.weight(.medium))
-              .frame(width: 44, height: 44)
-              .contentShape(Rectangle())
-          }
-          .disabled(hasMarkedText || revisionPending)
-          .accessibilityIdentifier("draft.review.close")
+          Button("automation.review.later", action: onClose)
+            .font(.subheadline.weight(.medium))
+            .frame(minWidth: 44, minHeight: 44)
+            .disabled(hasMarkedText || revisionPending)
+            .accessibilityIdentifier("draft.review.close")
         }
       }
+
+      reviewFields
 
       Button {
         endRevisionEditing()
@@ -136,6 +134,57 @@ struct AutomationReviewQuestion: View {
             .accessibilityIdentifier("draft.revise.error")
         }
       }
+    }
+  }
+
+  private var reviewFields: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      reviewField("automation.review.name") { WorkItemTitle(item: item) }
+      reviewField("automation.review.schedule") {
+        if let configuration = item.automation {
+          Text(LocalizedStringKey(configuration.timing.titleKey))
+        } else if let schedule = item.customSchedule {
+          Text(verbatim: schedule)
+        } else {
+          Text(LocalizedStringKey(item.scheduleKey))
+        }
+      }
+      reviewField("draft.instructions.title") {
+        if let configuration = item.automation {
+          Text(verbatim: configuration.instructions)
+        } else {
+          Text("draft.instructions.body")
+        }
+      }
+      reviewField("automation.review.sources") {
+        CitationList(sourceIDs: item.sourceIDs, contextID: item.id)
+      }
+      reviewField("automation.review.actions") {
+        if let configuration = item.automation {
+          ForEach(
+            AutomationConfiguration.Action.allCases.filter { configuration.actions.contains($0) },
+            id: \.self
+          ) {
+            Label(LocalizedStringKey($0.titleKey), systemImage: "checkmark")
+          }
+        } else {
+          Text("draft.actions.body")
+        }
+      }
+      reviewField("draft.scope.title") { Text("automation.scope.review") }
+    }
+    .padding(12)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: 12))
+    .accessibilityIdentifier("draft.review.fields.\(item.id)")
+  }
+
+  private func reviewField<Content: View>(
+    _ title: LocalizedStringKey, @ViewBuilder content: () -> Content
+  ) -> some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Text(title).font(.caption.weight(.semibold)).foregroundStyle(PrototypeTheme.secondaryText)
+      content().font(.subheadline)
     }
   }
 
