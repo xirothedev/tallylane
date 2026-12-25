@@ -13,6 +13,7 @@ extension ChatPlaceholderView {
       completionSummaries
     } else if let openThreadID, let thread = store.agentThread(openThreadID) {
       threadProgress(thread)
+      threadArtifactCards(thread)
     }
     standaloneActions
     if let flow = questionFlow {

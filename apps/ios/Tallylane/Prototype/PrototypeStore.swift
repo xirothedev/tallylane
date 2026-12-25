@@ -149,7 +149,11 @@ public final class PrototypeStore {
   ) {
     self.personalPersistence = personalPersistence
     do {
-      personalWork = try personalPersistence?.load() ?? PersonalWorkSnapshot()
+      var loaded = try personalPersistence?.load() ?? PersonalWorkSnapshot()
+      for index in loaded.documents.indices {
+        loaded.documents[index].normalizeArtifactContent()
+      }
+      personalWork = loaded
     } catch {
       personalWorkUnavailable = true
     }
