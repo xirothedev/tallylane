@@ -6,6 +6,8 @@ This page consolidates the design specification formerly kept in the root `DESIG
 
 The project owner approved these UX decisions on 2026-12-04. Product behavior follows [PRODUCT.md](../../PRODUCT.md); vocabulary follows [GLOSSARY.md](../../GLOSSARY.md).
 
+> **2026-12-25 update:** the owner approved Agent threads, standalone Agent actions, the compact composer, Artifact expansion, and basic connectors/skills/file. See [Agent threads, actions, and Artifacts](agent-threads-and-artifacts.md), [ADR 0023](../adr/0023-agent-threads-and-conversation-components.md), and [ADR 0024](../adr/0024-artifacts-and-basic-connectors.md). Where older sections below require one continuous conversation only, the composer to expand for Ask User Question/Automation review, or Documents as the only content kind, the newer decision and design document take precedence.
+
 ## Visual references
 
 | Image supplied by the project owner | What to learn from it |
