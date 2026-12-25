@@ -39,6 +39,7 @@ public final class PrototypeStore {
   struct AutomationChat {
     var session = UnifiedChatSession()
     var messages: [PrototypeMessage] = []
+    var components: [ConversationComponent] = []
     var sections = ConversationSections()
     var questionFlow: AskQuestionFlow?
   }
@@ -53,6 +54,14 @@ public final class PrototypeStore {
   public internal(set) var chatSession = UnifiedChatSession()
   /// Messages.
   public internal(set) var messages: [PrototypeMessage] = []
+  /// Standalone components in the main chat timeline.
+  public internal(set) var mainChatComponents: [ConversationComponent] = []
+  /// Completion summaries delivered from Agent threads to the main chat.
+  public internal(set) var mainChatThreadCompletions: [AgentThreadCompletion] = []
+  var agentThreads: [String: AgentThread] = [:]
+  var threadOrder: [String] = []
+  var automationThreadCompletions: [String: [AgentThreadCompletion]] = [:]
+  var pendingThreadContextReplacement: [String: ThreadDefaultContext] = [:]
   /// Question Flow.
   public internal(set) var questionFlow: AskQuestionFlow?
   /// Unfinished Question Flow.
@@ -233,6 +242,12 @@ public final class PrototypeStore {
     chatSession = UnifiedChatSession()
     chatCompositionActive = false
     messages = []
+    mainChatComponents = []
+    mainChatThreadCompletions = []
+    agentThreads = [:]
+    threadOrder = []
+    automationThreadCompletions = [:]
+    pendingThreadContextReplacement = [:]
     automationChats = [:]
     mainSections = ConversationSections()
     mainQueue = ConversationQueue()

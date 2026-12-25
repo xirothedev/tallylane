@@ -57,6 +57,8 @@ extension PrototypeStore {
       id: id, titleKey: item.titleKey, customTitle: item.customTitle, deletedAt: time)
     work.remove(at: index)
     automationChats[id] = nil
+    automationThreadCompletions[id] = nil
+    removeThreads(ownedBy: .automation(id))
     return true
   }
 
