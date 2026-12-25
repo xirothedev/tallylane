@@ -7,6 +7,7 @@ public enum AgentAction: Equatable, Sendable {
   case progress(threadID: String)
   case context(ThreadBinding)
   case connector(name: String, available: Bool)
+  case skill(title: String)
   case suggestion(title: String)
 }
 
@@ -20,6 +21,16 @@ public enum ConversationComponent: Identifiable, Equatable, Sendable {
     switch self {
     case .agentAction(let id, _), .askUserQuestion(let id): id
     }
+  }
+
+  /// Standalone connector card for the conversation timeline.
+  public static func connector(name: String, available: Bool) -> ConversationComponent {
+    .agentAction(id: UUID(), .connector(name: name, available: available))
+  }
+
+  /// Standalone skill card selected from a linked connector.
+  public static func skill(title: String) -> ConversationComponent {
+    .agentAction(id: UUID(), .skill(title: title))
   }
 }
 

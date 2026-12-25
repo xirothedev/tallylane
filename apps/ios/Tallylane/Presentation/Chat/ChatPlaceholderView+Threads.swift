@@ -150,13 +150,24 @@ extension ChatPlaceholderView {
       boundItemChip(binding)
     case .connector(let name, let available):
       Label {
-        Text(verbatim: name)
+        Text(verbatim: connectorDisplayName(name))
       } icon: {
         Image(systemName: available ? "link" : "link.badge.plus")
       }
       .padding(14)
       .frame(maxWidth: .infinity, alignment: .leading)
       .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: 16))
+      .accessibilityIdentifier("chat.connector.\(name)")
+    case .skill(let title):
+      Label {
+        Text(verbatim: title)
+      } icon: {
+        Image(systemName: "sparkles")
+      }
+      .padding(14)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: 16))
+      .accessibilityIdentifier("chat.skill")
     }
   }
 

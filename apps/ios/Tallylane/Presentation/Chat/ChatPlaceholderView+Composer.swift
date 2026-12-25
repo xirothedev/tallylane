@@ -183,17 +183,14 @@ extension ChatPlaceholderView {
         selectingPhoto = true
       }
       .accessibilityIdentifier("chat.attachment.photo")
-      Button("chat.plus.file", systemImage: "doc") {}
-        .disabled(true)
+      Button("chat.plus.file", systemImage: "doc") { selectingFile = true }
         .accessibilityIdentifier("chat.plus.file")
       Divider()
       Button("chat.attachment.addContext", systemImage: "link", action: toggleContextPicker)
         .accessibilityIdentifier("chat.attachment.context")
-      Button("chat.plus.connectors", systemImage: "link.badge.plus") {}
-        .disabled(true)
+      Button("chat.plus.connectors", systemImage: "link.badge.plus") { showsConnectors = true }
         .accessibilityIdentifier("chat.plus.connectors")
-      Button("chat.plus.skills", systemImage: "sparkles") {}
-        .disabled(true)
+      Button("chat.plus.skills", systemImage: "sparkles") { showsSkills = true }
         .accessibilityIdentifier("chat.plus.skills")
       Button("chat.plus.automation", systemImage: "bolt") {
         beginAutomation()
@@ -234,6 +231,7 @@ extension ChatPlaceholderView {
       attachmentControls
       automationModeChip
       photoControls
+      fileControls
       composerEditor
         .padding(.trailing, automationMode && !automationPending ? 0 : 4)
     }

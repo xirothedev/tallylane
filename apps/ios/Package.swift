@@ -34,6 +34,7 @@ let package = Package(
       path: "TallylaneTests",
       exclude: [
         "ChatComposerMarkedTextPolicyTests.swift",
+        "ConnectorClientTests.swift",
         "ChatComposerSyncTests.swift",
         "LocalizationTests.swift",
         "PersonalWorkDatabaseTests.swift",

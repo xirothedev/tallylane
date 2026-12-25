@@ -68,6 +68,11 @@ struct ChatPlaceholderView: View {
   @State var presentedThreadID: String?
   @State var boundRoute: PrototypeRoute?
   @State var showsPlusMenu = false
+  @State var showsConnectors = false
+  @State var showsSkills = false
+  @State var selectingFile = false
+  @State var attachedFile: ChatFileAttachment?
+  @State var fileFailure = false
   @AccessibilityFocusState var panelFocused: Bool
 
   init(

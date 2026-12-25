@@ -152,6 +152,8 @@ Outcomes:
 
 ### Stage 6 — Basic connectors/skills/file via Tallylane API server
 
+Status: Shared connector contracts, NestJS list/link/revoke/skills routes, and an iOS settings plus `+` menu path are in place. The default authorizer stays unavailable, so no provider credentials or external data leave the device. Link state is in-memory on the API process and is not persisted. Without a debug API base URL, iOS shows the local unavailable catalog and an empty skill list. File attach stays on device and uses the existing 20 MiB regular-file limit. Real Google/MCP authorization, persisted links, authenticated HTTP against PostgreSQL, iPad, and attaching a file through the system picker remain unverified.
+
 Outcomes:
 - API/contracts: add a small connector-link domain (Google services, MCP servers such as Context7) with shared schemas in `packages/contracts`, NestJS routes/controllers/services/guards, migrations if persisted, token/link storage boundaries, scope allowlists, revocation, redaction/log limits, and mock/fake-provider tests. No secrets in repo; follow `docs/handoffs/nestjs-api.md` and `COMPLIANCE.md`.
 - iOS: settings/connector link UI + link status/unavailable/error states, server authentication/session reuse, connector cards as Agent actions, `+` menu entries (`Tệp`, `Trình kết nối`, `Skills`; camera only if implemented), file picker/attachment path with existing size/protection rules, and honest disclosure/authorization before any data leaves the device.

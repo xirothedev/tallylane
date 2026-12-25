@@ -121,6 +121,20 @@ extension ChatPlaceholderView {
   var conversationSheets: some View {
     conversationNavigation
       .photosPicker(isPresented: $selectingPhoto, selection: $selectedPhoto, matching: .images)
+      .fileImporter(isPresented: $selectingFile, allowedContentTypes: [.data]) { result in
+        attachChatFile(result)
+      }
+      .sheet(isPresented: $showsConnectors) {
+        ConnectorLibraryView(mode: .connectors) { name, available in
+          recordConnector(name, available: available)
+        }
+      }
+      .sheet(isPresented: $showsSkills) {
+        ConnectorLibraryView(mode: .skills, onSelectSkill: recordSkill)
+      }
+      .alert("chat.file.failed", isPresented: $fileFailure) {
+        Button("action.done", role: .cancel) {}
+      }
       .task(id: selectedPhoto) { await loadPhoto() }
       .task(id: scanID) { await readPhoto() }
       .alert("transaction.storage.error", isPresented: $photoSaveFailed) {
