@@ -66,6 +66,7 @@ struct ChatPlaceholderView: View {
   @State var showsThreadList = false
   @State var openThreadID: String?
   @State var presentedThreadID: String?
+  @State var boundRoute: PrototypeRoute?
   @State var showsPlusMenu = false
   @AccessibilityFocusState var panelFocused: Bool
 

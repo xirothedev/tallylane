@@ -6378,6 +6378,7 @@
     "chat.plus.skills": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Skills"}}, "en": {"stringUnit": {"state": "translated", "value": "Skills"}}}},
     "chat.plus.automation": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Tự động hóa"}}, "en": {"stringUnit": {"state": "translated", "value": "Automation"}}}},
     "chat.threads.list": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Luồng"}}, "en": {"stringUnit": {"state": "translated", "value": "Threads"}}}},
+    "chat.deeplink.unavailable": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Mục này không còn khả dụng"}}, "en": {"stringUnit": {"state": "translated", "value": "This item is no longer available"}}}},
     "chat.threads.empty": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Chưa có luồng"}}, "en": {"stringUnit": {"state": "translated", "value": "No threads yet"}}}},
     "chat.thread.working": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Đang làm"}}, "en": {"stringUnit": {"state": "translated", "value": "Working"}}}},
     "chat.thread.waiting": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Chờ bạn"}}, "en": {"stringUnit": {"state": "translated", "value": "Waiting for you"}}}},

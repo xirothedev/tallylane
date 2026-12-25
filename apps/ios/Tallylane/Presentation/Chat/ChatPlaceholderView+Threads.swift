@@ -95,6 +95,9 @@ extension ChatPlaceholderView {
           .font(.caption.weight(.semibold))
           .foregroundStyle(PrototypeTheme.secondaryText)
         Text(verbatim: completion.summary)
+        if let thread = store.agentThread(completion.threadID) {
+          boundItemChips(thread)
+        }
       }
       .padding(14)
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -169,7 +172,6 @@ extension ChatPlaceholderView {
         }
         .font(.subheadline)
       }
-      boundItemChips(thread)
     }
     .padding(14)
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -191,13 +193,30 @@ extension ChatPlaceholderView {
     }
   }
 
-  func boundItemChip(_ binding: ThreadBinding, available: Bool = true) -> some View {
-    Text(verbatim: boundItemTitle(binding, available: available))
-      .font(.caption.weight(.medium))
-      .padding(.horizontal, 10)
-      .frame(minHeight: 32)
-      .background(PrototypeTheme.surface, in: Capsule())
+  @ViewBuilder func boundItemChip(_ binding: ThreadBinding, available: Bool = true) -> some View {
+    let title = boundItemTitle(binding, available: available)
+    if available, case .available(let link) = store.resolveDeepLink(deepLink(for: binding)),
+      let route = route(for: link)
+    {
+      Button {
+        boundRoute = route
+      } label: {
+        Text(verbatim: title)
+          .font(.caption.weight(.medium))
+          .padding(.horizontal, 10)
+          .frame(minHeight: 44)
+          .background(PrototypeTheme.surface, in: Capsule())
+      }
+      .buttonStyle(.plain)
       .accessibilityIdentifier("chat.thread.binding.\(binding.itemID)")
+    } else {
+      Text(verbatim: title)
+        .font(.caption.weight(.medium))
+        .padding(.horizontal, 10)
+        .frame(minHeight: 44)
+        .background(PrototypeTheme.surface, in: Capsule())
+        .accessibilityIdentifier("chat.thread.binding.\(binding.itemID)")
+    }
   }
 
   func boundItemTitle(_ binding: ThreadBinding, available: Bool) -> String {
@@ -351,7 +370,7 @@ extension ChatPlaceholderView {
     if let openThreadID {
       store.setAgentThreadDraft(editingText, id: openThreadID)
     }
-    if embedded {
+    if embedded || threadID != nil {
       onClose?()
       return
     }
