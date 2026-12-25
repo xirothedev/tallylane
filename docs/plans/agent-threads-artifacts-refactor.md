@@ -88,6 +88,8 @@ Each stage must leave the build green, add/update tests, and report verified vs 
 
 ### Stage 1 — Thread/action/binding domain model and store (portable first)
 
+Status: implemented in the portable prototype store. Session-only; no UI yet.
+
 Outcomes:
 - Add value types for `AgentThread`, `AgentThreadStatus`, thread todo/step, `ConversationComponent`/`AgentAction`, `ThreadBinding`, `DeepLink`, and thread summaries. Keep pure logic Foundation-only/testable on Linux where possible.
 - Split `PrototypeMessage` content so standalone components are independent timeline items, not message cases; keep compatibility/adapters while migrating fixtures/tests.

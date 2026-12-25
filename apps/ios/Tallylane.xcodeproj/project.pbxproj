@@ -42,8 +42,10 @@
 		AF0000000000000000000001 /* Exceptions for "Tallylane" folder in "Tallylane" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Prototype/AgentThreadModels.swift,
 				Prototype/AskQuestionFlow.swift,
 				Prototype/ChatMentionQuery.swift,
+				Prototype/ConversationComponents.swift,
 				Prototype/ChatVisitPolicy.swift,
 				Prototype/ConversationQueue.swift,
 				Prototype/ProactiveTrigger.swift,
@@ -58,6 +60,7 @@
 				"Prototype/PrototypeStore+Automations.swift",
 				"Prototype/PrototypeStore+Chat.swift",
 				"Prototype/PrototypeStore+Questions.swift",
+				"Prototype/PrototypeStore+Threads.swift",
 				"Prototype/PrototypeStore+Triggers.swift",
 				"Prototype/PrototypeStore+Work.swift",
 				Prototype/PersonalWork.swift,

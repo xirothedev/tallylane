@@ -5,6 +5,9 @@ extension PrototypeStore {
   /// Clear Main Chat History.
   public func clearMainChatHistory() {
     messages.removeAll()
+    mainChatComponents.removeAll()
+    mainChatThreadCompletions.removeAll()
+    removeThreads(ownedBy: .mainChat)
     chatSession.clearHistory()
     mainSections = ConversationSections()
     questionFlow = nil
