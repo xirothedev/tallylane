@@ -29,6 +29,10 @@ SePay Bank Hub (partner flow) is recorded as a later variant. It requires contra
 
 Apple FinanceKit is not an alternative for Vietnam: Apple states that FinanceKit is currently available only in the US and UK, covers Apple Card, Savings, and linked US/UK bank accounts, and requires a FinanceKit entitlement and a business organization account [V, Apple][I]
 
+### PCC and local protection caveats
+
+Apple PCC is a separate optional path; no real financial data is authorized for PCC until privacy, disclosure, App Review, and platform gates are resolved. The selected local-protection direction (Class C) does not authorize real-data storage until device, SQLite sidecar, first-unlock, backup/restore, migration, and key-management gates are independently met.
+
 ## AI-generated content and figures
 
 - AI observations and drafts have clear labels, sources that can be opened, and feedback/edit controls.

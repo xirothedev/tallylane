@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   canonicalBankCode,
   normalizeBankReference,
+  sepayBankReferenceKey,
   sepayDedupKey,
+  sepayProviderKey,
   sepayDuplicateDecision,
 } from "./sepay.normalize.js";
 
@@ -47,18 +49,22 @@ describe("sepayDedupKey", () => {
   });
 
   it("builds bank reference key when reference is present", () => {
-    expect(
-      sepayDedupKey({
-        provider: "sepay",
-        providerTransactionId: "123",
-        bankCode: "Vietcombank",
-        accountNumber: "0000123456789",
-        referenceCode: "FT25174",
-        direction: "out",
-        amountMinorUnits: 5000n,
-        currency: "VND",
-      }),
-    ).toEqual({ kind: "provider", value: "sepay:123" });
+    const tx = {
+      provider: "sepay" as const,
+      providerTransactionId: "123",
+      bankCode: "Vietcombank",
+      accountNumber: "0000123456789",
+      referenceCode: "FT25174",
+      direction: "out" as const,
+      amountMinorUnits: 5000n,
+      currency: "VND",
+    };
+    expect(sepayProviderKey(tx)).toBe("sepay:123");
+    expect(sepayBankReferenceKey(tx)).toBe("sepay:VCB:0000123456789:out:5000:VND:FT25174");
+    expect(sepayDedupKey(tx)).toEqual({
+      kind: "bank_reference",
+      value: "sepay:VCB:0000123456789:out:5000:VND:FT25174",
+    });
   });
 });
 

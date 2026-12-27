@@ -31,9 +31,14 @@ function toDirection(value: unknown): SepayDirection | null {
 
 function toMinorUnits(amount: unknown): bigint | null {
   if (amount == null || amount === "") return null;
-  const n = typeof amount === "number" ? amount : Number(String(amount));
-  if (!Number.isFinite(n)) return null;
-  return BigInt(Math.round(n));
+  if (typeof amount === "number") {
+    if (!Number.isFinite(amount) || !Number.isInteger(amount) || amount < 0) return null;
+    return BigInt(amount);
+  }
+  const raw = String(amount).trim();
+  if (!/^[0-9]+(?:\.[0-9]+)?$/.test(raw)) return null;
+  const [whole] = raw.split(".");
+  return BigInt(whole);
 }
 
 export function normalizeSepayWebhook(payload: SepayWebhookPayload): StoredSepayTransaction {
@@ -46,9 +51,13 @@ export function normalizeSepayWebhook(payload: SepayWebhookPayload): StoredSepay
     providerTransactionId: String(id),
     bankCode: canonicalBankCode(payload.gateway) ?? payload.gateway ?? null,
     accountNumber: payload.accountNumber ?? null,
+    subAccount: payload.subAccount ?? null,
     referenceCode: normalizeBankReference(payload.referenceCode),
+    content: payload.content ?? null,
+    description: payload.description ?? null,
     direction: toDirection(payload.transferType),
     amountMinorUnits: toMinorUnits(payload.transferAmount),
+    accumulatedMinorUnits: toMinorUnits(payload.accumulated),
     currency: "VND",
     occurredAt: payload.transactionDate ?? null,
     receivedAt: new Date().toISOString(),

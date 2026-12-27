@@ -5,9 +5,13 @@ export type SepayTransaction = {
   providerTransactionId: string;
   bankCode?: string | null;
   accountNumber?: string | null;
+  subAccount?: string | null;
   referenceCode?: string | null;
+  content?: string | null;
+  description?: string | null;
   direction?: SepayDirection | null;
   amountMinorUnits?: bigint | null;
+  accumulatedMinorUnits?: bigint | null;
   currency?: string | null;
   occurredAt?: string | null;
 };
@@ -120,11 +124,27 @@ function normalizeAmount(amount: bigint | null | undefined): string | null {
   return amount.toString();
 }
 
+export function sepayProviderKey(tx: Pick<SepayTransaction, "providerTransactionId">): string {
+  return `sepay:${tx.providerTransactionId}`;
+}
+
+export function sepayBankReferenceKey(tx: SepayTransaction): string | null {
+  const ref = normalizeBankReference(tx.referenceCode);
+  if (!ref) return null;
+  const bank = canonicalBankCode(tx.bankCode) ?? normalizeToken(tx.bankCode ?? "");
+  const account = normalizeAccount(tx.accountNumber) ?? "";
+  const direction = tx.direction ?? "";
+  const amount = normalizeAmount(tx.amountMinorUnits) ?? "";
+  const currency = (tx.currency ?? "").toUpperCase();
+  return ["sepay", bank || "unknown", account, direction, amount, currency, ref].join(":");
+}
+
 export function sepayDedupKey(
   tx: SepayTransaction,
 ): { kind: "provider" | "bank_reference"; value: string } {
-  // Provider transaction id is always the strongest key when present.
-  return { kind: "provider", value: `sepay:${tx.providerTransactionId}` };
+  const refKey = sepayBankReferenceKey(tx);
+  if (refKey) return { kind: "bank_reference", value: refKey };
+  return { kind: "provider", value: sepayProviderKey(tx) };
 }
 
 export type DuplicateDecision =
@@ -166,6 +186,7 @@ export function sepayDuplicateDecision(
     if (inRef !== exRef) {
       return { kind: "distinct", reason: "reference_conflict" };
     }
+    return { kind: "distinct", reason: "reference_conflict" };
   }
 
   // No reliable reference: only flag possible when core fields align.
