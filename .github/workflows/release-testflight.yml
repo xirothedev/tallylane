@@ -13,6 +13,7 @@ concurrency:
   group: testflight-release-${{ github.ref }}
   cancel-in-progress: false
 
+
 jobs:
   validate-tag:
     name: Validate TestFlight tag
