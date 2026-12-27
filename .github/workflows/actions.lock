@@ -16,6 +16,9 @@ workflows:
     '.github/workflows/ios-ui-tests.yml':
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
+    '.github/workflows/linux-arm-xcodebuild-probe.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'owngoal-dev/xcodebuild-linux-action-arm64@v1'
     '.github/workflows/pr-hygiene.yml':
         - 'actions/github-script@v9.0.0'
         - 'actions/stale@v11.0.0'
@@ -69,3 +72,8 @@ dependencies:
         commit: 'sha1-0c5077e51419868618aeaa5fe8019c62421857d6'
         owner_id: 108928776
         repo_id: 512644635
+    'owngoal-dev/xcodebuild-linux-action-arm64@v1':
+        ref: 'v1'
+        commit: 'sha1-06cedbf79494d5093870bc0a1c5e0f9b0b9dceef'
+        owner_id: 176883745
+        repo_id: 1512254996

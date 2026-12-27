@@ -1,0 +1,48 @@
+# Temporary empirical probe: run Apple xcodebuild for iOS on ubuntu-24.04-arm
+# via owngoal-dev/xcodebuild-linux-action-arm64 (headless macOS guest on iDroid).
+# Not enabled on main; this workflow exists only to collect build evidence for a PR.
+name: Probe ARM64 Linux xcodebuild
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: probe-linux-arm-xcodebuild-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ios-release:
+    name: iOS Release build (iDroid guest)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 50
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup xcodebuild on ARM64 Linux and build iOS Release
+        id: xcode
+        uses: owngoal-dev/xcodebuild-linux-action-arm64@v1
+        with:
+          prepare-swiftpm: "true"
+          timeout: "2400"
+          command: |
+            xcodebuild -project apps/ios/Tallylane.xcodeproj -scheme Tallylane -configuration Release \
+              -destination 'generic/platform=iOS' \
+              -derivedDataPath /work/workspace/build/dd \
+              -clonedSourcePackagesDirPath /work/SourcePackages \
+              -disableAutomaticPackageResolution -skipPackageUpdates \
+              -skipMacroValidation -skipPackagePluginValidation \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+
+      - name: Unmount guest workspace
+        if: always() && steps.xcode.outputs.cleanup != ''
+        env:
+          CLEANUP: ${{ steps.xcode.outputs.cleanup }}
+        run: bash "$CLEANUP"
