@@ -14,6 +14,16 @@ For the release sequence, current iOS gates, and handoffs for NestJS, Admin, and
 
 The iPhone/iPad UI approval gate does not by itself validate Foundation Models, Shortcuts triggers, iCloud, or background runtime on real hardware.
 
+## 0. SePay ingest (ADR 0025)
+
+- [x] Record ADR 0025 and align COMPLIANCE/PRODUCT/README/GLOSSARY for user-owned SePay webhook ingest.
+- [x] Add server-side SePay webhook normalize/dedup seam (bank alias + reference dedup) with tests.
+- [ ] Persist SePay webhook events in Postgres (idempotent by provider transaction id / bank reference).
+- [ ] Add authenticated client endpoint/feed for normalized transactions.
+- [ ] Verify SePay webhook signature/secret scheme in production config (server-side only).
+- [ ] Build iOS account/transaction fetch flow (network required) and review UI.
+- [ ] Verify Bank Hub "incoming only" banks and partner terms before support.
+
 ## 1. Platform verification and scaffolding
 
 - [ ] Record Xcode, Swift, SDK and device versions. The scaffold uses iOS/iPadOS 27. Verify the owner's updated iPhone target of iOS 18 or later and capture with MB Bank SMS alerts disabled. [Compatibility plan](docs/plans/ios-18-compatibility.md)

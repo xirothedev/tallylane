@@ -6,7 +6,7 @@ A personal finance assistant for iPhone and iPad: combines spending from multipl
 
 ## Direction
 
-Tallylane serves people who do not use MoMo, whose banks lack suitable analysis tools, or whose spending spans multiple accounts and sources. Users provide data manually, through shared screenshots, files, or Shortcuts. Chat handles requests and conversations; Inbox receives proactive information with sources; the Work (Công việc) view brings Tasks and Automations together.
+Tallylane serves people who do not use MoMo, whose banks lack suitable analysis tools, or whose spending spans multiple accounts and sources. The primary automated path is a user-owned SePay webhook (configured by the user in SePay) received by Tallylane server; users can also provide data manually, through shared screenshots, files, or Shortcuts. Chat handles requests and conversations; Inbox receives proactive information with sources; the Work (Công việc) view brings Tasks and Automations together.
 
 Electricity bills, rent, and fee reminders are examples of automation content. The model can identify a need or receive a request through chat, create a draft, and send it to Inbox for user approval before activation.
 

@@ -283,8 +283,20 @@ A user-initiated transfer of payment information to a supported financial app wh
 _Avoid_: Tallylane payment, automatic money transfer
 
 **Bank connection**:
-A direct data link to a **Spending account** provided through an official bank API or a licensed aggregator.
+A direct data link to a **Spending account** provided through an official bank API or a licensed aggregator under a contract Tallylane controls.
 _Avoid_: Notification capture, Shortcuts import, Connector
+
+**SePay webhook ingest**:
+An **Import source** where the user's own SePay account sends transaction webhooks to Tallylane server after the user configures SePay. Tallylane stores normalized evidence and never receives bank credentials.
+_Avoid_: Bank login, scraping, aggregator SDK
+
+**Bank reference**:
+The provider or bank's transaction reference identifier attached to a **Transaction** (for example SePay referenceCode/reference_number). It is used as the primary dedup key when normalized with bank/account context.
+_Avoid_: Description, memo, internal row id
+
+**Bank code alias**:
+A normalized mapping from a bank name, short name, BIN, or provider gateway label to one canonical bank identity used for dedup and display.
+_Avoid_: Free-form bank name match
 
 **Connector**:
 A user-authorized link between Tallylane and an external service or MCP server, used only within the scope the user approves.

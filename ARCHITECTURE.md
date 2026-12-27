@@ -1,5 +1,7 @@
 # Proposed Tallylane architecture
 
+> **Direction update (2026-12-28, [ADR 0025](docs/adr/0025-sepay-user-webhook-ingest.md)):** primary ingest is user-owned SePay webhook received by Tallylane server; app fetches account/transaction data over network (no offline mode for account data). SePay tokens/webhook secrets stay server-side. Bank Hub is a later partner variant. On-device AI remains where supported.
+
 > **Decision under review:** The owner now requests account-wide sync by default,
 > replacing the earlier opt-in and separate Chat-sync product direction described
 > below. The owner has also reversed the earlier end-to-end-encryption and
