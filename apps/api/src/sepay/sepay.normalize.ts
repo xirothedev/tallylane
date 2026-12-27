@@ -103,13 +103,13 @@ export function canonicalBankCode(input: string | null | undefined): string | nu
 
 export function normalizeBankReference(input: string | null | undefined): string | null {
   if (input == null) return null;
-  const normalized = input.trim().toUpperCase().replace(/s+/g, "");
+  const normalized = input.trim().toUpperCase().replace(/\s+/g, "");
   return normalized.length > 0 ? normalized : null;
 }
 
 function normalizeAccount(value: string | null | undefined): string | null {
   if (value == null) return null;
-  const digits = value.replace(/D+/g, "");
+  const digits = value.replace(/\D+/g, "");
   if (digits.length >= 4) return digits;
   const token = normalizeToken(value);
   return token.length > 0 ? token : null;

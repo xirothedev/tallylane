@@ -21,13 +21,13 @@ Tallylane does not log into banks, does not ask for or store bank passwords/OTP/
 
 The primary ingest path is a user-owned SePay webhook: the user links their own bank in their own SePay account and configures SePay to send transaction webhooks to a Tallylane server endpoint. Tallylane server verifies webhook authenticity, applies idempotency, stores normalized transaction evidence, and exposes it to the authenticated client. SePay API tokens, webhook secrets, and provider credentials are server-side only; the iOS app never stores or transmits them. [ADR 0025](docs/adr/0025-sepay-user-webhook-ingest.md)
 
-Manual entry, imported files, and shared screenshots remain supported user-provided inputs. User-configured Shortcuts automations may still be used as an import source where useful, but they are not the primary or guaranteed path. A transaction email may be forwarded by a user-configured automation when the bank sends email alerts. The app does not read the message store, email store, or notifications directly, and it does not scan the device without user setup. [V, Apple][9][12][13]
+Manual entry, imported files, and shared screenshots remain supported user-provided inputs. User-configured Shortcuts automations may still be used as an import source where useful, but they are not the primary or guaranteed path. A transaction email may be forwarded by a user-configured automation when the bank sends email alerts. The app does not read the message store, email store, or notifications directly, and it does not scan the device without user setup. [V, Apple]
 
 The app requires network access to fetch account and transaction data from Tallylane services. AI processing remains on-device where the platform supports it; optional cloud AI routes through Tallylane-owned services with explicit disclosure/consent and minimum necessary data. No bank credentials are sent to SePay by Tallylane; SePay access is configured by the user in SePay.
 
 SePay Bank Hub (partner flow) is recorded as a later variant. It requires contract, pricing, per-bank coverage verification, security/legal review, user consent, and a separate decision before support. Bank-by-bank "incoming only" limits must be shown clearly when verified. [I/H]
 
-Apple FinanceKit is not an alternative for Vietnam: Apple states that FinanceKit is currently available only in the US and UK, covers Apple Card, Savings, and linked US/UK bank accounts, and requires a FinanceKit entitlement and a business organization account [V, Apple][16][17][18]. [I]
+Apple FinanceKit is not an alternative for Vietnam: Apple states that FinanceKit is currently available only in the US and UK, covers Apple Card, Savings, and linked US/UK bank accounts, and requires a FinanceKit entitlement and a business organization account [V, Apple][I]
 
 ## AI-generated content and figures
 

@@ -18,7 +18,10 @@ export class SepayController {
 
   @Get("v1/sepay/transactions")
   async list() {
-    const transactions = await this.sepay.list();
+    const transactions = (await this.sepay.list()).map((tx) => ({
+      ...tx,
+      amountMinorUnits: tx.amountMinorUnits == null ? null : tx.amountMinorUnits.toString(),
+    }));
     return { transactions };
   }
 }

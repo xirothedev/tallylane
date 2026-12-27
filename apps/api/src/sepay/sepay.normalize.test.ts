@@ -32,6 +32,7 @@ describe("normalizeBankReference", () => {
   it("normalizes reference codes for exact comparison", () => {
     expect(normalizeBankReference(" FT25174066530517 ")).toBe("FT25174066530517");
     expect(normalizeBankReference("ft25174066530517")).toBe("FT25174066530517");
+    expect(normalizeBankReference("FT 25174 0665")).toBe("FT251740665");
     expect(normalizeBankReference("")).toBeNull();
     expect(normalizeBankReference("   ")).toBeNull();
   });

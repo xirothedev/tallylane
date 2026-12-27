@@ -60,25 +60,27 @@ export function normalizeSepayWebhook(payload: SepayWebhookPayload): StoredSepay
 export class SepayService {
   constructor(@Inject(SEPAY_STORE) private readonly store: SepayStore) {}
 
-  async ingest(payload: SepayWebhookPayload): Promise<{ ok: true; duplicate: boolean; reason?: string }> {
+  async ingest(payload: SepayWebhookPayload): Promise<{ ok: true; duplicate: boolean; possible?: boolean; reason?: string }> {
     const tx = normalizeSepayWebhook(payload);
     const existing = await this.store.findByProviderTransactionId(tx.providerTransactionId);
     if (existing) {
       const decision = sepayDuplicateDecision(tx, existing);
-      return { ok: true, duplicate: decision.kind === "duplicate", reason: decision.reason };
+      return { ok: true, duplicate: decision.kind === "duplicate", possible: decision.kind === "possible", reason: decision.reason };
     }
 
     // Check reference-based dedup against stored items.
     const items = await this.store.list();
+    let possibleReason: string | undefined;
     for (const item of items) {
       const decision = sepayDuplicateDecision(tx, item);
       if (decision.kind === "duplicate") {
         return { ok: true, duplicate: true, reason: decision.reason };
       }
+      if (decision.kind === "possible" && !possibleReason) possibleReason = decision.reason;
     }
 
     await this.store.save(tx);
-    return { ok: true, duplicate: false };
+    return { ok: true, duplicate: false, possible: !!possibleReason, reason: possibleReason };
   }
 
   async list(): Promise<StoredSepayTransaction[]> {
