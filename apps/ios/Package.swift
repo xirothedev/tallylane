@@ -1,4 +1,4 @@
-// swift-tools-version: 6.3
+// swift-tools-version: 6.4
 import PackageDescription
 
 // The shared package contains prototype state and the personal work model. The app supplies durable storage.
