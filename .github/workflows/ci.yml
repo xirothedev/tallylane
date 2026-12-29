@@ -267,6 +267,18 @@ jobs:
             Tools/CodeModeExperiment Tools/TallylaneDeviceProbe \
             apps/ios/Package.swift Tools/PortableChecks/Package.swift Tools/PortableChecks/Tests
 
+
+      - name: Select Xcode 27
+        run: |
+          set -euo pipefail
+          XCODE_APP=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1 || true)
+          if [ -z "$XCODE_APP" ]; then
+            XCODE_APP=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -1)
+          fi
+          echo "Selecting $XCODE_APP"
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+          swift --version
       - name: Build portable package (typecheck)
         shell: bash
         run: |
@@ -318,6 +330,18 @@ jobs:
           echo "Using simulator: $device"
           echo "device=$device" >> "$GITHUB_OUTPUT"
 
+
+      - name: Select Xcode 27
+        run: |
+          set -euo pipefail
+          XCODE_APP=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1 || true)
+          if [ -z "$XCODE_APP" ]; then
+            XCODE_APP=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -1)
+          fi
+          echo "Selecting $XCODE_APP"
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+          swift --version
       - name: Build for testing
         shell: bash
         # The serial flags in AGENTS.md protect the developer's Mac; this runner is
@@ -369,6 +393,18 @@ jobs:
           fi
           echo "device=$device" >> "$GITHUB_OUTPUT"
 
+
+      - name: Select Xcode 27
+        run: |
+          set -euo pipefail
+          XCODE_APP=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1 || true)
+          if [ -z "$XCODE_APP" ]; then
+            XCODE_APP=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -1)
+          fi
+          echo "Selecting $XCODE_APP"
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+          swift --version
       - name: Run unit tests
         shell: bash
         # Xcode splits the test classes across simulator clones by itself and,
