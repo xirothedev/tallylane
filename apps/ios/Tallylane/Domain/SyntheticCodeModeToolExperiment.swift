@@ -126,9 +126,7 @@
   struct SyntheticCodeModeConfiguration {
     let id: String
     let usesWorkedExample: Bool
-#if swift(>=6.4)
     let toolCallingMode: GenerationOptions.ToolCallingMode
-#endif
     let modelToolBudget: Int
 
     var instructions: String {
@@ -154,7 +152,6 @@
     }
   }
 
-#if swift(>=6.4)
   @available(iOS 27.0, macOS 27.0, *)
   struct SyntheticCodeProfile: LanguageModelSession.DynamicProfile {
     let configuration: SyntheticCodeModeConfiguration
@@ -170,7 +167,6 @@
       .toolCallingMode(configuration.toolCallingMode)
     }
   }
-#endif
 
   /// Bounded Code Mode benchmark.
   ///
@@ -202,7 +198,6 @@
       }
     }
 
-#if swift(>=6.4)
     static let configurations: [SyntheticCodeModeConfiguration] = [
       SyntheticCodeModeConfiguration(
         id: "allowed-example-budget2", usesWorkedExample: true, toolCallingMode: .allowed,
@@ -211,9 +206,6 @@
         id: "allowed-noexample-budget2", usesWorkedExample: false, toolCallingMode: .allowed,
         modelToolBudget: 2),
     ]
-#else
-    static let configurations: [SyntheticCodeModeConfiguration] = []
-#endif
 
     static func run(
       configurations: [SyntheticCodeModeConfiguration] = configurations,
