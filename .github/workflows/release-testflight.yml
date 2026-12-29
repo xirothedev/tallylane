@@ -79,18 +79,9 @@ jobs:
 
 
       - name: Select Xcode (latest)
-        run: |
-          set -euo pipefail
-          echo "Available Xcode versions:"
-          ls -d /Applications/Xcode*.app 2>/dev/null | sort -V || true
-          XCODE_APP=$(ls -d /Applications/Xcode_27*.app /Applications/Xcode_28*.app /Applications/Xcode_29*.app 2>/dev/null | sort -V | tail -1 || true)
-          if [ -z "$XCODE_APP" ]; then
-            XCODE_APP=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -1)
-          fi
-          echo "Selecting $XCODE_APP"
-          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
-          xcodebuild -version
-          swift --version
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
       - name: Archive for iOS with Release settings
         shell: bash
         env:
