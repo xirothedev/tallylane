@@ -68,7 +68,7 @@ jobs:
     # The runner must already have the authorized distribution identity and profile.
     if: needs.ci.result == 'success' && vars.TESTFLIGHT_ENABLED == 'true'
     environment: ios-internal-testflight
-    runs-on: xcode-27
+    runs-on: macos-15
     timeout-minutes: 60
     steps:
       - name: Checkout
