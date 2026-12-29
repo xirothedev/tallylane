@@ -77,6 +77,18 @@ jobs:
           ref: ${{ needs.validate-tag.outputs.commit }}
           persist-credentials: false
 
+
+      - name: Select Xcode 27
+        run: |
+          set -euo pipefail
+          XCODE_APP=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1 || true)
+          if [ -z "$XCODE_APP" ]; then
+            XCODE_APP=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -1)
+          fi
+          echo "Selecting $XCODE_APP"
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+          swift --version
       - name: Archive for iOS with Release settings
         shell: bash
         env:
