@@ -5,7 +5,7 @@ import { API_CONFIGURATION, type ApiConfiguration } from "../configuration.js";
 export interface BankHubAdapter {
   readonly provider: "bank_hub";
   readonly mode: "incoming_only";
-  readonly verification: "unverified" | "verified";
+  readonly verification: "unverified";
 }
 
 /**
@@ -25,14 +25,12 @@ export class BankHubPolicy {
 
   status(): BankHubStatus {
     const requested = this.config.BANK_HUB_ENABLED === "true";
-    const verification = BANK_HUB_ADAPTER.verification;
-    const enabled = requested && verification === "verified";
     return bankHubStatusSchema.parse({
-      enabled,
+      enabled: false,
       provider: BANK_HUB_ADAPTER.provider,
       mode: BANK_HUB_ADAPTER.mode,
-      verification,
-      reason: enabled ? "available" : requested ? "contract_terms_coverage_unverified" : "disabled",
+      verification: BANK_HUB_ADAPTER.verification,
+      reason: requested ? "contract_terms_coverage_unverified" : "disabled",
     });
   }
 }

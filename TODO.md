@@ -21,16 +21,16 @@ The iPhone/iPad UI approval gate does not by itself validate Foundation Models, 
 - [x] Persist SePay webhook events in Postgres (idempotent by provider transaction id / bank reference).
 - [x] Add authenticated client endpoint/feed for normalized transactions.
 - [ ] Verify SePay webhook signature/secret scheme in production config (server-side only).
-- [x] Build iOS authenticated server client, durable last-known GRDB cache, SePay connection UI (one-time URL + API key copy), server transaction list by source with possible-duplicate review, and server account-data sync status UI; simulator tests cover client/cache/model seams.
+- [x] Build iOS authenticated server client, durable GRDB Server cache, SePay connection UI (one-time URL + API key copy), server transaction list by source with possible-duplicate review, and server account-data sync status UI; simulator tests cover client/cache/model seams.
 - [ ] Complete owner UI review and real-device verification of SePay/transactions/sync screens; real SePay webhook secret/signature verification remains production-only.
 - [x] Model Bank Hub behind default-off `BANK_HUB_ENABLED` with authenticated status route returning incoming-only/unverified state and no provider calls.
 - [ ] Verify Bank Hub "incoming only" banks, partner terms, contract/pricing, retention, and legal/security review before support; keep disabled until then.
 
-## 0b. Server-first account data (ADR 0026)
+## 0b. Server account data (ADR 0026)
 
 - [x] Add server-scoped Work/Inbox/Chat/Automation/Memory/Artifact records with optimistic revisions, tombstones, replayable change feed, account lock, and account-deletion cascade.
 - [x] Add contracts, Prisma migration, authenticated routes (`/v1/me/account-data`, `/v1/me/account-data/changes`, `/v1/me/account-data/:kind/:id`), and HTTP integration tests.
-- [x] Add iOS account-data API client, durable GRDB last-known cache with revision/tombstone handling and invalidation, feed replay model, and Sync UI.
+- [x] Add iOS account-data API client, durable GRDB Server cache with persisted stale marking, revision/tombstone handling, and invalidation, feed replay model, and Sync UI.
 - [x] Supersede/deprecate earlier iCloud/hosted-encrypted sync direction (ADR 0016) and update PRODUCT/ARCHITECTURE/COMPLIANCE/GLOSSARY/README/plan docs.
 - [ ] Wire remaining Work/Inbox/Chat/Automation/Memory/Artifact prototype surfaces to server account data and verify end-to-end UI with real sign-in auth.
 - [ ] Verify production auth/session transport, cache/DB protection, deletion/backup/retention, and legal/privacy gates before real user data; keep AI on-device.
@@ -79,7 +79,7 @@ Deferred by the owner until Apple Developer Program registration is complete. Ev
 
 ## 4. Sync, privacy, and beta
 
-- [ ] Evaluate Apple/Google identity linking for the server-first account; earlier iCloud/Google Drive/hosted-encrypted sync provider selection is deprecated (ADR 0026). Do not enable production transmission before required approvals.
+- [ ] Evaluate Apple/Google identity linking for the Tallylane account; earlier iCloud/Google Drive/hosted-encrypted sync provider selection is deprecated (ADR 0026). Do not enable production transmission before required approvals.
 - [ ] Design and test server-owned Automation definitions with one designated execution device, no automatic failover, and review of uncertain outcomes.
 - [ ] Define full Chat and memory server account-data surfaces, local-only original images, account switching, consent, deletion, and conflict handling; do not claim offline operation or pending delivery before confirmation.
 - [ ] Test local/provider/backup and derived-data deletion; check encryption and key-recovery wording against the actual configuration.

@@ -263,7 +263,7 @@ Account-scoped Work, Inbox, Chat, Automation, Memory, and Artifact records whose
 _Avoid_: Offline account data, iCloud sync
 
 **Server cache**:
-A durable last-known local copy of server-owned account and transaction data, cleared on invalidation and never treated as an offline source.
+A durable last-known local copy of Server account data and transaction data, cleared on invalidation and never treated as an offline source.
 _Avoid_: Offline mode, primary store
 
 **Tallylane-hosted sync** (historical):

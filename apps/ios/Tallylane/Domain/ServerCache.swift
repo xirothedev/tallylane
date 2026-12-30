@@ -1,7 +1,7 @@
 import Foundation
 import GRDB
 
-/// Durable cache for server-owned account and transaction data.
+/// Durable **Server cache** for account and transaction data.
 ///
 /// Network remains required to refresh account data. Cached rows are only a last-known view and
 /// are marked stale when a refresh fails; they are never used to claim offline operation.
@@ -47,7 +47,7 @@ nonisolated struct ServerCache {
       for item in connections {
         let payload = try ServerJSON.encode(item)
         try connection.execute(
-          sql: "INSERT INTO sepay_connections (id, payload, created_at) VALUES (?, ?, ?)",
+          sql: "INSERT INTO sepay_connections (id, payload, created_at, stale) VALUES (?, ?, ?, 0)",
           arguments: [item.id.uuidString, payload, item.createdAt.timeIntervalSince1970])
       }
     }
@@ -70,16 +70,10 @@ nonisolated struct ServerCache {
       for (index, item) in items.enumerated() {
         let payload = try ServerJSON.encode(item)
         try connection.execute(
-          sql: "INSERT INTO sepay_transactions (id, payload, ordinal) VALUES (?, ?, ?)",
+          sql: "INSERT INTO sepay_transactions (id, payload, ordinal, stale) VALUES (?, ?, ?, 0)",
           arguments: [item.id.uuidString, payload, index])
       }
-      try connection.execute(
-        sql: """
-          INSERT INTO sepay_feed_state (id, next_cursor, updated_at) VALUES (1, ?, ?)
-          ON CONFLICT(id) DO UPDATE SET
-            next_cursor = excluded.next_cursor,
-            updated_at = excluded.updated_at
-          """, arguments: [nextCursor, updatedAt.timeIntervalSince1970])
+      try Self.upsertSepayFeedState(connection, nextCursor: nextCursor, updatedAt: updatedAt)
     }
   }
 
@@ -97,17 +91,11 @@ nonisolated struct ServerCache {
       for item in items where !existing.contains(item.id.uuidString) {
         let payload = try ServerJSON.encode(item)
         try connection.execute(
-          sql: "INSERT INTO sepay_transactions (id, payload, ordinal) VALUES (?, ?, ?)",
+          sql: "INSERT INTO sepay_transactions (id, payload, ordinal, stale) VALUES (?, ?, ?, 0)",
           arguments: [item.id.uuidString, payload, ordinal])
         ordinal += 1
       }
-      try connection.execute(
-        sql: """
-          INSERT INTO sepay_feed_state (id, next_cursor, updated_at) VALUES (1, ?, ?)
-          ON CONFLICT(id) DO UPDATE SET
-            next_cursor = excluded.next_cursor,
-            updated_at = excluded.updated_at
-          """, arguments: [nextCursor, updatedAt.timeIntervalSince1970])
+      try Self.upsertSepayFeedState(connection, nextCursor: nextCursor, updatedAt: updatedAt)
     }
   }
 
@@ -150,13 +138,16 @@ nonisolated struct ServerCache {
         let payload = try ServerJSON.encode(record)
         try connection.execute(
           sql: """
-            INSERT INTO account_records (kind, id, payload, revision, deleted, updated_at)
-            VALUES (?, ?, ?, ?, 0, ?)
+            INSERT INTO account_records (
+              kind, id, payload, revision, deleted, updated_at, stale
+            )
+            VALUES (?, ?, ?, ?, 0, ?, 0)
             ON CONFLICT(kind, id) DO UPDATE SET
               payload = excluded.payload,
               revision = excluded.revision,
               deleted = excluded.deleted,
-              updated_at = excluded.updated_at
+              updated_at = excluded.updated_at,
+              stale = 0
             WHERE excluded.revision >= account_records.revision
             """,
           arguments: [
@@ -216,6 +207,33 @@ nonisolated struct ServerCache {
     }
   }
 
+  func markSePayStale() throws {
+    try database.write { connection in
+      try connection.execute(sql: "UPDATE sepay_connections SET stale = 1")
+      try connection.execute(sql: "UPDATE sepay_transactions SET stale = 1")
+    }
+  }
+
+  func markAccountRecordsStale() throws {
+    try database.write { connection in
+      try connection.execute(sql: "UPDATE account_records SET stale = 1")
+    }
+  }
+
+  func hasStaleRows() throws -> Bool {
+    try database.read { connection in
+      let count =
+        try Int.fetchOne(
+          connection,
+          sql: """
+            SELECT (SELECT COUNT(*) FROM sepay_connections WHERE stale = 1)
+                 + (SELECT COUNT(*) FROM sepay_transactions WHERE stale = 1)
+                 + (SELECT COUNT(*) FROM account_records WHERE stale = 1)
+            """) ?? 0
+      return count > 0
+    }
+  }
+
   /// Drops cached account data and resets the feed cursor so the next refresh replays from the
   /// server change log rather than treating stale local rows as authoritative.
   func invalidateAccountData(kind: AccountDataType? = nil) throws {
@@ -229,9 +247,35 @@ nonisolated struct ServerCache {
       try connection.execute(sql: "DELETE FROM account_feed_state")
     }
   }
+
+  /// Drops every cached server dataset and cursor so account, transaction, and connection data
+  /// must be fetched again from the server.
+  func invalidateAll() throws {
+    try database.write { connection in
+      try connection.execute(sql: "DELETE FROM sepay_connections")
+      try connection.execute(sql: "DELETE FROM sepay_transactions")
+      try connection.execute(sql: "DELETE FROM sepay_feed_state")
+      try connection.execute(sql: "DELETE FROM account_records")
+      try connection.execute(sql: "DELETE FROM account_feed_state")
+    }
+  }
 }
 
 nonisolated extension ServerCache {
+  private static func upsertSepayFeedState(
+    _ connection: Database,
+    nextCursor: String?,
+    updatedAt: Date
+  ) throws {
+    try connection.execute(
+      sql: """
+        INSERT INTO sepay_feed_state (id, next_cursor, updated_at) VALUES (1, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          next_cursor = excluded.next_cursor,
+          updated_at = excluded.updated_at
+        """, arguments: [nextCursor, updatedAt.timeIntervalSince1970])
+  }
+
   private static func prepareDatabaseFile(at url: URL, using manager: FileManager) throws {
     guard !manager.fileExists(atPath: url.path) else { return }
     do {
@@ -277,6 +321,14 @@ nonisolated extension ServerCache {
             cursor TEXT NOT NULL,
             updated_at REAL NOT NULL
           );
+          """)
+    }
+    migrator.registerMigration("serverCache.v2") { connection in
+      try connection.execute(
+        sql: """
+          ALTER TABLE sepay_connections ADD COLUMN stale INTEGER NOT NULL DEFAULT 0;
+          ALTER TABLE sepay_transactions ADD COLUMN stale INTEGER NOT NULL DEFAULT 0;
+          ALTER TABLE account_records ADD COLUMN stale INTEGER NOT NULL DEFAULT 0;
           """)
     }
     try migrator.migrate(database)

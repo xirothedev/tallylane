@@ -120,7 +120,8 @@
     private let artifactID = feedUUID("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
     private var entries: [Entry] = []
 
-    init() {
+    init(empty: Bool = false) {
+      guard !empty else { return }
       entries = [
         Entry(
           seq: "1", kind: "work", recordID: workID, revision: 1,
@@ -130,6 +131,19 @@
           payload: #"{"documentId":"doc-1"}"#, updatedAt: "2026-12-30T10:01:00.000Z",
           deletedAt: nil),
       ]
+    }
+
+    func appendNewerThenOlderWorkRevisions() {
+      entries.append(
+        Entry(
+          seq: "3", kind: "work", recordID: workID, revision: 2,
+          payload: #"{"title":"Renamed"}"#, updatedAt: "2026-12-30T10:03:00.000Z",
+          deletedAt: nil))
+      entries.append(
+        Entry(
+          seq: "4", kind: "work", recordID: workID, revision: 1,
+          payload: #"{"title":"Stale"}"#, updatedAt: "2026-12-30T10:04:00.000Z",
+          deletedAt: nil))
     }
 
     func appendReviseWorkAndDeleteArtifact() {

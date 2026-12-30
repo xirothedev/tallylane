@@ -48,12 +48,14 @@ final class SepayAccountModel {
       transactions = try cache.loadTransactions()
       nextCursor = try cache.transactionFeedCursor()
       lastSyncedAt = try cache.transactionSyncDate()
+      usingCachedData = !connections.isEmpty || !transactions.isEmpty
     } catch {
       lastError = .failed
     }
   }
 
   func refresh() async {
+    guard !isLoading else { return }
     guard let client else {
       fail(.notConfigured)
       return
@@ -64,12 +66,14 @@ final class SepayAccountModel {
       async let connectionsRequest = client.listConnections()
       async let feedRequest = client.transactions(limit: 100)
       let (loadedConnections, feed) = try await (connectionsRequest, feedRequest)
+      if let cache {
+        try cache.saveConnections(loadedConnections)
+        try cache.replaceTransactions(feed.items, nextCursor: feed.next)
+      }
       connections = loadedConnections
       reconcileCredentials(with: loadedConnections)
       transactions = feed.items
       nextCursor = feed.next
-      try? cache?.saveConnections(loadedConnections)
-      try? cache?.replaceTransactions(feed.items, nextCursor: feed.next)
       if let bankHub {
         bankHubStatus = try? await bankHub.status()
       }
@@ -82,6 +86,7 @@ final class SepayAccountModel {
   }
 
   func loadMoreTransactions() async {
+    guard !isLoading else { return }
     guard let client, let cursor = nextCursor else { return }
     isLoading = true
     defer { isLoading = false }
@@ -89,9 +94,11 @@ final class SepayAccountModel {
       let page = try await client.transactions(cursor: cursor, limit: 100)
       let existing = Set(transactions.map(\.id))
       let appended = page.items.filter { !existing.contains($0.id) }
+      if let cache {
+        try cache.appendTransactions(appended, nextCursor: page.next)
+      }
       transactions.append(contentsOf: appended)
       nextCursor = page.next
-      try? cache?.appendTransactions(appended, nextCursor: page.next)
       lastSyncedAt = Date()
       usingCachedData = false
       lastError = nil
@@ -101,6 +108,7 @@ final class SepayAccountModel {
   }
 
   func createConnection(label: String?) async {
+    guard !isLoading else { return }
     guard let client else {
       fail(.notConfigured)
       return
@@ -111,7 +119,9 @@ final class SepayAccountModel {
       let issued = try await client.createConnection(label: label)
       credentials = issued
       connections = [issued.connection] + connections.filter { $0.id != issued.connection.id }
-      try? cache?.saveConnections(connections)
+      if let cache {
+        try cache.saveConnections(connections)
+      }
       lastSyncedAt = Date()
       usingCachedData = false
       lastError = nil
@@ -121,6 +131,7 @@ final class SepayAccountModel {
   }
 
   func rotateConnection(id: UUID) async {
+    guard !isLoading else { return }
     guard let client else {
       fail(.notConfigured)
       return
@@ -133,7 +144,9 @@ final class SepayAccountModel {
       connections = connections.map {
         $0.id == issued.connection.id ? issued.connection : $0
       }
-      try? cache?.saveConnections(connections)
+      if let cache {
+        try cache.saveConnections(connections)
+      }
       lastSyncedAt = Date()
       usingCachedData = false
       lastError = nil
@@ -143,6 +156,7 @@ final class SepayAccountModel {
   }
 
   func revokeConnection(id: UUID) async {
+    guard !isLoading else { return }
     guard let client else {
       fail(.notConfigured)
       return
@@ -156,7 +170,9 @@ final class SepayAccountModel {
       if credentials?.connection.id == id {
         credentials = nil
       }
-      try? cache?.saveConnections(updated)
+      if let cache {
+        try cache.saveConnections(updated)
+      }
       lastSyncedAt = Date()
       usingCachedData = false
       lastError = nil
@@ -170,6 +186,7 @@ final class SepayAccountModel {
   }
 
   private func fail(_ error: ServerRequestError) {
+    try? cache?.markSePayStale()
     lastError = error
     if !connections.isEmpty || !transactions.isEmpty {
       usingCachedData = true

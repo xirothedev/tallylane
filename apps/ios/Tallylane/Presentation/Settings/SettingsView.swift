@@ -52,7 +52,7 @@ struct SettingsView: View {
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: offline)
         .modifier(SettingsRowInsets())
         settingsRow("navigation.sync", symbol: AppDestination.sync.symbol) {
-          Text("settings.sync.local").modifier(CompactRowText())
+          Text("settings.sync.server").modifier(CompactRowText())
         }
         .accessibilityIdentifier("settings.sync")
         .modifier(SettingsRowInsets())

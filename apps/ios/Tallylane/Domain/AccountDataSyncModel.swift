@@ -1,10 +1,10 @@
 import Foundation
 import Observation
 
-/// Server-first coordinator for Work, Inbox, Chat, Automation, Memory, and Artifact records.
+/// Coordinator for Server account data: Work, Inbox, Chat, Automation, Memory, and Artifacts.
 ///
-/// The server change feed keeps a durable local cache coherent. Invalidation removes cached rows
-/// and resets the cursor so the next refresh replays the authoritative server log.
+/// The server change feed keeps the durable GRDB Server cache coherent. Invalidation removes
+/// cached rows and resets the cursor so the next refresh replays the authoritative server log.
 @MainActor @Observable
 final class AccountDataSyncModel {
   private let client: AccountDataAPIClient?
@@ -18,6 +18,10 @@ final class AccountDataSyncModel {
   private(set) var usingCachedData = false
 
   var isConfigured: Bool { client != nil }
+
+  var totalRecordCount: Int {
+    recordsByKind.values.reduce(0) { $0 + $1.count }
+  }
 
   init(client: AccountDataAPIClient? = nil, cache: ServerCache? = nil) {
     self.client = client
@@ -41,12 +45,14 @@ final class AccountDataSyncModel {
       recordsByKind = Dictionary(grouping: records, by: \.kind)
       cursor = try cache.accountFeedCursor()
       lastSyncedAt = try cache.accountSyncDate() ?? lastSyncedAt
+      usingCachedData = !records.isEmpty
     } catch {
       lastError = .failed
     }
   }
 
   func refresh() async {
+    guard !isRefreshing else { return }
     guard let client else {
       lastError = .notConfigured
       if recordsByKind.values.contains(where: { !$0.isEmpty }) { usingCachedData = true }
@@ -70,14 +76,17 @@ final class AccountDataSyncModel {
           break
         }
       }
+      let nextCursor = collected.last?.seq ?? currentCursor ?? "0"
+      if let cache {
+        try cache.saveAccountChanges(collected, cursor: nextCursor)
+      }
       applyToMemory(collected)
-      let nextCursor = collected.last?.seq ?? currentCursor
-      try? cache?.saveAccountChanges(collected, cursor: nextCursor)
       cursor = nextCursor
       lastSyncedAt = Date()
       usingCachedData = false
       lastError = nil
     } catch {
+      try? cache?.markAccountRecordsStale()
       self.lastError = ServerRequestError(error)
       if recordsByKind.values.contains(where: { !$0.isEmpty }) {
         usingCachedData = true
@@ -98,18 +107,33 @@ final class AccountDataSyncModel {
     lastError = nil
   }
 
+  /// Clears every cached server dataset and cursor before reloading account data.
+  func invalidateAll() {
+    try? cache?.invalidateAll()
+    recordsByKind = [:]
+    cursor = nil
+    lastSyncedAt = nil
+    usingCachedData = false
+    lastError = nil
+  }
+
   private func applyToMemory(_ changes: [AccountDataChange]) {
     guard !changes.isEmpty else { return }
     var next = recordsByKind
     for change in changes {
       let record = change.record
       var list = next[record.kind] ?? []
-      if record.deletedAt != nil {
-        list.removeAll { $0.id == record.id }
-      } else if let index = list.firstIndex(where: { $0.id == record.id }) {
-        list[index] = record
-      } else {
+      if let index = list.firstIndex(where: { $0.id == record.id }) {
+        guard record.revision > list[index].revision else { continue }
+        if record.deletedAt != nil {
+          list.remove(at: index)
+        } else {
+          list[index] = record
+        }
+      } else if record.deletedAt == nil {
         list.append(record)
+      } else {
+        continue
       }
       list.sort {
         if $0.updatedAt != $1.updatedAt { return $0.updatedAt > $1.updatedAt }

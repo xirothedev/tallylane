@@ -8,16 +8,6 @@ nonisolated enum ServerAPIError: Error, Equatable, Sendable {
   case conflict
   case invalidResponse
   case http(Int)
-
-  /// Whether a retry may succeed after connectivity returns.
-  var isRetryable: Bool {
-    switch self {
-    case .unavailable, .http(500...599):
-      true
-    case .unauthorized, .notFound, .conflict, .invalidResponse, .http:
-      false
-    }
-  }
 }
 
 /// UI-facing request error shared by account-data and SePay models.

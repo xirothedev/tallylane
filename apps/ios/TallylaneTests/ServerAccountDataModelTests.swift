@@ -30,6 +30,7 @@
       XCTAssertEqual(offline.lastError, .unavailable)
       XCTAssertTrue(offline.usingCachedData)
       XCTAssertEqual(offline.transactions.count, 1)
+      XCTAssertTrue(try cache.hasStaleRows())
     }
 
     @MainActor
@@ -63,6 +64,52 @@
       }
       XCTAssertNil(try cache.accountFeedCursor())
       XCTAssertTrue(try cache.loadAccountRecords().isEmpty)
+    }
+
+    @MainActor
+    func testAccountDataSyncModelIgnoresOlderRevisionsDuringReplay() async throws {
+      let folder = temporaryDirectory()
+      defer { try? FileManager.default.removeItem(at: folder) }
+      let cache = try ServerCache(in: folder)
+      let server = FeedServer()
+      let model = AccountDataSyncModel(
+        client: AccountDataAPIClient(
+          api: ServerAPIClient(
+            baseURL: ServerAccountDataTestSupport.baseURL,
+            tokens: ServerAccountDataStaticTokens("test-token"),
+            transport: FeedTransport(server: server)
+          )
+        ),
+        cache: cache
+      )
+      await model.refresh()
+      server.appendNewerThenOlderWorkRevisions()
+      await model.refresh()
+      let work = try XCTUnwrap(model.records(for: .work).first)
+      XCTAssertEqual(work.revision, 2)
+      XCTAssertEqual(work.payload["title"], .string("Renamed"))
+      XCTAssertEqual(try cache.accountFeedCursor(), "4")
+    }
+
+    @MainActor
+    func testAccountDataSyncModelPersistsCursorForEmptyAccount() async throws {
+      let folder = temporaryDirectory()
+      defer { try? FileManager.default.removeItem(at: folder) }
+      let cache = try ServerCache(in: folder)
+      let model = AccountDataSyncModel(
+        client: AccountDataAPIClient(
+          api: ServerAPIClient(
+            baseURL: ServerAccountDataTestSupport.baseURL,
+            tokens: ServerAccountDataStaticTokens("test-token"),
+            transport: FeedTransport(server: FeedServer(empty: true))
+          )
+        ),
+        cache: cache
+      )
+      await model.refresh()
+      XCTAssertNil(model.lastError)
+      XCTAssertEqual(try cache.accountFeedCursor(), "0")
+      XCTAssertNotNil(try cache.accountSyncDate())
     }
 
     private func temporaryDirectory() -> URL {

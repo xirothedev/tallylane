@@ -15639,7 +15639,8 @@
                   "type": "object",
                   "properties": {
                     "enabled": {
-                      "type": "boolean"
+                      "type": "boolean",
+                      "const": false
                     },
                     "provider": {
                       "type": "string",
@@ -15651,17 +15652,13 @@
                     },
                     "verification": {
                       "type": "string",
-                      "enum": [
-                        "unverified",
-                        "verified"
-                      ]
+                      "const": "unverified"
                     },
                     "reason": {
                       "type": "string",
                       "enum": [
                         "disabled",
-                        "contract_terms_coverage_unverified",
-                        "available"
+                        "contract_terms_coverage_unverified"
                       ]
                     }
                   },

@@ -1,10 +1,11 @@
 import SwiftUI
 
 struct SyncStatusView: View {
+  @Environment(\.locale) private var locale
   @State private var model = AccountDataSyncModel.live()
 
   private var totalRecords: Int {
-    model.recordsByKind.values.reduce(0) { $0 + $1.count }
+    model.totalRecordCount
   }
 
   var body: some View {
@@ -14,36 +15,33 @@ struct SyncStatusView: View {
           .font(.footnote)
           .foregroundStyle(.secondary)
         if model.isRefreshing {
-          HStack(spacing: 8) {
-            ProgressView()
-            Text("server.loading")
-              .foregroundStyle(.secondary)
-          }
+          ServerLoadingRow()
         }
         if !model.isConfigured && totalRecords == 0 {
           Text("sync.server.notConfigured")
             .foregroundStyle(.secondary)
         }
         if let lastError = model.lastError, lastError != .notConfigured {
-          Label {
-            Text(LocalizedStringKey(lastError.messageKey))
-          } icon: {
-            Image(systemName: "exclamationmark.triangle")
-          }
-          .font(.footnote)
-          .foregroundStyle(.orange)
+          ServerErrorBanner(messageKey: lastError.messageKey)
           if model.isConfigured {
             Button("server.retry") {
-              Task { await model.refresh() }
+              Task {
+                await model.refresh()
+                if model.lastError == nil {
+                  PrototypeHaptics.success()
+                  AccessibilityNotification.Announcement(locale.appString("sync.server.refreshed"))
+                    .post()
+                } else {
+                  PrototypeHaptics.error()
+                }
+              }
             }
             .disabled(model.isRefreshing)
             .accessibilityIdentifier("sync.server.retry")
           }
         }
         if model.usingCachedData || (!model.isConfigured && totalRecords > 0) {
-          Label("sync.server.cached", systemImage: "wifi.slash")
-            .font(.footnote)
-            .foregroundStyle(.secondary)
+          ServerCachedBanner(title: "sync.server.cached")
             .accessibilityIdentifier("sync.server.cached")
         }
         LabeledContent("sync.server.lastSynced") {
@@ -55,12 +53,23 @@ struct SyncStatusView: View {
         }
         .accessibilityIdentifier("sync.server.lastSynced")
         Button("sync.server.refresh") {
-          Task { await model.refresh() }
+          Task {
+            await model.refresh()
+            if model.lastError == nil {
+              PrototypeHaptics.success()
+              AccessibilityNotification.Announcement(locale.appString("sync.server.refreshed"))
+                .post()
+            } else if model.lastError != .notConfigured {
+              PrototypeHaptics.error()
+            }
+          }
         }
         .disabled(!model.isConfigured || model.isRefreshing)
         .accessibilityIdentifier("sync.server.refresh")
         Button("sync.server.invalidate", role: .destructive) {
-          model.invalidate()
+          model.invalidateAll()
+          PrototypeHaptics.success()
+          AccessibilityNotification.Announcement(locale.appString("sync.server.invalidated")).post()
           if model.isConfigured {
             Task { await model.refresh() }
           }

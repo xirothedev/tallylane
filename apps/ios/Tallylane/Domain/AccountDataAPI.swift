@@ -95,7 +95,7 @@ nonisolated struct AccountDataFeed: Decodable, Equatable, Sendable {
   let next: String?
 }
 
-/// Authenticated client for the server-first Work/Inbox/Chat/Automation/Memory/Artifact store.
+/// Authenticated client for Server account data (Work/Inbox/Chat/Automation/Memory/Artifact).
 nonisolated struct AccountDataAPIClient: Sendable {
   let api: ServerAPIClient
 
@@ -175,35 +175,4 @@ nonisolated private struct CreateRecordBody: Encodable {
 nonisolated private struct UpdateRecordBody: Encodable {
   let baseRevision: Int
   let payload: AccountDataPayload
-}
-
-nonisolated struct BankHubStatus: Decodable, Equatable, Sendable {
-  enum Verification: String, Decodable, Sendable {
-    case unverified
-    case verified
-  }
-
-  enum Reason: String, Decodable, Sendable {
-    case disabled
-    case contractTermsCoverageUnverified = "contract_terms_coverage_unverified"
-    case available
-  }
-
-  let enabled: Bool
-  let provider: String
-  let mode: String
-  let verification: Verification
-  let reason: Reason
-}
-
-nonisolated struct BankHubAPIClient: Sendable {
-  let api: ServerAPIClient
-
-  func status() async throws -> BankHubStatus {
-    try await api.decode(
-      BankHubStatus.self,
-      method: "GET",
-      path: "v1/me/bank-hub/status"
-    )
-  }
 }

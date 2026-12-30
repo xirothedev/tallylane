@@ -1,6 +1,6 @@
 # Store personal work and documents locally
 
-> **Status update (2026-12-30, [ADR 0026](0026-server-first-account-data-and-bank-hub.md)):** account-scoped Work, Inbox, Chat, Automation, Memory, and Artifact records now use the Tallylane server as source of truth (network required, last-known cache only). The local-only persistence scope below is historical for synced account data; deliberately kept local attachment copies and the synthetic local ledger remain separate.
+> **Status update (2026-12-30, [ADR 0026](0026-server-first-account-data-and-bank-hub.md)):** account-scoped Work, Inbox, Chat, Automation, Memory, and Artifact records now follow **Server account data** (network required, **Server cache** only). The local-only persistence scope below is historical for synced account data; deliberately kept local attachment copies and the synthetic local ledger remain separate.
 
 Accepted 2026-12-14. Keep Tasks, Projects, Documents, links, and deliberately imported attachments in an app-owned local store. Reuse the app's pinned GRDB dependency for transactional writes and migrations. Store attachment bytes beside document metadata in the same database transaction. A failed import or delete rolls back both sides. Keep this database separate from the synthetic financial ledger. Documents may contain sensitive material even when the rest of the app displays sample data.
 

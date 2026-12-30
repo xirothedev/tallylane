@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 
 struct SepaySettingsView: View {
+  @Environment(\.locale) private var locale
   @State private var model = SepayAccountModel.live()
   @State private var label = ""
   @State private var revokeID: UUID?
@@ -22,24 +23,13 @@ struct SepaySettingsView: View {
             .foregroundStyle(.secondary)
         }
         if model.isLoading {
-          HStack(spacing: 8) {
-            ProgressView()
-            Text("server.loading")
-              .foregroundStyle(.secondary)
-          }
+          ServerLoadingRow()
         }
         if let lastError = model.lastError, lastError != .notConfigured {
-          Label {
-            Text(LocalizedStringKey(lastError.messageKey))
-          } icon: {
-            Image(systemName: "exclamationmark.triangle")
-          }
-          .foregroundStyle(.orange)
+          ServerErrorBanner(messageKey: lastError.messageKey)
         }
         if model.usingCachedData {
-          Label("transactions.server.cached", systemImage: "wifi.slash")
-            .font(.footnote)
-            .foregroundStyle(.secondary)
+          ServerCachedBanner(title: "transactions.server.cached")
         }
         TextField("sepay.label", text: $label)
           .textInputAutocapitalization(.never)
@@ -49,7 +39,13 @@ struct SepaySettingsView: View {
           let trimmed = label.trimmingCharacters(in: .whitespacesAndNewlines)
           Task {
             await model.createConnection(label: trimmed.isEmpty ? nil : trimmed)
-            if model.credentials != nil { label = "" }
+            if model.credentials != nil {
+              label = ""
+              PrototypeHaptics.success()
+              AccessibilityNotification.Announcement(locale.appString("sepay.created")).post()
+            } else if model.lastError != nil, model.lastError != .notConfigured {
+              PrototypeHaptics.error()
+            }
           }
         }
         .disabled(!model.isConfigured || model.isLoading)
@@ -75,6 +71,7 @@ struct SepaySettingsView: View {
             UIPasteboard.general.string = credentials.webhookURL.absoluteString
             copiedField = "url"
             PrototypeHaptics.success()
+            AccessibilityNotification.Announcement(locale.appString("sepay.copied")).post()
           }
           .accessibilityIdentifier("sepay.copy.webhook")
           LabeledContent("sepay.apiKey") {
@@ -87,6 +84,7 @@ struct SepaySettingsView: View {
             UIPasteboard.general.string = credentials.apiKey
             copiedField = "key"
             PrototypeHaptics.success()
+            AccessibilityNotification.Announcement(locale.appString("sepay.copied")).post()
           }
           .accessibilityIdentifier("sepay.copy.key")
           Button("sepay.hideCredentials", role: .cancel) {
@@ -103,10 +101,8 @@ struct SepaySettingsView: View {
           LabeledContent("bankHub.title") {
             Text(
               LocalizedStringKey(
-                status.enabled
-                  ? "bankHub.available"
-                  : status.reason == .contractTermsCoverageUnverified
-                    ? "bankHub.unverified" : "bankHub.disabled")
+                status.reason == .contractTermsCoverageUnverified
+                  ? "bankHub.unverified" : "bankHub.disabled")
             )
           }
           .accessibilityIdentifier("bankHub.status")
@@ -121,30 +117,45 @@ struct SepaySettingsView: View {
         Section {
           ForEach(model.connections) { connection in
             VStack(alignment: .leading, spacing: 6) {
-              HStack(alignment: .firstTextBaseline) {
-                Text(verbatim: connection.label)
-                  .font(.body.weight(.semibold))
-                Spacer()
-                Text(
-                  LocalizedStringKey(
-                    connection.status == .active
-                      ? "sepay.status.active" : "sepay.status.revoked")
-                )
-                .font(.caption.weight(.medium))
-                .foregroundStyle(
-                  connection.status == .active ? PrototypeTheme.success : .secondary)
-              }
-              if let last = connection.lastWebhookAt {
-                LabeledContent("sepay.lastWebhook") {
-                  Text(last, format: .dateTime.day().month(.abbreviated).hour().minute())
+              CompactRow(
+                symbol: "building.columns", symbolColor: PrototypeTheme.secondaryText
+              ) {
+                VStack(alignment: .leading, spacing: 4) {
+                  HStack(alignment: .firstTextBaseline) {
+                    Text(verbatim: connection.label)
+                      .font(.body.weight(.semibold))
+                    Spacer()
+                    Text(
+                      LocalizedStringKey(
+                        connection.status == .active
+                          ? "sepay.status.active" : "sepay.status.revoked")
+                    )
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(
+                      connection.status == .active ? PrototypeTheme.success : .secondary)
+                  }
+                  if let last = connection.lastWebhookAt {
+                    LabeledContent("sepay.lastWebhook") {
+                      Text(last, format: .dateTime.day().month(.abbreviated).hour().minute())
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                  }
                 }
-                .font(.caption)
-                .foregroundStyle(.secondary)
               }
               if connection.status == .active {
                 HStack(spacing: 16) {
                   Button("sepay.rotate") {
-                    Task { await model.rotateConnection(id: connection.id) }
+                    Task {
+                      await model.rotateConnection(id: connection.id)
+                      if model.credentials?.connection.id == connection.id {
+                        PrototypeHaptics.success()
+                        AccessibilityNotification.Announcement(locale.appString("sepay.rotated"))
+                          .post()
+                      } else if model.lastError != nil, model.lastError != .notConfigured {
+                        PrototypeHaptics.error()
+                      }
+                    }
                   }
                   .disabled(!model.isConfigured || model.isLoading)
                   .accessibilityIdentifier("sepay.rotate.\(connection.id)")
@@ -186,7 +197,15 @@ struct SepaySettingsView: View {
       Button("sepay.revoke", role: .destructive) {
         guard let revokeID else { return }
         self.revokeID = nil
-        Task { await model.revokeConnection(id: revokeID) }
+        Task {
+          await model.revokeConnection(id: revokeID)
+          if model.lastError == nil {
+            PrototypeHaptics.success()
+            AccessibilityNotification.Announcement(locale.appString("sepay.revoked")).post()
+          } else if model.lastError != .notConfigured {
+            PrototypeHaptics.error()
+          }
+        }
       }
       .accessibilityIdentifier("sepay.revoke.confirm")
       Button("action.cancel", role: .cancel) {

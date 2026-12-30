@@ -38,6 +38,7 @@ on-device AI processing remains available when the platform supports it.
 - Bank Hub coverage, "incoming only" banks, SePay data retention, and SePay
   terms for third-party delivery must be verified before release claims.
 - Account-scoped Work/Inbox/Chat/Automation/Memory/Artifact data follows
-  [ADR 0026](0026-server-first-account-data-and-bank-hub.md): server source of
-  truth, network-required client with last-known cache only, and Bank Hub
-  modeled behind a default-off unverified feature flag without provider calls.
+  [ADR 0026](0026-server-first-account-data-and-bank-hub.md): **Server
+  account data** as source of truth, network-required client with **Server
+  cache** only, and Bank Hub modeled behind a default-off unverified feature
+  flag without provider calls.

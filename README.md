@@ -2,7 +2,7 @@
 
 A personal finance assistant for iPhone and iPad: combines spending from multiple sources, analyzes it on device, and suggests tasks or automations supported by evidence. A Mac app is planned for a later milestone.
 
-**Status:** a SwiftUI scaffold builds and has navigation/localization smoke tests on iPhone and iPad simulators. The API and iOS domain seams include server-first account data, SePay connection/transaction fetch, a durable last-known GRDB cache, and modeled Bank Hub flag states with local API/simulator tests; most screens remain prototype placeholders and no real-device tests or real SePay/bank calls have been run.
+**Status:** a SwiftUI scaffold builds and has navigation/localization smoke tests on iPhone and iPad simulators. The API and iOS domain seams include Server account data, SePay connection/transaction fetch, a durable GRDB Server cache, and modeled Bank Hub flag states with local API/simulator tests; most screens remain prototype placeholders and no real-device tests or real SePay/bank calls have been run.
 
 ## Direction
 
@@ -33,7 +33,7 @@ Electricity bills, rent, and fee reminders are examples of automation content. T
 - Initial deployment target: iOS and iPadOS 27. macOS follows in a later milestone; its deployment target is not yet chosen.
 - Repository and issue tracker: [xirothedev/tallylane](https://github.com/xirothedev/tallylane), private.
 
-Financial processing and AI run on device. The Tallylane server is the source of truth for account/transaction data; the app requires network access and keeps only a durable last-known cache (no offline mode). The earlier iCloud sync direction is superseded ([ADR 0026](docs/adr/0026-server-first-account-data-and-bank-hub.md)); Bank Hub is modeled behind a default-off unverified flag. V1 does not connect directly to banks, move money, use cloud LLMs, recommend financial products, or run remotely downloaded code. A verified, user-initiated handoff to a financial app may be offered without Tallylane performing the payment.
+Financial processing and AI run on device. The Tallylane server is the source of truth for account/transaction data; the app requires network access and keeps only a durable GRDB Server cache (no offline mode). The earlier iCloud sync direction is superseded ([ADR 0026](docs/adr/0026-server-first-account-data-and-bank-hub.md)); Bank Hub is modeled behind a default-off unverified flag. V1 does not connect directly to banks, move money, use cloud LLMs, recommend financial products, or run remotely downloaded code. A verified, user-initiated handoff to a financial app may be offered without Tallylane performing the payment.
 
 ## Sources and evidence levels
 

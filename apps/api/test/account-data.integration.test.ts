@@ -170,7 +170,15 @@ describe.skipIf(!databaseUrl)("Account data HTTP contract", () => {
     const otherFeed = await request("/v1/me/account-data/changes", {
       headers: auth(other.token),
     });
-    expect(accountDataFeedSchema.parse(await otherFeed.json()).changes).toEqual([]);
+    const otherFeedPage = accountDataFeedSchema.parse(await otherFeed.json());
+    expect(otherFeedPage).toEqual({ changes: [], next: null });
+    const emptyFeedWithCursor = await request("/v1/me/account-data/changes?cursor=0", {
+      headers: auth(other.token),
+    });
+    expect(accountDataFeedSchema.parse(await emptyFeedWithCursor.json())).toEqual({
+      changes: [],
+      next: "0",
+    });
 
     const disabledHub = await request("/v1/me/bank-hub/status", {
       headers: auth(owner.token),

@@ -95,10 +95,8 @@ export class AccountDataService {
       .all();
     const page = rows.slice(0, limit);
     const changes = page.map(toApiChange);
-    return {
-      changes,
-      next: changes.length ? changes[changes.length - 1]!.seq : null,
-    };
+    const next = changes.length ? changes[changes.length - 1]!.seq : (query.cursor ?? null);
+    return { changes, next };
   }
 
   async get(

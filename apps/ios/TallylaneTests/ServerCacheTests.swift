@@ -41,6 +41,39 @@
       try assertStaleTombstoneAndInvalidation(folder: folder, work: work)
     }
 
+    func testServerCacheMarksRowsStaleAndInvalidatesAll() throws {
+      let folder = temporaryDirectory()
+      defer { try? FileManager.default.removeItem(at: folder) }
+      let cache = try ServerCache(in: folder)
+      let connection = try makeConnection()
+      try cache.saveConnections([connection])
+      let transaction = try makeTransaction(
+        id: "55555555-5555-4555-8555-555555555555",
+        providerID: "sepay-2",
+        reference: "REF-2",
+        amount: "45000",
+        receivedAt: 1_800_000_100
+      )
+      try cache.replaceTransactions([transaction], nextCursor: "1")
+      let work = try makeWorkRecord()
+      try cache.saveAccountChanges([AccountDataChange(seq: "1", record: work)], cursor: "1")
+      XCTAssertFalse(try cache.hasStaleRows())
+
+      try cache.markSePayStale()
+      try cache.markAccountRecordsStale()
+      XCTAssertTrue(try cache.hasStaleRows())
+
+      let reopened = try ServerCache(in: folder)
+      XCTAssertTrue(try reopened.hasStaleRows())
+      try reopened.invalidateAll()
+      XCTAssertEqual(try reopened.loadConnections(), [])
+      XCTAssertEqual(try reopened.loadTransactions(), [])
+      XCTAssertEqual(try reopened.loadAccountRecords(), [])
+      XCTAssertNil(try reopened.transactionFeedCursor())
+      XCTAssertNil(try reopened.accountFeedCursor())
+      XCTAssertFalse(try reopened.hasStaleRows())
+    }
+
     private func assertReopenedCache(
       folder: URL,
       connection: SepayConnection,
