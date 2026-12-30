@@ -1,11 +1,18 @@
 import type { JsonValue } from "@prisma/orm-postgres/contract-types";
-import type { SepayTransaction } from "./sepay.normalize.js";
+import type { DuplicateReason, SepayTransaction, TransactionIdentity } from "./sepay.normalize.js";
 
-export type StoredSepayTransaction = SepayTransaction & {
+export type EvidenceMatchReason = "primary" | "bank_reference_duplicate";
+
+export type StoredSepayTransaction = TransactionIdentity & {
   id: string;
   receivedAt: string;
   possibleDuplicateOfId: string | null;
-  possibleDuplicateReason: string | null;
+  possibleDuplicateReason: DuplicateReason | null;
+};
+
+export type SepayCredentialDigests = {
+  webhookTokenHash: string;
+  apiKeyHash: string;
 };
 
 export type SepayConnectionRecord = {
@@ -20,11 +27,9 @@ export type SepayConnectionRecord = {
   lastWebhookAt: Date | null;
 };
 
-export type CreateSepayConnectionInput = {
+export type CreateSepayConnectionInput = SepayCredentialDigests & {
   accountId: string;
   label: string;
-  webhookTokenHash: string;
-  apiKeyHash: string;
   createdAt: Date;
 };
 
@@ -33,7 +38,7 @@ export type CreateStoredTransactionInput = {
   transaction: SepayTransaction;
   bankReferenceKey: string | null;
   possibleDuplicateOfId: string | null;
-  possibleDuplicateReason: string | null;
+  possibleDuplicateReason: DuplicateReason | null;
   receivedAt: Date;
 };
 
@@ -43,7 +48,7 @@ export type AddTransactionEvidenceInput = {
   connectionId: string | null;
   provider: string;
   providerTransactionId: string;
-  matchReason: string;
+  matchReason: EvidenceMatchReason;
   rawPayload: JsonValue;
   receivedAt: Date;
 };
@@ -65,12 +70,13 @@ export interface SepayStore {
   rotateConnection(
     accountId: string,
     id: string,
-    credentials: { webhookTokenHash: string; apiKeyHash: string },
+    credentials: SepayCredentialDigests,
     rotatedAt: Date,
   ): Promise<SepayConnectionRecord | null>;
   revokeConnection(accountId: string, id: string, revokedAt: Date): Promise<number>;
   markWebhookReceived(connectionId: string, receivedAt: Date): Promise<void>;
 
+  /** Finds a canonical transaction by provider id, including bank-reference evidence links. */
   findTransactionByProviderTransactionId(
     accountId: string,
     provider: string,
@@ -82,7 +88,7 @@ export interface SepayStore {
   ): Promise<StoredSepayTransaction | null>;
   findPossibleDuplicateCandidates(
     accountId: string,
-    transaction: SepayTransaction,
+    transaction: TransactionIdentity,
   ): Promise<StoredSepayTransaction[]>;
   createTransaction(input: CreateStoredTransactionInput): Promise<StoredSepayTransaction>;
   addEvidence(input: AddTransactionEvidenceInput): Promise<void>;

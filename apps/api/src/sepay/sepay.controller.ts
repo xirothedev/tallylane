@@ -24,6 +24,7 @@ import {
   sepayWebhookParamsSchema,
   sepayWebhookPayloadSchema,
   sepayWebhookResponseSchema,
+  sepayWebhookTokenPattern,
   transactionsFeedQuerySchema,
   transactionsFeedSchema,
   type SepayWebhookPayload,
@@ -31,6 +32,7 @@ import {
 } from "@tallylane/contracts";
 import { ApiError } from "../http/api-error.filter.js";
 import { ApiFailures, ApiRequestBody, ApiResult } from "../http/openapi-response.js";
+import { isOriginUrl } from "../http/origin.js";
 import { Anonymous, CurrentSession } from "../identity/access.guard.js";
 import type { SessionPrincipal } from "../identity/identity.service.js";
 import { SepayConnections } from "./sepay-connections.service.js";
@@ -52,15 +54,7 @@ function requestOrigin(request: NodeRequest): string {
   const protocol = raw?.trim().toLowerCase() === "https" ? "https" : "http";
   try {
     const origin = new URL(`${protocol}://${host}`);
-    if (
-      origin.username ||
-      origin.password ||
-      origin.pathname !== "/" ||
-      origin.search ||
-      origin.hash
-    ) {
-      throw new Error("origin");
-    }
+    if (!isOriginUrl(origin)) throw new Error("origin");
     return origin.origin;
   } catch {
     throw new ApiError("INVALID_REQUEST");
@@ -80,7 +74,11 @@ export class SepayController {
   @Throttle({ default: { limit: 600, ttl: 60_000 } })
   @HttpCode(200)
   @Header("Cache-Control", "no-store")
-  @ApiParam({ name: "token", schema: { type: "string" }, required: true })
+  @ApiParam({
+    name: "token",
+    schema: { type: "string", pattern: sepayWebhookTokenPattern },
+    required: true,
+  })
   @ApiHeader({
     name: "Authorization",
     required: true,

@@ -13437,7 +13437,8 @@
             "required": true,
             "in": "path",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{43}$"
             }
           },
           {
@@ -13610,7 +13611,13 @@
                       "type": "boolean"
                     },
                     "reason": {
-                      "type": "string"
+                      "type": "string",
+                      "enum": [
+                        "provider_transaction_id",
+                        "bank_reference",
+                        "amount_time_account",
+                        "bank_reference_context"
+                      ]
                     }
                   },
                   "required": [

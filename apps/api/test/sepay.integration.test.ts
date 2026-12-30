@@ -318,6 +318,20 @@ describe.skipIf(!databaseUrl)("SePay ingest HTTP contract", () => {
       evidenceAfterDuplicate.find((row) => row.providerTransactionId === "92705"),
     ).toMatchObject({ rawPayload: expect.objectContaining({ id: 92705 }) });
 
+    const linkedReplay = await send(payload(92705, { content: "replayed link" }));
+    expect(linkedReplay.status).toBe(200);
+    expect(sepayWebhookResponseSchema.parse(await linkedReplay.json())).toEqual({
+      success: true,
+      duplicate: true,
+      possible: false,
+      reason: "provider_transaction_id",
+    });
+    expect(
+      await database.orm.public.TransactionEvidence.where({
+        transactionId: canonical.id,
+      }).all(),
+    ).toHaveLength(2);
+
     const possibleReference = await send(
       payload(92706, { referenceCode: "FT25174066530517", transferAmount: 6000 }),
     );
@@ -366,6 +380,115 @@ describe.skipIf(!databaseUrl)("SePay ingest HTTP contract", () => {
       duplicate: false,
       possible: true,
       reason: "amount_time_account",
+    });
+  });
+
+  it("preserves provider identity and links SePay evidence to a cross-source bank reference", async () => {
+    const owner = await register();
+    const connection = await createConnection(owner.token);
+    const database = app.get(Database);
+    const shortcutsTransaction = await database.orm.public.LedgerTransaction.create({
+      accountId: owner.accountId,
+      provider: "shortcuts",
+      providerTransactionId: "shortcut-1",
+      bankCode: "MB",
+      accountNumber: "0123456789",
+      referenceCode: "FT25174066530518",
+      direction: "out",
+      amountMinorUnits: 5000n,
+      currency: "VND",
+      occurredAt: "2026-12-08 09:35:19",
+      bankReferenceKey: "MB:0123456789:out:5000:VND:FT25174066530518",
+      receivedAt: new Date(start),
+    });
+    const send = (body: SepayWebhookPayload) =>
+      sendWebhook(connection.webhookUrl, connection.apiKey, body);
+
+    const linked = await send(payload(93001, { referenceCode: "FT25174066530518" }));
+    expect(linked.status).toBe(200);
+    expect(sepayWebhookResponseSchema.parse(await linked.json())).toEqual({
+      success: true,
+      duplicate: true,
+      possible: false,
+      reason: "bank_reference",
+    });
+    const feed = await readFeed(owner.token);
+    expect(feed.items).toHaveLength(1);
+    expect(feed.items[0]).toMatchObject({
+      id: shortcutsTransaction.id,
+      provider: "shortcuts",
+      providerTransactionId: "shortcut-1",
+    });
+
+    const replay = await send(payload(93001, { referenceCode: "FT25174066530518" }));
+    expect(replay.status).toBe(200);
+    expect(sepayWebhookResponseSchema.parse(await replay.json())).toEqual({
+      success: true,
+      duplicate: true,
+      possible: false,
+      reason: "provider_transaction_id",
+    });
+    const evidence = await database.orm.public.TransactionEvidence.where({
+      transactionId: shortcutsTransaction.id,
+    }).all();
+    expect(evidence).toHaveLength(1);
+    expect(evidence[0]).toMatchObject({
+      provider: "sepay",
+      providerTransactionId: "93001",
+      matchReason: "bank_reference_duplicate",
+    });
+  });
+
+  it("finds older reference-context candidates when many same-amount transactions exist", async () => {
+    const owner = await register();
+    const connection = await createConnection(owner.token);
+    const database = app.get(Database);
+    const older = await database.orm.public.LedgerTransaction.create({
+      accountId: owner.accountId,
+      provider: "sepay",
+      providerTransactionId: "older-1",
+      bankCode: "MB",
+      accountNumber: "111111",
+      referenceCode: "FTOLD",
+      direction: "out",
+      amountMinorUnits: 5000n,
+      currency: "VND",
+      occurredAt: "2026-12-08 09:35:19",
+      receivedAt: new Date(start),
+    });
+    for (let index = 0; index < 25; index++) {
+      await database.orm.public.LedgerTransaction.create({
+        accountId: owner.accountId,
+        provider: "sepay",
+        providerTransactionId: `newer-${index}`,
+        bankCode: "MB",
+        accountNumber: "0123456789",
+        referenceCode: `FTNEW${index}`,
+        direction: "out",
+        amountMinorUnits: 5000n,
+        currency: "VND",
+        occurredAt: "2026-12-08 09:35:19",
+        receivedAt: new Date(start),
+      });
+    }
+
+    const response = await sendWebhook(
+      connection.webhookUrl,
+      connection.apiKey,
+      payload(94000, { referenceCode: "FTOLD" }),
+    );
+    expect(response.status).toBe(200);
+    expect(sepayWebhookResponseSchema.parse(await response.json())).toEqual({
+      success: true,
+      duplicate: false,
+      possible: true,
+      reason: "bank_reference_context",
+    });
+    const feed = await readFeed(owner.token);
+    const created = feed.items.find((item) => item.providerTransactionId === "94000");
+    expect(created).toMatchObject({
+      possibleDuplicate: true,
+      possibleDuplicateOfId: older.id,
     });
   });
 

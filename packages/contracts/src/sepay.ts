@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-export const sepayWebhookTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+export const sepayWebhookTokenPattern = "^[A-Za-z0-9_-]{43}$";
+export const sepayWebhookTokenSchema = z.string().regex(new RegExp(sepayWebhookTokenPattern));
 export const sepayApiKeySchema = z.string().regex(/^sepay_[A-Za-z0-9_-]{43}$/);
 export const sepayWebhookParamsSchema = z.strictObject({ token: sepayWebhookTokenSchema });
 export const sepayConnectionRouteSchema = z.strictObject({ id: z.uuid() });
@@ -8,7 +9,7 @@ export const sepayConnectionRouteSchema = z.strictObject({ id: z.uuid() });
 export const sepayConnectionLabelSchema = z.string().trim().min(1).max(80);
 export const sepayConnectionSchema = z.strictObject({
   id: z.uuid(),
-  label: z.string().min(1).max(80),
+  label: sepayConnectionLabelSchema,
   status: z.enum(["active", "revoked"]),
   createdAt: z.iso.datetime(),
   rotatedAt: z.iso.datetime().nullable(),
@@ -49,11 +50,18 @@ export const sepayWebhookPayloadSchema = z.looseObject({
   referenceCode: z.string().max(128).nullable().optional(),
 });
 export type SepayWebhookPayload = z.infer<typeof sepayWebhookPayloadSchema>;
+export const sepayWebhookReasonSchema = z.enum([
+  "provider_transaction_id",
+  "bank_reference",
+  "amount_time_account",
+  "bank_reference_context",
+]);
+export type SepayWebhookReason = z.infer<typeof sepayWebhookReasonSchema>;
 export const sepayWebhookResponseSchema = z.strictObject({
   success: z.literal(true),
   duplicate: z.boolean(),
   possible: z.boolean(),
-  reason: z.string().optional(),
+  reason: sepayWebhookReasonSchema.optional(),
 });
 
 export const transactionDirectionSchema = z.enum(["in", "out"]);

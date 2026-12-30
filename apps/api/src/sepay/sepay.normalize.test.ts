@@ -148,6 +148,35 @@ describe("sepayDuplicateDecision", () => {
     ).toEqual({ kind: "possible", reason: "amount_time_account" });
   });
 
+  it("does not flag an amount/time possible duplicate when either timestamp is missing", () => {
+    expect(
+      sepayDuplicateDecision(
+        { ...base, referenceCode: null, occurredAt: null },
+        { ...base, providerTransactionId: "101", referenceCode: null },
+      ),
+    ).toEqual({ kind: "distinct", reason: "insufficient_evidence" });
+    expect(
+      sepayDuplicateDecision(
+        { ...base, referenceCode: null },
+        { ...base, providerTransactionId: "101", referenceCode: null, occurredAt: null },
+      ),
+    ).toEqual({ kind: "distinct", reason: "insufficient_evidence" });
+  });
+
+  it("compares SePay local timestamps with explicit +07:00 offsets", () => {
+    expect(
+      sepayDuplicateDecision(
+        { ...base, referenceCode: null, occurredAt: "2026-12-08 09:40:00" },
+        {
+          ...base,
+          providerTransactionId: "101",
+          referenceCode: null,
+          occurredAt: "2026-12-08T09:35:00+07:00",
+        },
+      ),
+    ).toEqual({ kind: "possible", reason: "amount_time_account" });
+  });
+
   it("does not merge amount-only matches", () => {
     expect(
       sepayDuplicateDecision(

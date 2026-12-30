@@ -16,7 +16,14 @@ import { credentialHash, newCredential } from "../identity/credentials.js";
 import type { SessionPrincipal } from "../identity/identity.service.js";
 import { SEPAY_STORE, type SepayConnectionRecord, type SepayStore } from "./sepay.store.js";
 
-function formatConnection(row: SepayConnectionRecord) {
+type IssuedSepayCredentials = {
+  apiKey: string;
+  apiKeyHash: string;
+  webhookTokenHash: string;
+  webhookUrl: string;
+};
+
+function toConnectionSummary(row: SepayConnectionRecord) {
   return {
     id: row.id,
     label: row.label,
@@ -26,6 +33,14 @@ function formatConnection(row: SepayConnectionRecord) {
     revokedAt: row.revokedAt?.toISOString() ?? null,
     lastWebhookAt: row.lastWebhookAt?.toISOString() ?? null,
   };
+}
+
+function toCredentialsResponse(connection: SepayConnectionRecord, issued: IssuedSepayCredentials) {
+  return sepayConnectionCredentialsSchema.parse({
+    connection: toConnectionSummary(connection),
+    webhookUrl: issued.webhookUrl,
+    apiKey: issued.apiKey,
+  });
 }
 
 @Injectable()
@@ -39,13 +54,13 @@ export class SepayConnections {
   async list(session: SessionPrincipal) {
     const connections = await this.store.listConnections(session.accountId);
     return sepayConnectionListSchema.parse({
-      connections: connections.map(formatConnection),
+      connections: connections.map(toConnectionSummary),
     });
   }
 
   async create(session: SessionPrincipal, input: { label?: string }, fallbackOrigin: string) {
     const now = this.clock();
-    const issued = await this.issue(fallbackOrigin);
+    const issued = await this.issueCredentials(fallbackOrigin);
     const connection = await this.store.createConnection({
       accountId: session.accountId,
       label: input.label ?? "SePay",
@@ -53,18 +68,14 @@ export class SepayConnections {
       apiKeyHash: issued.apiKeyHash,
       createdAt: now,
     });
-    return sepayConnectionCredentialsSchema.parse({
-      connection: formatConnection(connection),
-      webhookUrl: issued.webhookUrl,
-      apiKey: issued.apiKey,
-    });
+    return toCredentialsResponse(connection, issued);
   }
 
   async rotate(session: SessionPrincipal, id: string, fallbackOrigin: string) {
     const existing = await this.store.findConnection(session.accountId, id);
     if (!existing) throw new ApiError("NOT_FOUND");
     if (existing.revokedAt) throw new ApiError("CONFLICT");
-    const issued = await this.issue(fallbackOrigin);
+    const issued = await this.issueCredentials(fallbackOrigin);
     const updated = await this.store.rotateConnection(
       session.accountId,
       id,
@@ -75,11 +86,7 @@ export class SepayConnections {
       this.clock(),
     );
     if (!updated) throw new ApiError("CONFLICT");
-    return sepayConnectionCredentialsSchema.parse({
-      connection: formatConnection(updated),
-      webhookUrl: issued.webhookUrl,
-      apiKey: issued.apiKey,
-    });
+    return toCredentialsResponse(updated, issued);
   }
 
   async revoke(session: SessionPrincipal, id: string) {
@@ -107,7 +114,7 @@ export class SepayConnections {
     return connection;
   }
 
-  private async issue(fallbackOrigin: string) {
+  private async issueCredentials(fallbackOrigin: string): Promise<IssuedSepayCredentials> {
     const token = newCredential();
     const apiKey = `sepay_${newCredential()}`;
     const [webhookTokenHash, apiKeyHash] = await Promise.all([

@@ -5,6 +5,7 @@ import {
   llmEnvironmentSchema,
   readLlmConfiguration,
 } from "./llm-configuration.js";
+import { isLoopbackHostname, isOriginUrl } from "./http/origin.js";
 
 const environmentSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).optional(),
@@ -131,13 +132,9 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
     (config.API_ENV === "development" || config.API_ENV === "test");
   if (config.API_PUBLIC_URL) {
     const publicUrl = new URL(config.API_PUBLIC_URL);
-    const loopback = ["127.0.0.1", "localhost", "[::1]"].includes(publicUrl.hostname);
+    const loopback = isLoopbackHostname(publicUrl.hostname);
     if (
-      publicUrl.username ||
-      publicUrl.password ||
-      publicUrl.search ||
-      publicUrl.hash ||
-      publicUrl.pathname !== "/" ||
+      !isOriginUrl(publicUrl) ||
       (publicUrl.protocol !== "https:" && !(local && loopback && publicUrl.protocol === "http:"))
     ) {
       throw new Error("API_PUBLIC_URL must be an HTTPS origin, or loopback HTTP locally");
@@ -285,6 +282,9 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
   }
   if (config.ACCESS_TTL_SECONDS > config.REFRESH_TTL_SECONDS) {
     throw new Error("Invalid session lifetimes");
+  }
+  if (!config.API_PUBLIC_URL && !local) {
+    throw new Error("API_PUBLIC_URL is required outside local environments");
   }
   return { ...config, local, llm };
 }

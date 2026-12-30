@@ -217,6 +217,21 @@ it("validates API_PUBLIC_URL as an origin for webhook delivery", () => {
   }
 });
 
+it("requires API_PUBLIC_URL outside local environments", () => {
+  for (const environment of ["staging", "production"] as const) {
+    expect(() => readConfiguration({ API_ENV: environment, DATABASE_URL })).toThrow(
+      "API_PUBLIC_URL is required outside local environments",
+    );
+    expect(() =>
+      readConfiguration({
+        API_ENV: environment,
+        DATABASE_URL,
+        API_PUBLIC_URL: "https://api.tallylane.test",
+      }),
+    ).not.toThrow();
+  }
+});
+
 it("protects Swagger UI, assets, and both raw document formats", async () => {
   const secret = "swagger-local-secret-for-the-http-contract-test-only";
   const app = await createApi({ API_ENV: "test", DATABASE_URL, SWAGGER_ACCESS_SECRET: secret });

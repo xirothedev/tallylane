@@ -9,15 +9,19 @@ import type {
   CreateStoredTransactionInput,
   ListTransactionsOptions,
   SepayConnectionRecord,
+  SepayCredentialDigests,
   SepayStore,
   StoredSepayTransaction,
 } from "./sepay.store.js";
-import type { SepayDirection, SepayTransaction } from "./sepay.normalize.js";
+import type { DuplicateReason, SepayDirection, TransactionIdentity } from "./sepay.normalize.js";
 
 type LedgerTransactionRow = Scalars<Models.public_LedgerTransaction>;
 type SepayConnectionRow = Scalars<Models.public_SepayConnection>;
 
-function formatConnection(row: SepayConnectionRow): SepayConnectionRecord {
+const TRANSACTION_MAX_ATTEMPTS = 6;
+const RETRYABLE_SQL_STATES = new Set(["40001", "40P01", "23505"]);
+
+function toConnectionRecord(row: SepayConnectionRow): SepayConnectionRecord {
   return {
     id: row.id,
     accountId: row.accountId,
@@ -31,10 +35,10 @@ function formatConnection(row: SepayConnectionRow): SepayConnectionRecord {
   };
 }
 
-function formatTransaction(row: LedgerTransactionRow): StoredSepayTransaction {
+function toStoredTransaction(row: LedgerTransactionRow): StoredSepayTransaction {
   return {
     id: row.id,
-    provider: "sepay",
+    provider: row.provider,
     providerTransactionId: row.providerTransactionId,
     bankCode: row.bankCode,
     accountNumber: row.accountNumber,
@@ -49,7 +53,7 @@ function formatTransaction(row: LedgerTransactionRow): StoredSepayTransaction {
     occurredAt: row.occurredAt,
     receivedAt: row.receivedAt.toISOString(),
     possibleDuplicateOfId: row.possibleDuplicateOfId,
-    possibleDuplicateReason: row.possibleDuplicateReason,
+    possibleDuplicateReason: row.possibleDuplicateReason as DuplicateReason | null,
   };
 }
 
@@ -60,7 +64,7 @@ export class PostgresSepayStore implements SepayStore {
   ) {}
 
   async transaction<T>(operation: (store: SepayStore) => Promise<T>): Promise<T> {
-    for (let attempt = 0; attempt < 6; attempt++) {
+    for (let attempt = 0; attempt < TRANSACTION_MAX_ATTEMPTS; attempt++) {
       try {
         return await this.database.client.transaction(
           (tx) => operation(new PostgresSepayStore(this.database, tx.orm)),
@@ -68,7 +72,7 @@ export class PostgresSepayStore implements SepayStore {
         );
       } catch (error) {
         const sqlState = (error as { sqlState?: unknown } | null)?.sqlState;
-        if (sqlState !== "40001" && sqlState !== "40P01" && sqlState !== "23505") throw error;
+        if (typeof sqlState !== "string" || !RETRYABLE_SQL_STATES.has(sqlState)) throw error;
         await new Promise((resolve) => setTimeout(resolve, 2 ** attempt));
       }
     }
@@ -83,32 +87,32 @@ export class PostgresSepayStore implements SepayStore {
       apiKeyHash: input.apiKeyHash,
       createdAt: input.createdAt,
     });
-    return formatConnection(row);
+    return toConnectionRecord(row);
   }
 
   async listConnections(accountId: string): Promise<SepayConnectionRecord[]> {
     const rows = await this.orm.public.SepayConnection.where({ accountId })
       .orderBy((c) => c.createdAt.desc())
       .all();
-    return rows.map(formatConnection);
+    return rows.map(toConnectionRecord);
   }
 
   async findConnection(accountId: string, id: string): Promise<SepayConnectionRecord | null> {
     const row = await this.orm.public.SepayConnection.where({ accountId, id }).first();
-    return row ? formatConnection(row) : null;
+    return row ? toConnectionRecord(row) : null;
   }
 
   async findConnectionByWebhookTokenHash(hash: string): Promise<SepayConnectionRecord | null> {
     const row = await this.orm.public.SepayConnection.where({ webhookTokenHash: hash })
       .where((c) => c.account.some((a) => a.deletionConfirmedAt.isNull()))
       .first();
-    return row ? formatConnection(row) : null;
+    return row ? toConnectionRecord(row) : null;
   }
 
   async rotateConnection(
     accountId: string,
     id: string,
-    credentials: { webhookTokenHash: string; apiKeyHash: string },
+    credentials: SepayCredentialDigests,
     rotatedAt: Date,
   ): Promise<SepayConnectionRecord | null> {
     const row = await this.orm.public.SepayConnection.where({
@@ -120,7 +124,7 @@ export class PostgresSepayStore implements SepayStore {
       apiKeyHash: credentials.apiKeyHash,
       rotatedAt,
     });
-    return row ? formatConnection(row) : null;
+    return row ? toConnectionRecord(row) : null;
   }
 
   async revokeConnection(accountId: string, id: string, revokedAt: Date): Promise<number> {
@@ -147,7 +151,18 @@ export class PostgresSepayStore implements SepayStore {
       provider,
       providerTransactionId,
     }).first();
-    return row ? formatTransaction(row) : null;
+    if (row) return toStoredTransaction(row);
+    const evidence = await this.orm.public.TransactionEvidence.where({
+      accountId,
+      provider,
+      providerTransactionId,
+    }).first();
+    if (!evidence) return null;
+    const linked = await this.orm.public.LedgerTransaction.where({
+      accountId,
+      id: evidence.transactionId,
+    }).first();
+    return linked ? toStoredTransaction(linked) : null;
   }
 
   async findTransactionByBankReferenceKey(
@@ -158,12 +173,12 @@ export class PostgresSepayStore implements SepayStore {
       accountId,
       bankReferenceKey,
     }).first();
-    return row ? formatTransaction(row) : null;
+    return row ? toStoredTransaction(row) : null;
   }
 
   async findPossibleDuplicateCandidates(
     accountId: string,
-    transaction: SepayTransaction,
+    transaction: TransactionIdentity,
   ): Promise<StoredSepayTransaction[]> {
     const hasAmountContext = !!transaction.direction && transaction.amountMinorUnits != null;
     const currency = transaction.currency ?? null;
@@ -187,9 +202,8 @@ export class PostgresSepayStore implements SepayStore {
       ),
     )
       .orderBy((t) => t.seq.desc())
-      .limit(20)
       .all();
-    return rows.map(formatTransaction);
+    return rows.map(toStoredTransaction);
   }
 
   async createTransaction(input: CreateStoredTransactionInput): Promise<StoredSepayTransaction> {
@@ -214,7 +228,7 @@ export class PostgresSepayStore implements SepayStore {
       possibleDuplicateReason: input.possibleDuplicateReason,
       receivedAt: input.receivedAt,
     });
-    return formatTransaction(row);
+    return toStoredTransaction(row);
   }
 
   async addEvidence(input: AddTransactionEvidenceInput): Promise<void> {
@@ -243,7 +257,7 @@ export class PostgresSepayStore implements SepayStore {
       .orderBy((t) => t.seq.desc())
       .limit(options.limit + 1)
       .all();
-    const items = rows.slice(0, options.limit).map(formatTransaction);
+    const items = rows.slice(0, options.limit).map(toStoredTransaction);
     return {
       items,
       next: rows.length > options.limit ? (rows[options.limit - 1]?.seq.toString() ?? null) : null,

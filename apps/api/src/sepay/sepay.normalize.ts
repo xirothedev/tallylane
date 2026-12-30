@@ -16,6 +16,10 @@ export type SepayTransaction = {
   occurredAt?: string | null;
 };
 
+export type TransactionIdentity = Omit<SepayTransaction, "provider"> & {
+  provider: string;
+};
+
 const BANK_ALIASES: Record<string, string> = {
   VCB: "VCB",
   VIETCOMBANK: "VCB",
@@ -129,27 +133,58 @@ function normalizeAmount(amount: bigint | null | undefined): string | null {
   return amount.toString();
 }
 
+type NormalizedIdentity = {
+  reference: string | null;
+  bank: string | null;
+  account: string | null;
+  direction: SepayDirection | null;
+  amount: string | null;
+  currency: string | null;
+};
+
+function normalizedIdentity(tx: TransactionIdentity): NormalizedIdentity {
+  return {
+    reference: normalizeBankReference(tx.referenceCode),
+    bank: normalizedBankCode(tx.bankCode),
+    account: normalizeAccount(tx.accountNumber),
+    direction: tx.direction ?? null,
+    amount: normalizeAmount(tx.amountMinorUnits),
+    currency: (tx.currency ?? "").trim().toUpperCase() || null,
+  };
+}
+
 export function sepayProviderKey(tx: Pick<SepayTransaction, "providerTransactionId">): string {
   return `sepay:${tx.providerTransactionId}`;
 }
 
-export function bankReferenceKey(tx: SepayTransaction): string | null {
-  const ref = normalizeBankReference(tx.referenceCode);
-  const bank = normalizedBankCode(tx.bankCode);
-  const account = normalizeAccount(tx.accountNumber);
-  const direction = tx.direction ?? null;
-  const amount = normalizeAmount(tx.amountMinorUnits);
-  const currency = (tx.currency ?? "").trim().toUpperCase() || null;
-  if (!ref || !bank || !account || !direction || !amount || !currency) return null;
-  return [bank, account, direction, amount, currency, ref].join(":");
+export function bankReferenceKey(tx: TransactionIdentity): string | null {
+  const identity = normalizedIdentity(tx);
+  if (
+    !identity.reference ||
+    !identity.bank ||
+    !identity.account ||
+    !identity.direction ||
+    !identity.amount ||
+    !identity.currency
+  ) {
+    return null;
+  }
+  return [
+    identity.bank,
+    identity.account,
+    identity.direction,
+    identity.amount,
+    identity.currency,
+    identity.reference,
+  ].join(":");
 }
 
-export function sepayBankReferenceKey(tx: SepayTransaction): string | null {
+export function sepayBankReferenceKey(tx: TransactionIdentity): string | null {
   const key = bankReferenceKey(tx);
   return key ? `sepay:${key}` : null;
 }
 
-export function sepayDedupKey(tx: SepayTransaction): {
+export function sepayDedupKey(tx: TransactionIdentity): {
   kind: "provider" | "bank_reference";
   value: string;
 } {
@@ -162,10 +197,29 @@ export type DuplicateDecision =
   | { kind: "duplicate"; reason: "provider_transaction_id" | "bank_reference" }
   | { kind: "possible"; reason: "amount_time_account" | "bank_reference_context" }
   | { kind: "distinct"; reason: "reference_conflict" | "insufficient_evidence" };
+export type DuplicateReason = DuplicateDecision["reason"];
+export type PossibleDuplicateReason = Extract<DuplicateDecision, { kind: "possible" }>["reason"];
+
+const LOCAL_DATETIME_PATTERN =
+  /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?$/;
+
+function occurredAtMilliseconds(value: string | null | undefined): number {
+  if (!value) return NaN;
+  const trimmed = value.trim();
+  const local = LOCAL_DATETIME_PATTERN.exec(trimmed);
+  if (local) {
+    const fraction = local[7] ? `.${local[7].padEnd(3, "0")}` : "";
+    // SePay transaction timestamps omit a zone and use Vietnam local time (UTC+7).
+    return Date.parse(
+      `${local[1]}-${local[2]}-${local[3]}T${local[4]}:${local[5]}:${local[6]}${fraction}+07:00`,
+    );
+  }
+  return Date.parse(trimmed);
+}
 
 export function sepayDuplicateDecision(
-  incoming: SepayTransaction,
-  existing: SepayTransaction,
+  incoming: TransactionIdentity,
+  existing: TransactionIdentity,
 ): DuplicateDecision {
   if (
     incoming.provider === existing.provider &&
@@ -174,26 +228,27 @@ export function sepayDuplicateDecision(
     return { kind: "duplicate", reason: "provider_transaction_id" };
   }
 
-  const inRef = normalizeBankReference(incoming.referenceCode);
-  const exRef = normalizeBankReference(existing.referenceCode);
-  const inBank = normalizedBankCode(incoming.bankCode);
-  const exBank = normalizedBankCode(existing.bankCode);
-  const inAccount = normalizeAccount(incoming.accountNumber);
-  const exAccount = normalizeAccount(existing.accountNumber);
-  const inAmount = normalizeAmount(incoming.amountMinorUnits);
-  const exAmount = normalizeAmount(existing.amountMinorUnits);
-  const inCurrency = (incoming.currency ?? "").trim().toUpperCase() || null;
-  const exCurrency = (existing.currency ?? "").trim().toUpperCase() || null;
+  const incomingIdentity = normalizedIdentity(incoming);
+  const existingIdentity = normalizedIdentity(existing);
   const sameDirection =
-    !!incoming.direction && !!existing.direction && incoming.direction === existing.direction;
+    !!incomingIdentity.direction && incomingIdentity.direction === existingIdentity.direction;
   const sameAmount =
-    !!inAmount && !!exAmount && inAmount === exAmount && !!inCurrency && inCurrency === exCurrency;
-  const sameAccount = !!inAccount && !!exAccount && inAccount === exAccount;
-  const sameBank = !!inBank && !!exBank && inBank === exBank;
-  const bankConflict = !!inBank && !!exBank && inBank !== exBank;
+    !!incomingIdentity.amount &&
+    incomingIdentity.amount === existingIdentity.amount &&
+    !!incomingIdentity.currency &&
+    incomingIdentity.currency === existingIdentity.currency;
+  const sameAccount =
+    !!incomingIdentity.account && incomingIdentity.account === existingIdentity.account;
+  const sameBank = !!incomingIdentity.bank && incomingIdentity.bank === existingIdentity.bank;
+  const bankConflict =
+    !!incomingIdentity.bank &&
+    !!existingIdentity.bank &&
+    incomingIdentity.bank !== existingIdentity.bank;
 
-  if (inRef && exRef) {
-    if (inRef !== exRef) return { kind: "distinct", reason: "reference_conflict" };
+  if (incomingIdentity.reference && existingIdentity.reference) {
+    if (incomingIdentity.reference !== existingIdentity.reference) {
+      return { kind: "distinct", reason: "reference_conflict" };
+    }
     if (sameDirection && sameAmount && sameAccount && sameBank) {
       return { kind: "duplicate", reason: "bank_reference" };
     }
@@ -202,11 +257,11 @@ export function sepayDuplicateDecision(
     return { kind: "possible", reason: "bank_reference_context" };
   }
 
-  const inTime = incoming.occurredAt ? Date.parse(incoming.occurredAt) : NaN;
-  const exTime = existing.occurredAt ? Date.parse(existing.occurredAt) : NaN;
+  const inTime = occurredAtMilliseconds(incoming.occurredAt);
+  const exTime = occurredAtMilliseconds(existing.occurredAt);
   const sameTime =
-    !Number.isFinite(inTime) ||
-    !Number.isFinite(exTime) ||
+    Number.isFinite(inTime) &&
+    Number.isFinite(exTime) &&
     Math.abs(inTime - exTime) <= 15 * 60 * 1000;
 
   // Without a complete reference context, only flag a possible duplicate for

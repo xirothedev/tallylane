@@ -3,6 +3,7 @@ import type { JsonValue } from "@prisma/orm-postgres/contract-types";
 import {
   transactionSchema,
   type SepayWebhookPayload,
+  type SepayWebhookReason,
   type Transaction,
   type TransactionsFeedQuery,
 } from "@tallylane/contracts";
@@ -14,11 +15,14 @@ import {
   normalizeBankReference,
   normalizedBankCode,
   sepayDuplicateDecision,
+  type PossibleDuplicateReason,
   type SepayDirection,
   type SepayTransaction,
 } from "./sepay.normalize.js";
 import {
   SEPAY_STORE,
+  type AddTransactionEvidenceInput,
+  type EvidenceMatchReason,
   type SepayConnectionRecord,
   type SepayStore,
   type StoredSepayTransaction,
@@ -26,12 +30,12 @@ import {
 
 export type { SepayWebhookPayload } from "@tallylane/contracts";
 
-const MAX_INT8 = 9_223_372_036_854_775_807n;
+const MAX_SIGNED_INT64 = 9_223_372_036_854_775_807n;
 
 export type IngestResult = {
   duplicate: boolean;
   possible: boolean;
-  reason?: string;
+  reason?: SepayWebhookReason;
   transactionId: string;
 };
 
@@ -45,12 +49,12 @@ function toMinorUnits(amount: unknown): bigint | null {
   if (typeof amount === "number") {
     if (!Number.isSafeInteger(amount) || amount < 0) return null;
     const value = BigInt(amount);
-    return value <= MAX_INT8 ? value : null;
+    return value <= MAX_SIGNED_INT64 ? value : null;
   }
   const raw = String(amount).trim();
   if (!/^[0-9]+$/.test(raw)) return null;
   const value = BigInt(raw);
-  return value <= MAX_INT8 ? value : null;
+  return value <= MAX_SIGNED_INT64 ? value : null;
 }
 
 function normalizeProviderId(id: SepayWebhookPayload["id"]): string | null {
@@ -88,7 +92,7 @@ function payloadJson(payload: SepayWebhookPayload): JsonValue {
   return JSON.parse(JSON.stringify(payload)) as JsonValue;
 }
 
-function formatTransaction(transaction: StoredSepayTransaction): Transaction {
+function toApiTransaction(transaction: StoredSepayTransaction): Transaction {
   return transactionSchema.parse({
     id: transaction.id,
     provider: transaction.provider,
@@ -131,7 +135,10 @@ export class SepayService {
     const receivedAt = this.clock();
 
     return this.store.transaction(async (store) => {
-      const evidence = (transactionId: string, matchReason: string) => ({
+      const evidence = (
+        transactionId: string,
+        matchReason: EvidenceMatchReason,
+      ): AddTransactionEvidenceInput => ({
         accountId: connection.accountId,
         transactionId,
         connectionId: connection.id,
@@ -141,6 +148,17 @@ export class SepayService {
         rawPayload,
         receivedAt,
       });
+      const duplicateResult = async (
+        transactionId: string,
+        reason: SepayWebhookReason,
+        recordEvidence = false,
+      ): Promise<IngestResult> => {
+        if (recordEvidence) {
+          await store.addEvidence(evidence(transactionId, "bank_reference_duplicate"));
+        }
+        await store.markWebhookReceived(connection.id, receivedAt);
+        return { duplicate: true, possible: false, reason, transactionId };
+      };
 
       const existingProvider = await store.findTransactionByProviderTransactionId(
         connection.accountId,
@@ -148,13 +166,7 @@ export class SepayService {
         transaction.providerTransactionId,
       );
       if (existingProvider) {
-        await store.markWebhookReceived(connection.id, receivedAt);
-        return {
-          duplicate: true,
-          possible: false,
-          reason: "provider_transaction_id",
-          transactionId: existingProvider.id,
-        };
+        return duplicateResult(existingProvider.id, "provider_transaction_id");
       }
 
       if (referenceKey) {
@@ -163,14 +175,7 @@ export class SepayService {
           referenceKey,
         );
         if (existingReference) {
-          await store.addEvidence(evidence(existingReference.id, "bank_reference_duplicate"));
-          await store.markWebhookReceived(connection.id, receivedAt);
-          return {
-            duplicate: true,
-            possible: false,
-            reason: "bank_reference",
-            transactionId: existingReference.id,
-          };
+          return duplicateResult(existingReference.id, "bank_reference", true);
         }
       }
 
@@ -178,18 +183,11 @@ export class SepayService {
         connection.accountId,
         transaction,
       );
-      let possible: { transactionId: string; reason: string } | undefined;
+      let possible: { transactionId: string; reason: PossibleDuplicateReason } | undefined;
       for (const candidate of candidates) {
         const decision = sepayDuplicateDecision(transaction, candidate);
         if (decision.kind === "duplicate") {
-          await store.addEvidence(evidence(candidate.id, "bank_reference_duplicate"));
-          await store.markWebhookReceived(connection.id, receivedAt);
-          return {
-            duplicate: true,
-            possible: false,
-            reason: decision.reason,
-            transactionId: candidate.id,
-          };
+          return duplicateResult(candidate.id, decision.reason, true);
         }
         if (decision.kind === "possible" && !possible) {
           possible = { transactionId: candidate.id, reason: decision.reason };
@@ -219,15 +217,11 @@ export class SepayService {
     session: SessionPrincipal,
     query: TransactionsFeedQuery,
   ): Promise<{ items: Transaction[]; next: string | null }> {
-    let cursor: bigint | undefined;
-    if (query.cursor !== undefined) {
-      cursor = BigInt(query.cursor);
-      if (cursor > MAX_INT8) throw new ApiError("INVALID_REQUEST");
-    }
+    const cursor = query.cursor === undefined ? undefined : BigInt(query.cursor);
     const { items, next } = await this.store.listTransactions(session.accountId, {
       cursor,
       limit: query.limit ?? 50,
     });
-    return { items: items.map(formatTransaction), next };
+    return { items: items.map(toApiTransaction), next };
   }
 }
