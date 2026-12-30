@@ -62,6 +62,9 @@
       try cache.markSePayStale()
       try cache.markAccountRecordsStale()
       XCTAssertTrue(try cache.hasStaleRows())
+      try cache.saveAccountChanges([], cursor: "1")
+      XCTAssertFalse(try cache.hasStaleAccountRows())
+      XCTAssertTrue(try cache.hasStaleSepayRows())
 
       let reopened = try ServerCache(in: folder)
       XCTAssertTrue(try reopened.hasStaleRows())
@@ -72,6 +75,32 @@
       XCTAssertNil(try reopened.transactionFeedCursor())
       XCTAssertNil(try reopened.accountFeedCursor())
       XCTAssertFalse(try reopened.hasStaleRows())
+    }
+
+    func testServerCacheTombstoneBlocksOlderLiveRevisionResurrection() throws {
+      let folder = temporaryDirectory()
+      defer { try? FileManager.default.removeItem(at: folder) }
+      let cache = try ServerCache(in: folder)
+      let work = try makeWorkRecord()
+      let tombstone = AccountDataRecord(
+        id: work.id,
+        kind: .work,
+        revision: 2,
+        payload: work.payload,
+        createdAt: work.createdAt,
+        updatedAt: Date(timeIntervalSince1970: 1_800_000_200),
+        deletedAt: Date(timeIntervalSince1970: 1_800_000_200)
+      )
+      try cache.saveAccountChanges(
+        [
+          AccountDataChange(seq: "1", record: work),
+          AccountDataChange(seq: "2", record: tombstone),
+          AccountDataChange(seq: "3", record: work),
+        ],
+        cursor: "3"
+      )
+      XCTAssertTrue(try cache.loadAccountRecords(kind: .work).isEmpty)
+      XCTAssertEqual(try cache.loadAccountTombstones()[.work]?[work.id], 2)
     }
 
     private func assertReopenedCache(

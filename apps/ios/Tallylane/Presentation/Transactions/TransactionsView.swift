@@ -101,6 +101,9 @@ struct TransactionsView: View {
       await server.refresh()
     }
     .refreshable { await server.refresh() }
+    .onServerCacheInvalidated {
+      server.resetAfterCacheInvalidation()
+    }
     .sheet(item: $selectedServerTransaction) { transaction in
       ServerTransactionDetailSheet(transaction: transaction, all: server.transactions)
         .presentationDetents([.medium, .large])
@@ -126,26 +129,23 @@ struct TransactionsView: View {
         Text("transactions.server.notConfigured")
           .foregroundStyle(.secondary)
       } else if server.isLoading && server.transactions.isEmpty {
-        HStack(spacing: 8) {
-          ProgressView()
-          Text("server.loading")
-            .foregroundStyle(.secondary)
-        }
+        ServerLoadingRow()
       } else if server.transactions.isEmpty && server.lastError == nil {
         Text("transactions.server.empty")
           .foregroundStyle(.secondary)
       }
       if let lastError = server.lastError, lastError != .notConfigured {
-        Label {
-          Text(LocalizedStringKey(lastError.messageKey))
-        } icon: {
-          Image(systemName: "exclamationmark.triangle")
-        }
-        .font(.footnote)
-        .foregroundStyle(.orange)
+        ServerErrorBanner(title: LocalizedStringKey(lastError.messageKey))
         if server.isConfigured {
           Button("transactions.server.retry") {
-            Task { await server.refresh() }
+            Task {
+              await server.refresh()
+              if server.lastError == nil {
+                ServerActionFeedback.success(locale.appString("transactions.server.refreshed"))
+              } else if server.lastError != .notConfigured {
+                ServerActionFeedback.failure()
+              }
+            }
           }
           .disabled(server.isLoading)
           .accessibilityIdentifier("transactions.server.retry")
@@ -154,9 +154,7 @@ struct TransactionsView: View {
       if server.usingCachedData
         || (!server.isConfigured && !server.transactions.isEmpty)
       {
-        Label("transactions.server.cached", systemImage: "wifi.slash")
-          .font(.footnote)
-          .foregroundStyle(.secondary)
+        ServerCachedBanner(title: "transactions.server.cached")
           .accessibilityIdentifier("transactions.server.cached")
       }
     } header: {
@@ -195,7 +193,15 @@ struct TransactionsView: View {
     if server.nextCursor != nil {
       Section {
         Button("transactions.server.loadMore") {
-          Task { await server.loadMoreTransactions() }
+          Task {
+            await server.loadMoreTransactions()
+            if server.lastError == nil {
+              ServerActionFeedback.selection(
+                locale.appString("transactions.server.loadedMore"))
+            } else if server.lastError != .notConfigured {
+              ServerActionFeedback.failure()
+            }
+          }
         }
         .disabled(server.isLoading)
         .accessibilityIdentifier("transactions.server.loadMore")

@@ -2,18 +2,30 @@ import Foundation
 
 /// Feature-flagged, incoming-only Bank Hub status.
 ///
-/// The contract keeps Bank Hub disabled and unverified in this phase; no bank or SePay
+/// The published contract keeps Bank Hub disabled and unverified in this phase; no bank or SePay
 /// provider is called.
 nonisolated struct BankHubStatus: Decodable, Equatable, Sendable {
+  enum Provider: String, Decodable, Sendable {
+    case bankHub = "bank_hub"
+  }
+
+  enum Mode: String, Decodable, Sendable {
+    case incomingOnly = "incoming_only"
+  }
+
+  enum Verification: String, Decodable, Sendable {
+    case unverified
+  }
+
   enum Reason: String, Decodable, Sendable {
     case disabled
     case contractTermsCoverageUnverified = "contract_terms_coverage_unverified"
   }
 
   let enabled: Bool
-  let provider: String
-  let mode: String
-  let verification: String
+  let provider: Provider
+  let mode: Mode
+  let verification: Verification
   let reason: Reason
 }
 

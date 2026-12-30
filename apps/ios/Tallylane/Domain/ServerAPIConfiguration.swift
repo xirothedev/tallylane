@@ -2,16 +2,26 @@ import Foundation
 
 /// Shared configuration for authenticated Tallylane server calls.
 ///
-/// App sign-in has not shipped yet, so Release builds stay unconfigured and show honest states;
-/// Debug builds use their own endpoint and synthetic test token overrides.
+/// App sign-in has not shipped yet, so Release builds stay unconfigured and show honest states.
+/// Debug builds use dedicated endpoint/token overrides, with the earlier Cloud Automation debug
+/// endpoint and test token accepted as compatibility fallbacks.
 nonisolated enum ServerAPIConfiguration {
   static let baseURLKey = "serverAPI.baseURL"
+  static let baseURLEnvironmentKey = "TALLYLANE_SERVER_API_BASE_URL"
+  static let tokenEnvironmentKey = "TALLYLANE_SERVER_TEST_ACCESS_TOKEN"
+  private static let legacyBaseURLKey = "cloudAutomation.baseURL"
+  private static let legacyBaseURLEnvironmentKey = "TALLYLANE_API_BASE_URL"
+  private static let legacyTokenEnvironmentKey = "TALLYLANE_TEST_ACCESS_TOKEN"
 
   static var baseURL: URL? {
     #if DEBUG
+      let defaults = UserDefaults.standard
+      let environment = ProcessInfo.processInfo.environment
       let value =
-        UserDefaults.standard.string(forKey: baseURLKey)
-        ?? ProcessInfo.processInfo.environment["TALLYLANE_SERVER_API_BASE_URL"]
+        defaults.string(forKey: baseURLKey)
+        ?? defaults.string(forKey: legacyBaseURLKey)
+        ?? environment[baseURLEnvironmentKey]
+        ?? environment[legacyBaseURLEnvironmentKey]
       if let value, let url = URL(string: value), url.scheme != nil, url.host != nil {
         return url
       }
@@ -43,7 +53,10 @@ nonisolated enum ServerAPIConfiguration {
   /// Synthetic test-session override for Debug builds until App sign-in ships.
   nonisolated struct ServerDebugAccessTokens: AccessTokenProviding {
     func accessToken() async throws -> String {
-      if let token = ProcessInfo.processInfo.environment["TALLYLANE_SERVER_TEST_ACCESS_TOKEN"],
+      let environment = ProcessInfo.processInfo.environment
+      if let token =
+        environment[ServerAPIConfiguration.tokenEnvironmentKey]
+        ?? environment["TALLYLANE_TEST_ACCESS_TOKEN"],
         !token.isEmpty
       {
         return token

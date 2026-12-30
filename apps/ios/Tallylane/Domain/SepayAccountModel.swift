@@ -48,7 +48,7 @@ final class SepayAccountModel {
       transactions = try cache.loadTransactions()
       nextCursor = try cache.transactionFeedCursor()
       lastSyncedAt = try cache.transactionSyncDate()
-      usingCachedData = !connections.isEmpty || !transactions.isEmpty
+      usingCachedData = try cache.hasStaleSepayRows()
     } catch {
       lastError = .failed
     }
@@ -100,7 +100,6 @@ final class SepayAccountModel {
       transactions.append(contentsOf: appended)
       nextCursor = page.next
       lastSyncedAt = Date()
-      usingCachedData = false
       lastError = nil
     } catch {
       fail(ServerRequestError(error))
@@ -117,14 +116,11 @@ final class SepayAccountModel {
     defer { isLoading = false }
     do {
       let issued = try await client.createConnection(label: label)
-      credentials = issued
-      connections = [issued.connection] + connections.filter { $0.id != issued.connection.id }
-      if let cache {
-        try cache.saveConnections(connections)
+      let updated = [issued.connection] + connections.filter { $0.id != issued.connection.id }
+      commitConnections(updated) {
+        self.connections = updated
+        self.credentials = issued
       }
-      lastSyncedAt = Date()
-      usingCachedData = false
-      lastError = nil
     } catch {
       fail(ServerRequestError(error))
     }
@@ -140,16 +136,13 @@ final class SepayAccountModel {
     defer { isLoading = false }
     do {
       let issued = try await client.rotateConnection(id: id)
-      credentials = issued
-      connections = connections.map {
+      let updated = connections.map {
         $0.id == issued.connection.id ? issued.connection : $0
       }
-      if let cache {
-        try cache.saveConnections(connections)
+      commitConnections(updated) {
+        self.connections = updated
+        self.credentials = issued
       }
-      lastSyncedAt = Date()
-      usingCachedData = false
-      lastError = nil
     } catch {
       fail(ServerRequestError(error))
     }
@@ -166,16 +159,12 @@ final class SepayAccountModel {
     do {
       try await client.revokeConnection(id: id)
       let updated = try await client.listConnections()
-      connections = updated
-      if credentials?.connection.id == id {
-        credentials = nil
+      commitConnections(updated) {
+        self.connections = updated
+        if self.credentials?.connection.id == id {
+          self.credentials = nil
+        }
       }
-      if let cache {
-        try cache.saveConnections(updated)
-      }
-      lastSyncedAt = Date()
-      usingCachedData = false
-      lastError = nil
     } catch {
       fail(ServerRequestError(error))
     }
@@ -183,6 +172,44 @@ final class SepayAccountModel {
 
   func clearCredentials() {
     credentials = nil
+  }
+
+  /// Drops in-memory views of cached data after a full Server cache invalidation elsewhere.
+  func resetAfterCacheInvalidation() {
+    connections = []
+    transactions = []
+    nextCursor = nil
+    credentials = nil
+    lastSyncedAt = nil
+    lastError = nil
+    usingCachedData = false
+  }
+
+  /// Persists the server-confirmed connection list before publishing success state.
+  ///
+  /// If cache persistence fails, the in-memory server response (including one-time credentials)
+  /// is still applied and the cache error is surfaced instead of announcing success.
+  private func commitConnections(
+    _ updated: [SepayConnection],
+    apply: () -> Void
+  ) {
+    do {
+      try persistConnections(updated)
+    } catch {
+      apply()
+      lastSyncedAt = Date()
+      fail(ServerRequestError(error))
+      return
+    }
+    apply()
+    lastSyncedAt = Date()
+    usingCachedData = false
+    lastError = nil
+  }
+
+  private func persistConnections(_ updated: [SepayConnection]) throws {
+    guard let cache else { return }
+    try cache.saveConnections(updated)
   }
 
   private func fail(_ error: ServerRequestError) {

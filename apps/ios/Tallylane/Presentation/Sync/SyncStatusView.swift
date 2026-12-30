@@ -22,17 +22,15 @@ struct SyncStatusView: View {
             .foregroundStyle(.secondary)
         }
         if let lastError = model.lastError, lastError != .notConfigured {
-          ServerErrorBanner(messageKey: lastError.messageKey)
+          ServerErrorBanner(title: LocalizedStringKey(lastError.messageKey))
           if model.isConfigured {
             Button("server.retry") {
               Task {
                 await model.refresh()
                 if model.lastError == nil {
-                  PrototypeHaptics.success()
-                  AccessibilityNotification.Announcement(locale.appString("sync.server.refreshed"))
-                    .post()
+                  ServerActionFeedback.success(locale.appString("sync.server.refreshed"))
                 } else {
-                  PrototypeHaptics.error()
+                  ServerActionFeedback.failure()
                 }
               }
             }
@@ -56,20 +54,21 @@ struct SyncStatusView: View {
           Task {
             await model.refresh()
             if model.lastError == nil {
-              PrototypeHaptics.success()
-              AccessibilityNotification.Announcement(locale.appString("sync.server.refreshed"))
-                .post()
+              ServerActionFeedback.success(locale.appString("sync.server.refreshed"))
             } else if model.lastError != .notConfigured {
-              PrototypeHaptics.error()
+              ServerActionFeedback.failure()
             }
           }
         }
         .disabled(!model.isConfigured || model.isRefreshing)
         .accessibilityIdentifier("sync.server.refresh")
         Button("sync.server.invalidate", role: .destructive) {
-          model.invalidateAll()
-          PrototypeHaptics.success()
-          AccessibilityNotification.Announcement(locale.appString("sync.server.invalidated")).post()
+          model.invalidateServerCache()
+          if model.lastError != nil {
+            ServerActionFeedback.failure()
+            return
+          }
+          ServerActionFeedback.success(locale.appString("sync.server.invalidated"))
           if model.isConfigured {
             Task { await model.refresh() }
           }

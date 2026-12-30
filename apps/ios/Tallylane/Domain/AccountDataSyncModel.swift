@@ -7,9 +7,12 @@ import Observation
 /// cached rows and resets the cursor so the next refresh replays the authoritative server log.
 @MainActor @Observable
 final class AccountDataSyncModel {
+  private static let initialCursor = "0"
+
   private let client: AccountDataAPIClient?
   private let cache: ServerCache?
   private var cursor: String?
+  private var tombstoneRevisions: [AccountDataType: [UUID: Int]] = [:]
 
   private(set) var recordsByKind: [AccountDataType: [AccountDataRecord]] = [:]
   private(set) var lastSyncedAt: Date?
@@ -43,9 +46,10 @@ final class AccountDataSyncModel {
     do {
       let records = try cache.loadAccountRecords()
       recordsByKind = Dictionary(grouping: records, by: \.kind)
+      tombstoneRevisions = try cache.loadAccountTombstones()
       cursor = try cache.accountFeedCursor()
       lastSyncedAt = try cache.accountSyncDate() ?? lastSyncedAt
-      usingCachedData = !records.isEmpty
+      usingCachedData = try cache.hasStaleAccountRows()
     } catch {
       lastError = .failed
     }
@@ -76,7 +80,7 @@ final class AccountDataSyncModel {
           break
         }
       }
-      let nextCursor = collected.last?.seq ?? currentCursor ?? "0"
+      let nextCursor = currentCursor ?? Self.initialCursor
       if let cache {
         try cache.saveAccountChanges(collected, cursor: nextCursor)
       }
@@ -95,52 +99,71 @@ final class AccountDataSyncModel {
   }
 
   func invalidate(kind: AccountDataType? = nil) {
-    try? cache?.invalidateAccountData(kind: kind)
-    if let kind {
-      recordsByKind[kind] = nil
-    } else {
-      recordsByKind = [:]
+    do {
+      try cache?.invalidateAccountData(kind: kind)
+      if let kind {
+        recordsByKind[kind] = nil
+        tombstoneRevisions[kind] = nil
+      } else {
+        recordsByKind = [:]
+        tombstoneRevisions = [:]
+      }
+      cursor = nil
+      lastSyncedAt = nil
+      usingCachedData = false
+      lastError = nil
+    } catch {
+      lastError = ServerRequestError(error)
     }
-    cursor = nil
-    lastSyncedAt = nil
-    usingCachedData = false
-    lastError = nil
   }
 
-  /// Clears every cached server dataset and cursor before reloading account data.
-  func invalidateAll() {
-    try? cache?.invalidateAll()
-    recordsByKind = [:]
-    cursor = nil
-    lastSyncedAt = nil
-    usingCachedData = false
-    lastError = nil
+  /// Clears every cached server dataset and cursor (including SePay cache rows) and notifies live
+  /// views so they drop their in-memory copies before the next server refresh.
+  func invalidateServerCache() {
+    do {
+      try cache?.invalidateAll()
+      recordsByKind = [:]
+      tombstoneRevisions = [:]
+      cursor = nil
+      lastSyncedAt = nil
+      usingCachedData = false
+      lastError = nil
+      NotificationCenter.default.post(name: .serverCacheDidInvalidateAll, object: nil)
+    } catch {
+      lastError = ServerRequestError(error)
+    }
   }
 
   private func applyToMemory(_ changes: [AccountDataChange]) {
     guard !changes.isEmpty else { return }
     var next = recordsByKind
+    var tombstones = tombstoneRevisions
     for change in changes {
       let record = change.record
-      var list = next[record.kind] ?? []
-      if let index = list.firstIndex(where: { $0.id == record.id }) {
-        guard record.revision > list[index].revision else { continue }
-        if record.deletedAt != nil {
-          list.remove(at: index)
-        } else {
-          list[index] = record
-        }
-      } else if record.deletedAt == nil {
-        list.append(record)
+      let live = next[record.kind]?.first { $0.id == record.id }
+      let tombstone = tombstones[record.kind]?[record.id]
+      let knownRevision = max(live?.revision ?? 0, tombstone ?? 0)
+      if record.deletedAt != nil {
+        guard record.revision >= knownRevision else { continue }
+        next[record.kind]?.removeAll { $0.id == record.id }
+        tombstones[record.kind, default: [:]][record.id] = record.revision
       } else {
-        continue
+        guard record.revision > knownRevision else { continue }
+        tombstones[record.kind]?[record.id] = nil
+        var list = next[record.kind] ?? []
+        if let index = list.firstIndex(where: { $0.id == record.id }) {
+          list[index] = record
+        } else {
+          list.append(record)
+        }
+        list.sort {
+          if $0.updatedAt != $1.updatedAt { return $0.updatedAt > $1.updatedAt }
+          return $0.id.uuidString < $1.id.uuidString
+        }
+        next[record.kind] = list
       }
-      list.sort {
-        if $0.updatedAt != $1.updatedAt { return $0.updatedAt > $1.updatedAt }
-        return $0.id.uuidString < $1.id.uuidString
-      }
-      next[record.kind] = list
     }
     recordsByKind = next
+    tombstoneRevisions = tombstones
   }
 }

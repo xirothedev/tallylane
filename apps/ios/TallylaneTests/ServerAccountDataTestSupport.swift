@@ -116,7 +116,7 @@
       let deletedAt: String?
     }
 
-    private let workID = feedUUID("99999999-9999-4999-8999-999999999999")
+    let workID = feedUUID("99999999-9999-4999-8999-999999999999")
     private let artifactID = feedUUID("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
     private var entries: [Entry] = []
 
@@ -139,6 +139,19 @@
           seq: "3", kind: "work", recordID: workID, revision: 2,
           payload: #"{"title":"Renamed"}"#, updatedAt: "2026-12-30T10:03:00.000Z",
           deletedAt: nil))
+      entries.append(
+        Entry(
+          seq: "4", kind: "work", recordID: workID, revision: 1,
+          payload: #"{"title":"Stale"}"#, updatedAt: "2026-12-30T10:04:00.000Z",
+          deletedAt: nil))
+    }
+
+    func appendTombstoneThenOlderWorkRevision() {
+      entries.append(
+        Entry(
+          seq: "3", kind: "work", recordID: workID, revision: 2,
+          payload: #"{"title":"First"}"#, updatedAt: "2026-12-30T10:03:00.000Z",
+          deletedAt: "2026-12-30T10:03:00.000Z"))
       entries.append(
         Entry(
           seq: "4", kind: "work", recordID: workID, revision: 1,

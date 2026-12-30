@@ -1,6 +1,6 @@
 # Tallylane product and source boundaries
 
-> **Direction update (2026-12-30, [ADR 0026](docs/adr/0026-server-first-account-data-and-bank-hub.md)):** Account-scoped Work, Inbox, Chat, Automation, Memory, and Artifact records are **Server account data**; the app requires network access and keeps only a **Server cache** with persisted stale and invalidation states. Earlier iCloud/Google Drive and client-encrypted hosted-sync directions (including [ADR 0016](docs/adr/0016-opt-in-tallylane-hosted-encrypted-sync.md)) are deprecated for account data. No end-to-end-encryption or provider-managed protection claim is made for Server account data. Server-side retention, deletion cascade, cross-border/data-residency, and legal gates require review before real user data.
+> **Direction update (2026-12-30, [ADR 0026](docs/adr/0026-server-first-account-data-and-bank-hub.md)):** Account-scoped Work, Inbox, Chat, Automation, Memory, and Artifact records are **Server account data**; the app requires network access and keeps only a **Server cache** with a persisted stale marker and user invalidation. Earlier iCloud/Google Drive and client-encrypted hosted-sync directions (including [ADR 0016](docs/adr/0016-opt-in-tallylane-hosted-encrypted-sync.md)) are deprecated for account data. No end-to-end-encryption or provider-managed protection claim is made for Server account data. Server-side retention, deletion cascade, cross-border/data-residency, and legal gates require review before real user data.
 
 The earlier provider-managed and hosted-encrypted sync decisions below are retained as historical boundaries, not approved legal conclusions for the Server account data direction. Provider permissions, lawful basis, disclosures, data scope, and release gates remain unresolved.
 
@@ -80,12 +80,12 @@ the current primary rules and cross-checks the supplementary checklist.
 | --- | --- | --- |
 | App Store 2.5.1 / 2.5.2 / 2.5.19 | [V-doc] rules, [I] application | Public APIs, data-only automation, full disclosure, and removal of unsupported release paths |
 | App Store 3.2.1(viii), 5.1.1(ix) | [V-original]/[I] | Tracking/education positioning, publishing entity and account |
-| Privacy policy, Support URL and privacy label | [V-source] Internal privacy notice in the app and on the landing site. [U] Public policy, publisher, support contact, and App Store Connect declarations | Public live URLs and in-app links, server account/transaction data, Server cache, SDKs, lookup, support/export |
+| Privacy policy, Support URL and privacy label | [V-source] Internal privacy notice in the app and on the landing site. [U] Public policy, publisher, support contact, and App Store Connect declarations | Public live URLs and in-app links, Server account data, transaction data, Server cache, SDKs, lookup, support/export |
 | Privacy manifest | [V-source] App-owned UserDefaults reason is declared. [U] Final signed artifact and App Store Connect validation | Required-reason APIs, included SDK manifests/signatures, and merged archive privacy report |
 | AI classification in Vietnam | [U] no legal counsel opinion yet | Applicable law, classification before use and when functionality changes |
 | Personal and sensitive financial data | [S]/[U] for some original provisions | Grounds for processing, data deletion, impact assessment, cross-border transfers if any |
 | Educational content / advice | Product boundary approved; legal status [U] | Vietnamese wording, refusals, AI labels, sources, and markets |
-| Deletion and sync | [I] requirements | Server account-data deletion cascade, Server cache invalidation and derived-data deletion; cache refresh must not restore deleted records; earlier hosted encrypted sync is deprecated |
+| Deletion and sync | [I] requirements | Server account data deletion cascade, Server cache invalidation and derived-data deletion; cache refresh must not restore deleted records; earlier hosted encrypted sync is deprecated |
 | International release | Not the initial market | US/EU laws and conditions, languages, pricing, and source data |
 
 Legal quotations in the prompt are preserved research evidence, not legal validation by this context-building session. Verification work and owners are listed in [TODO.md](TODO.md).

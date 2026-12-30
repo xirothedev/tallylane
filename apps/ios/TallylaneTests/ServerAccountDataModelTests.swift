@@ -31,6 +31,15 @@
       XCTAssertTrue(offline.usingCachedData)
       XCTAssertEqual(offline.transactions.count, 1)
       XCTAssertTrue(try cache.hasStaleRows())
+
+      let reopened = SepayAccountModel(client: SepayAPIClient(api: api), cache: cache)
+      reopened.loadCache()
+      XCTAssertTrue(reopened.usingCachedData)
+      transport.failing = false
+      await reopened.refresh()
+      XCTAssertNil(reopened.lastError)
+      XCTAssertFalse(reopened.usingCachedData)
+      XCTAssertFalse(try cache.hasStaleRows())
     }
 
     @MainActor
@@ -89,6 +98,55 @@
       XCTAssertEqual(work.revision, 2)
       XCTAssertEqual(work.payload["title"], .string("Renamed"))
       XCTAssertEqual(try cache.accountFeedCursor(), "4")
+    }
+
+    @MainActor
+    func testAccountDataSyncModelIgnoresOlderRevisionAfterTombstone() async throws {
+      let folder = temporaryDirectory()
+      defer { try? FileManager.default.removeItem(at: folder) }
+      let cache = try ServerCache(in: folder)
+      let server = FeedServer()
+      let model = AccountDataSyncModel(
+        client: AccountDataAPIClient(
+          api: ServerAPIClient(
+            baseURL: ServerAccountDataTestSupport.baseURL,
+            tokens: ServerAccountDataStaticTokens("test-token"),
+            transport: FeedTransport(server: server)
+          )
+        ),
+        cache: cache
+      )
+      await model.refresh()
+      server.appendTombstoneThenOlderWorkRevision()
+      await model.refresh()
+      XCTAssertTrue(model.records(for: .work).isEmpty)
+      XCTAssertTrue(try cache.loadAccountRecords(kind: .work).isEmpty)
+      XCTAssertEqual(try cache.loadAccountTombstones()[.work]?[server.workID], 2)
+      XCTAssertEqual(try cache.accountFeedCursor(), "4")
+    }
+
+    @MainActor
+    func testAccountDataSyncModelRestoresPersistedStaleMarkerAndClearsItOnSuccess() async throws {
+      let folder = temporaryDirectory()
+      defer { try? FileManager.default.removeItem(at: folder) }
+      let cache = try ServerCache(in: folder)
+      let server = FeedServer()
+      let api = ServerAPIClient(
+        baseURL: ServerAccountDataTestSupport.baseURL,
+        tokens: ServerAccountDataStaticTokens("test-token"),
+        transport: FeedTransport(server: server)
+      )
+      let first = AccountDataSyncModel(client: AccountDataAPIClient(api: api), cache: cache)
+      await first.refresh()
+      try cache.markAccountRecordsStale()
+
+      let reopened = AccountDataSyncModel(client: AccountDataAPIClient(api: api), cache: cache)
+      reopened.loadCache()
+      XCTAssertTrue(reopened.usingCachedData)
+      await reopened.refresh()
+      XCTAssertNil(reopened.lastError)
+      XCTAssertFalse(reopened.usingCachedData)
+      XCTAssertFalse(try cache.hasStaleAccountRows())
     }
 
     @MainActor

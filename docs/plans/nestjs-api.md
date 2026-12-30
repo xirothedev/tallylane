@@ -184,12 +184,12 @@ Prefer maintained libraries with compatible licenses and confirmed behavior on p
 
 Preserve existing v1 clients and run the full regression suite after each slice. New route names below are implementation targets. The generated [OpenAPI contract](../../packages/contracts/openapi.v1.json) becomes authoritative as each route ships. Keep development, sandbox staging and production identities, credentials, databases, buckets, analytics datasets and URLs isolated.
 
-### Server-first account data and flag-only Bank Hub (implemented 2026-12-30)
+### Server account data and flag-only Bank Hub (implemented 2026-12-30)
 
 - `GET/POST /v1/me/account-data`: list active records (optional `kind`) or create a revision-1 record with a payload. Return `no-store`.
-- `GET /v1/me/account-data/changes`: replay account-scoped changes after `cursor` with optional `kind` and bounded `limit`; return the next cursor and tombstones.
+- `GET /v1/me/account-data/changes`: replay account-scoped changes after `cursor` with optional `kind` and bounded `limit`; return the next cursor and tombstones, echoing the requested cursor on an empty page when one was supplied.
 - `GET/PUT/DELETE /v1/me/account-data/:kind/:id`: read or mutate a record. Updates require `baseRevision` and return `409` on stale writes; deletes use `X-Base-Revision`, are idempotent soft tombstones, and remain in the feed.
-- `GET /v1/me/bank-hub/status`: return `enabled`, `provider: "bank_hub"`, `mode: "incoming_only"`, `verification: "unverified"|"verified"`, and a reason; `BANK_HUB_ENABLED` defaults to `false` and cannot enable Bank Hub until verification evidence updates the adapter. No provider calls.
+- `GET /v1/me/bank-hub/status`: return `enabled: false`, `provider: "bank_hub"`, `mode: "incoming_only"`, `verification: "unverified"`, and reason `disabled` or `contract_terms_coverage_unverified`; `BANK_HUB_ENABLED` defaults to `false` and only switches the reported reason until verification evidence updates the adapter and published contract. No provider calls.
 - Writes serialize per account through a row lock, recheck the session, and cascade account deletion to records/changes. [Server account data ADR](../adr/0026-server-first-account-data-and-bank-hub.md)
 
 ### Milestone 4 · Provider adapters and Swagger

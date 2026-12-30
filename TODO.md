@@ -21,7 +21,7 @@ The iPhone/iPad UI approval gate does not by itself validate Foundation Models, 
 - [x] Persist SePay webhook events in Postgres (idempotent by provider transaction id / bank reference).
 - [x] Add authenticated client endpoint/feed for normalized transactions.
 - [ ] Verify SePay webhook signature/secret scheme in production config (server-side only).
-- [x] Build iOS authenticated server client, durable GRDB Server cache, SePay connection UI (one-time URL + API key copy), server transaction list by source with possible-duplicate review, and server account-data sync status UI; simulator tests cover client/cache/model seams.
+- [x] Build iOS authenticated server client, durable GRDB Server cache, SePay connection UI (one-time URL + API key copy), server-sourced transaction list by source with possible-duplicate review, and Server account data sync status UI; simulator tests cover client/cache/model seams.
 - [ ] Complete owner UI review and real-device verification of SePay/transactions/sync screens; real SePay webhook secret/signature verification remains production-only.
 - [x] Model Bank Hub behind default-off `BANK_HUB_ENABLED` with authenticated status route returning incoming-only/unverified state and no provider calls.
 - [ ] Verify Bank Hub "incoming only" banks, partner terms, contract/pricing, retention, and legal/security review before support; keep disabled until then.

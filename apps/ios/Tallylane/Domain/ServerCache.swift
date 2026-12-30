@@ -1,6 +1,12 @@
 import Foundation
 import GRDB
 
+nonisolated extension Notification.Name {
+  /// Posted after the complete Server cache is invalidated.
+  static let serverCacheDidInvalidateAll = Notification.Name(
+    "dev.xirothedev.tallylane.serverCacheDidInvalidateAll")
+}
+
 /// Durable **Server cache** for account and transaction data.
 ///
 /// Network remains required to refresh account data. Cached rows are only a last-known view and
@@ -129,19 +135,14 @@ nonisolated struct ServerCache {
     try database.write { connection in
       for change in changes {
         let record = change.record
-        if record.deletedAt != nil {
-          try connection.execute(
-            sql: "DELETE FROM account_records WHERE kind = ? AND id = ? AND revision <= ?",
-            arguments: [record.kind.rawValue, record.id.uuidString, record.revision])
-          continue
-        }
         let payload = try ServerJSON.encode(record)
+        let deleted = record.deletedAt == nil ? 0 : 1
         try connection.execute(
           sql: """
             INSERT INTO account_records (
               kind, id, payload, revision, deleted, updated_at, stale
             )
-            VALUES (?, ?, ?, ?, 0, ?, 0)
+            VALUES (?, ?, ?, ?, ?, ?, 0)
             ON CONFLICT(kind, id) DO UPDATE SET
               payload = excluded.payload,
               revision = excluded.revision,
@@ -151,10 +152,11 @@ nonisolated struct ServerCache {
             WHERE excluded.revision >= account_records.revision
             """,
           arguments: [
-            record.kind.rawValue, record.id.uuidString, payload, record.revision,
+            record.kind.rawValue, record.id.uuidString, payload, record.revision, deleted,
             record.updatedAt.timeIntervalSince1970,
           ])
       }
+      try connection.execute(sql: "UPDATE account_records SET stale = 0")
       if let cursor {
         try connection.execute(
           sql: """
@@ -207,6 +209,28 @@ nonisolated struct ServerCache {
     }
   }
 
+}
+
+nonisolated extension ServerCache {
+  func loadAccountTombstones() throws -> [AccountDataType: [UUID: Int]] {
+    try database.read { connection in
+      let rows = try Row.fetchAll(
+        connection,
+        sql: "SELECT kind, id, revision FROM account_records WHERE deleted = 1")
+      var tombstones: [AccountDataType: [UUID: Int]] = [:]
+      for row in rows {
+        let kindRaw: String = row["kind"]
+        let idRaw: String = row["id"]
+        let revision: Int = row["revision"]
+        guard let kind = AccountDataType(rawValue: kindRaw), let id = UUID(uuidString: idRaw) else {
+          continue
+        }
+        tombstones[kind, default: [:]][id] = revision
+      }
+      return tombstones
+    }
+  }
+
   func markSePayStale() throws {
     try database.write { connection in
       try connection.execute(sql: "UPDATE sepay_connections SET stale = 1")
@@ -216,7 +240,7 @@ nonisolated struct ServerCache {
 
   func markAccountRecordsStale() throws {
     try database.write { connection in
-      try connection.execute(sql: "UPDATE account_records SET stale = 1")
+      try connection.execute(sql: "UPDATE account_records SET stale = 1 WHERE deleted = 0")
     }
   }
 
@@ -228,8 +252,31 @@ nonisolated struct ServerCache {
           sql: """
             SELECT (SELECT COUNT(*) FROM sepay_connections WHERE stale = 1)
                  + (SELECT COUNT(*) FROM sepay_transactions WHERE stale = 1)
-                 + (SELECT COUNT(*) FROM account_records WHERE stale = 1)
+                 + (SELECT COUNT(*) FROM account_records WHERE deleted = 0 AND stale = 1)
             """) ?? 0
+      return count > 0
+    }
+  }
+
+  func hasStaleSepayRows() throws -> Bool {
+    try database.read { connection in
+      let count =
+        try Int.fetchOne(
+          connection,
+          sql: """
+            SELECT (SELECT COUNT(*) FROM sepay_connections WHERE stale = 1)
+                 + (SELECT COUNT(*) FROM sepay_transactions WHERE stale = 1)
+            """) ?? 0
+      return count > 0
+    }
+  }
+
+  func hasStaleAccountRows() throws -> Bool {
+    try database.read { connection in
+      let count =
+        try Int.fetchOne(
+          connection,
+          sql: "SELECT COUNT(*) FROM account_records WHERE deleted = 0 AND stale = 1") ?? 0
       return count > 0
     }
   }
@@ -259,9 +306,6 @@ nonisolated struct ServerCache {
       try connection.execute(sql: "DELETE FROM account_feed_state")
     }
   }
-}
-
-nonisolated extension ServerCache {
   private static func upsertSepayFeedState(
     _ connection: Database,
     nextCursor: String?,
@@ -326,9 +370,9 @@ nonisolated extension ServerCache {
     migrator.registerMigration("serverCache.v2") { connection in
       try connection.execute(
         sql: """
-          ALTER TABLE sepay_connections ADD COLUMN stale INTEGER NOT NULL DEFAULT 0;
-          ALTER TABLE sepay_transactions ADD COLUMN stale INTEGER NOT NULL DEFAULT 0;
-          ALTER TABLE account_records ADD COLUMN stale INTEGER NOT NULL DEFAULT 0;
+          ALTER TABLE sepay_connections ADD COLUMN stale INTEGER NOT NULL DEFAULT 1;
+          ALTER TABLE sepay_transactions ADD COLUMN stale INTEGER NOT NULL DEFAULT 1;
+          ALTER TABLE account_records ADD COLUMN stale INTEGER NOT NULL DEFAULT 1;
           """)
     }
     try migrator.migrate(database)

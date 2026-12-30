@@ -61,7 +61,7 @@ xcodebuild -project apps/ios/Tallylane.xcodeproj -scheme Tallylane \
   -jobs 1 -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO build
 ```
 
-Run tests sequentially on one installed simulator at a time; reuse the corresponding `DerivedData` when possible. Simulator builds do not require a signing team with the override shown. A physical device requires an appropriate signing configuration and remains unverified. See [device findings](docs/DEVICE-FINDINGS.md) for the observed scaffold results and [TODO.md](TODO.md) for remaining milestones.
+Run tests sequentially on one installed simulator at a time; reuse the corresponding `DerivedData` when possible. Simulator builds do not require a signing team with the override shown. A physical device requires an appropriate signing configuration and remains unverified. Debug builds configure authenticated Server calls with `TALLYLANE_SERVER_API_BASE_URL` (or `UserDefaults` key `serverAPI.baseURL`) and `TALLYLANE_SERVER_TEST_ACCESS_TOKEN`; legacy `TALLYLANE_API_BASE_URL`, `cloudAutomation.baseURL`, and `TALLYLANE_TEST_ACCESS_TOKEN` remain compatibility fallbacks. Release builds stay unconfigured until App sign-in ships. See [device findings](docs/DEVICE-FINDINGS.md) for the observed scaffold results and [TODO.md](TODO.md) for remaining milestones.
 
 ### Git hooks
 

@@ -26,7 +26,7 @@ struct SepaySettingsView: View {
           ServerLoadingRow()
         }
         if let lastError = model.lastError, lastError != .notConfigured {
-          ServerErrorBanner(messageKey: lastError.messageKey)
+          ServerErrorBanner(title: LocalizedStringKey(lastError.messageKey))
         }
         if model.usingCachedData {
           ServerCachedBanner(title: "transactions.server.cached")
@@ -39,12 +39,11 @@ struct SepaySettingsView: View {
           let trimmed = label.trimmingCharacters(in: .whitespacesAndNewlines)
           Task {
             await model.createConnection(label: trimmed.isEmpty ? nil : trimmed)
-            if model.credentials != nil {
+            if model.lastError == nil, model.credentials != nil {
               label = ""
-              PrototypeHaptics.success()
-              AccessibilityNotification.Announcement(locale.appString("sepay.created")).post()
+              ServerActionFeedback.success(locale.appString("sepay.created"))
             } else if model.lastError != nil, model.lastError != .notConfigured {
-              PrototypeHaptics.error()
+              ServerActionFeedback.failure()
             }
           }
         }
@@ -70,8 +69,7 @@ struct SepaySettingsView: View {
           Button(copiedField == "url" ? "sepay.copied" : "sepay.copyWebhook") {
             UIPasteboard.general.string = credentials.webhookURL.absoluteString
             copiedField = "url"
-            PrototypeHaptics.success()
-            AccessibilityNotification.Announcement(locale.appString("sepay.copied")).post()
+            ServerActionFeedback.success(locale.appString("sepay.copied"))
           }
           .accessibilityIdentifier("sepay.copy.webhook")
           LabeledContent("sepay.apiKey") {
@@ -83,8 +81,7 @@ struct SepaySettingsView: View {
           Button(copiedField == "key" ? "sepay.copied" : "sepay.copyApiKey") {
             UIPasteboard.general.string = credentials.apiKey
             copiedField = "key"
-            PrototypeHaptics.success()
-            AccessibilityNotification.Announcement(locale.appString("sepay.copied")).post()
+            ServerActionFeedback.success(locale.appString("sepay.copied"))
           }
           .accessibilityIdentifier("sepay.copy.key")
           Button("sepay.hideCredentials", role: .cancel) {
@@ -148,12 +145,12 @@ struct SepaySettingsView: View {
                   Button("sepay.rotate") {
                     Task {
                       await model.rotateConnection(id: connection.id)
-                      if model.credentials?.connection.id == connection.id {
-                        PrototypeHaptics.success()
-                        AccessibilityNotification.Announcement(locale.appString("sepay.rotated"))
-                          .post()
+                      if model.lastError == nil,
+                        model.credentials?.connection.id == connection.id
+                      {
+                        ServerActionFeedback.success(locale.appString("sepay.rotated"))
                       } else if model.lastError != nil, model.lastError != .notConfigured {
-                        PrototypeHaptics.error()
+                        ServerActionFeedback.failure()
                       }
                     }
                   }
@@ -189,6 +186,9 @@ struct SepaySettingsView: View {
       await model.refresh()
     }
     .refreshable { await model.refresh() }
+    .onServerCacheInvalidated {
+      model.resetAfterCacheInvalidation()
+    }
     .confirmationDialog(
       "sepay.revoke.confirm",
       isPresented: confirmingRevoke,
@@ -200,10 +200,9 @@ struct SepaySettingsView: View {
         Task {
           await model.revokeConnection(id: revokeID)
           if model.lastError == nil {
-            PrototypeHaptics.success()
-            AccessibilityNotification.Announcement(locale.appString("sepay.revoked")).post()
+            ServerActionFeedback.success(locale.appString("sepay.revoked"))
           } else if model.lastError != .notConfigured {
-            PrototypeHaptics.error()
+            ServerActionFeedback.failure()
           }
         }
       }
