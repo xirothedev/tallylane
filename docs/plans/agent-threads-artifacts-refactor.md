@@ -117,7 +117,7 @@ Acceptance: unit tests for threshold boundary/fallback, thread creation/completi
 
 ### Stage 3 — Composer, conversation components, welcome, and thread UI
 
-Status: iPhone and iPad 27.2 Simulator UI for welcome, compact composer, question/review cards, and thread chip → reply → summary passed. The iPad thread panel composer is identified as `chat.thread.composer`. Light and dark screenshots of Work, Agent, and Artifacts passed on iPhone and iPad on 2026-12-29. Spoken VoiceOver remains unverified.
+Status: iPhone and iPad 27.2 Simulator UI for welcome, compact composer, question/review cards, and thread chip → reply → summary passed. The iPad thread panel composer is identified as `chat.thread.composer`. Light and dark screenshots of Work, Agent, and Artifacts passed on iPhone and iPad on 2026-12-29. On 2026-12-30, Simulator VoiceOver focus was observed after starting `VoiceOverTouch`. Spoken VoiceOver audio remains unverified.
 
 Outcomes:
 - Rebuild the composer as compact pill + `+` popup matching reference layout with Tallylane tokens; removable context/Automation chips; contextual placeholder; preserve marked-text guards, draft retention, keyboard send, keyboard-hide control. Remove always-visible cloud/cancel clutter; put Cloud AI choice in the Automation chip/menu as appropriate.
@@ -162,7 +162,7 @@ Outcomes:
 
 ### Stage 7 — Real AFM QA, regression, accessibility, and evidence
 
-Status: The 2026-12-29 Simulator pass covered iPhone and iPad light/dark screenshots, the Artifact page on wide iPad, synthetic manual-entry UI, file attach, accessibility audits, and the wide iPad prototype layout. Foundation Models inference on this Simulator is unavailable despite `isAvailable`. This Mac is macOS 26.6.2, so the Mac harness reports `osTooOld` and does not attempt inference. Spoken VoiceOver and physical-device Foundation Models remain unverified. See [DEVICE-FINDINGS](../DEVICE-FINDINGS.md).
+Status: The 2026-12-29 Simulator pass covered iPhone and iPad light/dark screenshots, the Artifact page on wide iPad, synthetic manual-entry UI, file attach, accessibility audits, and the wide iPad prototype layout. Foundation Models inference on this Simulator is unavailable despite `isAvailable`. This Mac is macOS 26.6.2, so the Mac harness reports `osTooOld` and does not attempt inference. On 2026-12-30, Simulator VoiceOver focus was observed. Spoken VoiceOver audio and physical-device Foundation Models remain unverified. See [DEVICE-FINDINGS](../DEVICE-FINDINGS.md).
 
 Outcomes:
 - Run real Apple Foundation Models paths on Simulator for thread orchestration/complexity/todo tool flow and automation draft intake where availability permits; record SDK/simulator/locale, actual outcomes, and any [U] gaps.
