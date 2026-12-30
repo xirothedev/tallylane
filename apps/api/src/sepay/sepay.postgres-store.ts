@@ -1,4 +1,4 @@
-import { and, or } from "@prisma/orm-postgres/orm-client";
+import { and } from "@prisma/orm-postgres/orm-client";
 import type { Scalars } from "@prisma/orm-postgres/components/runtime";
 import type { Models } from "../prisma/contract.d.js";
 import { Database } from "../database.js";
@@ -13,13 +13,18 @@ import type {
   SepayStore,
   StoredSepayTransaction,
 } from "./sepay.store.js";
-import type { DuplicateReason, SepayDirection, TransactionIdentity } from "./sepay.normalize.js";
+import type {
+  PossibleDuplicateReason,
+  SepayDirection,
+  TransactionIdentity,
+} from "./sepay.normalize.js";
 
 type LedgerTransactionRow = Scalars<Models.public_LedgerTransaction>;
 type SepayConnectionRow = Scalars<Models.public_SepayConnection>;
 
 const TRANSACTION_MAX_ATTEMPTS = 6;
 const RETRYABLE_SQL_STATES = new Set(["40001", "40P01", "23505"]);
+const AMOUNT_CANDIDATE_LIMIT = 50;
 
 function toConnectionRecord(row: SepayConnectionRow): SepayConnectionRecord {
   return {
@@ -53,7 +58,7 @@ function toStoredTransaction(row: LedgerTransactionRow): StoredSepayTransaction 
     occurredAt: row.occurredAt,
     receivedAt: row.receivedAt.toISOString(),
     possibleDuplicateOfId: row.possibleDuplicateOfId,
-    possibleDuplicateReason: row.possibleDuplicateReason as DuplicateReason | null,
+    possibleDuplicateReason: row.possibleDuplicateReason as PossibleDuplicateReason | null,
   };
 }
 
@@ -184,26 +189,32 @@ export class PostgresSepayStore implements SepayStore {
     const currency = transaction.currency ?? null;
     const reference = transaction.referenceCode ?? null;
     if (!hasAmountContext && !reference) return [];
-    const rows = await this.orm.public.LedgerTransaction.where((t) =>
-      and(
-        t.accountId.eq(accountId),
-        or(
-          ...(hasAmountContext
-            ? [
-                and(
-                  t.direction.eq(transaction.direction!),
-                  t.amountMinorUnits.eq(transaction.amountMinorUnits!),
-                  currency === null ? t.currency.isNull() : t.currency.eq(currency),
-                ),
-              ]
-            : []),
-          ...(reference === null ? [] : [t.referenceCode.eq(reference)]),
+    const candidates = new Map<string, StoredSepayTransaction>();
+    if (reference !== null) {
+      const referenceRows = await this.orm.public.LedgerTransaction.where((t) =>
+        and(t.accountId.eq(accountId), t.referenceCode.eq(reference)),
+      )
+        .orderBy((t) => t.seq.desc())
+        .all();
+      for (const row of referenceRows) candidates.set(row.id, toStoredTransaction(row));
+    }
+    if (hasAmountContext) {
+      const amountRows = await this.orm.public.LedgerTransaction.where((t) =>
+        and(
+          t.accountId.eq(accountId),
+          t.direction.eq(transaction.direction!),
+          t.amountMinorUnits.eq(transaction.amountMinorUnits!),
+          currency === null ? t.currency.isNull() : t.currency.eq(currency),
         ),
-      ),
-    )
-      .orderBy((t) => t.seq.desc())
-      .all();
-    return rows.map(toStoredTransaction);
+      )
+        .orderBy((t) => t.seq.desc())
+        .limit(AMOUNT_CANDIDATE_LIMIT)
+        .all();
+      for (const row of amountRows) {
+        if (!candidates.has(row.id)) candidates.set(row.id, toStoredTransaction(row));
+      }
+    }
+    return [...candidates.values()];
   }
 
   async createTransaction(input: CreateStoredTransactionInput): Promise<StoredSepayTransaction> {

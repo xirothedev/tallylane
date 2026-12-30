@@ -153,6 +153,12 @@ function normalizedIdentity(tx: TransactionIdentity): NormalizedIdentity {
   };
 }
 
+export function providerTransactionKey(
+  tx: Pick<TransactionIdentity, "provider" | "providerTransactionId">,
+): string {
+  return `${tx.provider}:${tx.providerTransactionId}`;
+}
+
 export function sepayProviderKey(tx: Pick<SepayTransaction, "providerTransactionId">): string {
   return `sepay:${tx.providerTransactionId}`;
 }
@@ -181,7 +187,7 @@ export function bankReferenceKey(tx: TransactionIdentity): string | null {
 
 export function sepayBankReferenceKey(tx: TransactionIdentity): string | null {
   const key = bankReferenceKey(tx);
-  return key ? `sepay:${key}` : null;
+  return key ? `${tx.provider}:${key}` : null;
 }
 
 export function sepayDedupKey(tx: TransactionIdentity): {
@@ -190,7 +196,7 @@ export function sepayDedupKey(tx: TransactionIdentity): {
 } {
   const refKey = sepayBankReferenceKey(tx);
   if (refKey) return { kind: "bank_reference", value: refKey };
-  return { kind: "provider", value: sepayProviderKey(tx) };
+  return { kind: "provider", value: providerTransactionKey(tx) };
 }
 
 export type DuplicateDecision =
@@ -202,6 +208,8 @@ export type PossibleDuplicateReason = Extract<DuplicateDecision, { kind: "possib
 
 const LOCAL_DATETIME_PATTERN =
   /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?$/;
+const ZONED_DATETIME_PATTERN =
+  /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/;
 
 function occurredAtMilliseconds(value: string | null | undefined): number {
   if (!value) return NaN;
@@ -214,7 +222,8 @@ function occurredAtMilliseconds(value: string | null | undefined): number {
       `${local[1]}-${local[2]}-${local[3]}T${local[4]}:${local[5]}:${local[6]}${fraction}+07:00`,
     );
   }
-  return Date.parse(trimmed);
+  if (!ZONED_DATETIME_PATTERN.test(trimmed)) return NaN;
+  return Date.parse(trimmed.replace(" ", "T"));
 }
 
 export function sepayDuplicateDecision(

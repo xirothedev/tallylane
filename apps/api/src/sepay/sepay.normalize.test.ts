@@ -73,6 +73,24 @@ describe("sepayDedupKey", () => {
       value: "sepay:VCB:0000123456789:out:5000:VND:FT25174",
     });
   });
+
+  it("prefixes dedup keys with the transaction provider", () => {
+    const tx = {
+      provider: "shortcuts",
+      providerTransactionId: "abc",
+      bankCode: "Vietcombank",
+      accountNumber: "0000123456789",
+      referenceCode: "FT25174",
+      direction: "out" as const,
+      amountMinorUnits: 5000n,
+      currency: "VND",
+    };
+    expect(sepayBankReferenceKey(tx)).toBe("shortcuts:VCB:0000123456789:out:5000:VND:FT25174");
+    expect(sepayDedupKey({ provider: "shortcuts", providerTransactionId: "abc" })).toEqual({
+      kind: "provider",
+      value: "shortcuts:abc",
+    });
+  });
 });
 
 describe("sepayDuplicateDecision", () => {
@@ -161,6 +179,17 @@ describe("sepayDuplicateDecision", () => {
         { ...base, providerTransactionId: "101", referenceCode: null, occurredAt: null },
       ),
     ).toEqual({ kind: "distinct", reason: "insufficient_evidence" });
+  });
+
+  it("ignores partial or malformed timestamps when checking amount/time", () => {
+    for (const occurredAt of ["2026-12-08", "2026-12-08 09:40"]) {
+      expect(
+        sepayDuplicateDecision(
+          { ...base, referenceCode: null, occurredAt },
+          { ...base, providerTransactionId: "101", referenceCode: null },
+        ),
+      ).toEqual({ kind: "distinct", reason: "insufficient_evidence" });
+    }
   });
 
   it("compares SePay local timestamps with explicit +07:00 offsets", () => {

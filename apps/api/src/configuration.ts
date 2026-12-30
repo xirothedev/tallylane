@@ -5,7 +5,7 @@ import {
   llmEnvironmentSchema,
   readLlmConfiguration,
 } from "./llm-configuration.js";
-import { isLoopbackHostname, isOriginUrl } from "./http/origin.js";
+import { hasOriginAuthority, isLoopbackHostname, isOriginUrl } from "./http/origin.js";
 
 const environmentSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).optional(),
@@ -154,10 +154,7 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
   if (!local && syntheticAuth) {
     throw new Error("Synthetic authentication requires a local environment");
   }
-  if (
-    syntheticAuth &&
-    !["127.0.0.1", "localhost", "[::1]"].includes(new URL(config.DATABASE_URL).hostname)
-  ) {
+  if (syntheticAuth && !isLoopbackHostname(new URL(config.DATABASE_URL).hostname)) {
     throw new Error("Synthetic authentication requires loopback PostgreSQL");
   }
   if (
@@ -207,18 +204,13 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
     const validOrigin =
       callback &&
       (callback.protocol === "https:" ||
-        (local &&
-          callback.protocol === "http:" &&
-          ["127.0.0.1", "localhost", "[::1]"].includes(callback.hostname)));
+        (local && callback.protocol === "http:" && isLoopbackHostname(callback.hostname)));
     if (
       !config.STAFF_GOOGLE_CLIENT_ID ||
       !config.STAFF_GOOGLE_CLIENT_SECRET ||
       !callback ||
       !validOrigin ||
-      callback.username ||
-      callback.password ||
-      callback.search ||
-      callback.hash ||
+      !hasOriginAuthority(callback) ||
       callback.pathname !== "/v1/admin/auth/google/callback" ||
       config.GOOGLE_CLIENT_ID === config.STAFF_GOOGLE_CLIENT_ID ||
       config.SYNTHETIC_STAFF_PROOF_SECRET
@@ -258,11 +250,7 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
     if (
       !url ||
       !config.DIAGNOSTICS_SERVICE_SECRET ||
-      url.username ||
-      url.password ||
-      url.search ||
-      url.hash ||
-      url.pathname !== "/" ||
+      !isOriginUrl(url) ||
       (url.protocol !== "https:" && !loopbackTestUrl(url.href))
     ) {
       throw new Error("Diagnostics requires a dedicated HTTPS Worker origin and service secret");

@@ -4,6 +4,10 @@ export function isLoopbackHostname(hostname: string): boolean {
   return LOOPBACK_HOSTS.includes(hostname);
 }
 
+export function hasOriginAuthority(url: URL): boolean {
+  return !url.username && !url.password && !url.search && !url.hash;
+}
+
 export function isOriginUrl(url: URL): boolean {
-  return !url.username && !url.password && !url.search && !url.hash && url.pathname === "/";
+  return hasOriginAuthority(url) && url.pathname === "/";
 }

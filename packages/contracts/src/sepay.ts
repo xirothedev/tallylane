@@ -9,7 +9,7 @@ export const sepayConnectionRouteSchema = z.strictObject({ id: z.uuid() });
 export const sepayConnectionLabelSchema = z.string().trim().min(1).max(80);
 export const sepayConnectionSchema = z.strictObject({
   id: z.uuid(),
-  label: sepayConnectionLabelSchema,
+  label: z.string().min(1).max(80),
   status: z.enum(["active", "revoked"]),
   createdAt: z.iso.datetime(),
   rotatedAt: z.iso.datetime().nullable(),

@@ -39,6 +39,11 @@ export type IngestResult = {
   transactionId: string;
 };
 
+type DuplicateIngestReason = Extract<
+  SepayWebhookReason,
+  "provider_transaction_id" | "bank_reference"
+>;
+
 function toDirection(value: unknown): SepayDirection | null {
   if (value === "in" || value === "out") return value;
   return null;
@@ -150,11 +155,11 @@ export class SepayService {
       });
       const duplicateResult = async (
         transactionId: string,
-        reason: SepayWebhookReason,
-        recordEvidence = false,
+        reason: DuplicateIngestReason,
+        evidenceMatchReason?: EvidenceMatchReason,
       ): Promise<IngestResult> => {
-        if (recordEvidence) {
-          await store.addEvidence(evidence(transactionId, "bank_reference_duplicate"));
+        if (evidenceMatchReason) {
+          await store.addEvidence(evidence(transactionId, evidenceMatchReason));
         }
         await store.markWebhookReceived(connection.id, receivedAt);
         return { duplicate: true, possible: false, reason, transactionId };
@@ -175,7 +180,11 @@ export class SepayService {
           referenceKey,
         );
         if (existingReference) {
-          return duplicateResult(existingReference.id, "bank_reference", true);
+          return duplicateResult(
+            existingReference.id,
+            "bank_reference",
+            "bank_reference_duplicate",
+          );
         }
       }
 
@@ -187,10 +196,15 @@ export class SepayService {
       for (const candidate of candidates) {
         const decision = sepayDuplicateDecision(transaction, candidate);
         if (decision.kind === "duplicate") {
-          return duplicateResult(candidate.id, decision.reason, true);
+          return duplicateResult(candidate.id, decision.reason, "bank_reference_duplicate");
         }
-        if (decision.kind === "possible" && !possible) {
-          possible = { transactionId: candidate.id, reason: decision.reason };
+        if (decision.kind === "possible") {
+          const preferReference =
+            decision.reason === "bank_reference_context" &&
+            possible?.reason !== "bank_reference_context";
+          if (!possible || preferReference) {
+            possible = { transactionId: candidate.id, reason: decision.reason };
+          }
         }
       }
 
@@ -217,7 +231,11 @@ export class SepayService {
     session: SessionPrincipal,
     query: TransactionsFeedQuery,
   ): Promise<{ items: Transaction[]; next: string | null }> {
-    const cursor = query.cursor === undefined ? undefined : BigInt(query.cursor);
+    let cursor: bigint | undefined;
+    if (query.cursor !== undefined) {
+      cursor = BigInt(query.cursor);
+      if (cursor > MAX_SIGNED_INT64) throw new ApiError("INVALID_REQUEST");
+    }
     const { items, next } = await this.store.listTransactions(session.accountId, {
       cursor,
       limit: query.limit ?? 50,

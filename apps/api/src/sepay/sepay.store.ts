@@ -1,5 +1,9 @@
 import type { JsonValue } from "@prisma/orm-postgres/contract-types";
-import type { DuplicateReason, SepayTransaction, TransactionIdentity } from "./sepay.normalize.js";
+import type {
+  PossibleDuplicateReason,
+  SepayTransaction,
+  TransactionIdentity,
+} from "./sepay.normalize.js";
 
 export type EvidenceMatchReason = "primary" | "bank_reference_duplicate";
 
@@ -7,7 +11,7 @@ export type StoredSepayTransaction = TransactionIdentity & {
   id: string;
   receivedAt: string;
   possibleDuplicateOfId: string | null;
-  possibleDuplicateReason: DuplicateReason | null;
+  possibleDuplicateReason: PossibleDuplicateReason | null;
 };
 
 export type SepayCredentialDigests = {
@@ -38,7 +42,7 @@ export type CreateStoredTransactionInput = {
   transaction: SepayTransaction;
   bankReferenceKey: string | null;
   possibleDuplicateOfId: string | null;
-  possibleDuplicateReason: DuplicateReason | null;
+  possibleDuplicateReason: PossibleDuplicateReason | null;
   receivedAt: Date;
 };
 
