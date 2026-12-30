@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   canonicalBankCode,
   normalizeBankReference,
+  normalizedBankCode,
   sepayBankReferenceKey,
   sepayDedupKey,
   sepayProviderKey,
@@ -27,6 +28,12 @@ describe("canonicalBankCode", () => {
   it("returns null for unknown bank", () => {
     expect(canonicalBankCode("SomeBank")).toBeNull();
     expect(canonicalBankCode("")).toBeNull();
+  });
+
+  it("keeps a normalized raw bank token for unknown gateways", () => {
+    expect(normalizedBankCode("Some Bank")).toBe("SOME_BANK");
+    expect(normalizedBankCode("MBBank")).toBe("MB");
+    expect(normalizedBankCode(null)).toBeNull();
   });
 });
 
@@ -101,8 +108,35 @@ describe("sepayDuplicateDecision", () => {
 
   it("does not merge when references differ", () => {
     expect(
-      sepayDuplicateDecision(base, { ...base, providerTransactionId: "101", referenceCode: "FT999" }),
+      sepayDuplicateDecision(base, {
+        ...base,
+        providerTransactionId: "101",
+        referenceCode: "FT999",
+      }),
     ).toEqual({ kind: "distinct", reason: "reference_conflict" });
+  });
+
+  it("flags a possible duplicate when a matching reference lacks exact context", () => {
+    expect(
+      sepayDuplicateDecision(base, {
+        ...base,
+        providerTransactionId: "101",
+        amountMinorUnits: 6000n,
+      }),
+    ).toEqual({ kind: "possible", reason: "bank_reference_context" });
+    expect(
+      sepayDuplicateDecision(base, { ...base, providerTransactionId: "101", accountNumber: null }),
+    ).toEqual({ kind: "possible", reason: "bank_reference_context" });
+  });
+
+  it("flags a possible duplicate when only one side has a reference", () => {
+    expect(
+      sepayDuplicateDecision(base, {
+        ...base,
+        providerTransactionId: "101",
+        referenceCode: null,
+      }),
+    ).toEqual({ kind: "possible", reason: "amount_time_account" });
   });
 
   it("flags possible duplicate when no reference but strong fields match", () => {

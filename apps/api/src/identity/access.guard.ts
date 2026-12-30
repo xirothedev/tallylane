@@ -75,6 +75,7 @@ export class AccessGuard implements CanActivate {
       path !== API_ROUTES.adminIncidents &&
       path !== API_ROUTES.adminAuditEvents &&
       path !== API_ROUTES.syncFeed &&
+      path !== API_ROUTES.transactionsFeed &&
       new URLSearchParams(query).size > 0
     ) {
       throw new ApiError("INVALID_REQUEST");

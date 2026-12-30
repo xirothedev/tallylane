@@ -1,0 +1,252 @@
+import { and, or } from "@prisma/orm-postgres/orm-client";
+import type { Scalars } from "@prisma/orm-postgres/components/runtime";
+import type { Models } from "../prisma/contract.d.js";
+import { Database } from "../database.js";
+import { ApiError } from "../http/api-error.filter.js";
+import type {
+  AddTransactionEvidenceInput,
+  CreateSepayConnectionInput,
+  CreateStoredTransactionInput,
+  ListTransactionsOptions,
+  SepayConnectionRecord,
+  SepayStore,
+  StoredSepayTransaction,
+} from "./sepay.store.js";
+import type { SepayDirection, SepayTransaction } from "./sepay.normalize.js";
+
+type LedgerTransactionRow = Scalars<Models.public_LedgerTransaction>;
+type SepayConnectionRow = Scalars<Models.public_SepayConnection>;
+
+function formatConnection(row: SepayConnectionRow): SepayConnectionRecord {
+  return {
+    id: row.id,
+    accountId: row.accountId,
+    label: row.label,
+    webhookTokenHash: row.webhookTokenHash,
+    apiKeyHash: row.apiKeyHash,
+    createdAt: row.createdAt,
+    rotatedAt: row.rotatedAt,
+    revokedAt: row.revokedAt,
+    lastWebhookAt: row.lastWebhookAt,
+  };
+}
+
+function formatTransaction(row: LedgerTransactionRow): StoredSepayTransaction {
+  return {
+    id: row.id,
+    provider: "sepay",
+    providerTransactionId: row.providerTransactionId,
+    bankCode: row.bankCode,
+    accountNumber: row.accountNumber,
+    subAccount: row.subAccount,
+    referenceCode: row.referenceCode,
+    content: row.content,
+    description: row.description,
+    direction: row.direction as SepayDirection | null,
+    amountMinorUnits: row.amountMinorUnits,
+    accumulatedMinorUnits: row.accumulatedMinorUnits,
+    currency: row.currency,
+    occurredAt: row.occurredAt,
+    receivedAt: row.receivedAt.toISOString(),
+    possibleDuplicateOfId: row.possibleDuplicateOfId,
+    possibleDuplicateReason: row.possibleDuplicateReason,
+  };
+}
+
+export class PostgresSepayStore implements SepayStore {
+  constructor(
+    private readonly database: Database,
+    private readonly orm: Database["orm"] = database.orm,
+  ) {}
+
+  async transaction<T>(operation: (store: SepayStore) => Promise<T>): Promise<T> {
+    for (let attempt = 0; attempt < 6; attempt++) {
+      try {
+        return await this.database.client.transaction(
+          (tx) => operation(new PostgresSepayStore(this.database, tx.orm)),
+          { isolationLevel: "Serializable" },
+        );
+      } catch (error) {
+        const sqlState = (error as { sqlState?: unknown } | null)?.sqlState;
+        if (sqlState !== "40001" && sqlState !== "40P01" && sqlState !== "23505") throw error;
+        await new Promise((resolve) => setTimeout(resolve, 2 ** attempt));
+      }
+    }
+    throw new ApiError("UNAVAILABLE");
+  }
+
+  async createConnection(input: CreateSepayConnectionInput): Promise<SepayConnectionRecord> {
+    const row = await this.orm.public.SepayConnection.create({
+      accountId: input.accountId,
+      label: input.label,
+      webhookTokenHash: input.webhookTokenHash,
+      apiKeyHash: input.apiKeyHash,
+      createdAt: input.createdAt,
+    });
+    return formatConnection(row);
+  }
+
+  async listConnections(accountId: string): Promise<SepayConnectionRecord[]> {
+    const rows = await this.orm.public.SepayConnection.where({ accountId })
+      .orderBy((c) => c.createdAt.desc())
+      .all();
+    return rows.map(formatConnection);
+  }
+
+  async findConnection(accountId: string, id: string): Promise<SepayConnectionRecord | null> {
+    const row = await this.orm.public.SepayConnection.where({ accountId, id }).first();
+    return row ? formatConnection(row) : null;
+  }
+
+  async findConnectionByWebhookTokenHash(hash: string): Promise<SepayConnectionRecord | null> {
+    const row = await this.orm.public.SepayConnection.where({ webhookTokenHash: hash })
+      .where((c) => c.account.some((a) => a.deletionConfirmedAt.isNull()))
+      .first();
+    return row ? formatConnection(row) : null;
+  }
+
+  async rotateConnection(
+    accountId: string,
+    id: string,
+    credentials: { webhookTokenHash: string; apiKeyHash: string },
+    rotatedAt: Date,
+  ): Promise<SepayConnectionRecord | null> {
+    const row = await this.orm.public.SepayConnection.where({
+      accountId,
+      id,
+      revokedAt: null,
+    }).updateFirst({
+      webhookTokenHash: credentials.webhookTokenHash,
+      apiKeyHash: credentials.apiKeyHash,
+      rotatedAt,
+    });
+    return row ? formatConnection(row) : null;
+  }
+
+  async revokeConnection(accountId: string, id: string, revokedAt: Date): Promise<number> {
+    return this.orm.public.SepayConnection.where({
+      accountId,
+      id,
+      revokedAt: null,
+    }).updateAndCount({ revokedAt });
+  }
+
+  async markWebhookReceived(connectionId: string, receivedAt: Date): Promise<void> {
+    await this.orm.public.SepayConnection.where({ id: connectionId }).updateAndCount({
+      lastWebhookAt: receivedAt,
+    });
+  }
+
+  async findTransactionByProviderTransactionId(
+    accountId: string,
+    provider: string,
+    providerTransactionId: string,
+  ): Promise<StoredSepayTransaction | null> {
+    const row = await this.orm.public.LedgerTransaction.where({
+      accountId,
+      provider,
+      providerTransactionId,
+    }).first();
+    return row ? formatTransaction(row) : null;
+  }
+
+  async findTransactionByBankReferenceKey(
+    accountId: string,
+    bankReferenceKey: string,
+  ): Promise<StoredSepayTransaction | null> {
+    const row = await this.orm.public.LedgerTransaction.where({
+      accountId,
+      bankReferenceKey,
+    }).first();
+    return row ? formatTransaction(row) : null;
+  }
+
+  async findPossibleDuplicateCandidates(
+    accountId: string,
+    transaction: SepayTransaction,
+  ): Promise<StoredSepayTransaction[]> {
+    const hasAmountContext = !!transaction.direction && transaction.amountMinorUnits != null;
+    const currency = transaction.currency ?? null;
+    const reference = transaction.referenceCode ?? null;
+    if (!hasAmountContext && !reference) return [];
+    const rows = await this.orm.public.LedgerTransaction.where((t) =>
+      and(
+        t.accountId.eq(accountId),
+        or(
+          ...(hasAmountContext
+            ? [
+                and(
+                  t.direction.eq(transaction.direction!),
+                  t.amountMinorUnits.eq(transaction.amountMinorUnits!),
+                  currency === null ? t.currency.isNull() : t.currency.eq(currency),
+                ),
+              ]
+            : []),
+          ...(reference === null ? [] : [t.referenceCode.eq(reference)]),
+        ),
+      ),
+    )
+      .orderBy((t) => t.seq.desc())
+      .limit(20)
+      .all();
+    return rows.map(formatTransaction);
+  }
+
+  async createTransaction(input: CreateStoredTransactionInput): Promise<StoredSepayTransaction> {
+    const tx = input.transaction;
+    const row = await this.orm.public.LedgerTransaction.create({
+      accountId: input.accountId,
+      provider: tx.provider,
+      providerTransactionId: tx.providerTransactionId,
+      bankCode: tx.bankCode ?? null,
+      accountNumber: tx.accountNumber ?? null,
+      subAccount: tx.subAccount ?? null,
+      referenceCode: tx.referenceCode ?? null,
+      content: tx.content ?? null,
+      description: tx.description ?? null,
+      direction: tx.direction ?? null,
+      amountMinorUnits: tx.amountMinorUnits ?? null,
+      accumulatedMinorUnits: tx.accumulatedMinorUnits ?? null,
+      currency: tx.currency ?? null,
+      occurredAt: tx.occurredAt ?? null,
+      bankReferenceKey: input.bankReferenceKey,
+      possibleDuplicateOfId: input.possibleDuplicateOfId,
+      possibleDuplicateReason: input.possibleDuplicateReason,
+      receivedAt: input.receivedAt,
+    });
+    return formatTransaction(row);
+  }
+
+  async addEvidence(input: AddTransactionEvidenceInput): Promise<void> {
+    await this.orm.public.TransactionEvidence.create({
+      accountId: input.accountId,
+      transactionId: input.transactionId,
+      connectionId: input.connectionId,
+      provider: input.provider,
+      providerTransactionId: input.providerTransactionId,
+      matchReason: input.matchReason,
+      rawPayload: input.rawPayload,
+      receivedAt: input.receivedAt,
+    });
+  }
+
+  async listTransactions(
+    accountId: string,
+    options: ListTransactionsOptions,
+  ): Promise<{ items: StoredSepayTransaction[]; next: string | null }> {
+    const rows = await this.orm.public.LedgerTransaction.where((t) =>
+      and(
+        t.accountId.eq(accountId),
+        ...(options.cursor === undefined ? [] : [t.seq.lt(options.cursor)]),
+      ),
+    )
+      .orderBy((t) => t.seq.desc())
+      .limit(options.limit + 1)
+      .all();
+    const items = rows.slice(0, options.limit).map(formatTransaction);
+    return {
+      items,
+      next: rows.length > options.limit ? (rows[options.limit - 1]?.seq.toString() ?? null) : null,
+    };
+  }
+}

@@ -1,44 +1,195 @@
-import { Body, Controller, Get, Headers, HttpCode, Post } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Header,
+  Headers,
+  HttpCode,
+  Param,
+  Post,
+  Query,
+  Req,
+} from "@nestjs/common";
+import { Throttle } from "@nestjs/throttler";
+import { ApiBearerAuth, ApiHeader, ApiParam, ApiQuery, ApiTags } from "@nestjs/swagger";
+import type { NodeRequest } from "@nestjs/platform-node";
+import {
+  API_ROUTES,
+  sepayConnectionCreateSchema,
+  sepayConnectionCredentialsSchema,
+  sepayConnectionListSchema,
+  sepayConnectionRotateSchema,
+  sepayConnectionRouteSchema,
+  sepayWebhookParamsSchema,
+  sepayWebhookPayloadSchema,
+  sepayWebhookResponseSchema,
+  transactionsFeedQuerySchema,
+  transactionsFeedSchema,
+  type SepayWebhookPayload,
+  type TransactionsFeedQuery,
+} from "@tallylane/contracts";
 import { ApiError } from "../http/api-error.filter.js";
-import { Anonymous } from "../identity/access.guard.js";
-import { SepayService, type SepayWebhookPayload } from "./sepay.service.js";
+import { ApiFailures, ApiRequestBody, ApiResult } from "../http/openapi-response.js";
+import { Anonymous, CurrentSession } from "../identity/access.guard.js";
+import type { SessionPrincipal } from "../identity/identity.service.js";
+import { SepayConnections } from "./sepay-connections.service.js";
+import { SepayService } from "./sepay.service.js";
 
-function webhookSecret(headers: Record<string, string | string[] | undefined>): string | null {
-  const auth = headers["authorization"];
-  const value = Array.isArray(auth) ? auth[0] : auth;
-  if (value) {
-    const match = value.match(/^Apikey\s+(.+)$/i);
-    if (match?.[1]) return match[1].trim();
+function requireWebhookApiKey(headers: Record<string, string | string[] | undefined>): string {
+  const raw = headers.authorization;
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  const secret = value?.match(/^Apikey\s+(\S+)$/i)?.[1];
+  if (!secret) throw new ApiError("UNAUTHORIZED");
+  return secret;
+}
+
+function requestOrigin(request: NodeRequest): string {
+  const host = request.headers.host;
+  if (!host) throw new ApiError("INVALID_REQUEST");
+  const forwarded = request.headers["x-forwarded-proto"];
+  const raw = Array.isArray(forwarded) ? forwarded[0] : forwarded?.split(",", 1)[0];
+  const protocol = raw?.trim().toLowerCase() === "https" ? "https" : "http";
+  try {
+    const origin = new URL(`${protocol}://${host}`);
+    if (
+      origin.username ||
+      origin.password ||
+      origin.pathname !== "/" ||
+      origin.search ||
+      origin.hash
+    ) {
+      throw new Error("origin");
+    }
+    return origin.origin;
+  } catch {
+    throw new ApiError("INVALID_REQUEST");
   }
-  const custom = headers["x-sepay-webhook-secret"];
-  const raw = Array.isArray(custom) ? custom[0] : custom;
-  return raw?.trim() || null;
 }
 
 @Controller()
+@ApiTags("SePay")
 export class SepayController {
-  constructor(private readonly sepay: SepayService) {}
+  constructor(
+    private readonly sepay: SepayService,
+    private readonly connections: SepayConnections,
+  ) {}
 
-  @Post("v1/webhooks/sepay")
   @Anonymous()
+  @Post(API_ROUTES.sepayWebhook)
+  @Throttle({ default: { limit: 600, ttl: 60_000 } })
   @HttpCode(200)
-  async webhook(@Body() body: SepayWebhookPayload, @Headers() headers: Record<string, string | string[] | undefined>) {
-    // SePay expects 200/201 + {"success":true}. Secret stays server-side.
-    const expected = process.env.SEPAY_WEBHOOK_SECRET?.trim();
-    if (expected) {
-      const provided = webhookSecret(headers);
-      if (!provided || provided !== expected) throw new ApiError("UNAUTHORIZED");
-    }
-    const result = await this.sepay.ingest(body ?? {});
-    return { success: true, ...result };
+  @Header("Cache-Control", "no-store")
+  @ApiParam({ name: "token", schema: { type: "string" }, required: true })
+  @ApiHeader({
+    name: "Authorization",
+    required: true,
+    description: "SePay API key header: Apikey <connection secret>",
+  })
+  @ApiRequestBody(sepayWebhookPayloadSchema)
+  @ApiResult(200, "Webhook accepted", sepayWebhookResponseSchema, true)
+  @ApiFailures(400, 401, 413, 415, 429, 500, 503)
+  async webhook(
+    @Param({ schema: sepayWebhookParamsSchema }) { token }: { token: string },
+    @Headers() headers: Record<string, string | string[] | undefined>,
+    @Body({ schema: sepayWebhookPayloadSchema }) body: SepayWebhookPayload,
+  ) {
+    const connection = await this.connections.authenticateWebhook(
+      token,
+      requireWebhookApiKey(headers),
+    );
+    const result = await this.sepay.ingest(connection, body);
+    return sepayWebhookResponseSchema.parse({
+      success: true,
+      duplicate: result.duplicate,
+      possible: result.possible,
+      ...(result.reason ? { reason: result.reason } : {}),
+    });
   }
 
-  @Get("v1/sepay/transactions")
-  async list() {
-    const transactions = (await this.sepay.list()).map((tx) => ({
-      ...tx,
-      amountMinorUnits: tx.amountMinorUnits == null ? null : tx.amountMinorUnits.toString(),
-    }));
-    return { transactions };
+  @Get(API_ROUTES.sepayConnections)
+  @Header("Cache-Control", "no-store")
+  @ApiBearerAuth()
+  @ApiResult(200, "Account-scoped SePay connections", sepayConnectionListSchema, true)
+  @ApiFailures(401, 429, 500, 503)
+  listConnections(@CurrentSession() session: SessionPrincipal) {
+    return this.connections.list(session);
+  }
+
+  @Post(API_ROUTES.sepayConnections)
+  @HttpCode(201)
+  @Header("Cache-Control", "no-store")
+  @ApiBearerAuth()
+  @ApiRequestBody(sepayConnectionCreateSchema)
+  @ApiResult(
+    201,
+    "SePay connection created; webhook URL and API key shown once",
+    sepayConnectionCredentialsSchema,
+    true,
+  )
+  @ApiFailures(400, 401, 413, 415, 429, 500, 503)
+  createConnection(
+    @CurrentSession() session: SessionPrincipal,
+    @Body({ schema: sepayConnectionCreateSchema }) input: { label?: string },
+    @Req() request: NodeRequest,
+  ) {
+    return this.connections.create(session, input, requestOrigin(request));
+  }
+
+  @Post(API_ROUTES.sepayConnectionRotate)
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  @ApiBearerAuth()
+  @ApiParam({ name: "id", schema: { type: "string", format: "uuid" } })
+  @ApiRequestBody(sepayConnectionRotateSchema)
+  @ApiResult(
+    200,
+    "SePay connection credentials rotated; new values shown once",
+    sepayConnectionCredentialsSchema,
+    true,
+  )
+  @ApiFailures(400, 401, 404, 409, 413, 415, 429, 500, 503)
+  rotateConnection(
+    @CurrentSession() session: SessionPrincipal,
+    @Param({ schema: sepayConnectionRouteSchema }) { id }: { id: string },
+    @Req() request: NodeRequest,
+  ) {
+    return this.connections.rotate(session, id, requestOrigin(request));
+  }
+
+  @Delete(API_ROUTES.sepayConnection)
+  @HttpCode(204)
+  @Header("Cache-Control", "no-store")
+  @ApiBearerAuth()
+  @ApiParam({ name: "id", schema: { type: "string", format: "uuid" } })
+  @ApiResult(204, "SePay connection revoked", undefined, true)
+  @ApiFailures(400, 401, 404, 429, 500, 503)
+  revokeConnection(
+    @CurrentSession() session: SessionPrincipal,
+    @Param({ schema: sepayConnectionRouteSchema }) { id }: { id: string },
+  ) {
+    return this.connections.revoke(session, id);
+  }
+
+  @Get(API_ROUTES.transactionsFeed)
+  @Header("Cache-Control", "no-store")
+  @ApiBearerAuth()
+  @ApiQuery({
+    name: "cursor",
+    schema: { type: "string", pattern: "^(0|[1-9][0-9]{0,18})$" },
+    required: false,
+  })
+  @ApiQuery({
+    name: "limit",
+    schema: { type: "integer", minimum: 1, maximum: 100 },
+    required: false,
+  })
+  @ApiResult(200, "Up to 100 account-scoped transactions", transactionsFeedSchema, true)
+  @ApiFailures(400, 401, 429, 500, 503)
+  feed(
+    @CurrentSession() session: SessionPrincipal,
+    @Query({ schema: transactionsFeedQuerySchema }) query: TransactionsFeedQuery,
+  ) {
+    return this.sepay.feed(session, query);
   }
 }

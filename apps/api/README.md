@@ -19,6 +19,10 @@ The suite uses synthetic Apple and Google proof fixtures. To run the compiled se
 
 The API keeps durable opaque session credentials in PostgreSQL as digests of random tokens. It checks session state at each protected request and rotates both tokens on refresh. The client should serialize refresh calls and sign in again if it loses a successful refresh response. The synthetic proof fixture demonstrates challenge binding and token verification. Live OAuth provider configuration is a later integration.
 
+## SePay webhook ingest
+
+Set `API_PUBLIC_URL` to the canonical HTTPS origin used in generated webhook URLs; local development may fall back to the request origin. An authenticated App session creates, lists, rotates, and revokes per-connection credentials at `/v1/me/sepay/connections`. Creating or rotating returns the webhook URL and `Apikey` secret once; only SHA-256 digests are stored. SePay posts to `/v1/webhooks/sepay/<token>` with `Authorization: Apikey <secret>`. The API stores canonical ledger transactions with source evidence, applies provider-id and normalized bank-reference idempotency, flags uncertain matches as possible duplicates, and exposes account-scoped cursor pages at `/v1/me/transactions`.
+
 ## Automation LLM pilot and evaluation
 
 The first adapter uses SubQ Savant 1.4 for editable Automation text. Keep these settings in the gitignored `apps/api/.env` (mode 600) or a secret manager; the model and endpoint are environment data, not code.

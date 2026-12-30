@@ -44,6 +44,7 @@ const environmentSchema = z.object({
       /^(?:(?:google_sign_in|remote_diagnostics|hosted_sync)(?:,(?:google_sign_in|remote_diagnostics|hosted_sync))*)?$/,
     )
     .default(""),
+  API_PUBLIC_URL: z.url().optional(),
   DATABASE_CA_PEM: z.string().min(1).max(16_384).optional(),
   DATABASE_URL: z.url({ protocol: /^postgres(?:ql)?$/ }),
   DELETION_RECOVERY_MODE: z.enum(["restore"]).optional(),
@@ -128,6 +129,20 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
   const local =
     config.NODE_ENV !== "production" &&
     (config.API_ENV === "development" || config.API_ENV === "test");
+  if (config.API_PUBLIC_URL) {
+    const publicUrl = new URL(config.API_PUBLIC_URL);
+    const loopback = ["127.0.0.1", "localhost", "[::1]"].includes(publicUrl.hostname);
+    if (
+      publicUrl.username ||
+      publicUrl.password ||
+      publicUrl.search ||
+      publicUrl.hash ||
+      publicUrl.pathname !== "/" ||
+      (publicUrl.protocol !== "https:" && !(local && loopback && publicUrl.protocol === "http:"))
+    ) {
+      throw new Error("API_PUBLIC_URL must be an HTTPS origin, or loopback HTTP locally");
+    }
+  }
   if (
     (config.DELETION_RECOVERY_MODE || config.DELETION_RECOVERY_DIGEST) &&
     !config.SYNTHETIC_PROOF_SECRET

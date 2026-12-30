@@ -14,9 +14,12 @@ namespace public {
     appSessions             AppSession[]
     deletionSupportRequests DeletionSupportRequest[]
     hostedSync              HostedSync?
+    ledgerTransactions      LedgerTransaction[]
     pendingSignInLinks      PendingSignInLink[]
     protectedChallenges     ProtectedChallenge[]
+    sepayConnections        SepayConnection[]
     signInIdentities        SignInIdentity[]
+    transactionEvidences    TransactionEvidence[]
   }
 
   model SignInIdentity {
@@ -223,6 +226,80 @@ namespace public {
   @@check(expression: sql`nonce <> '' AND "expiresAt" >= "createdAt"`, name: "protected_challenge_valid")
   }
 
+  model LedgerTransaction {
+    id                      Uuid                         @id(map: "LedgerTransaction_pkey") @onCreate(uuid())
+    seq                     BigInt                       @default(autoincrement())
+    accountId               Uuid
+    provider                String(storage: varchar, length: 32)
+    providerTransactionId   String(storage: varchar, length: 255)
+    bankCode                String(storage: varchar, length: 128)?
+    accountNumber           String(storage: varchar, length: 64)?
+    subAccount              String(storage: varchar, length: 64)?
+    referenceCode           String(storage: varchar, length: 128)?
+    content                 String?
+    description             String?
+    direction               pg.enum(TransactionDirection)?
+    amountMinorUnits        BigInt?
+    accumulatedMinorUnits   BigInt?
+    currency                String(storage: varchar, length: 3)?
+    occurredAt              String(storage: varchar, length: 64)?
+    bankReferenceKey        String(storage: varchar, length: 512)?
+    possibleDuplicateOfId   Uuid?
+    possibleDuplicateReason String(storage: varchar, length: 32)?
+    receivedAt              DateTime
+    account                 AppAccount                   @relation(fields: [accountId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "LedgerTransaction_accountId_fkey")
+    evidences               TransactionEvidence[]
+
+    @@index([accountId, receivedAt, id], map: "LedgerTransaction_accountId_receivedAt_id_idx")
+    @@index([accountId, provider, providerTransactionId], map: "LedgerTransaction_accountId_provider_providerTransactionId_key", unique: true)
+    @@index([accountId, bankReferenceKey], name: "LedgerTransaction_accountId_bankReferenceKey_key", unique: true, where: sql`"bankReferenceKey" IS NOT NULL`)
+    @@index([accountId, direction, amountMinorUnits], map: "LedgerTransaction_duplicate_candidates_idx")
+    @@index([seq], map: "LedgerTransaction_seq_key", unique: true)
+  @@check(expression: sql`provider <> '' AND (("possibleDuplicateOfId" IS NULL) = ("possibleDuplicateReason" IS NULL))`, name: "ledger_transaction_duplicate_flag")
+  @@check(expression: sql`"amountMinorUnits" IS NULL OR "amountMinorUnits" >= 0`, name: "ledger_transaction_amount_non_negative")
+  @@check(expression: sql`"bankReferenceKey" IS NULL OR "bankReferenceKey" <> ''`, name: "ledger_transaction_bank_key_non_empty")
+  }
+
+  model SepayConnection {
+    id               Uuid                  @id(map: "SepayConnection_pkey") @onCreate(uuid())
+    accountId        Uuid
+    label            String(storage: varchar, length: 80)
+    webhookTokenHash String(storage: char, length: 64)
+    apiKeyHash       String(storage: char, length: 64)
+    createdAt        DateTime                @default(now()) @onCreate(now())
+    rotatedAt        DateTime?
+    revokedAt        DateTime?
+    lastWebhookAt    DateTime?
+    account          AppAccount              @relation(fields: [accountId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "SepayConnection_accountId_fkey")
+    evidences        TransactionEvidence[]
+
+    @@index([accountId, createdAt], map: "SepayConnection_accountId_createdAt_idx")
+    @@index([apiKeyHash], map: "SepayConnection_apiKeyHash_key", unique: true)
+    @@index([webhookTokenHash], map: "SepayConnection_webhookTokenHash_key", unique: true)
+  @@check(expression: sql`label <> '' AND "webhookTokenHash" <> '' AND "apiKeyHash" <> ''`, name: "sepay_connection_credentials")
+  @@check(expression: sql`"revokedAt" IS NULL OR "revokedAt" >= "createdAt"`, name: "sepay_connection_revocation_order")
+  }
+
+  model TransactionEvidence {
+    id                    Uuid              @id(map: "TransactionEvidence_pkey") @onCreate(uuid())
+    accountId             Uuid
+    transactionId         Uuid
+    connectionId          Uuid?
+    provider              String(storage: varchar, length: 32)
+    providerTransactionId String(storage: varchar, length: 255)
+    matchReason           String(storage: varchar, length: 32)
+    rawPayload            Json(storage: jsonb)
+    receivedAt            DateTime
+    account               AppAccount        @relation(fields: [accountId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "TransactionEvidence_accountId_fkey")
+    connection            SepayConnection?  @relation(fields: [connectionId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "TransactionEvidence_connectionId_fkey")
+    transaction           LedgerTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "TransactionEvidence_transactionId_fkey")
+
+    @@index([accountId, provider, providerTransactionId], map: "TransactionEvidence_accountId_provider_tx_key", unique: true)
+    @@index([connectionId, providerTransactionId], map: "TransactionEvidence_connectionId_providerTransactionId_idx")
+    @@index([transactionId], map: "TransactionEvidence_transactionId_idx")
+  @@check(expression: sql`provider <> '' AND "matchReason" <> ''`, name: "transaction_evidence_non_empty")
+  }
+
   model RolloutRevision {
     id            Uuid @onCreate(uuid())
     capability    String(storage: varchar, length: 32)
@@ -370,5 +447,10 @@ namespace public {
     canceled = "canceled"
     expired = "expired"
     denied = "denied"
+  }
+
+  native_enum TransactionDirection {
+    inbound = "in"
+    outbound = "out"
   }
 }

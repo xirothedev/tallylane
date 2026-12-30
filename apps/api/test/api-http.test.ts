@@ -189,6 +189,34 @@ it("rejects malformed database CA overrides and conflicting connection TLS argum
   ).rejects.toThrow("Database CA configuration cannot be combined with URL TLS options");
 });
 
+it("validates API_PUBLIC_URL as an origin for webhook delivery", () => {
+  expect(() =>
+    readConfiguration({
+      API_ENV: "test",
+      DATABASE_URL,
+      API_PUBLIC_URL: "http://127.0.0.1:3000",
+    }),
+  ).not.toThrow();
+  expect(() =>
+    readConfiguration({
+      API_ENV: "test",
+      DATABASE_URL,
+      API_PUBLIC_URL: "https://api.tallylane.test",
+    }),
+  ).not.toThrow();
+  for (const invalid of [
+    "http://example.com",
+    "https://user:pass@example.com",
+    "https://example.com/path",
+    "https://example.com/?query=1",
+    "ftp://example.com",
+  ]) {
+    expect(() =>
+      readConfiguration({ API_ENV: "test", DATABASE_URL, API_PUBLIC_URL: invalid }),
+    ).toThrow("API_PUBLIC_URL must be an HTTPS origin, or loopback HTTP locally");
+  }
+});
+
 it("protects Swagger UI, assets, and both raw document formats", async () => {
   const secret = "swagger-local-secret-for-the-http-contract-test-only";
   const app = await createApi({ API_ENV: "test", DATABASE_URL, SWAGGER_ACCESS_SECRET: secret });

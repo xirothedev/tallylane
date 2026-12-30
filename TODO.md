@@ -18,8 +18,8 @@ The iPhone/iPad UI approval gate does not by itself validate Foundation Models, 
 
 - [x] Record ADR 0025 and align COMPLIANCE/PRODUCT/README/GLOSSARY for user-owned SePay webhook ingest.
 - [x] Add server-side SePay webhook normalize/dedup seam (bank alias + reference dedup) with tests.
-- [ ] Persist SePay webhook events in Postgres (idempotent by provider transaction id / bank reference).
-- [ ] Add authenticated client endpoint/feed for normalized transactions.
+- [x] Persist SePay webhook events in Postgres (idempotent by provider transaction id / bank reference).
+- [x] Add authenticated client endpoint/feed for normalized transactions.
 - [ ] Verify SePay webhook signature/secret scheme in production config (server-side only).
 - [ ] Build iOS account/transaction fetch flow (network required) and review UI.
 - [ ] Verify Bank Hub "incoming only" banks and partner terms before support.

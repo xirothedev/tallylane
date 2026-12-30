@@ -25,4 +25,32 @@ describe("normalizeSepayWebhook", () => {
     expect(tx.amountMinorUnits).toBe(5000n);
     expect(tx.currency).toBe("VND");
   });
+
+  it("stores normalized bank codes and rejects fractional or unsafe amounts", () => {
+    const tx = normalizeSepayWebhook({
+      id: "92705",
+      gateway: "MB Bank",
+      transferAmount: "005000",
+      accumulated: 5000,
+    });
+    expect(tx.bankCode).toBe("MB");
+    expect(tx.amountMinorUnits).toBe(5000n);
+
+    expect(
+      normalizeSepayWebhook({ id: "92706", gateway: "Some Bank", transferAmount: "10.5" })
+        .amountMinorUnits,
+    ).toBeNull();
+    expect(
+      normalizeSepayWebhook({ id: "92707", gateway: "Some Bank", transferAmount: 1.5 })
+        .amountMinorUnits,
+    ).toBeNull();
+    expect(
+      normalizeSepayWebhook({
+        id: "92708",
+        gateway: "Some Bank",
+        transferAmount: 2 ** 53,
+      }).amountMinorUnits,
+    ).toBeNull();
+    expect(normalizeSepayWebhook({ id: "92709", gateway: "Some Bank" }).bankCode).toBe("SOME_BANK");
+  });
 });

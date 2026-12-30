@@ -18,9 +18,9 @@ import type {
 } from "@prisma/orm-postgres/contract-types";
 
 export type StorageHash =
-  StorageHashBase<"bb9cc9f3d6227dabb1fd3707225eaec95292a286aab3944a72fb0c731d073ef4">;
+  StorageHashBase<"251bd76b484574b18e030a432a7b10bcd456332aff25cb481768b03d85b62b08">;
 export type ExecutionHash =
-  ExecutionHashBase<"ad18ab5580fc93306ba5bf9dd4d73e230d9c48a1a075b6a10dea32c2ca734f6e">;
+  ExecutionHashBase<"c531dd4702fb2e9de0a94aec9e68d3e5e0bf0c4e4c94313407d429a3fa548444">;
 export type ProfileHash =
   ProfileHashBase<"920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7">;
 
@@ -323,6 +323,9 @@ type FieldTypeOverrides = {
           readonly input: "open" | "canceled" | "expired" | "denied";
         };
       };
+      readonly LedgerTransaction: {
+        readonly direction: { readonly output: "in" | "out"; readonly input: "in" | "out" };
+      };
       readonly PendingSignInLink: {
         readonly provider: {
           readonly output: "apple" | "google";
@@ -482,6 +485,9 @@ type ColumnTypeOverrides = {
         readonly input: "open" | "canceled" | "expired" | "denied";
       };
     };
+    readonly LedgerTransaction: {
+      readonly direction: { readonly output: "in" | "out"; readonly input: "in" | "out" };
+    };
     readonly PendingSignInLink: {
       readonly provider: {
         readonly output: "apple" | "google";
@@ -615,16 +621,22 @@ export namespace Models {
     appSessions: public_AppSession[];
     deletionSupportRequests: public_DeletionSupportRequest[];
     hostedSync: public_HostedSync | null;
+    ledgerTransactions: public_LedgerTransaction[];
     pendingSignInLinks: public_PendingSignInLink[];
     protectedChallenges: public_ProtectedChallenge[];
+    sepayConnections: public_SepayConnection[];
     signInIdentities: public_SignInIdentity[];
+    transactionEvidences: public_TransactionEvidence[];
     readonly [RelationKeys]?:
       | "appSessions"
       | "deletionSupportRequests"
       | "hostedSync"
+      | "ledgerTransactions"
       | "pendingSignInLinks"
       | "protectedChallenges"
-      | "signInIdentities";
+      | "sepayConnections"
+      | "signInIdentities"
+      | "transactionEvidences";
   };
   export type public_AppSession = {
     accessExpiresAt: FieldOutputTypes["public"]["AppSession"]["accessExpiresAt"];
@@ -723,6 +735,31 @@ export namespace Models {
     request: public_DeletionRequest;
     readonly [RelationKeys]?: "request";
   };
+  export type public_LedgerTransaction = {
+    accountId: FieldOutputTypes["public"]["LedgerTransaction"]["accountId"];
+    accountNumber: FieldOutputTypes["public"]["LedgerTransaction"]["accountNumber"];
+    accumulatedMinorUnits: FieldOutputTypes["public"]["LedgerTransaction"]["accumulatedMinorUnits"];
+    amountMinorUnits: FieldOutputTypes["public"]["LedgerTransaction"]["amountMinorUnits"];
+    bankCode: FieldOutputTypes["public"]["LedgerTransaction"]["bankCode"];
+    bankReferenceKey: FieldOutputTypes["public"]["LedgerTransaction"]["bankReferenceKey"];
+    content: FieldOutputTypes["public"]["LedgerTransaction"]["content"];
+    currency: FieldOutputTypes["public"]["LedgerTransaction"]["currency"];
+    description: FieldOutputTypes["public"]["LedgerTransaction"]["description"];
+    direction: FieldOutputTypes["public"]["LedgerTransaction"]["direction"];
+    id: FieldOutputTypes["public"]["LedgerTransaction"]["id"];
+    occurredAt: FieldOutputTypes["public"]["LedgerTransaction"]["occurredAt"];
+    possibleDuplicateOfId: FieldOutputTypes["public"]["LedgerTransaction"]["possibleDuplicateOfId"];
+    possibleDuplicateReason: FieldOutputTypes["public"]["LedgerTransaction"]["possibleDuplicateReason"];
+    provider: FieldOutputTypes["public"]["LedgerTransaction"]["provider"];
+    providerTransactionId: FieldOutputTypes["public"]["LedgerTransaction"]["providerTransactionId"];
+    receivedAt: FieldOutputTypes["public"]["LedgerTransaction"]["receivedAt"];
+    referenceCode: FieldOutputTypes["public"]["LedgerTransaction"]["referenceCode"];
+    seq: FieldOutputTypes["public"]["LedgerTransaction"]["seq"];
+    subAccount: FieldOutputTypes["public"]["LedgerTransaction"]["subAccount"];
+    account: public_AppAccount;
+    evidences: public_TransactionEvidence[];
+    readonly [RelationKeys]?: "account" | "evidences";
+  };
   export type public_OperationsIncident = {
     dependency: FieldOutputTypes["public"]["OperationsIncident"]["dependency"];
     id: FieldOutputTypes["public"]["OperationsIncident"]["id"];
@@ -768,6 +805,20 @@ export namespace Models {
     revision: FieldOutputTypes["public"]["RolloutRevision"]["revision"];
     staffId: FieldOutputTypes["public"]["RolloutRevision"]["staffId"];
     readonly [RelationKeys]?: never;
+  };
+  export type public_SepayConnection = {
+    accountId: FieldOutputTypes["public"]["SepayConnection"]["accountId"];
+    apiKeyHash: FieldOutputTypes["public"]["SepayConnection"]["apiKeyHash"];
+    createdAt: FieldOutputTypes["public"]["SepayConnection"]["createdAt"];
+    id: FieldOutputTypes["public"]["SepayConnection"]["id"];
+    label: FieldOutputTypes["public"]["SepayConnection"]["label"];
+    lastWebhookAt: FieldOutputTypes["public"]["SepayConnection"]["lastWebhookAt"];
+    revokedAt: FieldOutputTypes["public"]["SepayConnection"]["revokedAt"];
+    rotatedAt: FieldOutputTypes["public"]["SepayConnection"]["rotatedAt"];
+    webhookTokenHash: FieldOutputTypes["public"]["SepayConnection"]["webhookTokenHash"];
+    account: public_AppAccount;
+    evidences: public_TransactionEvidence[];
+    readonly [RelationKeys]?: "account" | "evidences";
   };
   export type public_SignInIdentity = {
     accountId: FieldOutputTypes["public"]["SignInIdentity"]["accountId"];
@@ -820,6 +871,21 @@ export namespace Models {
     staff: public_StaffIdentity;
     readonly [RelationKeys]?: "staff";
   };
+  export type public_TransactionEvidence = {
+    accountId: FieldOutputTypes["public"]["TransactionEvidence"]["accountId"];
+    connectionId: FieldOutputTypes["public"]["TransactionEvidence"]["connectionId"];
+    id: FieldOutputTypes["public"]["TransactionEvidence"]["id"];
+    matchReason: FieldOutputTypes["public"]["TransactionEvidence"]["matchReason"];
+    provider: FieldOutputTypes["public"]["TransactionEvidence"]["provider"];
+    providerTransactionId: FieldOutputTypes["public"]["TransactionEvidence"]["providerTransactionId"];
+    rawPayload: FieldOutputTypes["public"]["TransactionEvidence"]["rawPayload"];
+    receivedAt: FieldOutputTypes["public"]["TransactionEvidence"]["receivedAt"];
+    transactionId: FieldOutputTypes["public"]["TransactionEvidence"]["transactionId"];
+    account: public_AppAccount;
+    connection: public_SepayConnection | null;
+    transaction: public_LedgerTransaction;
+    readonly [RelationKeys]?: "account" | "connection" | "transaction";
+  };
 }
 
 export declare const models: {
@@ -834,16 +900,19 @@ export declare const models: {
     HostedSync: Models.public_HostedSync;
     HostedVersion: Models.public_HostedVersion;
     IdentityDeletionGuard: Models.public_IdentityDeletionGuard;
+    LedgerTransaction: Models.public_LedgerTransaction;
     OperationsIncident: Models.public_OperationsIncident;
     PendingSignInLink: Models.public_PendingSignInLink;
     ProtectedChallenge: Models.public_ProtectedChallenge;
     RolloutRevision: Models.public_RolloutRevision;
+    SepayConnection: Models.public_SepayConnection;
     SignInIdentity: Models.public_SignInIdentity;
     StaffChallenge: Models.public_StaffChallenge;
     StaffIdentity: Models.public_StaffIdentity;
     StaffPermissionGrant: Models.public_StaffPermissionGrant;
     StaffReadAudit: Models.public_StaffReadAudit;
     StaffSession: Models.public_StaffSession;
+    TransactionEvidence: Models.public_TransactionEvidence;
   };
 };
 
@@ -1613,6 +1682,201 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly LedgerTransaction: {
+              columns: {
+                readonly accountId: {
+                  readonly dataType: "pg/uuid";
+                  readonly codecId: "pg/uuid@1";
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly accountNumber: {
+                  readonly dataType: "pg/varchar";
+                  readonly codecId: "sql/varchar@1";
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 64 };
+                  readonly many: false;
+                };
+                readonly accumulatedMinorUnits: {
+                  readonly dataType: "pg/int8";
+                  readonly codecId: "pg/int8@1";
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly amountMinorUnits: {
+                  readonly dataType: "pg/int8";
+                  readonly codecId: "pg/int8@1";
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly bankCode: {
+                  readonly dataType: "pg/varchar";
+                  readonly codecId: "sql/varchar@1";
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 128 };
+                  readonly many: false;
+                };
+                readonly bankReferenceKey: {
+                  readonly dataType: "pg/varchar";
+                  readonly codecId: "sql/varchar@1";
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 512 };
+                  readonly many: false;
+                };
+                readonly content: {
+                  readonly dataType: "pg/text";
+                  readonly codecId: "pg/text@1";
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly currency: {
+                  readonly dataType: "pg/varchar";
+                  readonly codecId: "sql/varchar@1";
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 3 };
+                  readonly many: false;
+                };
+                readonly description: {
+                  readonly dataType: "pg/text";
+                  readonly codecId: "pg/text@1";
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly direction: {
+                  readonly dataType: "pg/enum";
+                  readonly codecId: "pg/enum@1";
+                  readonly nullable: true;
+                  readonly typeParams: { readonly typeName: "TransactionDirection" };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: "pg/uuid";
+                  readonly codecId: "pg/uuid@1";
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly occurredAt: {
+                  readonly dataType: "pg/varchar";
+                  readonly codecId: "sql/varchar@1";
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 64 };
+                  readonly many: false;
+                };
+                readonly possibleDuplicateOfId: {
+                  readonly dataType: "pg/uuid";
+                  readonly codecId: "pg/uuid@1";
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly possibleDuplicateReason: {
+                  readonly dataType: "pg/varchar";
+                  readonly codecId: "sql/varchar@1";
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 32 };
+                  readonly many: false;
+                };
+                readonly provider: {
+                  readonly dataType: "pg/varchar";
+                  readonly codecId: "sql/varchar@1";
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 32 };
+                  readonly many: false;
+                };
+                readonly providerTransactionId: {
+                  readonly dataType: "pg/varchar";
+                  readonly codecId: "sql/varchar@1";
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 255 };
+                  readonly many: false;
+                };
+                readonly receivedAt: {
+                  readonly dataType: "pg/timestamptz";
+                  readonly codecId: "pg/timestamptz-date@1";
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly referenceCode: {
+                  readonly dataType: "pg/varchar";
+                  readonly codecId: "sql/varchar@1";
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 128 };
+                  readonly many: false;
+                };
+                readonly seq: {
+                  readonly dataType: "pg/int8";
+                  readonly codecId: "pg/int8@1";
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: "function";
+                    readonly expression: "autoincrement()";
+                  };
+                  readonly many: false;
+                };
+                readonly subAccount: {
+                  readonly dataType: "pg/varchar";
+                  readonly codecId: "sql/varchar@1";
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 64 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: {
+                readonly columns: readonly ["id"];
+                readonly name: "LedgerTransaction_pkey";
+              };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: "LedgerTransaction_accountId_bankReferenceKey_key_2aa87d21";
+                  readonly prefix: "LedgerTransaction_accountId_bankReferenceKey_key";
+                  readonly columns: readonly ["accountId", "bankReferenceKey"];
+                  readonly where: '"bankReferenceKey" IS NOT NULL';
+                  readonly unique: true;
+                },
+                {
+                  readonly name: "LedgerTransaction_accountId_idx_cbfb3085";
+                  readonly prefix: "LedgerTransaction_accountId_idx";
+                  readonly columns: readonly ["accountId"];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: "LedgerTransaction_accountId_provider_providerTransactionId_key";
+                  readonly columns: readonly ["accountId", "provider", "providerTransactionId"];
+                  readonly unique: true;
+                },
+                {
+                  readonly name: "LedgerTransaction_accountId_receivedAt_id_idx";
+                  readonly columns: readonly ["accountId", "receivedAt", "id"];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: "LedgerTransaction_duplicate_candidates_idx";
+                  readonly columns: readonly ["accountId", "direction", "amountMinorUnits"];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: "LedgerTransaction_seq_key";
+                  readonly columns: readonly ["seq"];
+                  readonly unique: true;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: "public" & NamespaceId;
+                    readonly tableName: "LedgerTransaction";
+                    readonly columns: readonly ["accountId"];
+                  };
+                  readonly target: {
+                    readonly namespaceId: "public" & NamespaceId;
+                    readonly tableName: "AppAccount";
+                    readonly columns: readonly ["id"];
+                  };
+                  readonly name: "LedgerTransaction_accountId_fkey";
+                },
+              ];
+            };
             readonly OperationsIncident: {
               columns: {
                 readonly dependency: {
@@ -1941,6 +2205,115 @@ type ContractBase = Omit<
                 },
               ];
               foreignKeys: readonly [];
+            };
+            readonly SepayConnection: {
+              columns: {
+                readonly accountId: {
+                  readonly dataType: "pg/uuid";
+                  readonly codecId: "pg/uuid@1";
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly apiKeyHash: {
+                  readonly dataType: "pg/char";
+                  readonly codecId: "sql/char@1";
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 64 };
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: "pg/timestamptz";
+                  readonly codecId: "pg/timestamptz-date@1";
+                  readonly nullable: false;
+                  readonly default: { readonly kind: "function"; readonly expression: "now()" };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: "pg/uuid";
+                  readonly codecId: "pg/uuid@1";
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly label: {
+                  readonly dataType: "pg/varchar";
+                  readonly codecId: "sql/varchar@1";
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 80 };
+                  readonly many: false;
+                };
+                readonly lastWebhookAt: {
+                  readonly dataType: "pg/timestamptz";
+                  readonly codecId: "pg/timestamptz-date@1";
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly revokedAt: {
+                  readonly dataType: "pg/timestamptz";
+                  readonly codecId: "pg/timestamptz-date@1";
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly rotatedAt: {
+                  readonly dataType: "pg/timestamptz";
+                  readonly codecId: "pg/timestamptz-date@1";
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly webhookTokenHash: {
+                  readonly dataType: "pg/char";
+                  readonly codecId: "sql/char@1";
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 64 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: {
+                readonly columns: readonly ["id"];
+                readonly name: "SepayConnection_pkey";
+              };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: "SepayConnection_accountId_createdAt_idx";
+                  readonly columns: readonly ["accountId", "createdAt"];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: "SepayConnection_accountId_idx_cbfb3085";
+                  readonly prefix: "SepayConnection_accountId_idx";
+                  readonly columns: readonly ["accountId"];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: "SepayConnection_apiKeyHash_key";
+                  readonly columns: readonly ["apiKeyHash"];
+                  readonly unique: true;
+                },
+                {
+                  readonly name: "SepayConnection_webhookTokenHash_key";
+                  readonly columns: readonly ["webhookTokenHash"];
+                  readonly unique: true;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: "public" & NamespaceId;
+                    readonly tableName: "SepayConnection";
+                    readonly columns: readonly ["accountId"];
+                  };
+                  readonly target: {
+                    readonly namespaceId: "public" & NamespaceId;
+                    readonly tableName: "AppAccount";
+                    readonly columns: readonly ["id"];
+                  };
+                  readonly name: "SepayConnection_accountId_fkey";
+                },
+              ];
             };
             readonly SignInIdentity: {
               columns: {
@@ -2276,6 +2649,143 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly TransactionEvidence: {
+              columns: {
+                readonly accountId: {
+                  readonly dataType: "pg/uuid";
+                  readonly codecId: "pg/uuid@1";
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly connectionId: {
+                  readonly dataType: "pg/uuid";
+                  readonly codecId: "pg/uuid@1";
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: "pg/uuid";
+                  readonly codecId: "pg/uuid@1";
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly matchReason: {
+                  readonly dataType: "pg/varchar";
+                  readonly codecId: "sql/varchar@1";
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 32 };
+                  readonly many: false;
+                };
+                readonly provider: {
+                  readonly dataType: "pg/varchar";
+                  readonly codecId: "sql/varchar@1";
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 32 };
+                  readonly many: false;
+                };
+                readonly providerTransactionId: {
+                  readonly dataType: "pg/varchar";
+                  readonly codecId: "sql/varchar@1";
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 255 };
+                  readonly many: false;
+                };
+                readonly rawPayload: {
+                  readonly dataType: "pg/jsonb";
+                  readonly codecId: "pg/jsonb@1";
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly receivedAt: {
+                  readonly dataType: "pg/timestamptz";
+                  readonly codecId: "pg/timestamptz-date@1";
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly transactionId: {
+                  readonly dataType: "pg/uuid";
+                  readonly codecId: "pg/uuid@1";
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: {
+                readonly columns: readonly ["id"];
+                readonly name: "TransactionEvidence_pkey";
+              };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: "TransactionEvidence_accountId_idx_cbfb3085";
+                  readonly prefix: "TransactionEvidence_accountId_idx";
+                  readonly columns: readonly ["accountId"];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: "TransactionEvidence_accountId_provider_tx_key";
+                  readonly columns: readonly ["accountId", "provider", "providerTransactionId"];
+                  readonly unique: true;
+                },
+                {
+                  readonly name: "TransactionEvidence_connectionId_idx_b3eeb6ac";
+                  readonly prefix: "TransactionEvidence_connectionId_idx";
+                  readonly columns: readonly ["connectionId"];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: "TransactionEvidence_connectionId_providerTransactionId_idx";
+                  readonly columns: readonly ["connectionId", "providerTransactionId"];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: "TransactionEvidence_transactionId_idx";
+                  readonly columns: readonly ["transactionId"];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: "public" & NamespaceId;
+                    readonly tableName: "TransactionEvidence";
+                    readonly columns: readonly ["accountId"];
+                  };
+                  readonly target: {
+                    readonly namespaceId: "public" & NamespaceId;
+                    readonly tableName: "AppAccount";
+                    readonly columns: readonly ["id"];
+                  };
+                  readonly name: "TransactionEvidence_accountId_fkey";
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: "public" & NamespaceId;
+                    readonly tableName: "TransactionEvidence";
+                    readonly columns: readonly ["connectionId"];
+                  };
+                  readonly target: {
+                    readonly namespaceId: "public" & NamespaceId;
+                    readonly tableName: "SepayConnection";
+                    readonly columns: readonly ["id"];
+                  };
+                  readonly name: "TransactionEvidence_connectionId_fkey";
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: "public" & NamespaceId;
+                    readonly tableName: "TransactionEvidence";
+                    readonly columns: readonly ["transactionId"];
+                  };
+                  readonly target: {
+                    readonly namespaceId: "public" & NamespaceId;
+                    readonly tableName: "LedgerTransaction";
+                    readonly columns: readonly ["id"];
+                  };
+                  readonly name: "TransactionEvidence_transactionId_fkey";
+                },
+              ];
+            };
           };
           readonly valueSet: {
             readonly AuthIntent: {
@@ -2342,6 +2852,10 @@ type ContractBase = Omit<
               readonly kind: "valueSet";
               readonly values: readonly ["open", "canceled", "expired", "denied"];
             };
+            readonly TransactionDirection: {
+              readonly kind: "valueSet";
+              readonly values: readonly ["in", "out"];
+            };
           };
         };
       };
@@ -2393,6 +2907,10 @@ type ContractBase = Omit<
       readonly namespace: "public" & NamespaceId;
       readonly model: "IdentityDeletionGuard";
     };
+    readonly LedgerTransaction: {
+      readonly namespace: "public" & NamespaceId;
+      readonly model: "LedgerTransaction";
+    };
     readonly OperationsIncident: {
       readonly namespace: "public" & NamespaceId;
       readonly model: "OperationsIncident";
@@ -2408,6 +2926,10 @@ type ContractBase = Omit<
     readonly RolloutRevision: {
       readonly namespace: "public" & NamespaceId;
       readonly model: "RolloutRevision";
+    };
+    readonly SepayConnection: {
+      readonly namespace: "public" & NamespaceId;
+      readonly model: "SepayConnection";
     };
     readonly SignInIdentity: {
       readonly namespace: "public" & NamespaceId;
@@ -2432,6 +2954,10 @@ type ContractBase = Omit<
     readonly StaffSession: {
       readonly namespace: "public" & NamespaceId;
       readonly model: "StaffSession";
+    };
+    readonly TransactionEvidence: {
+      readonly namespace: "public" & NamespaceId;
+      readonly model: "TransactionEvidence";
     };
   };
   readonly domain: {
@@ -2496,6 +3022,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ["accountId"];
                 };
               };
+              readonly ledgerTransactions: {
+                readonly to: {
+                  readonly namespace: "public" & NamespaceId;
+                  readonly model: "LedgerTransaction";
+                };
+                readonly cardinality: "1:N";
+                readonly on: {
+                  readonly localFields: readonly ["id"];
+                  readonly targetFields: readonly ["accountId"];
+                };
+              };
               readonly pendingSignInLinks: {
                 readonly to: {
                   readonly namespace: "public" & NamespaceId;
@@ -2518,10 +3055,32 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ["accountId"];
                 };
               };
+              readonly sepayConnections: {
+                readonly to: {
+                  readonly namespace: "public" & NamespaceId;
+                  readonly model: "SepayConnection";
+                };
+                readonly cardinality: "1:N";
+                readonly on: {
+                  readonly localFields: readonly ["id"];
+                  readonly targetFields: readonly ["accountId"];
+                };
+              };
               readonly signInIdentities: {
                 readonly to: {
                   readonly namespace: "public" & NamespaceId;
                   readonly model: "SignInIdentity";
+                };
+                readonly cardinality: "1:N";
+                readonly on: {
+                  readonly localFields: readonly ["id"];
+                  readonly targetFields: readonly ["accountId"];
+                };
+              };
+              readonly transactionEvidences: {
+                readonly to: {
+                  readonly namespace: "public" & NamespaceId;
+                  readonly model: "TransactionEvidence";
                 };
                 readonly cardinality: "1:N";
                 readonly on: {
@@ -3199,6 +3758,189 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly LedgerTransaction: {
+            readonly fields: {
+              readonly accountId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: "scalar"; readonly codecId: "pg/uuid@1" };
+              };
+              readonly accountNumber: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: "scalar";
+                  readonly codecId: "sql/varchar@1";
+                  readonly typeParams: { readonly length: 64 };
+                };
+              };
+              readonly accumulatedMinorUnits: {
+                readonly nullable: true;
+                readonly type: { readonly kind: "scalar"; readonly codecId: "pg/int8@1" };
+              };
+              readonly amountMinorUnits: {
+                readonly nullable: true;
+                readonly type: { readonly kind: "scalar"; readonly codecId: "pg/int8@1" };
+              };
+              readonly bankCode: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: "scalar";
+                  readonly codecId: "sql/varchar@1";
+                  readonly typeParams: { readonly length: 128 };
+                };
+              };
+              readonly bankReferenceKey: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: "scalar";
+                  readonly codecId: "sql/varchar@1";
+                  readonly typeParams: { readonly length: 512 };
+                };
+              };
+              readonly content: {
+                readonly nullable: true;
+                readonly type: { readonly kind: "scalar"; readonly codecId: "pg/text@1" };
+              };
+              readonly currency: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: "scalar";
+                  readonly codecId: "sql/varchar@1";
+                  readonly typeParams: { readonly length: 3 };
+                };
+              };
+              readonly description: {
+                readonly nullable: true;
+                readonly type: { readonly kind: "scalar"; readonly codecId: "pg/text@1" };
+              };
+              readonly direction: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: "scalar";
+                  readonly codecId: "pg/enum@1";
+                  readonly typeParams: { readonly typeName: "TransactionDirection" };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: "scalar"; readonly codecId: "pg/uuid@1" };
+              };
+              readonly occurredAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: "scalar";
+                  readonly codecId: "sql/varchar@1";
+                  readonly typeParams: { readonly length: 64 };
+                };
+              };
+              readonly possibleDuplicateOfId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: "scalar"; readonly codecId: "pg/uuid@1" };
+              };
+              readonly possibleDuplicateReason: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: "scalar";
+                  readonly codecId: "sql/varchar@1";
+                  readonly typeParams: { readonly length: 32 };
+                };
+              };
+              readonly provider: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: "scalar";
+                  readonly codecId: "sql/varchar@1";
+                  readonly typeParams: { readonly length: 32 };
+                };
+              };
+              readonly providerTransactionId: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: "scalar";
+                  readonly codecId: "sql/varchar@1";
+                  readonly typeParams: { readonly length: 255 };
+                };
+              };
+              readonly receivedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: "scalar";
+                  readonly codecId: "pg/timestamptz-date@1";
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly referenceCode: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: "scalar";
+                  readonly codecId: "sql/varchar@1";
+                  readonly typeParams: { readonly length: 128 };
+                };
+              };
+              readonly seq: {
+                readonly nullable: false;
+                readonly type: { readonly kind: "scalar"; readonly codecId: "pg/int8@1" };
+              };
+              readonly subAccount: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: "scalar";
+                  readonly codecId: "sql/varchar@1";
+                  readonly typeParams: { readonly length: 64 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly account: {
+                readonly to: {
+                  readonly namespace: "public" & NamespaceId;
+                  readonly model: "AppAccount";
+                };
+                readonly cardinality: "N:1";
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ["accountId"];
+                  readonly targetFields: readonly ["id"];
+                };
+              };
+              readonly evidences: {
+                readonly to: {
+                  readonly namespace: "public" & NamespaceId;
+                  readonly model: "TransactionEvidence";
+                };
+                readonly cardinality: "1:N";
+                readonly on: {
+                  readonly localFields: readonly ["id"];
+                  readonly targetFields: readonly ["transactionId"];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: "LedgerTransaction";
+              readonly namespaceId: "public";
+              readonly fields: {
+                readonly accountId: { readonly column: "accountId" };
+                readonly accountNumber: { readonly column: "accountNumber" };
+                readonly accumulatedMinorUnits: { readonly column: "accumulatedMinorUnits" };
+                readonly amountMinorUnits: { readonly column: "amountMinorUnits" };
+                readonly bankCode: { readonly column: "bankCode" };
+                readonly bankReferenceKey: { readonly column: "bankReferenceKey" };
+                readonly content: { readonly column: "content" };
+                readonly currency: { readonly column: "currency" };
+                readonly description: { readonly column: "description" };
+                readonly direction: { readonly column: "direction" };
+                readonly id: { readonly column: "id" };
+                readonly occurredAt: { readonly column: "occurredAt" };
+                readonly possibleDuplicateOfId: { readonly column: "possibleDuplicateOfId" };
+                readonly possibleDuplicateReason: { readonly column: "possibleDuplicateReason" };
+                readonly provider: { readonly column: "provider" };
+                readonly providerTransactionId: { readonly column: "providerTransactionId" };
+                readonly receivedAt: { readonly column: "receivedAt" };
+                readonly referenceCode: { readonly column: "referenceCode" };
+                readonly seq: { readonly column: "seq" };
+                readonly subAccount: { readonly column: "subAccount" };
+              };
+            };
+          };
           readonly OperationsIncident: {
             readonly fields: {
               readonly dependency: {
@@ -3510,6 +4252,114 @@ type ContractBase = Omit<
                 readonly requestKey: { readonly column: "requestKey" };
                 readonly revision: { readonly column: "revision" };
                 readonly staffId: { readonly column: "staffId" };
+              };
+            };
+          };
+          readonly SepayConnection: {
+            readonly fields: {
+              readonly accountId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: "scalar"; readonly codecId: "pg/uuid@1" };
+              };
+              readonly apiKeyHash: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: "scalar";
+                  readonly codecId: "sql/char@1";
+                  readonly typeParams: { readonly length: 64 };
+                };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: "scalar";
+                  readonly codecId: "pg/timestamptz-date@1";
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: "scalar"; readonly codecId: "pg/uuid@1" };
+              };
+              readonly label: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: "scalar";
+                  readonly codecId: "sql/varchar@1";
+                  readonly typeParams: { readonly length: 80 };
+                };
+              };
+              readonly lastWebhookAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: "scalar";
+                  readonly codecId: "pg/timestamptz-date@1";
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly revokedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: "scalar";
+                  readonly codecId: "pg/timestamptz-date@1";
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly rotatedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: "scalar";
+                  readonly codecId: "pg/timestamptz-date@1";
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly webhookTokenHash: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: "scalar";
+                  readonly codecId: "sql/char@1";
+                  readonly typeParams: { readonly length: 64 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly account: {
+                readonly to: {
+                  readonly namespace: "public" & NamespaceId;
+                  readonly model: "AppAccount";
+                };
+                readonly cardinality: "N:1";
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ["accountId"];
+                  readonly targetFields: readonly ["id"];
+                };
+              };
+              readonly evidences: {
+                readonly to: {
+                  readonly namespace: "public" & NamespaceId;
+                  readonly model: "TransactionEvidence";
+                };
+                readonly cardinality: "1:N";
+                readonly on: {
+                  readonly localFields: readonly ["id"];
+                  readonly targetFields: readonly ["connectionId"];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: "SepayConnection";
+              readonly namespaceId: "public";
+              readonly fields: {
+                readonly accountId: { readonly column: "accountId" };
+                readonly apiKeyHash: { readonly column: "apiKeyHash" };
+                readonly createdAt: { readonly column: "createdAt" };
+                readonly id: { readonly column: "id" };
+                readonly label: { readonly column: "label" };
+                readonly lastWebhookAt: { readonly column: "lastWebhookAt" };
+                readonly revokedAt: { readonly column: "revokedAt" };
+                readonly rotatedAt: { readonly column: "rotatedAt" };
+                readonly webhookTokenHash: { readonly column: "webhookTokenHash" };
               };
             };
           };
@@ -3851,6 +4701,115 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly TransactionEvidence: {
+            readonly fields: {
+              readonly accountId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: "scalar"; readonly codecId: "pg/uuid@1" };
+              };
+              readonly connectionId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: "scalar"; readonly codecId: "pg/uuid@1" };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: "scalar"; readonly codecId: "pg/uuid@1" };
+              };
+              readonly matchReason: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: "scalar";
+                  readonly codecId: "sql/varchar@1";
+                  readonly typeParams: { readonly length: 32 };
+                };
+              };
+              readonly provider: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: "scalar";
+                  readonly codecId: "sql/varchar@1";
+                  readonly typeParams: { readonly length: 32 };
+                };
+              };
+              readonly providerTransactionId: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: "scalar";
+                  readonly codecId: "sql/varchar@1";
+                  readonly typeParams: { readonly length: 255 };
+                };
+              };
+              readonly rawPayload: {
+                readonly nullable: false;
+                readonly type: { readonly kind: "scalar"; readonly codecId: "pg/jsonb@1" };
+              };
+              readonly receivedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: "scalar";
+                  readonly codecId: "pg/timestamptz-date@1";
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly transactionId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: "scalar"; readonly codecId: "pg/uuid@1" };
+              };
+            };
+            readonly relations: {
+              readonly account: {
+                readonly to: {
+                  readonly namespace: "public" & NamespaceId;
+                  readonly model: "AppAccount";
+                };
+                readonly cardinality: "N:1";
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ["accountId"];
+                  readonly targetFields: readonly ["id"];
+                };
+              };
+              readonly connection: {
+                readonly to: {
+                  readonly namespace: "public" & NamespaceId;
+                  readonly model: "SepayConnection";
+                };
+                readonly cardinality: "N:1";
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ["connectionId"];
+                  readonly targetFields: readonly ["id"];
+                };
+              };
+              readonly transaction: {
+                readonly to: {
+                  readonly namespace: "public" & NamespaceId;
+                  readonly model: "LedgerTransaction";
+                };
+                readonly cardinality: "N:1";
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ["transactionId"];
+                  readonly targetFields: readonly ["id"];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: "TransactionEvidence";
+              readonly namespaceId: "public";
+              readonly fields: {
+                readonly accountId: { readonly column: "accountId" };
+                readonly connectionId: { readonly column: "connectionId" };
+                readonly id: { readonly column: "id" };
+                readonly matchReason: { readonly column: "matchReason" };
+                readonly provider: { readonly column: "provider" };
+                readonly providerTransactionId: { readonly column: "providerTransactionId" };
+                readonly rawPayload: { readonly column: "rawPayload" };
+                readonly receivedAt: { readonly column: "receivedAt" };
+                readonly transactionId: { readonly column: "transactionId" };
+              };
+            };
+          };
         };
       };
     };
@@ -3976,6 +4935,14 @@ type ContractBase = Omit<
         {
           readonly onCreate: { readonly id: "uuidv4"; readonly kind: "generator" };
           readonly ref: {
+            readonly entry: "LedgerTransaction";
+            readonly field: "id";
+            readonly namespace: "public";
+          };
+        },
+        {
+          readonly onCreate: { readonly id: "uuidv4"; readonly kind: "generator" };
+          readonly ref: {
             readonly entry: "OperationsIncident";
             readonly field: "id";
             readonly namespace: "public";
@@ -4018,6 +4985,26 @@ type ContractBase = Omit<
           };
         },
         {
+          readonly onCreate: {
+            readonly id: "timestampNow";
+            readonly kind: "generator";
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: "SepayConnection";
+            readonly field: "createdAt";
+            readonly namespace: "public";
+          };
+        },
+        {
+          readonly onCreate: { readonly id: "uuidv4"; readonly kind: "generator" };
+          readonly ref: {
+            readonly entry: "SepayConnection";
+            readonly field: "id";
+            readonly namespace: "public";
+          };
+        },
+        {
           readonly onCreate: { readonly id: "uuidv4"; readonly kind: "generator" };
           readonly ref: {
             readonly entry: "SignInIdentity";
@@ -4053,6 +5040,14 @@ type ContractBase = Omit<
           readonly onCreate: { readonly id: "uuidv4"; readonly kind: "generator" };
           readonly ref: {
             readonly entry: "StaffSession";
+            readonly field: "id";
+            readonly namespace: "public";
+          };
+        },
+        {
+          readonly onCreate: { readonly id: "uuidv4"; readonly kind: "generator" };
+          readonly ref: {
+            readonly entry: "TransactionEvidence";
             readonly field: "id";
             readonly namespace: "public";
           };
