@@ -16,22 +16,22 @@ Repository: `xirothedev/tallylane`.
 | Implementation branch | `cursor/agent-threads-artifacts-3530` at `c53e5c0` |
 | Implementation base | `docs/agent-threads-artifacts-plan` |
 | Remaining-verification PR | [#95](https://github.com/xirothedev/tallylane/pull/95) `fix: verify remaining Agent thread and Artifact gaps` |
-| Remaining-verification branch | `cursor/remaining-verification-3530` at `2d256ba` |
+| Remaining-verification branch | `cursor/remaining-verification-3530`; confirm the current head after fetch |
 | Remaining-verification base | `cursor/agent-threads-artifacts-3530` |
 | Plan PR | [#88](https://github.com/xirothedev/tallylane/pull/88) |
 
 Stack, lowest first: plan branch → PR #89 → PR #95. Do not retarget #95 onto `main` unless the owner asks. Do not merge either PR unless the owner asks. Preserve human edits to PR titles and descriptions.
 
-PR #95 head `2d256ba` is pushed. Required GitHub checks `title` and `label` passed. `stale` was skipped. Vercel `tallylane-web` and `tallylane-api` fail with `Account is blocked` on both PR #95 and its base. Leave Vercel alone.
+Required GitHub checks `title` and `label` passed on `2d256ba`. `stale` was skipped. Vercel `tallylane-web` and `tallylane-api` fail with `Account is blocked` on both PR #95 and its base. Leave Vercel alone.
 
-PR #95 description on GitHub is stale. It does not yet mention the blocked macOS 27 install, the missing connector credentials, or the two review fixes in `2d256ba`. Two OpenCode review threads are still open:
+The two OpenCode review findings were fixed in `2d256ba`, then answered and resolved on 2026-12-30:
 
-- `discussion_r5095897177` on `PersonalDocumentDetail.swift`: keep Artifact change-request text when `sendAgentThread` fails. Fixed in `2d256ba`. Reply and resolve after confirming the head.
-- `discussion_r5095897187` on `connector-links.ts`: treat an unreadable connector store as empty. Fixed in `2d256ba`. Reply and resolve after confirming the head.
+- `discussion_r5095897177` on `PersonalDocumentDetail.swift`: keep Artifact change-request text when `sendAgentThread` fails.
+- `discussion_r5095897187` on `connector-links.ts`: treat an unreadable connector store as empty.
 
-`ManagePullRequest` timed out repeatedly from the cloud agent, so those replies and the description update did not land.
+PR #95 description was updated to mention the blocked macOS 27 install, missing connector credentials, the review fixes, and this handoff. Recheck the live PR before editing it again. Preserve any later human edits.
 
-Working tree on the cloud checkout was clean at `2d256ba`. Local `main` was behind `origin/main`; do not use that stale local `main` as a base.
+Local `main` on the cloud checkout was behind `origin/main`; do not use that stale local `main` as a base.
 
 ## 2. What is already done
 
@@ -50,6 +50,7 @@ Commits:
 - `ace9505` `docs: record Simulator VoiceOver focus after starting VoiceOverTouch`
 - `c3bd7b8` `docs: record blocked macOS 27 install and missing connector credentials`
 - `2d256ba` `fix: keep Artifact change text and ignore a corrupt connector store`
+- `ab3c097` and later docs commits: this handoff
 
 Code and test changes:
 
@@ -80,12 +81,10 @@ These results prove fallback and Simulator UI. They do not prove on-device Found
 
 ## 3. What is in progress
 
-Nothing is mid-edit on the remaining-verification branch. The unfinished work is verification and PR follow-through:
+Nothing is mid-edit on the remaining-verification branch. PR description and the two review threads were brought current on 2026-12-30. The unfinished work is remaining runtime verification:
 
-1. Update PR #95 description to match `2d256ba` and the 2026-12-30 findings.
-2. Reply to and resolve the two OpenCode review threads.
-3. Recheck CI on the current head. Ignore Vercel unless the owner later unblocks that account.
-4. Remaining runtime verification listed in section 4.
+1. Recheck CI on the current head. Ignore Vercel unless the owner later unblocks that account.
+2. Remaining runtime verification listed in section 4.
 
 Cloud-agent subscriptions that may still be open: PR #89, PR #95, and CI on `cursor/remaining-verification-3530`. A local agent does not inherit those subscriptions.
 
@@ -104,13 +103,13 @@ gh pr view 95 --repo xirothedev/tallylane
 gh pr view 89 --repo xirothedev/tallylane
 ```
 
-Confirm head `2d256ba` or a later commit on the same branch. Read the two review comments before changing code.
+Confirm the branch contains `2d256ba` or a later commit. Read the two review comments and the live PR description before changing code.
 
-If the review fixes are present, reply on each thread with the actual code behavior and resolve the thread. Then update the PR #95 description. Keep the conventional-commit title. Do not rewrite human PR text.
+If a later review reopens those findings, reply with the actual code behavior. Keep the conventional-commit title. Do not rewrite human PR text.
 
-### 4.2 Close PR follow-through
+### 4.2 Keep PR #95 current
 
-Required description facts:
+If later work lands, keep the description aligned with these facts:
 
 - Live classify and summary fallback.
 - Artifact change request keeps the typed text if send fails.
@@ -249,8 +248,7 @@ cd apps/ios && swift test --jobs 1
 API connector tests, from repo conventions already used on this branch:
 
 ```bash
-# from apps/api, with the repo's bun test runner
-bun test test/connectors.test.ts
+cd apps/api && bun --bun vitest run test/connectors.test.ts
 ```
 
 Static checks before push:
@@ -300,7 +298,7 @@ Xcode 27 uses Device Hub, not the old Simulator.app path under Xcode 26.
 
 The local pass is complete only when each remaining item is either verified with recorded evidence or left [U] with the missing resource named:
 
-- PR #95 description and review threads match the code.
+- PR #95 description and review threads still match the code after any later commit.
 - Foundation Models inference is either observed on a capable Mac or device, or still [U] with OS, eligibility, and Simulator results recorded.
 - Connector linking stays unavailable, or a real authorizer is configured from the secret store and a real provider authorization is observed without printing secrets.
 - Spoken VoiceOver is either captured or still [U].
