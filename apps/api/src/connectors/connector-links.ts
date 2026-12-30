@@ -115,8 +115,8 @@ export class ConnectorLinks {
         }
         if (current.size > 0) this.linked.set(accountId, current);
       }
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    } catch {
+      return;
     }
   }
 

@@ -1,4 +1,4 @@
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { connectorConsentSchema, connectorListSchema, skillListSchema } from "@tallylane/contracts";
@@ -77,5 +77,15 @@ describe("connector links", () => {
     second.revoke("account-a", "context7");
     const third = new ConnectorLinks(authorizer, storePath);
     expect(third.skills("account-a").skills).toEqual([]);
+  });
+
+  it("starts with no links when the local store is unreadable", () => {
+    const storePath = join(mkdtempSync(join(tmpdir(), "tallylane-connectors-")), "links.json");
+    writeFileSync(storePath, "{not-json");
+    const links = new ConnectorLinks(new FakeAuthorizer(), storePath);
+    expect(links.list("account-a").connectors.find((item) => item.id === "context7")?.status).toBe(
+      "unlinked",
+    );
+    expect(links.skills("account-a").skills).toEqual([]);
   });
 });
