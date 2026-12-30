@@ -70,6 +70,7 @@ export class AccessGuard implements CanActivate {
     }
     if (
       path !== API_ROUTES.staffGoogleCallback &&
+      path !== API_ROUTES.connectorGoogleCallback &&
       path !== API_ROUTES.diagnosticsAggregates &&
       path !== API_ROUTES.staffSupportQueue &&
       path !== API_ROUTES.adminIncidents &&

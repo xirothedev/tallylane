@@ -32,6 +32,11 @@ nonisolated struct ConnectorConsent: Encodable, Equatable, Sendable {
   static let link = ConnectorConsent(approved: true, disclosure: "connector-link-v1")
 }
 
+nonisolated struct ConnectorAuthorization: Decodable, Equatable, Sendable {
+  let authorizationUrl: URL
+  let expiresAt: String
+}
+
 nonisolated enum ConnectorClientError: Error, Equatable {
   case unavailable, unauthorized, invalid
 }
@@ -54,6 +59,13 @@ nonisolated struct ConnectorClient: Sendable {
 
   func link(_ id: String) async throws -> ConnectorLink {
     try await post("/v1/me/connectors/\(id)/link", body: ConnectorConsent.link)
+  }
+
+  /// Starts the server-owned browser OAuth flow for providers that require it.
+  func authorizationURL(_ id: String) async throws -> URL {
+    let authorization: ConnectorAuthorization = try await post(
+      "/v1/me/connectors/\(id)/authorization", body: ConnectorConsent.link)
+    return authorization.authorizationUrl
   }
 
   func revoke(_ id: String) async throws -> ConnectorLink {

@@ -37,7 +37,7 @@ export class AppModule {
           : []),
         InfrastructureModule.configure(config, clock),
         RedactionModule,
-        IdentityModule.configure(cleanup, automationModel, config.llm),
+        IdentityModule.configure(cleanup, automationModel, config.llm, config),
       ],
       controllers: [AppController],
       providers: [AppService],

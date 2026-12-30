@@ -33,7 +33,9 @@ import { DiagnosticsController } from "../diagnostics/diagnostics.controller.js"
 import { SupportRetention } from "../support/support-retention.js";
 import { CloudAutomationController } from "../automation/cloud-automation.controller.js";
 import { ConnectorLinks } from "../connectors/connector-links.js";
+import { createConnectorAuthorizer } from "../connectors/connector-authorizer.js";
 import { ConnectorsController } from "../connectors/connectors.controller.js";
+import type { ApiConfiguration } from "../configuration.js";
 import {
   SYNTHETIC_AUTOMATION_MODEL,
   type SyntheticAutomationModel,
@@ -70,7 +72,6 @@ import type { LlmConfiguration } from "../llm-configuration.js";
     StaffSupport,
     SupportRetention,
     SignInLinks,
-    ConnectorLinks,
     SyntheticProofVerifier,
     ProviderProofVerifier,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
@@ -79,13 +80,19 @@ import type { LlmConfiguration } from "../llm-configuration.js";
 })
 export class IdentityModule {
   static configure(
-    cleanup?: SyntheticCleanup,
-    automationModel?: SyntheticAutomationModel,
-    llm?: LlmConfiguration,
+    cleanup: SyntheticCleanup | undefined,
+    automationModel: SyntheticAutomationModel | undefined,
+    llm: LlmConfiguration | undefined,
+    config: ApiConfiguration,
   ): DynamicModule {
     return {
       module: IdentityModule,
       providers: [
+        {
+          provide: ConnectorLinks,
+          useFactory: () =>
+            new ConnectorLinks(createConnectorAuthorizer(config), config.CONNECTOR_LINK_STORE),
+        },
         ...(cleanup ? [{ provide: SYNTHETIC_CLEANUP, useValue: cleanup }] : []),
         ...(automationModel
           ? [{ provide: SYNTHETIC_AUTOMATION_MODEL, useValue: automationModel }]

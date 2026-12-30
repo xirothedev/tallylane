@@ -45,7 +45,7 @@ describe("connector links", () => {
       { id: "context7-docs", connectorId: "context7", title: "Context7 docs" },
     ]);
     expect(links.skills("account-b").skills).toEqual([]);
-    expect(links.revoke("account-a", "context7").status).toBe("unlinked");
+    expect((await links.revoke("account-a", "context7")).status).toBe("unlinked");
     expect(links.skills("account-a").skills).toEqual([]);
   });
 
@@ -74,7 +74,7 @@ describe("connector links", () => {
     expect(second.skills("account-a").skills).toEqual([
       { id: "context7-docs", connectorId: "context7", title: "Context7 docs" },
     ]);
-    second.revoke("account-a", "context7");
+    await second.revoke("account-a", "context7");
     const third = new ConnectorLinks(authorizer, storePath);
     expect(third.skills("account-a").skills).toEqual([]);
   });

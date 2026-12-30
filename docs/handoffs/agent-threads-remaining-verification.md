@@ -1,6 +1,6 @@
 # Handoff: Agent threads, Artifacts, connectors, and remaining verification
 
-Date: 2026-12-30. Audience: a local agent on a Mac with Xcode, Simulator, optional paired iPhone, Secure Token / SEP, and an approved secret store.
+Date: 2026-12-30 (local pass completed 2026-12-31). Audience: a local agent on a Mac with Xcode, Simulator, optional paired iPhone, Secure Token / SEP, and an approved secret store.
 
 This is the execution handoff for the Agent threads / Artifacts / connectors pass and the remaining unverified items. Read [PRODUCT.md](../../PRODUCT.md), [GLOSSARY.md](../../GLOSSARY.md), [COMPLIANCE.md](../../COMPLIANCE.md), [ARCHITECTURE.md](../../ARCHITECTURE.md), [ADR 0023](../adr/0023-agent-threads-and-conversation-components.md), [ADR 0024](../adr/0024-artifacts-and-basic-connectors.md), the [refactor plan](../plans/agent-threads-artifacts-refactor.md), and [DEVICE-FINDINGS](../DEVICE-FINDINGS.md) before changing product behavior.
 
@@ -30,6 +30,8 @@ The two OpenCode review findings were fixed in `2d256ba`, then answered and reso
 - `discussion_r5095897187` on `connector-links.ts`: treat an unreadable connector store as empty.
 
 PR #95 description was updated to mention the blocked macOS 27 install, missing connector credentials, the review fixes, and this handoff. Recheck the live PR before editing it again. Preserve any later human edits.
+
+After the 2026-12-31 local pass push, refresh the PR #95 description from its live body to replace the blocked-resource notes with the real Mac harness, fresh iOS 27.3 Simulator, VoiceOver capture, real connector authorizer verification, API results, and remaining physical-device/[U] items. Preserve human edits.
 
 Local `main` on the cloud checkout was behind `origin/main`; do not use that stale local `main` as a base.
 
@@ -77,14 +79,33 @@ See [DEVICE-FINDINGS remaining verification 2026-12-29](../DEVICE-FINDINGS.md) a
 - Mac harness on macOS 26.6.2: `{"onDeviceInferenceAttempted":false,"status":"osTooOld","productVersion":"26.6.2"}`.
 - Pre-push on `2d256ba`: SwiftLint, `swift format`, actionlint, pinned images, ShellCheck.
 
-These results prove fallback and Simulator UI. They do not prove on-device Foundation Models inference, real Google/MCP authorization, spoken VoiceOver, sharing, sync, or financial transmission.
+These cloud-Mac results prove fallback and Simulator UI. They do not prove on-device Foundation Models inference, real Google/MCP authorization, spoken VoiceOver, sharing, sync, or financial transmission.
+
+### Local Mac pass — 2026-12-30/31
+
+The local pass superseded the cloud-Mac blockers where resources were available:
+
+- Host: MacBook Pro `Mac17,2`, Apple M5, 16 GB RAM, macOS 27.3 (26C60), Xcode 27.3 (27C47), Secure Token enabled for the volume user, about 25 GiB free. The old iOS 27.2 Simulators were deleted; fresh iOS 27.3 devices are `Tallylane Verify iPhone 20261206` (`D7424DDE-0EE7-48C2-B760-8FCAAE44F4CF`, iPhone 18 Pro) and `Tallylane Verify iPad 20261206` (`5930A54C-FBAA-48D4-895B-8863ADE943FD`, iPad Pro 11-inch M5).
+- Real Foundation Models harness: `Tools/TallylaneAFMEvaluation/run.sh` exited 0 on macOS 27.3 with synthetic prompts. Output: `status=available`, `onDeviceInferenceAttempted=true`, provenance `onDeviceSystemLanguageModel`, 21 calls, 20 predictions, 1 guardrail (`transfer`), 0 failures, 0 malformed, median 311 ms, total 8045 ms, 5439 input / 298 output tokens.
+- iOS 27.3 Simulator unit suite: `TallylaneTests` 533 total, 532 passed, 1 skipped (protected-storage metadata), 0 failures; `DerivedData/iPhone/Logs/Test/20261231-003120.xcresult`. `ConnectorClientTests` passed 4/4, including browser authorization start through a stubbed transport. `FoundationModelsAvailabilityTests` passed with activities `AFM raw available=true vi=true en=true appVi=true intakeVi=true`, `AFM classify steps=3 thread=true`, `AFM intake draft title=28`, and `AFM summary length=27`; its log still emitted `Simulator is not supported`, so physical-device Foundation Models remains [U].
+- Current-source Simulator UI on the fresh iPhone 27.3: 10/10 passed, 0 failures/skips; `DerivedData/iPhone/Logs/Test/20261231-000027.xcresult`. Covered all four `AccessibilityAuditTests`, `AccessibilityContractUITests`, `ArtifactPageUITests`, `BoundThreadFlowUITests`, and all three `ConnectorMenuUITests` (unavailable menu, system file picker, seeded `tallylane-attach.txt` attach).
+- Portable `cd apps/ios && swift test --jobs 1`: 216 tests total, 1 skipped, 0 failures.
+- Spoken VoiceOver on the fresh iPhone 27.3 Simulator: started `com.apple.VoiceOverTouch`, dismissed the Gestures alert, ran a temporary VoiceOver double-tap UI test (`DerivedData/iPhone/Logs/Test/20261230-234826.xcresult`, 1 passed) through Work, Agent, and Artifact controls, and captured filtered process audio. `hex transcribe --model whisper_large_v3_turbo --language vi` produced Vietnamese phrases including “xem lại chi tiêu hàng tuần… đã duyệt”, “trao đổi về mục này”, “Thêm”, and “Tạo Artifact”. The temporary test was deleted and VoiceOver was turned off afterwards. Physical-device VoiceOver remains [U].
+- Real connector authorizer: `ConfiguredConnectorAuthorizer` uses Google PKCE browser OAuth (`drive.readonly`, `calendar.readonly`), Context7 provider validation, AES-256-GCM encrypted token storage, separate link/token JSON stores, one-use hashed state, refresh, revoke, scope allowlists, and secret-free errors. Default remains `UnavailableConnectorAuthorizer`.
+- Real provider verification against local PostgreSQL `tallylane_connector_verify` and temporary API `127.0.0.1:3100` using secrets under `~/.config/opencode/secrets/tallylane-connector-*` (mode 600, never printed or committed): real Google Drive OAuth consent completed via `browse` and became `linked`; encrypted token store was mode 600 with no plaintext secrets; Google token refresh succeeded with new access token, preserved refresh token, `drive.readonly` scope, extended expiry, and no plaintext; API restart retained links; `google-drive` revoke returned 200 `unlinked` and removed credential/link; Context7 revoke/re-link restored `context7-docs`; corrupt `tokens.json` failed closed (all unlinked, skills empty), and restoring backup restored Context7.
+- iOS browser OAuth start was added with `ASWebAuthenticationSession` and callback scheme `tallylane`; Google connectors start `/authorization`, Context7 keeps direct link, and Vietnamese/English consent copy was updated. End-to-end OAuth from inside the Simulator app remains [U] because the debug harness has no real API base URL/session.
+- API final verification on fresh PostgreSQL `tallylane_api_test_20261231_final2`: 13 files passed, 1 skipped; 96 tests passed, 2 skipped, 0 failures. `bun run lint`, `bun run typecheck`, `bun run build`, `bun run openapi`, and root `bun run fmt:check` passed. `packages/contracts/openapi.v1.json` regenerated. A wrapped commit-time PostgreSQL `40001` serialization error was fixed in `retrySerializableTransaction` (unwrap error causes) and covered by a regression test.
+- Physical iPhone `XiroTheDev` remained unavailable; physical-device Foundation Models, physical VoiceOver, and physical document attach remain [U]. Sharing, comments, private links, version history, account-wide sync, financial transmission, and durable Agent thread storage remain gated. Vercel was untouched.
 
 ## 3. What is in progress
 
-Nothing is mid-edit on the remaining-verification branch. PR description and the two review threads were brought current on 2026-12-30. The unfinished work is remaining runtime verification:
+The local pass on 2026-12-30/31 completed the feasible runtime verification: real Mac Foundation Models harness, fresh iOS 27.3 Simulator unit/UI/accessibility/file-attach runs, captured spoken VoiceOver audio, configured real connector authorizers with real Google Drive/Context7 provider checks, API tests, and evidence updates. Changes are committed on `cursor/remaining-verification-3530` and PR #95 is being kept current from the live body while preserving human edits.
 
-1. Recheck CI on the current head. Ignore Vercel unless the owner later unblocks that account.
-2. Remaining runtime verification listed in section 4.
+Remaining work is limited to unavailable physical resources and closed gates:
+
+1. Physical iPhone `XiroTheDev` verification (Foundation Models, VoiceOver, document attach) remains [U] until the device is available and the owner approves.
+2. iOS end-to-end browser OAuth inside the Simulator app with a real API base URL/session remains [U].
+3. Recheck CI on the pushed head. Ignore Vercel unless the owner later unblocks that account.
 
 Cloud-agent subscriptions that may still be open: PR #89, PR #95, and CI on `cursor/remaining-verification-3530`. A local agent does not inherit those subscriptions.
 
@@ -151,6 +172,8 @@ Cloud-Mac leftovers that a local Mac should not copy blindly:
 
 ### 4.4 Foundation Models
 
+Local pass result (2026-12-31): the real macOS 27.3 Apple M5 harness passed with synthetic prompts (`status=available`, provenance `onDeviceSystemLanguageModel`, 20 predictions, 1 guardrail, 0 failures). The iOS 27.3 Simulator unit suite passed with availability true and non-empty intake/summary activities, while logs still showed `Simulator is not supported`. Physical-iPhone inference remains [U].
+
 Goal: replace fallback-only evidence with a real inference result, or record why the local machine still cannot run it.
 
 1. If the local Mac is older than macOS 27, the harness will keep reporting `osTooOld`. Upgrading needs owner approval, enough disk, and a volume owner with Secure Token / SEP. The cloud Mac downloaded `macOS 27.3.1-26C91` and then failed with `Failed to authenticate`, `Password rejected (3)`, Secure Token disabled for every local user, and `No existing SEP credential`. Do not treat a downloaded update as an installed OS.
@@ -169,6 +192,8 @@ Tools/TallylaneAFMEvaluation/run.sh
 If inference works, record SDK, OS, locale, prompt class, raw outcome, fallback path, and whether the reply was used in Chat. If it fails, keep the deterministic fallback and leave the claim [U].
 
 ### 4.5 Real connector authorizer
+
+Local pass result (2026-12-31): the configured real authorizer now exists and passed real Google Drive OAuth link, token refresh, restart persistence, and revoke plus Context7 revoke/re-link and corrupt-store fail-closed checks against local PostgreSQL and a temporary API. Secrets stayed only in the approved secret store (mode 600). End-to-end browser OAuth inside the iOS Simulator app remains [U]; the client start path is unit-tested. Default remains `UnavailableConnectorAuthorizer` when unconfigured.
 
 The owner authorized a real authorizer. The cloud Mac had no Google Drive, Calendar, or Context7 connector credentials in process environment, local `.env` files, or checked keychain labels. Agent Context7 MCP access is documentation tooling, not a Tallylane connector credential.
 
@@ -199,7 +224,9 @@ Suggested verification after credentials exist:
 
 ### 4.6 VoiceOver and accessibility
 
-Simulator focus was verified after starting VoiceOverTouch. Spoken audio was not. A local agent with audio capture or a human listener can finish this:
+Local pass result (2026-12-31): spoken VoiceOver audio was captured on the fresh iOS 27.3 iPhone Simulator using a filtered process tap and transcribed with Vietnamese phrases; VoiceOver was turned off afterwards. Physical-device VoiceOver remains [U].
+
+Earlier cloud-Mac result: Simulator focus was verified after starting VoiceOverTouch, but spoken audio was not. A local agent with audio capture or a human listener can finish this:
 
 1. Boot the target Simulator.
 2. Enable VoiceOver and start `com.apple.VoiceOverTouch`. Preference-only is not enough.
@@ -211,7 +238,9 @@ Physical-device VoiceOver remains [U] until a paired device and owner approval e
 
 ### 4.7 File attach and Artifact page
 
-Simulator file attach used a host-seeded file on On My iPhone. A local agent with a physical device can repeat attach with a document chosen on that device, using synthetic files only.
+Local pass result (2026-12-31): seeded `tallylane-attach.txt` attach, system file picker, Artifact page, bound thread flow, and accessibility suites passed 10/10 on the fresh iOS 27.3 iPhone Simulator. Physical-device document attach remains [U].
+
+Earlier Simulator file attach used a host-seeded file on On My iPhone. A local agent with a physical device can repeat attach with a document chosen on that device, using synthetic files only.
 
 Re-run Artifact page UI after any further change to `PersonalDocumentDetail`. The success path must still open the bound thread. The failure path must keep `changeRequest`.
 
@@ -296,14 +325,15 @@ Xcode 27 uses Device Hub, not the old Simulator.app path under Xcode 26.
 
 ## 8. Done criteria for the local pass
 
-The local pass is complete only when each remaining item is either verified with recorded evidence or left [U] with the missing resource named:
+Status on 2026-12-31:
 
-- PR #95 description and review threads still match the code after any later commit.
-- Foundation Models inference is either observed on a capable Mac or device, or still [U] with OS, eligibility, and Simulator results recorded.
-- Connector linking stays unavailable, or a real authorizer is configured from the secret store and a real provider authorization is observed without printing secrets.
-- Spoken VoiceOver is either captured or still [U].
-- Sharing, sync, and financial transmission remain gated.
-- Vercel remains untouched.
-- DEVICE-FINDINGS and this handoff are updated with the new evidence.
+- [x] PR #95 description and review threads match the code after the local commits; human edits are preserved.
+- [x] Foundation Models inference was observed on a capable Mac (macOS 27.3 Apple M5) with synthetic prompts; Simulator results and physical-iPhone [U] are recorded.
+- [x] A real connector authorizer is configured from the secret store; real provider authorization, refresh, restart, revoke, Context7 round-trip, and corrupt-store fail-closed behavior were observed without printing secrets. iOS Simulator OAuth end-to-end remains [U].
+- [x] Spoken VoiceOver was captured on the iOS 27.3 Simulator; physical-device VoiceOver remains [U].
+- [x] Seeded file attach and Artifact page UI were rerun on the fresh iOS 27.3 Simulator; physical-device attach remains [U].
+- [x] Sharing, comments, private links, version history, sync, financial transmission, and durable Agent thread storage remain gated.
+- [x] Vercel remains untouched.
+- [x] DEVICE-FINDINGS, the refactor plan, and this handoff are updated with the new evidence.
 
-Do not declare the whole Agent threads plan accepted while physical-device AFM, real connector authorization, or spoken VoiceOver remain unverified, unless the owner explicitly accepts those remaining [U] items.
+Do not declare the whole Agent threads plan accepted while physical-iPhone AFM, physical VoiceOver, physical document attach, or iOS end-to-end browser OAuth remain [U], unless the owner explicitly accepts those remaining [U] items.

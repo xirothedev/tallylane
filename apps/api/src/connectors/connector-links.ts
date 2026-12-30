@@ -3,6 +3,7 @@ import { dirname } from "node:path";
 import {
   connectorListSchema,
   skillListSchema,
+  type ConnectorAuthorization,
   type ConnectorConsent,
   type ConnectorId,
   type ConnectorLink,
@@ -10,35 +11,18 @@ import {
   type SkillList,
 } from "@tallylane/contracts";
 import { ApiError } from "../http/api-error.filter.js";
+import {
+  UnavailableConnectorAuthorizer,
+  type ConnectorAuthorizer,
+} from "./connector-authorizer.js";
+import { connectorCatalog, connectorIds, isConnectorId } from "./connector-catalog.js";
 
-const catalog = [
-  { id: "google-drive", kind: "google", scopes: ["drive.readonly"] },
-  { id: "google-calendar", kind: "google", scopes: ["calendar.readonly"] },
-  { id: "context7", kind: "mcp", scopes: ["docs.read"] },
-] as const satisfies readonly Omit<ConnectorLink, "status">[];
+export { UnavailableConnectorAuthorizer };
+export type { ConnectorAuthorizer };
 
 const skillsByConnector = {
   context7: [{ id: "context7-docs", connectorId: "context7", title: "Context7 docs" }],
 } as const;
-
-const connectorIds = new Set<string>(catalog.map((item) => item.id));
-
-/** Completes a link only after the server has authorized the provider. */
-export interface ConnectorAuthorizer {
-  configured(id: ConnectorId): boolean;
-  authorize(accountId: string, id: ConnectorId): Promise<void>;
-}
-
-/** Default authorizer: no provider credentials are configured, so linking stays unavailable. */
-export class UnavailableConnectorAuthorizer implements ConnectorAuthorizer {
-  configured(): boolean {
-    return false;
-  }
-
-  authorize(): Promise<void> {
-    return Promise.reject(new ApiError("UNAVAILABLE"));
-  }
-}
 
 type StoredLinks = Record<string, ConnectorId[]>;
 
@@ -56,7 +40,7 @@ export class ConnectorLinks {
 
   list(accountId: string): ConnectorList {
     return connectorListSchema.parse({
-      connectors: catalog.map((item) => ({
+      connectors: connectorCatalog.map((item) => ({
         ...item,
         scopes: [...item.scopes],
         status: this.status(accountId, item.id),
@@ -69,32 +53,70 @@ export class ConnectorLinks {
     id: ConnectorId,
     consent: ConnectorConsent,
   ): Promise<ConnectorLink> {
-    if (!consent.approved || consent.disclosure !== "connector-link-v1") {
-      throw new ApiError("FORBIDDEN");
-    }
+    this.requireConsent(consent);
     if (!this.authorizer.configured(id)) throw new ApiError("UNAVAILABLE");
     await this.authorizer.authorize(accountId, id);
-    const current = this.linked.get(accountId) ?? new Set<ConnectorId>();
-    current.add(id);
-    this.linked.set(accountId, current);
-    this.save();
+    this.markLinked(accountId, id);
     return this.require(accountId, id);
   }
 
-  revoke(accountId: string, id: ConnectorId): ConnectorLink {
+  async beginAuthorization(
+    accountId: string,
+    id: ConnectorId,
+    consent: ConnectorConsent,
+  ): Promise<ConnectorAuthorization> {
+    this.requireConsent(consent);
+    if (!this.authorizer.configured(id) || !this.authorizer.beginAuthorization) {
+      throw new ApiError("UNAVAILABLE");
+    }
+    return this.authorizer.beginAuthorization(accountId, id);
+  }
+
+  async completeAuthorization(
+    state: string,
+    code: string,
+    scope: string | undefined,
+  ): Promise<ConnectorLink> {
+    if (!this.authorizer.completeAuthorization) throw new ApiError("UNAVAILABLE");
+    const completed = await this.authorizer.completeAuthorization(state, code, scope);
+    if (!isConnectorId(completed.id)) throw new ApiError("UNAVAILABLE");
+    this.markLinked(completed.accountId, completed.id);
+    return this.require(completed.accountId, completed.id);
+  }
+
+  async revoke(accountId: string, id: ConnectorId): Promise<ConnectorLink> {
+    if (this.authorizer.revoke) await this.authorizer.revoke(accountId, id);
     this.linked.get(accountId)?.delete(id);
     this.save();
     return this.require(accountId, id);
   }
 
   skills(accountId: string): SkillList {
-    const linked = this.linked.get(accountId) ?? new Set<ConnectorId>();
-    const skills = linked.has("context7") ? [...skillsByConnector.context7] : [];
+    const linked = this.hasLink(accountId, "context7");
+    const skills = linked ? [...skillsByConnector.context7] : [];
     return skillListSchema.parse({ skills });
   }
 
+  private requireConsent(consent: ConnectorConsent) {
+    if (!consent.approved || consent.disclosure !== "connector-link-v1") {
+      throw new ApiError("FORBIDDEN");
+    }
+  }
+
+  private markLinked(accountId: string, id: ConnectorId) {
+    const current = this.linked.get(accountId) ?? new Set<ConnectorId>();
+    current.add(id);
+    this.linked.set(accountId, current);
+    this.save();
+  }
+
+  private hasLink(accountId: string, id: ConnectorId): boolean {
+    if (!this.linked.get(accountId)?.has(id)) return false;
+    return !this.authorizer.hasCredential || this.authorizer.hasCredential(accountId, id);
+  }
+
   private status(accountId: string, id: ConnectorId): ConnectorLink["status"] {
-    if (this.linked.get(accountId)?.has(id)) return "linked";
+    if (this.hasLink(accountId, id)) return "linked";
     return this.authorizer.configured(id) ? "unlinked" : "unavailable";
   }
 

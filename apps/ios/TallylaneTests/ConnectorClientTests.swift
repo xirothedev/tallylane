@@ -36,6 +36,24 @@ struct ConnectorClientTests {
         == "Bearer session-token")
   }
 
+  @Test func startsBrowserAuthorizationThroughTheStubbedTransport() async throws {
+    let client = ConnectorClient(
+      baseURL: URL(string: "http://127.0.0.1:3000")!,
+      tokens: StaticTokens("session-token"),
+      session: stubbedSession(
+        status: 200,
+        body: """
+          {"authorizationUrl":"https://accounts.google.com/o/oauth2/v2/auth?client_id=test",
+          "expiresAt":"2026-12-30T15:00:00.000Z"}
+          """))
+    let url = try await client.authorizationURL("google-drive")
+    #expect(url.host == "accounts.google.com")
+    let request = try #require(StubURLProtocol.lastRequest)
+    #expect(request.httpMethod == "POST")
+    #expect(request.url?.path == "/v1/me/connectors/google-drive/authorization")
+    #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer session-token")
+  }
+
   @Test func mapsUnauthorizedAndUnavailableResponses() async {
     let signedOut = ConnectorClient(
       baseURL: URL(string: "http://127.0.0.1:3000")!,
