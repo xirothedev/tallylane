@@ -152,7 +152,7 @@ Outcomes:
 
 ### Stage 6 — Basic connectors/skills/file via Tallylane API server
 
-Status: Shared connector contracts, NestJS list/link/revoke/skills routes, and an iOS settings plus `+` menu path are in place. The default authorizer stays unavailable, so no provider credentials or external data leave the device. `CONNECTOR_LINK_STORE` can persist links to a local file; the default Nest process still has no PostgreSQL connector table. Authenticated HTTP against local PostgreSQL passed for list, skills, unavailable link, and revoke. The system file picker and a host-seeded local file attach passed on the iPhone and iPad 27.2 Simulators on 2026-12-29. Real Google/MCP authorization remains unverified.
+Status: Shared connector contracts, NestJS list/link/revoke/skills routes, and an iOS settings plus `+` menu path are in place. The default authorizer stays unavailable, so no provider credentials or external data leave the device. `CONNECTOR_LINK_STORE` can persist links to a local file; the default Nest process still has no PostgreSQL connector table. Authenticated HTTP against local PostgreSQL passed for list, skills, unavailable link, and revoke. The system file picker and a host-seeded local file attach passed on the iPhone and iPad 27.2 Simulators on 2026-12-29. On 2026-12-30, no Google or MCP connector credentials were present on the verification Mac, so real authorization was not attempted.
 
 Outcomes:
 - API/contracts: add a small connector-link domain (Google services, MCP servers such as Context7) with shared schemas in `packages/contracts`, NestJS routes/controllers/services/guards, migrations if persisted, token/link storage boundaries, scope allowlists, revocation, redaction/log limits, and mock/fake-provider tests. No secrets in repo; follow `docs/handoffs/nestjs-api.md` and `COMPLIANCE.md`.
@@ -162,7 +162,7 @@ Outcomes:
 
 ### Stage 7 — Real AFM QA, regression, accessibility, and evidence
 
-Status: The 2026-12-29 Simulator pass covered iPhone and iPad light/dark screenshots, the Artifact page on wide iPad, synthetic manual-entry UI, file attach, accessibility audits, and the wide iPad prototype layout. Foundation Models inference on this Simulator is unavailable despite `isAvailable`. This Mac is macOS 26.6.2, so the Mac harness reports `osTooOld` and does not attempt inference. On 2026-12-30, Simulator VoiceOver focus was observed. Spoken VoiceOver audio and physical-device Foundation Models remain unverified. See [DEVICE-FINDINGS](../DEVICE-FINDINGS.md).
+Status: The 2026-12-29 Simulator pass covered iPhone and iPad light/dark screenshots, the Artifact page on wide iPad, synthetic manual-entry UI, file attach, accessibility audits, and the wide iPad prototype layout. Foundation Models inference on this Simulator is unavailable despite `isAvailable`. This Mac is macOS 26.6.2, so the Mac harness reports `osTooOld` and does not attempt inference. On 2026-12-30, Software Update downloaded macOS 27.3.1, but install failed because this virtual Mac could not authorize the boot credential. Simulator VoiceOver focus was observed. Spoken VoiceOver audio and physical-device Foundation Models remain unverified. See [DEVICE-FINDINGS](../DEVICE-FINDINGS.md).
 
 Outcomes:
 - Run real Apple Foundation Models paths on Simulator for thread orchestration/complexity/todo tool flow and automation draft intake where availability permits; record SDK/simulator/locale, actual outcomes, and any [U] gaps.
