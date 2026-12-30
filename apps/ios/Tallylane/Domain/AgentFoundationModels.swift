@@ -33,6 +33,32 @@ enum AgentFoundationModels {
     }
   }
 
+  /// Asks the on-device model for a short thread summary.
+  ///
+  /// Returns nil when inference fails.
+  static func summarizeThread(prompt: String, reply: String, in locale: Locale) async -> String? {
+    guard #available(iOS 26.0, *), isAvailable(in: locale) else { return nil }
+    let session = LanguageModelSession(
+      instructions: """
+        Summarize the Agent thread for the parent conversation in the speaker's language.
+        Use one or two short sentences. Do not invent amounts, approvals, or completed work \
+        that the reply does not state. Do not claim a financial figure changed.
+        """)
+    do {
+      let text = try await session.respond(
+        to: """
+          Thread request: \(prompt)
+          Latest reply: \(reply)
+          """
+      ).content
+      let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+      guard !trimmed.isEmpty, trimmed.count <= 280 else { return nil }
+      return trimmed
+    } catch {
+      return nil
+    }
+  }
+
   @available(iOS 26.0, *)
   @Generable
   fileprivate struct StepCount {

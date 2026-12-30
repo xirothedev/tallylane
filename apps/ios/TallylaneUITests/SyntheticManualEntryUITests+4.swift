@@ -34,10 +34,7 @@ extension SyntheticManualEntryUITests {
     scrollTo(direction, app: app)
     direction.tap()
     app.buttons["entry.direction.choice.inflow"].tap()
-    let meaning = app.buttons["entry.meaning"]
-    scrollTo(meaning, app: app)
-    meaning.tap()
-    app.buttons["entry.meaning.choice.income"].tap()
+    chooseMeaning("income", app: app)
     fillOptionalFields(
       app,
       values: OptionalFields(
@@ -79,9 +76,13 @@ extension SyntheticManualEntryUITests {
     account.tap()
     if replacing { account.clearAndType(values.account) } else { account.typeText(values.account) }
     app.buttons["Done"].firstMatch.tapIfPresent()
+    dismissKeyboardIfPresent(app)
     let source = app.textFields["entry.source"]
     scrollTo(source, app: app)
     source.tap()
+    if !app.keyboards.firstMatch.waitForExistence(timeout: 2) {
+      source.tap()
+    }
     if replacing { source.clearAndType(values.source) } else { source.typeText(values.source) }
     app.buttons["Done"].firstMatch.tapIfPresent()
   }
@@ -177,8 +178,7 @@ extension SyntheticManualEntryUITests {
     let recordA = app.staticTexts.matching(
       NSPredicate(format: "label CONTAINS[c] %@ AND label CONTAINS[c] %@", "note=A note", "v=1")
     ).firstMatch
-    scrollTo(recordA, app: app)
-    XCTAssertTrue(recordA.exists)
+    revealRecord(recordA, app: app)
     XCTAssertTrue(recordA.label.contains("cat=A cat"))
     XCTAssertTrue(recordA.label.contains("account=A acc"))
     XCTAssertTrue(recordA.label.contains("source=A src"))
@@ -186,8 +186,7 @@ extension SyntheticManualEntryUITests {
     let recordB = app.staticTexts.matching(
       NSPredicate(format: "label CONTAINS[c] %@ AND label CONTAINS[c] %@", "note=NEW note", "v=2")
     ).firstMatch
-    scrollTo(recordB, app: app)
-    XCTAssertTrue(recordB.exists)
+    revealRecord(recordB, app: app)
     XCTAssertTrue(recordB.label.contains("cat=<empty>"))
     XCTAssertTrue(recordB.label.contains("account=NEW acc"))
     XCTAssertTrue(recordB.label.contains("source=<empty>"))
@@ -235,10 +234,7 @@ extension SyntheticManualEntryUITests {
     // Reopened draft restores saved raw amount; edit it and complete.
     for _ in 0..<8 where !amount.isHittable { app.swipeDown() }
     XCTAssertEqual(amount.value as? String, "-45.000", "Reopen must restore the saved draft")
-    let meaning = app.buttons["entry.meaning"]
-    scrollTo(meaning, app: app)
-    meaning.tap()
-    app.buttons["entry.meaning.choice.expense"].tap()
+    chooseMeaning("expense", app: app)
     scrollTo(primary, app: app)
     XCTAssertTrue(primary.label.contains("Preview test entry"))
     primary.tap()

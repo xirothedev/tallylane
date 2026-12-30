@@ -25,10 +25,7 @@ extension SyntheticManualEntryUITests {
     scrollTo(direction, app: app)
     direction.tap()
     app.buttons["entry.direction.choice.inflow"].tap()
-    let meaning = app.buttons["entry.meaning"]
-    scrollTo(meaning, app: app)
-    meaning.tap()
-    app.buttons["entry.meaning.choice.income"].tap()
+    chooseMeaning("income", app: app)
     scrollTo(app.buttons["entry.primaryAction"], app: app)
     XCTAssertTrue(app.buttons["entry.primaryAction"].label.contains("Preview test entry"))
     app.buttons["entry.primaryAction"].tap()
@@ -70,10 +67,7 @@ extension SyntheticManualEntryUITests {
     scrollTo(direction, app: app)
     direction.tap()
     app.buttons["entry.direction.choice.inflow"].tap()
-    let meaning = app.buttons["entry.meaning"]
-    scrollTo(meaning, app: app)
-    meaning.tap()
-    app.buttons["entry.meaning.choice.income"].tap()
+    chooseMeaning("income", app: app)
 
     let primary = app.buttons["entry.primaryAction"]
     scrollTo(primary, app: app)
@@ -96,10 +90,7 @@ extension SyntheticManualEntryUITests {
     XCTAssertTrue(amount.waitForExistence(timeout: 5))
     let savedLabel = app.staticTexts["entry.saved"]
     XCTAssertTrue(savedLabel.exists)
-    let meaningEdit = app.buttons["entry.meaning"]
-    scrollTo(meaningEdit, app: app)
-    meaningEdit.tap()
-    app.buttons["entry.meaning.choice.expense"].tap()
+    chooseMeaning("expense", app: app)
     let disappears = XCTNSPredicateExpectation(
       predicate: NSPredicate(format: "exists == false"), object: savedLabel)
     XCTAssertEqual(
@@ -122,10 +113,7 @@ extension SyntheticManualEntryUITests {
     scrollTo(direction, app: app)
     direction.tap()
     app.buttons["entry.direction.choice.inflow"].tap()
-    let meaning = app.buttons["entry.meaning"]
-    scrollTo(meaning, app: app)
-    meaning.tap()
-    app.buttons["entry.meaning.choice.income"].tap()
+    chooseMeaning("income", app: app)
 
     let primary = app.buttons["entry.primaryAction"]
     scrollTo(primary, app: app)
@@ -159,10 +147,7 @@ extension SyntheticManualEntryUITests {
     scrollTo(direction, app: app)
     direction.tap()
     app.buttons["entry.direction.choice.inflow"].tap()
-    let meaning = app.buttons["entry.meaning"]
-    scrollTo(meaning, app: app)
-    meaning.tap()
-    app.buttons["entry.meaning.choice.income"].tap()
+    chooseMeaning("income", app: app)
 
     let primary = app.buttons["entry.primaryAction"]
     scrollTo(primary, app: app)
@@ -271,8 +256,7 @@ extension SyntheticManualEntryUITests {
     let recordA = app.staticTexts.matching(
       NSPredicate(format: "label CONTAINS[c] %@ AND label CONTAINS[c] %@", "note=A note", "v=1")
     ).firstMatch
-    scrollTo(recordA, app: app)
-    XCTAssertTrue(recordA.exists)
+    revealRecord(recordA, app: app)
     XCTAssertTrue(recordA.label.contains("cat=A cat"))
     XCTAssertTrue(recordA.label.contains("account=A acc"))
     XCTAssertTrue(recordA.label.contains("source=A src"))
@@ -281,8 +265,7 @@ extension SyntheticManualEntryUITests {
     let recordB = app.staticTexts.matching(
       NSPredicate(format: "label CONTAINS[c] %@ AND label CONTAINS[c] %@", "note=NEW note", "v=2")
     ).firstMatch
-    scrollTo(recordB, app: app)
-    XCTAssertTrue(recordB.exists)
+    revealRecord(recordB, app: app)
     XCTAssertTrue(recordB.label.contains("cat=<empty>"))
     XCTAssertTrue(recordB.label.contains("account=NEW acc"))
     XCTAssertTrue(recordB.label.contains("source=<empty>"))

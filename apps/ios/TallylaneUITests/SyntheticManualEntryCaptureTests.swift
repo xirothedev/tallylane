@@ -55,6 +55,17 @@ final class SyntheticManualEntryCaptureTests: XCTestCase {
     XCTAssertTrue(element.isHittable, "Element unavailable: \(element)", file: file, line: line)
   }
 
+  func dismissCaptureKeyboard(_ app: XCUIApplication) {
+    guard app.keyboards.firstMatch.exists else { return }
+    let hide = app.buttons["entry.keyboard.hide"]
+    if hide.waitForExistence(timeout: 2), hide.isHittable {
+      hide.tap()
+    } else if app.buttons["Done"].firstMatch.exists, app.buttons["Done"].firstMatch.isHittable {
+      app.buttons["Done"].firstMatch.tap()
+    }
+    _ = app.keyboards.firstMatch.waitForNonExistence(timeout: 2)
+  }
+
   func capture(_ name: String) {
     let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
     attachment.name = name

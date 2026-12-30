@@ -65,6 +65,9 @@
       LabeledContent("entry.date", value: date)
         .accessibilityIdentifier("entry.overwrite.\(prefix).date")
         .accessibilityValue(date)
+      LabeledContent("entry.timezone", value: draft.timeZoneID)
+        .accessibilityIdentifier("entry.overwrite.\(prefix).timezone")
+        .accessibilityValue(draft.timeZoneID)
     }
 
     func formattedAmount(_ draft: SyntheticManualEntry.Draft) -> String {

@@ -48,23 +48,33 @@ extension ChatPlaceholderView {
       requestPhotoRead()
       return
     }
-    if sendCurrentConversation() { finishSentMessage() }
+    Task { await deliverCurrentConversation() }
   }
 
-  func sendCurrentConversation() -> Bool {
+  func deliverCurrentConversation() async {
+    guard !sending else { return }
+    sending = true
+    defer { sending = false }
+    let text = input.wrappedValue
     if let openThreadID {
-      let sent = store.sendAgentThread(input.wrappedValue, id: openThreadID)
-      if sent, let thread = store.agentThread(openThreadID), !thread.status.isTerminal {
+      let sent = store.sendAgentThread(text, id: openThreadID)
+      guard sent else { return }
+      if let thread = store.agentThread(openThreadID), !thread.status.isTerminal {
+        let modelSummary = await AgentFoundationModels.summarizeThread(
+          prompt: thread.prompt, reply: text, in: locale)
         _ = AgentThreadRunner.finishThread(
           id: openThreadID, store: store,
-          summary: locale.appString("chat.thread.scriptedSummary"))
+          summary: modelSummary ?? locale.appString("chat.thread.scriptedSummary"))
       }
-      return sent
+      finishSentMessage()
+      return
     }
     if let automationID {
-      return store.sendAutomation(input.wrappedValue, id: automationID)
+      if store.sendAutomation(text, id: automationID) { finishSentMessage() }
+      return
     }
-    return store.sendMainChatRequest(input.wrappedValue)
+    let assessment = await AgentFoundationModels.classify(prompt: text, in: locale)
+    if store.sendMainChatRequest(text, assessment: assessment) { finishSentMessage() }
   }
 
   func finishSentMessage() {
@@ -73,7 +83,6 @@ extension ChatPlaceholderView {
     composing = false
     composerResetToken = UUID()
   }
-
   func beginAutomation() {
     guard localAutomationAvailable else {
       if localModel != "manual", CloudAutomationConfiguration.isAvailable, !editingText.isEmpty {

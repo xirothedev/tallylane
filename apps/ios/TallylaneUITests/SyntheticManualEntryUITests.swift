@@ -31,10 +31,25 @@ final class SyntheticManualEntryUITests: XCTestCase {
       "entry.account should appear after expanding disclosure", file: file, line: line)
   }
 
+  func chooseMeaning(_ rawValue: String, app: XCUIApplication) {
+    dismissKeyboardIfPresent(app)
+    let meaning = app.buttons["entry.meaning"]
+    scrollTo(meaning, app: app)
+    meaning.tap()
+    let choice = app.buttons["entry.meaning.choice.\(rawValue)"]
+    XCTAssertTrue(
+      choice.waitForExistence(timeout: 5),
+      "Meaning choice \(rawValue) should appear after opening the meaning sheet")
+    choice.tap()
+  }
+
   func dismissKeyboardIfPresent(_ app: XCUIApplication) {
     guard app.keyboards.firstMatch.exists else { return }
+    let hide = app.buttons["entry.keyboard.hide"]
     let done = app.toolbars.buttons["Done"].firstMatch
-    if done.exists && done.isHittable {
+    if hide.exists && hide.isHittable {
+      hide.tap()
+    } else if done.exists && done.isHittable {
       done.tap()
     } else {
       let returnKey = app.keyboards.buttons["Return"].firstMatch
@@ -108,6 +123,12 @@ final class SyntheticManualEntryUITests: XCTestCase {
       userInfo: [
         NSLocalizedDescriptionKey: "Could not locate rendered \"\(needle)\" inside \(cell.frame)"
       ])
+  }
+
+  func revealRecord(_ record: XCUIElement, app: XCUIApplication) {
+    if record.waitForExistence(timeout: 2) { return }
+    for _ in 0..<12 where !record.exists { app.swipeUp() }
+    XCTAssertTrue(record.waitForExistence(timeout: 2))
   }
 
   func scrollTo(

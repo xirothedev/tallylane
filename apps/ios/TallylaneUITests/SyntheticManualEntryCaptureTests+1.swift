@@ -38,7 +38,9 @@ extension SyntheticManualEntryCaptureTests {
     let meaning = app.buttons["entry.meaning"]
     scrollTo(meaning, in: app)
     meaning.tap()
-    app.buttons["entry.meaning.choice.expense"].tap()
+    let expense = app.buttons["entry.meaning.choice.expense"]
+    XCTAssertTrue(expense.waitForExistence(timeout: 5))
+    expense.tap()
     capture("02-iphone-vi-selected-direction-and-meaning")
 
     let date = app.buttons["entry.date.edit"]
@@ -131,17 +133,14 @@ extension SyntheticManualEntryCaptureTests {
     let meaning = app.buttons["entry.meaning"]
     scrollTo(meaning, in: app)
     meaning.tap()
-    app.buttons["entry.meaning.choice.expense"].tap()
+    let expense = app.buttons["entry.meaning.choice.expense"]
+    XCTAssertTrue(expense.waitForExistence(timeout: 5))
+    expense.tap()
     let note = app.textFields["entry.note"]
     scrollTo(note, in: app)
     note.tap()
     note.typeText("Ghi chú A")
-    let done2 = app.buttons["Done"].firstMatch
-    if done2.exists && done2.isHittable { done2.tap() }
-    if app.keyboards.firstMatch.exists {
-      let returnKey = app.keyboards.buttons["return"]
-      if returnKey.exists { returnKey.tap() }
-    }
+    dismissCaptureKeyboard(app)
 
     let primary = app.buttons["entry.primaryAction"]
     primary.tap()
@@ -150,6 +149,7 @@ extension SyntheticManualEntryCaptureTests {
     XCTAssertTrue(app.staticTexts["entry.saved"].waitForExistence(timeout: 5))
 
     // Change optional value, same economic key => duplicate dialog.
+    dismissCaptureKeyboard(app)
     scrollTo(note, in: app)
     note.tap()
     note.typeText(" mới")

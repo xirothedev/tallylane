@@ -58,10 +58,7 @@ final class AccessibilityAuditTests: XCTestCase {
     try auditVoiceOver(in: app)
     app.dismissTopSheet()
 
-    let chat = app.revealMainAgent()
-    XCTAssertTrue(chat.waitForExistence(timeout: 5))
-    XCTAssertTrue(chat.isHittable)
-    chat.tap()
+    openMainAgentForAudit(in: app)
     XCTAssertTrue(element("chat.content", in: app).waitForExistence(timeout: 5))
     try auditVoiceOver(in: app)
 
@@ -112,7 +109,9 @@ final class AccessibilityAuditTests: XCTestCase {
     let meaning = app.buttons["entry.meaning"]
     reveal(meaning, in: app)
     meaning.tap()
-    app.buttons["entry.meaning.choice.expense"].tap()
+    let expense = app.buttons["entry.meaning.choice.expense"]
+    XCTAssertTrue(expense.waitForExistence(timeout: 5))
+    expense.tap()
 
     let primary = app.buttons["entry.primaryAction"]
     reveal(primary, in: app)
@@ -143,6 +142,18 @@ final class AccessibilityAuditTests: XCTestCase {
     estimate.tap()
     XCTAssertTrue(app.navigationBars["Synthetic estimate"].waitForExistence(timeout: 5))
     try auditVoiceOver(in: app)
+  }
+
+  private func openMainAgentForAudit(in app: XCUIApplication) {
+    let chat = app.revealMainAgent()
+    if chat.waitForExistence(timeout: 5), chat.isHittable {
+      chat.tap()
+      return
+    }
+    let sidebarChat = app.buttons["navigation.chat"]
+    XCTAssertTrue(sidebarChat.waitForExistence(timeout: 5))
+    XCTAssertTrue(sidebarChat.isHittable)
+    sidebarChat.tap()
   }
 
   private func auditVoiceOver(in app: XCUIApplication) throws {

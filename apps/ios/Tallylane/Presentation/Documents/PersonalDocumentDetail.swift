@@ -6,6 +6,8 @@ struct PersonalDocumentDetail: View {
   @Environment(PrototypeStore.self) var store
   @Environment(\.dismiss) var dismiss
   @Environment(\.locale) var locale
+  @Environment(\.detailChat) var detailChat
+  @Environment(\.horizontalSizeClass) var width
   let id: UUID
   @State var editing: DocumentEditorRequest?
   @State var confirmingDelete = false
@@ -24,6 +26,7 @@ struct PersonalDocumentDetail: View {
   @State var browserUnavailable = false
   @State var changeRequest = ""
   @State var confirmingChange = false
+  @State var presentedChangeThreadID: String?
   @State var addingTab = false
   @State var newTabTitle = ""
 
@@ -67,14 +70,24 @@ struct PersonalDocumentDetail: View {
     .confirmationDialog(
       "artifact.change.confirm", isPresented: $confirmingChange, titleVisibility: .visible
     ) {
-      Button("artifact.change.openEditor") {
-        if let document = store.document(id) {
-          editing = .init(editing: document, tabID: selectedTabID)
-        }
+      Button("artifact.change.openThread") {
+        openChangeThread()
       }
       Button("action.close", role: .cancel) {}
     } message: {
       Text("artifact.change.details")
+    }
+    .sheet(
+      isPresented: Binding(
+        get: { width == .compact && presentedChangeThreadID != nil },
+        set: { if !$0 { presentedChangeThreadID = nil } })
+    ) {
+      if let presentedChangeThreadID {
+        ChatPlaceholderView(
+          threadID: presentedChangeThreadID, onClose: { self.presentedChangeThreadID = nil }
+        )
+        .presentationDetents([.large])
+      }
     }
     .personalWorkFailureAlert($personalFailure)
     .alert("document.attachment.unavailable", isPresented: $attachmentError) {
@@ -82,6 +95,21 @@ struct PersonalDocumentDetail: View {
     }
     .alert("artifact.browser.unavailable", isPresented: $browserUnavailable) {
       Button("action.close", role: .cancel) {}
+    }
+  }
+
+  func openChangeThread() {
+    let request = changeRequest.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !request.isEmpty, let document = store.document(id),
+      let thread = store.createAgentThread(
+        parent: .mainChat, prompt: request, title: document.title)
+    else { return }
+    _ = store.bindAgentThread(thread.id, to: .artifact(document.id))
+    _ = store.sendAgentThread(request, id: thread.id)
+    changeRequest = ""
+    presentedChangeThreadID = thread.id
+    if width != .compact {
+      detailChat.wrappedValue = .thread(thread.id)
     }
   }
 

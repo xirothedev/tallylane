@@ -130,4 +130,18 @@ final class AutomationRunThreadTests: XCTestCase {
     XCTAssertEqual(
       store.messages.filter { if case .user = $0.content { true } else { false } }.count, 2)
   }
+
+  func testMainChatSendUsesAProvidedAssessment() {
+    let store = PrototypeStore()
+    let simple = ComplexityClassifier.assess(prompt: "Số dư hiện tại là bao nhiêu?")
+    XCTAssertTrue(store.sendMainChatRequest("Số dư hiện tại là bao nhiêu?", assessment: simple))
+    XCTAssertTrue(store.agentThreadList().isEmpty)
+    let complex = ComplexityClassifier.assess(
+      prompt: "Thu thập giao dịch tiền thuê, đối chiếu với tháng trước, rồi tóm tắt chênh lệch.")
+    XCTAssertTrue(
+      store.sendMainChatRequest(
+        "Thu thập giao dịch tiền thuê, đối chiếu với tháng trước, rồi tóm tắt chênh lệch.",
+        assessment: complex))
+    XCTAssertEqual(store.agentThreadList(parent: .mainChat).count, 1)
+  }
 }

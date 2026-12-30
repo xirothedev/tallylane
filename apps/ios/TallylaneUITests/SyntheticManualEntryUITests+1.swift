@@ -34,10 +34,7 @@ extension SyntheticManualEntryUITests {
     XCTAssertTrue(app.buttons["entry.primaryAction"].label.contains("Save draft"))
     app.buttons["entry.primaryAction"].tap()
     XCTAssertTrue(app.staticTexts["entry.draft.saved"].waitForExistence(timeout: 5))
-    let meaning = app.buttons["entry.meaning"]
-    scrollTo(meaning, app: app)
-    meaning.tap()
-    app.buttons["entry.meaning.choice.expense"].tap()
+    chooseMeaning("expense", app: app)
     scrollTo(app.buttons["entry.primaryAction"], app: app)
     XCTAssertTrue(app.buttons["entry.primaryAction"].label.contains("Preview test entry"))
     app.buttons["entry.primaryAction"].tap()
@@ -60,6 +57,10 @@ extension SyntheticManualEntryUITests {
     XCTAssertTrue(app.descendants(matching: .any)["entry.review.amount"].label.contains("-120.001"))
     app.buttons["entry.back"].tap()
     app.buttons["entry.cancel"].tap()
+    let discard = app.buttons["Discard Changes"]
+    if discard.waitForExistence(timeout: 2) {
+      discard.tap()
+    }
     XCTAssertTrue(app.navigationBars["Work"].waitForExistence(timeout: 5))
     XCTAssertFalse(app.staticTexts["Accepted in test memory"].exists)
   }
@@ -99,10 +100,7 @@ extension SyntheticManualEntryUITests {
     scrollTo(direction, app: app)
     direction.tap()
     app.buttons["entry.direction.choice.inflow"].tap()
-    let meaning = app.buttons["entry.meaning"]
-    scrollTo(meaning, app: app)
-    meaning.tap()
-    app.buttons["entry.meaning.choice.income"].tap()
+    chooseMeaning("income", app: app)
     scrollTo(app.buttons["entry.primaryAction"], app: app)
     XCTAssertTrue(app.buttons["entry.primaryAction"].label.contains("Preview test entry"))
     app.buttons["entry.primaryAction"].tap()
@@ -160,8 +158,7 @@ extension SyntheticManualEntryUITests {
     XCTAssertEqual(meaning.value as? String, "Needs review")
     XCTAssertTrue(meaning.label.contains("Meaning"))
     XCTAssertTrue(meaning.label.contains("Unresolved"))
-    meaning.tap()
-    app.buttons["entry.meaning.choice.expense"].tap()
+    chooseMeaning("expense", app: app)
     XCTAssertEqual(meaning.value as? String, "Selected")
     let preview = app.buttons["entry.primaryAction"]
     scrollTo(preview, app: app)
@@ -192,10 +189,7 @@ extension SyntheticManualEntryUITests {
     app.buttons["entry.primaryAction"].tap()
     XCTAssertTrue(app.staticTexts["entry.draft.saved"].waitForExistence(timeout: 5))
     XCTAssertFalse(app.staticTexts["Accepted in test memory"].exists)
-    let meaning = app.buttons["entry.meaning"]
-    scrollTo(meaning, app: app)
-    meaning.tap()
-    app.buttons["entry.meaning.choice.expense"].tap()
+    chooseMeaning("expense", app: app)
     scrollTo(app.buttons["entry.primaryAction"], app: app)
     XCTAssertTrue(app.buttons["entry.primaryAction"].label.contains("Preview test entry"))
     app.buttons["entry.primaryAction"].tap()

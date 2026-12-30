@@ -73,6 +73,7 @@ struct ChatPlaceholderView: View {
   @State var selectingFile = false
   @State var attachedFile: ChatFileAttachment?
   @State var fileFailure = false
+  @State var sending = false
   @AccessibilityFocusState var panelFocused: Bool
 
   init(
