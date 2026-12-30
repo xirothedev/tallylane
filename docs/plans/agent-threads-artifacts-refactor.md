@@ -1,6 +1,6 @@
 # Plan: Agent threads, actions, Artifacts, and basic connectors refactor
 
-Status: planned, staged handoff. Decisions taken by the owner on 2026-12-25 after a two-round design interview based on Claude Duet references. All 30 reference screenshots are stored in [`docs/design/claude/duet/`](../design/claude/duet/README.md) with a manifest. This plan is the implementation handoff; read the [pre-research](../research/agent-threads-artifacts-pre-research-2026-12-25.md) and [design spec](../design/agent-threads-and-artifacts.md) first.
+Status: planned, staged handoff. Decisions taken by the owner on 2026-12-25 after a two-round design interview based on Claude Duet references. All 30 reference screenshots are stored in [`docs/design/claude/duet/`](../design/claude/duet/README.md) with a manifest. This plan is the implementation handoff; read the [pre-research](../research/agent-threads-artifacts-pre-research-2026-12-25.md) and [design spec](../design/agent-threads-and-artifacts.md) first. Remaining verification for a local agent with full resources is in [the remaining-verification handoff](../handoffs/agent-threads-remaining-verification.md).
 
 Related decisions: [ADR 0023](../adr/0023-agent-threads-and-conversation-components.md), [ADR 0024](../adr/0024-artifacts-and-basic-connectors.md), updates to [GLOSSARY.md](../../GLOSSARY.md), [PRODUCT.md](../../PRODUCT.md), [design README](../design/README.md), and [Agent threads/Artifacts design](../design/agent-threads-and-artifacts.md).
 
