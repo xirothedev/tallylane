@@ -104,6 +104,15 @@ struct SettingsView: View {
         }
         .accessibilityIdentifier("settings.cloud")
         .modifier(SettingsRowInsets())
+        NavigationLink {
+          SepaySettingsView()
+        } label: {
+          settingsRow("settings.sepay.title", symbol: "building.columns", showsDisclosure: true) {
+            EmptyView()
+          }
+        }
+        .accessibilityIdentifier("settings.sepay")
+        .modifier(SettingsRowInsets())
       }
       Section {
         NavigationLink {

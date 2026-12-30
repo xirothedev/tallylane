@@ -23,6 +23,10 @@ The API keeps durable opaque session credentials in PostgreSQL as digests of ran
 
 Set `API_PUBLIC_URL` to the canonical HTTPS origin used in generated webhook URLs; local development may fall back to the request origin. An authenticated App session creates, lists, rotates, and revokes per-connection credentials at `/v1/me/sepay/connections`. Creating or rotating returns the webhook URL and `Apikey` secret once; only SHA-256 digests are stored. SePay posts to `/v1/webhooks/sepay/<token>` with `Authorization: Apikey <secret>`. The API stores canonical ledger transactions with source evidence, applies provider-id and normalized bank-reference idempotency, flags uncertain matches as possible duplicates, and exposes account-scoped cursor pages at `/v1/me/transactions`.
 
+## Account data and flag-only Bank Hub
+
+Authenticated account-scoped Work, Inbox, Chat, Automation, Memory, and Artifact records use optimistic revisions and a replayable change feed: `GET/POST /v1/me/account-data`, `GET /v1/me/account-data/changes?cursor=&kind=&limit=`, and `GET/PUT/DELETE /v1/me/account-data/:kind/:id`. Updates carry `baseRevision`; deletes use `X-Base-Revision`; stale writes return `409`, deletes are idempotent soft tombstones that remain in the feed, and account foreign keys cascade. `BANK_HUB_ENABLED` defaults to `false`; authenticated `GET /v1/me/bank-hub/status` reports the incoming-only unverified policy without calling any bank or SePay provider, and cannot report enabled until recorded contract/coverage evidence updates the adapter. The iOS client requires network access and keeps only a last-known GRDB cache.
+
 ## Automation LLM pilot and evaluation
 
 The first adapter uses SubQ Savant 1.4 for editable Automation text. Keep these settings in the gitignored `apps/api/.env` (mode 600) or a secret manager; the model and endpoint are environment data, not code.

@@ -46,6 +46,7 @@ const environmentSchema = z.object({
     )
     .default(""),
   API_PUBLIC_URL: z.url().optional(),
+  BANK_HUB_ENABLED: z.enum(["true", "false"]).default("false"),
   DATABASE_CA_PEM: z.string().min(1).max(16_384).optional(),
   DATABASE_URL: z.url({ protocol: /^postgres(?:ql)?$/ }),
   DELETION_RECOVERY_MODE: z.enum(["restore"]).optional(),

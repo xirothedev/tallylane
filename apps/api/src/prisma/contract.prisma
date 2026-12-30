@@ -11,6 +11,8 @@ namespace public {
     id                      Uuid                     @id(map: "AppAccount_pkey") @onCreate(uuid())
     createdAt               DateTime                 @default(now()) @onCreate(now())
     deletionConfirmedAt     DateTime?
+    accountDataChanges      AccountDataChange[]
+    accountRecords          AccountRecord[]
     appSessions             AppSession[]
     deletionSupportRequests DeletionSupportRequest[]
     hostedSync              HostedSync?
@@ -226,6 +228,40 @@ namespace public {
   @@check(expression: sql`nonce <> '' AND "expiresAt" >= "createdAt"`, name: "protected_challenge_valid")
   }
 
+  model AccountRecord {
+    id        Uuid                   @id(map: "AccountRecord_pkey") @onCreate(uuid())
+    accountId Uuid
+    kind      pg.enum(AccountDataType)
+    revision  Int
+    payload   Json(storage: jsonb)
+    createdAt DateTime               @default(now()) @onCreate(now())
+    updatedAt DateTime
+    deletedAt DateTime?
+    account   AppAccount             @relation(fields: [accountId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "AccountRecord_accountId_fkey")
+
+    @@index([accountId, kind, updatedAt, id], map: "AccountRecord_accountId_kind_updatedAt_id_idx")
+    @@index([accountId], map: "AccountRecord_accountId_idx")
+  @@check(expression: sql`revision > 0`, name: "account_record_revision_positive")
+  }
+
+  model AccountDataChange {
+    seq       BigInt                   @id(map: "AccountDataChange_pkey") @default(autoincrement())
+    accountId Uuid
+    recordId  Uuid
+    kind      pg.enum(AccountDataType)
+    revision  Int
+    payload   Json(storage: jsonb)
+    createdAt DateTime
+    changedAt DateTime
+    deletedAt DateTime?
+    account   AppAccount               @relation(fields: [accountId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "AccountDataChange_accountId_fkey")
+
+    @@index([accountId, seq], map: "AccountDataChange_accountId_seq_idx")
+    @@index([accountId, kind, seq], map: "AccountDataChange_accountId_kind_seq_idx")
+    @@index([accountId], map: "AccountDataChange_accountId_idx")
+  @@check(expression: sql`revision > 0`, name: "account_data_change_revision_positive")
+  }
+
   model LedgerTransaction {
     id                      Uuid                         @id(map: "LedgerTransaction_pkey") @onCreate(uuid())
     seq                     BigInt                       @default(autoincrement())
@@ -372,6 +408,15 @@ namespace public {
     @@index([expiresAt], map: "StaffSession_expiresAt_idx")
     @@index([staffId], map: "StaffSession_staffId_idx")
   @@check(expression: sql`"accessHash" <> ''`, name: "staff_session_access_hash_non_empty")
+  }
+
+  native_enum AccountDataType {
+    work = "work"
+    inbox = "inbox"
+    chat = "chat"
+    automation = "automation"
+    memory = "memory"
+    artifact = "artifact"
   }
 
   native_enum AuthIntent {

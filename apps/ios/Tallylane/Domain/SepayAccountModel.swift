@@ -1,0 +1,191 @@
+import Foundation
+import Observation
+
+/// UI-facing service for SePay connections and the server transaction feed.
+///
+/// Refreshes always call the server. A successful response updates the durable cache; when a
+/// refresh fails, previously cached rows may stay visible with an explicit stale/network banner.
+@MainActor @Observable
+final class SepayAccountModel {
+  private let client: SepayAPIClient?
+  private let bankHub: BankHubAPIClient?
+  private let cache: ServerCache?
+
+  private(set) var connections: [SepayConnection] = []
+  private(set) var transactions: [SepayTransaction] = []
+  private(set) var nextCursor: String?
+  private(set) var credentials: SepayConnectionCredentials?
+  private(set) var bankHubStatus: BankHubStatus?
+  private(set) var lastSyncedAt: Date?
+  private(set) var isLoading = false
+  private(set) var lastError: ServerRequestError?
+  private(set) var usingCachedData = false
+
+  var isConfigured: Bool { client != nil }
+
+  init(
+    client: SepayAPIClient? = nil,
+    bankHub: BankHubAPIClient? = nil,
+    cache: ServerCache? = nil
+  ) {
+    self.client = client
+    self.bankHub = bankHub
+    self.cache = cache
+  }
+
+  static func live() -> SepayAccountModel {
+    let api = ServerAPIConfiguration.makeClient()
+    let client = api.map { SepayAPIClient(api: $0) }
+    let bankHub = api.map { BankHubAPIClient(api: $0) }
+    return SepayAccountModel(
+      client: client, bankHub: bankHub, cache: ServerAPIConfiguration.makeCache())
+  }
+
+  func loadCache() {
+    guard let cache else { return }
+    do {
+      connections = try cache.loadConnections()
+      transactions = try cache.loadTransactions()
+      nextCursor = try cache.transactionFeedCursor()
+      lastSyncedAt = try cache.transactionSyncDate()
+    } catch {
+      lastError = .failed
+    }
+  }
+
+  func refresh() async {
+    guard let client else {
+      fail(.notConfigured)
+      return
+    }
+    isLoading = true
+    defer { isLoading = false }
+    do {
+      async let connectionsRequest = client.listConnections()
+      async let feedRequest = client.transactions(limit: 100)
+      let (loadedConnections, feed) = try await (connectionsRequest, feedRequest)
+      connections = loadedConnections
+      reconcileCredentials(with: loadedConnections)
+      transactions = feed.items
+      nextCursor = feed.next
+      try? cache?.saveConnections(loadedConnections)
+      try? cache?.replaceTransactions(feed.items, nextCursor: feed.next)
+      if let bankHub {
+        bankHubStatus = try? await bankHub.status()
+      }
+      lastSyncedAt = Date()
+      usingCachedData = false
+      lastError = nil
+    } catch {
+      fail(ServerRequestError(error))
+    }
+  }
+
+  func loadMoreTransactions() async {
+    guard let client, let cursor = nextCursor else { return }
+    isLoading = true
+    defer { isLoading = false }
+    do {
+      let page = try await client.transactions(cursor: cursor, limit: 100)
+      let existing = Set(transactions.map(\.id))
+      let appended = page.items.filter { !existing.contains($0.id) }
+      transactions.append(contentsOf: appended)
+      nextCursor = page.next
+      try? cache?.appendTransactions(appended, nextCursor: page.next)
+      lastSyncedAt = Date()
+      usingCachedData = false
+      lastError = nil
+    } catch {
+      fail(ServerRequestError(error))
+    }
+  }
+
+  func createConnection(label: String?) async {
+    guard let client else {
+      fail(.notConfigured)
+      return
+    }
+    isLoading = true
+    defer { isLoading = false }
+    do {
+      let issued = try await client.createConnection(label: label)
+      credentials = issued
+      connections = [issued.connection] + connections.filter { $0.id != issued.connection.id }
+      try? cache?.saveConnections(connections)
+      lastSyncedAt = Date()
+      usingCachedData = false
+      lastError = nil
+    } catch {
+      fail(ServerRequestError(error))
+    }
+  }
+
+  func rotateConnection(id: UUID) async {
+    guard let client else {
+      fail(.notConfigured)
+      return
+    }
+    isLoading = true
+    defer { isLoading = false }
+    do {
+      let issued = try await client.rotateConnection(id: id)
+      credentials = issued
+      connections = connections.map {
+        $0.id == issued.connection.id ? issued.connection : $0
+      }
+      try? cache?.saveConnections(connections)
+      lastSyncedAt = Date()
+      usingCachedData = false
+      lastError = nil
+    } catch {
+      fail(ServerRequestError(error))
+    }
+  }
+
+  func revokeConnection(id: UUID) async {
+    guard let client else {
+      fail(.notConfigured)
+      return
+    }
+    isLoading = true
+    defer { isLoading = false }
+    do {
+      try await client.revokeConnection(id: id)
+      let updated = try await client.listConnections()
+      connections = updated
+      if credentials?.connection.id == id {
+        credentials = nil
+      }
+      try? cache?.saveConnections(updated)
+      lastSyncedAt = Date()
+      usingCachedData = false
+      lastError = nil
+    } catch {
+      fail(ServerRequestError(error))
+    }
+  }
+
+  func clearCredentials() {
+    credentials = nil
+  }
+
+  private func fail(_ error: ServerRequestError) {
+    lastError = error
+    if !connections.isEmpty || !transactions.isEmpty {
+      usingCachedData = true
+    }
+  }
+
+  private func reconcileCredentials(with connections: [SepayConnection]) {
+    guard let current = credentials else { return }
+    guard
+      let updated = connections.first(where: { $0.id == current.connection.id }),
+      updated.status == .active
+    else {
+      credentials = nil
+      return
+    }
+    credentials = SepayConnectionCredentials(
+      connection: updated, webhookURL: current.webhookURL, apiKey: current.apiKey)
+  }
+}

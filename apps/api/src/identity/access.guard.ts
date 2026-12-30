@@ -25,6 +25,8 @@ const QUERY_ALLOWED_ROUTES = new Set<string>([
   API_ROUTES.adminAuditEvents,
   API_ROUTES.syncFeed,
   API_ROUTES.transactionsFeed,
+  API_ROUTES.accountData,
+  API_ROUTES.accountDataFeed,
 ]);
 
 const anonymous = Symbol("anonymous");

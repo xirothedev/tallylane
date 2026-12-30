@@ -1,5 +1,7 @@
 # NestJS API implementation plan
 
+> **Direction update (2026-12-30, [ADR 0026](../adr/0026-server-first-account-data-and-bank-hub.md)):** Account-scoped Work, Inbox, Chat, Automation, Memory, and Artifact records use authenticated server CRUD at `/v1/me/account-data` plus the cursor change feed at `/v1/me/account-data/changes`, with optimistic revisions, soft tombstones, and account-deletion cascade. SePay ingest from ADR 0025 and client endpoints at `/v1/me/sepay/connections` and `/v1/me/transactions` are implemented. Bank Hub is modeled behind `BANK_HUB_ENABLED` (default false), incoming-only and unverified, with authenticated `GET /v1/me/bank-hub/status`; no provider calls are made. The earlier hosted client-encrypted sync milestone/ADR 0016 below is deprecated for account data and retained as historical context. Account and transaction data require network access with a last-known client cache.
+
 Milestones 1–3 are implemented and verified locally. Milestones 4–8 below are approved for implementation and verification. Apple live verification and paid infrastructure are deferred. [Local verification](../../apps/api/README.md#local-verification)
 
 ## Implementation checkpoint
@@ -10,7 +12,7 @@ The Cloudflare Worker and D1 staging deployment passed a synthetic smoke check t
 
 ## Scope and baseline
 
-The first API milestone owns service health and the synthetic App account and session contract. Later handoff work covers verified support workflows, staff access and audit, and aggregate diagnostics. Tallylane-hosted sync follows as a separate opt-in primary destination with client-side encryption. The first hosted slice covers Transactions and Spending accounts. The account, support and diagnostics APIs retain their existing data boundaries. A local-first iOS release can ship independently of the API. [API handoff](../handoffs/nestjs-api.md) · [Product](../../PRODUCT.md) · [Hosted sync ADR](../adr/0016-opt-in-tallylane-hosted-encrypted-sync.md)
+The first API milestone owns service health and the synthetic App account and session contract. Later handoff work covers verified support workflows, staff access and audit, and aggregate diagnostics. Account data and SePay transaction data are server-owned under ADRs 0025/0026; iOS requires network access and keeps a last-known cache. The earlier Tallylane-hosted client-encrypted sync direction (ADR 0016) is deprecated and retained below as historical context. The account, support and diagnostics APIs retain their existing data boundaries. Synthetic fixture surfaces can still run without the API, but account/transaction surfaces cannot. [API handoff](../handoffs/nestjs-api.md) · [Product](../../PRODUCT.md) · [Server-first decision](../adr/0026-server-first-account-data-and-bank-hub.md)
 
 The compiled service provides liveness, readiness, local synthetic challenge and exchange, App session refresh and logout, and a minimal profile. The TypeScript workspace shares runtime schemas, OpenAPI, and identity fixtures. The local verification record covers PostgreSQL migrations, compiled HTTP, and Swift fixture decoding. The Google-enabled sandbox checkpoint is dashboard evidence. Apple provider and signed-device verification were blocked at that checkpoint pending an authorized team. Reconfirm both before live provider testing. [API verification](../../apps/api/README.md) · [CI](../../.github/workflows/ci.yml) · [Identity acceptance](../research/managed-identity-acceptance.md) · [Production readiness](production-readiness.md)
 
@@ -24,7 +26,7 @@ The compiled service provides liveness, readiness, local synthetic challenge and
 | 4. Provider adapters and Swagger | Live Google sandbox configurations, Apple emulator integration, published Swagger surface and NestJS package inventory | 1–3 |
 | 5. Support execution and Admin operations | Verified support deletion, scoped queues and audit, service and incident reads, controlled rollout commands | 3–4 |
 | 6. Aggregate diagnostics | Anonymous ingress, Cloudflare Worker and D1, admin reports and Basin integration | 4–5 |
-| 7. Hosted encrypted sync | Opt-in, bounded ciphertext delivery, conflict and recovery semantics, R2 cleanup | 2, 4 |
+| 7. Hosted encrypted sync (historical; superseded by ADR 0026) | Opt-in, bounded ciphertext delivery, conflict and recovery semantics, R2 cleanup | 2, 4 |
 | 8. Staging acceptance | Free-tier services, contracts, rollback, restore, privacy and operational verification | 4–7 |
 
 The connected API and its companion landing data can advance independently of the local-first iOS release.
@@ -182,6 +184,14 @@ Prefer maintained libraries with compatible licenses and confirmed behavior on p
 
 Preserve existing v1 clients and run the full regression suite after each slice. New route names below are implementation targets. The generated [OpenAPI contract](../../packages/contracts/openapi.v1.json) becomes authoritative as each route ships. Keep development, sandbox staging and production identities, credentials, databases, buckets, analytics datasets and URLs isolated.
 
+### Server-first account data and flag-only Bank Hub (implemented 2026-12-30)
+
+- `GET/POST /v1/me/account-data`: list active records (optional `kind`) or create a revision-1 record with a payload. Return `no-store`.
+- `GET /v1/me/account-data/changes`: replay account-scoped changes after `cursor` with optional `kind` and bounded `limit`; return the next cursor and tombstones.
+- `GET/PUT/DELETE /v1/me/account-data/:kind/:id`: read or mutate a record. Updates require `baseRevision` and return `409` on stale writes; deletes use `X-Base-Revision`, are idempotent soft tombstones, and remain in the feed.
+- `GET /v1/me/bank-hub/status`: return `enabled`, `provider: "bank_hub"`, `mode: "incoming_only"`, `verification: "unverified"|"verified"`, and a reason; `BANK_HUB_ENABLED` defaults to `false` and cannot enable Bank Hub until verification evidence updates the adapter. No provider calls.
+- Writes serialize per account through a row lock, recheck the session, and cascade account deletion to records/changes. [Server-first ADR](../adr/0026-server-first-account-data-and-bank-hub.md)
+
 ### Milestone 4 · Provider adapters and Swagger
 
 - Use browser MCP to inspect the existing Tallylane Dev Google project and sandbox client registrations before making changes. Configure sandbox-only clients and exact redirects for App identity and a separate staff web OAuth client. Use explicitly scoped test identities. Store secrets in the environment secret store. Capture redacted configuration and test evidence. Test actual code exchange, callback session binding, sign-out, and protected account operations. Verify that native proofs meet the backend challenge contract and record signed-device evidence separately. [Google OAuth](https://developers.google.com/identity/protocols/oauth2/web-server) · [Existing configuration evidence](../research/managed-identity-acceptance.md)
@@ -252,7 +262,7 @@ For synthetic verification, closed support cases remain visible for up to seven 
 - Implement the warehouse adapter and export contracts for Basin Pipelines, Catalog on private R2 and Basin SQL. Export closed windows of aggregated counters with deterministic keys so retries do not double count. Cap warehouse retention at 90 days, including queryable snapshots. Measure query scans, cardinality and maintenance work. Workers Analytics Engine may supply sampled pipeline health metrics after checking its separate access and cost. Keep telemetry, identity, audit and hosted ciphertext in independent boundaries. [Architecture decision](../adr/0019-isolate-cloudflare-diagnostics.md)
 - Keep external collection off by default. The current on-device diagnostics preference does not authorize transport. Before a release enables transport, verify consent copy, opt-out cancellation and discard, staging separation, redaction across proxies and logs, and end-to-end delivery using the shipping client. Test a lost acknowledgement, duplicate keys, oversized and malformed batches, attempts to send sensitive fields, caps under load, provider unavailability and eventual cleanup.
 
-### Milestone 7 · Tallylane-hosted encrypted sync
+### Milestone 7 · Tallylane-hosted encrypted sync (historical; deprecated for account data by ADR 0026)
 
 - Publish routes for explicit opt-in, status, bounded ciphertext upload and read, paginated changes, conflict resolution, verified destination change and a separate previous-copy cleanup choice. Require active App and sync authorization. Use version preconditions and transactionally record idempotency and the change feed. Cap ciphertext at 256 KiB per record version and changes at 100 per page. Keep the first scope at synthetic Transactions and Spending accounts.
 - Keep R2 private and use scoped `Bun.S3Client` access behind the API. Write immutable objects per application version, with version, ownership, transfer digest and purge status in the minimum coordination metadata. R2 does not supply S3 bucket versioning. Track current and superseded objects and incomplete uploads so cleanup can enumerate them. Keep object access fenced during deletion and recheck ownership and account state before committing upload finalization. [R2 S3 feature support](https://developers.cloudflare.com/r2/api/s3/api/)
@@ -283,7 +293,7 @@ The documented lost-original-provider flow allows a previously linked method to 
 
 Keep staff identities and audiences distinct from customer identity. Define permissions for support reads, verified workflow actions, operations, aggregate diagnostics, audit and rollout controls. Test role changes and every permission at the API, including direct object access and cross-environment isolation. Make protected mutations and audit records atomic. Record sensitive reads before disclosure with the approved actor, scope and purpose. Use an allowlisted operational payload and separate retention for audit. Scope release actions to approved capabilities.
 
-### Optional Tallylane-hosted sync
+### Optional Tallylane-hosted sync (historical; deprecated for account data by ADR 0026)
 
 Offer Tallylane-hosted sync alongside iCloud and Drive. An App account has one active destination and changing it requires explicit confirmation. Keep the hosted sync path inaccessible through identity, support, diagnostics and Admin endpoints. The first hosted slice covers Transactions and Spending accounts. Start with synthetic data. The client encrypts content and trusted devices or user-held recovery material control the data keys. Verify device enrollment, key rotation, recovery and failure behavior before real data is eligible. [Hosted sync decision](../adr/0016-opt-in-tallylane-hosted-encrypted-sync.md) · [Compliance](../../COMPLIANCE.md)
 
