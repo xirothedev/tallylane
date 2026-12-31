@@ -62,8 +62,13 @@ import XCTest
     XCTAssertFalse(app.buttons["artifact.share.privateLink"].isEnabled)
     XCTAssertTrue(app.staticTexts["Private links are unavailable. No data is sent."].exists)
     app.buttons["Close"].firstMatch.tap()
+    // On a device the sheet can still be closing, which swallows the next tap.
+    XCTAssertTrue(
+      app.buttons["artifact.share.privateLink"].waitForNonExistence(timeout: 5))
     app.buttons["document.detail.actions"].tap()
-    app.buttons["artifact.menu.browser"].tap()
+    let browser = app.buttons["artifact.menu.browser"]
+    XCTAssertTrue(browser.waitForExistence(timeout: 5))
+    browser.tap()
     XCTAssertTrue(
       app.alerts["This Artifact opens only in Tallylane. There is no browser page."]
         .waitForExistence(timeout: 5))
