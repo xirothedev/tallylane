@@ -2,9 +2,8 @@ import Foundation
 
 /// Shared configuration for authenticated Tallylane server calls.
 ///
-/// App sign-in has not shipped yet, so Release builds stay unconfigured and show honest states.
-/// Debug builds use dedicated endpoint/token overrides, with the earlier Cloud Automation debug
-/// endpoint and test token accepted as compatibility fallbacks.
+/// The API address comes from the `TallylaneAPIBaseURL` Info.plist entry. Debug builds may override
+/// it, and may supply a synthetic access token instead of a signed-in session.
 nonisolated enum ServerAPIConfiguration {
   static let baseURLKey = "serverAPI.baseURL"
   static let baseURLEnvironmentKey = "TALLYLANE_SERVER_API_BASE_URL"
@@ -14,34 +13,46 @@ nonisolated enum ServerAPIConfiguration {
   fileprivate static let legacyTokenEnvironmentKey = "TALLYLANE_TEST_ACCESS_TOKEN"
 
   static var baseURL: URL? {
+    var value = Bundle.main.object(forInfoDictionaryKey: "TallylaneAPIBaseURL") as? String
     #if DEBUG
       let defaults = UserDefaults.standard
       let environment = ProcessInfo.processInfo.environment
-      let value =
+      value =
         defaults.string(forKey: baseURLKey)
         ?? environment[baseURLEnvironmentKey]
         ?? defaults.string(forKey: legacyBaseURLKey)
         ?? environment[legacyBaseURLEnvironmentKey]
-      if let value, let url = URL(string: value), url.scheme != nil, url.host != nil {
-        return url
-      }
+        ?? value
     #endif
+    if let value, let url = URL(string: value), url.scheme != nil, url.host != nil {
+      return url
+    }
     return nil
   }
 
   static var isConfigured: Bool { baseURL != nil }
 
-  @MainActor static func makeClient() -> ServerAPIClient? {
+  static let session = SessionAccess(store: KeychainSessionStore()) {
+    baseURL.map { IdentityAPI(baseURL: $0) }
+  }
+
+  /// The signed-in session, unless a Debug test run supplies its own token.
+  static var tokens: any AccessTokenProviding {
     #if DEBUG
-      guard let baseURL else { return nil }
-      return ServerAPIClient(
-        baseURL: baseURL,
-        tokens: ServerDebugAccessTokens(),
-        transport: URLSessionServerAPITransport()
-      )
-    #else
-      return nil
+      let environment = ProcessInfo.processInfo.environment
+      if let token = environment[tokenEnvironmentKey] ?? environment[legacyTokenEnvironmentKey],
+        !token.isEmpty
+      {
+        return FixedAccessToken(value: token)
+      }
     #endif
+    return session
+  }
+
+  @MainActor static func makeClient() -> ServerAPIClient? {
+    guard let baseURL else { return nil }
+    return ServerAPIClient(
+      baseURL: baseURL, tokens: tokens, transport: URLSessionServerAPITransport())
   }
 
   @MainActor static func makeCache() -> ServerCache? {
@@ -50,18 +61,8 @@ nonisolated enum ServerAPIConfiguration {
 }
 
 #if DEBUG
-  /// Synthetic test-session override for Debug builds until App sign-in ships.
-  nonisolated struct ServerDebugAccessTokens: AccessTokenProviding {
-    func accessToken() async throws -> String {
-      let environment = ProcessInfo.processInfo.environment
-      if let token =
-        environment[ServerAPIConfiguration.tokenEnvironmentKey]
-        ?? environment[ServerAPIConfiguration.legacyTokenEnvironmentKey],
-        !token.isEmpty
-      {
-        return token
-      }
-      throw ServerRequestError.unauthorized
-    }
+  nonisolated struct FixedAccessToken: AccessTokenProviding {
+    let value: String
+    func accessToken() async throws -> String { value }
   }
 #endif

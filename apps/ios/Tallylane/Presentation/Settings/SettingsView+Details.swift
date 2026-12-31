@@ -106,6 +106,7 @@ struct SettingsRowInsets: ViewModifier {
 
 struct AppAccountDetails: View {
   @Environment(\.locale) private var locale
+  @Environment(AuthModel.self) private var auth: AuthModel?
   @Binding var profile: AppAccountProfile?
   @Binding var offline: Bool
 
@@ -140,6 +141,15 @@ struct AppAccountDetails: View {
         }
       } header: {
         CollectionSectionTitle(title: "settings.account.local")
+      }
+      if let auth {
+        Section {
+          Button("auth.signOut", role: .destructive) {
+            PrototypeHaptics.warning()
+            Task { await auth.signOut() }
+          }
+          .accessibilityIdentifier("settings.account.signOut")
+        }
       }
     }
     .listStyle(.insetGrouped)

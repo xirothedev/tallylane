@@ -24,15 +24,23 @@ struct TallylaneApp: App {
           } else if ProcessInfo.processInfo.arguments.contains("--synthetic-forecast") {
             SyntheticForecastPreviewView()
           } else {
-            AppShell()
+            gatedShell
           }
         #else
-          AppShell()
+          gatedShell
         #endif
       }
       .environment(diagnostics)
       .environment(\.appLanguage, $language)
       .environment(\.locale, language.locale(following: systemLocale))
+    }
+  }
+
+  @ViewBuilder private var gatedShell: some View {
+    if AccessGatePolicy.isRequired {
+      AccessGate { AppShell() }
+    } else {
+      AppShell()
     }
   }
 }

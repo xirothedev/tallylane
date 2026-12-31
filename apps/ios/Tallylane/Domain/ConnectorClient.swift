@@ -112,11 +112,7 @@ nonisolated struct ConnectorClient: Sendable {
 
 extension CloudAutomationConfiguration {
   @MainActor static func connectors() -> ConnectorClient? {
-    #if DEBUG
-      guard let baseURL else { return nil }
-      return ConnectorClient(baseURL: baseURL, tokens: DebugAccessTokens())
-    #else
-      return nil
-    #endif
+    guard let baseURL else { return nil }
+    return ConnectorClient(baseURL: baseURL, tokens: ServerAPIConfiguration.tokens)
   }
 }
