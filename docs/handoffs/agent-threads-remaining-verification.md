@@ -23,13 +23,13 @@ Still open:
 | --- | --- | --- |
 | Foundation Models inference on iPhone 12 Pro Max | No | Measured `deviceNotEligible`. Retest only on an Apple Intelligence eligible iPhone. |
 | Qwen inference in the app | No | `LocalAutomationModel.qwen` is shown as unavailable. No inference path exists. |
-| Cloud model from the iPhone app | Yes, with owner approval | Needs a temporary route to the loopback-only synthetic API. Current code accepts adapter id `subq` only (`apps/api/src/llm-configuration.ts`). |
-| VoiceOver utterances on the physical iPhone | Yes, with owner approval | Simulator utterance text was recorded. Physical spoken audio and physical utterance text remain [U]. Needs a free app slot for the signed UI-test runner. |
-| Google OAuth inside the Simulator app | Yes, with owner sign-in | Local API, synthetic session, owner signs in to Google. Backend provider OAuth was verified separately. |
+| Cloud model from the iPhone app | Closed | [S] A draft was returned on the iPhone using the provider-consent build ([PR #102](https://github.com/xirothedev/tallylane/pull/102)), which also fixes the locale the app sent. Current code accepts adapter id `subq` only. |
+| VoiceOver utterances on the physical iPhone | Closed | [S] A signed UI test read Vietnamese utterance text. Audible output remains [U]. |
+| Google OAuth inside the iOS app | Yes, with owner sign-in | Local API, synthetic session, owner signs in to Google. Backend provider OAuth was verified separately. |
 | Sharing, comments, private links, version history, sync, financial transmission, durable Agent threads | No | Stay gated. |
 | Vercel `Account is blocked` | No | Out of scope. |
 
-Do not declare the Agent threads plan accepted while the cloud-model-from-app, physical VoiceOver utterances, or in-app Google OAuth items remain [U], unless the owner explicitly accepts those remaining [U] items. Foundation Models on this iPhone 12 Pro Max is a hardware ineligibility result, not an unfinished inference run.
+Do not declare the Agent threads plan accepted while in-app Google OAuth remains [U], unless the owner explicitly accepts those remaining [U] items. Foundation Models on this iPhone 12 Pro Max is a hardware ineligibility result, not an unfinished inference run.
 
 Cloud-agent results in this file that predate the local Mac pass are historical. Prefer the current snapshot, section 3, and the later DEVICE-FINDINGS sections.
 
@@ -146,7 +146,7 @@ Owner-recorded in [DEVICE-FINDINGS](../DEVICE-FINDINGS.md#later-device-and-voice
 - [I] In-app Qwen has no inference path.
 - [S] On the iOS 27.3 Simulator, `XCUIDevice.shared.voiceOverService` returned Vietnamese utterance text for the first 15 forward moves on the Work screen. That verifies utterance text, not audible output or pronunciation.
 - [S] `ArtifactPageUITests` now waits for the share sheet to close and for `artifact.menu.browser` before tapping. Owner recorded a Simulator pass. [I] The earlier physical failure was likely a tap during sheet dismissal; this was not reproduced on the phone.
-- Remaining [U]: cloud model path from the iPhone app, VoiceOver utterances on the physical iPhone, and in-app Google OAuth.
+- Later the same day, [S] the cloud model path and the VoiceOver utterances ran on the physical iPhone (see the current snapshot). Remaining [U]: in-app Google OAuth.
 
 ### Cloud Mac follow-up — 2026-12-31
 
@@ -162,9 +162,9 @@ Open items after the later 2026-12-31 pass ([evidence](../DEVICE-FINDINGS.md#lat
 | --- | --- | --- | --- |
 | Foundation Models on the iPhone 12 Pro Max | — | Apple Intelligence hardware | No. Measured `deviceNotEligible`; retest only on an eligible iPhone |
 | Qwen in the app | Engineering | An inference path | No. Not implemented |
-| Cloud model from the iPhone app | Agent, owner approval | A temporary route to the loopback-only synthetic API | Yes, with approval |
-| VoiceOver utterances on the iPhone | Agent, owner approval | A free app slot for the UI test runner | Yes, with approval |
-| Google OAuth inside the Simulator app | Agent and owner | Local API, synthetic session, owner signs in to Google | Yes |
+| Cloud model from the iPhone app | — | — | Closed: draft returned on the iPhone (provider-consent build, PR #102) |
+| VoiceOver utterances on the iPhone | — | — | Closed: UI test passed on the iPhone |
+| Google OAuth inside the iOS app | Agent and owner | Local API, synthetic session, owner signs in to Google | Yes |
 
 Recheck CI on the pushed head and every worktree for unpushed commits. Ignore Vercel unless the owner unblocks that account.
 
@@ -230,7 +230,7 @@ Cloud-Mac leftovers that a local Mac should not copy blindly:
 
 ### 4.4 Foundation Models
 
-Local pass result (2026-12-31): the real macOS 27.3 Apple M5 harness passed with synthetic prompts (`status=available`, provenance `onDeviceSystemLanguageModel`, 20 predictions, 1 guardrail, 0 failures). The iOS 27.3 Simulator unit suite passed with availability true and non-empty intake/summary activities, while logs still showed `Simulator is not supported`. Later physical pass: hosted availability on iPhone 12 Pro Max reported `unavailable(deviceNotEligible)`. Foundation Models inference cannot run on that phone. Two supplementary existing model paths were exercised outside the iOS app: a host Qwen2.5 1.5B Q4_K_M benchmark on the frozen V2 synthetic manifest (16 predictions, 0 malformed/errors, exact 9/16, acceptable 12/16, latency median 7158.1 ms, peak RSS 2159.98 MiB) and the cloud adapter through the API harness (80 synthetic Automation cases, 77/80 passed, 0 errors, 0 unsafe claims). See [DEVICE-FINDINGS](../DEVICE-FINDINGS.md); do not treat these as app-integrated or physical-device inference. Cloud-model inference from the iPhone app remains [U].
+Local pass result (2026-12-31): the real macOS 27.3 Apple M5 harness passed with synthetic prompts (`status=available`, provenance `onDeviceSystemLanguageModel`, 20 predictions, 1 guardrail, 0 failures). The iOS 27.3 Simulator unit suite passed with availability true and non-empty intake/summary activities, while logs still showed `Simulator is not supported`. Later physical pass: hosted availability on iPhone 12 Pro Max reported `unavailable(deviceNotEligible)`. Foundation Models inference cannot run on that phone. Two supplementary existing model paths were exercised outside the iOS app: a host Qwen2.5 1.5B Q4_K_M benchmark on the frozen V2 synthetic manifest (16 predictions, 0 malformed/errors, exact 9/16, acceptable 12/16, latency median 7158.1 ms, peak RSS 2159.98 MiB) and the cloud adapter through the API harness (80 synthetic Automation cases, 77/80 passed, 0 errors, 0 unsafe claims). See [DEVICE-FINDINGS](../DEVICE-FINDINGS.md); do not treat these as app-integrated or physical-device inference. A cloud-model draft was later returned in the iPhone app.
 
 Goal: replace fallback-only evidence with a real inference result, or record why the local machine still cannot run it.
 
@@ -292,7 +292,7 @@ Earlier cloud-Mac result: Simulator focus was verified after starting VoiceOverT
 4. Capture spoken output or record that audio is still unavailable.
 5. Turn VoiceOver off when finished. `axe` UI dumps hung while VoiceOver was on; `simctl io screenshot` still worked.
 
-Physical-device VoiceOver focus traversal was observed on 2026-12-31. Simulator utterance text was later read through `XCUIDevice.shared.voiceOverService`. Physical VoiceOver utterances and physical spoken audio remain [U].
+Physical-device VoiceOver focus traversal was observed on 2026-12-31. Simulator utterance text was later read through `XCUIDevice.shared.voiceOverService`. Physical VoiceOver utterance text was read later that day; physical spoken audio remains [U].
 
 ### 4.7 File attach and Artifact page
 
@@ -398,10 +398,10 @@ Status on 2026-12-31 (including physical/model-path pass):
 - [x] PR #95 description matches the later 2026-12-31 pass; human edits and earlier artifact links are preserved. Review threads from `2d256ba` remain resolved.
 - [x] Foundation Models inference was observed on a capable Mac (macOS 27.3 Apple M5) with synthetic prompts; Simulator results, supplementary host Qwen/cloud model API harness results, and iPhone 12 Pro Max `deviceNotEligible` are recorded. Cloud-model inference from the iPhone app remains [U].
 - [x] A real connector authorizer is configured from the secret store; real provider authorization, refresh, restart, revoke, Context7 round-trip, and corrupt-store fail-closed behavior were observed without printing secrets. iOS Simulator OAuth end-to-end remains [U].
-- [x] Spoken VoiceOver was captured on the iOS 27.3 Simulator; Simulator utterance text was read through `voiceOverService`; physical VoiceOver focus traversal was observed on `XiroTheDev`. Physical VoiceOver utterances and spoken audio remain [U].
+- [x] Spoken VoiceOver was captured on the iOS 27.3 Simulator; Simulator utterance text was read through `voiceOverService`; physical VoiceOver focus traversal was observed on `XiroTheDev`. Physical utterance text was later read; spoken audio remains [U].
 - [x] Seeded file attach and Artifact page UI passed on the fresh iOS 27.3 Simulator and on the physical iPhone `XiroTheDev` on 2026-12-31. The Artifact-page test now waits for the share sheet to close.
 - [x] Sharing, comments, private links, version history, sync, financial transmission, and durable Agent thread storage remain gated.
 - [x] Vercel remains untouched.
 - [x] DEVICE-FINDINGS, the refactor plan, and this handoff are updated with the new evidence.
 
-Do not declare the whole Agent threads plan accepted while cloud-model inference from the iPhone app, physical VoiceOver utterances, or iOS end-to-end browser OAuth remain [U], unless the owner explicitly accepts those remaining [U] items. Foundation Models on iPhone 12 Pro Max is recorded as `deviceNotEligible`.
+Do not declare the whole Agent threads plan accepted while on-device model inference, audible VoiceOver output, or iOS end-to-end browser OAuth remain [U], unless the owner explicitly accepts those remaining [U] items.

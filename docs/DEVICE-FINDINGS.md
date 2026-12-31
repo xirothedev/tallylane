@@ -697,4 +697,8 @@ VoiceOver behavior.
 
 [S] `ArtifactPageUITests` now waits for the share sheet to close and for the browser menu item before tapping. It passed on the iOS 27.3 Simulator. [I] The earlier physical-device failure was likely a tap during sheet dismissal; this was not reproduced on the phone.
 
-[U] The cloud model path from the iPhone app, the VoiceOver utterances on the physical iPhone, and in-app Google OAuth remain unverified.
+[S] Later the same day, both ran on the physical iPhone 12 Pro Max with the signed runner: `ArtifactPageUITests` passed on the first attempt (56.3 s), and the temporary VoiceOver test passed (18.3 s) with Vietnamese utterances for the dock buttons, header, filter and options controls, and work rows. It verifies the utterance text, not audible output.
+
+[S] The cloud model path ran from the iPhone app with synthetic input, using the provider-consent build ([PR #102](https://github.com/xirothedev/tallylane/pull/102)) and a test API reached through a temporary relay on the local network. The consent sheet showed the server's provider. The first send failed because the app sent the locale `vi_VN` and the API accepts `vi-VN`; after the fix on that branch, a draft was returned. With the provider name changed on the server, Send stayed disabled until the new provider was approved.
+
+[U] In-app Google OAuth remains unverified.
