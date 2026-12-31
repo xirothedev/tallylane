@@ -1,4 +1,4 @@
-const nestedErrorKeys = ["cause", "details", "commitError"] as const;
+const nestedErrorKeys = ["cause", "details", "commitError", "rollbackError", "meta"] as const;
 
 function findSqlState(error: unknown, seen: Set<unknown>): string | undefined {
   if (typeof error !== "object" || error === null || seen.has(error)) return undefined;

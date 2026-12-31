@@ -3,7 +3,7 @@ import type { Database } from "../database.js";
 import { PostgresSepayStore } from "./sepay.postgres-store.js";
 
 describe("PostgresSepayStore.transaction", () => {
-  it("retries wrapped commit serialization failures", async () => {
+  it.each(["40001", "23505"])("retries wrapped commit conflict %s", async (state) => {
     let attempts = 0;
     const database = {
       orm: {},
@@ -16,7 +16,7 @@ describe("PostgresSepayStore.transaction", () => {
             throw Object.assign(new Error("Transaction commit failed"), {
               code: "RUNTIME.TRANSACTION_COMMIT_FAILED",
               details: {
-                commitError: Object.assign(new Error("conflict"), { sqlState: "40001" }),
+                commitError: Object.assign(new Error("conflict"), { sqlState: state }),
               },
             });
           }
