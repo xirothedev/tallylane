@@ -23,7 +23,8 @@ struct AutomationCloudIntakeSheet: View {
 
   private var request: CloudAutomationRequest? {
     provider.map {
-      CloudAutomationRequest(input: input, consent: .init(provider: $0, approved: true))
+      CloudAutomationRequest(
+        input: input, consent: .init(provider: $0, approved: !providerChanged))
     }
   }
 

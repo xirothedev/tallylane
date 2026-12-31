@@ -61,13 +61,17 @@
     }
 
     func testOnlyADifferentProviderNeedsFreshApproval() throws {
-      let defaults = try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString))
+      let suite = UUID().uuidString
+      let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+      defer { defaults.removePersistentDomain(forName: suite) }
       let first = CloudAutomationProvider(name: "Example AI", host: "llm.example.com")
       XCTAssertFalse(first.replaces(CloudAutomationProvider.approved(in: defaults)))
       first.approve(in: defaults)
       XCTAssertFalse(first.replaces(CloudAutomationProvider.approved(in: defaults)))
       let moved = CloudAutomationProvider(name: "Example AI", host: "other.example.com")
       XCTAssertTrue(moved.replaces(CloudAutomationProvider.approved(in: defaults)))
+      let renamed = CloudAutomationProvider(name: "Other AI", host: "llm.example.com")
+      XCTAssertTrue(renamed.replaces(CloudAutomationProvider.approved(in: defaults)))
     }
 
     func testEncodesTheRequestContracts() throws {
