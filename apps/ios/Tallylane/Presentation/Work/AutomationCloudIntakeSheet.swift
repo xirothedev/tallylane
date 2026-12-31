@@ -138,7 +138,8 @@ struct AutomationCloudIntakeSheet: View {
       Button("automation.cloud.stop", role: .destructive) {
         task?.cancel()
         intake?.reset()
-        phase = .consent
+        // Without a disclosed provider there is nothing to consent to.
+        if provider == nil { dismiss() } else { phase = .consent }
         PrototypeHaptics.warning()
       }
     }
