@@ -8,7 +8,7 @@ Evidence tags stay [V], [S], [I], [H], [U]. Simulator success is not device proo
 
 ## Current snapshot for a local agent
 
-Head of `cursor/remaining-verification-3530`: confirm after fetch. The later owner commits reviewed here are `a65691c` and `13dc20c`.
+Head of `cursor/remaining-verification-3530`: confirm after fetch. The later owner commits reviewed here include `a65691c`, `13dc20c`, `68305de`, and `09be9df`.
 
 Already done, with owner-recorded evidence in [DEVICE-FINDINGS](../DEVICE-FINDINGS.md):
 
@@ -396,7 +396,7 @@ Xcode 27 uses Device Hub, not the old Simulator.app path under Xcode 26.
 Status on 2026-12-31 (including physical/model-path pass):
 
 - [x] PR #95 description matches the later 2026-12-31 pass; human edits and earlier artifact links are preserved. Review threads from `2d256ba` remain resolved.
-- [x] Foundation Models inference was observed on a capable Mac (macOS 27.3 Apple M5) with synthetic prompts; Simulator results, supplementary host Qwen/cloud model API harness results, and iPhone 12 Pro Max `deviceNotEligible` are recorded. Cloud-model inference from the iPhone app remains [U].
+- [x] Foundation Models inference was observed on a capable Mac (macOS 27.3 Apple M5) with synthetic prompts; Simulator results, supplementary host Qwen/cloud model API harness results, and iPhone 12 Pro Max `deviceNotEligible` are recorded. A cloud-model draft was later returned in the iPhone app using the provider-consent build in PR #102.
 - [x] A real connector authorizer is configured from the secret store; real provider authorization, refresh, restart, revoke, Context7 round-trip, and corrupt-store fail-closed behavior were observed without printing secrets. iOS Simulator OAuth end-to-end remains [U].
 - [x] Spoken VoiceOver was captured on the iOS 27.3 Simulator; Simulator utterance text was read through `voiceOverService`; physical VoiceOver focus traversal was observed on `XiroTheDev`. Physical utterance text was later read; spoken audio remains [U].
 - [x] Seeded file attach and Artifact page UI passed on the fresh iOS 27.3 Simulator and on the physical iPhone `XiroTheDev` on 2026-12-31. The Artifact-page test now waits for the share sheet to close.
