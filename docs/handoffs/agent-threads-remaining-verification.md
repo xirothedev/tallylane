@@ -324,9 +324,9 @@ Prototype UI may show honest local/unavailable states. It must not claim collabo
 
 Do these only with the listed owner approval. Use synthetic data only. Record [U] if a resource is missing.
 
-1. Cloud model from the iPhone app. The synthetic API is loopback-only. A physical phone cannot reach the Mac loopback address without an owner-approved temporary route. Keep `API_ENV=test`, synthetic App authentication, and explicit per-call consent. Current adapter id in code is `subq`. Do not send real financial content.
-2. VoiceOver utterances on the physical iPhone. Use `XCUIDevice.shared.voiceOverService` from a signed UI test under a separate QA bundle ID. Free an app slot if the free-profile limit blocks the runner. Record utterance text. Spoken audio remains a separate claim. Disable VoiceOver afterwards. Do not overwrite `dev.xirothedev.tallylane`.
-3. Google OAuth inside the Simulator app. Start the local API with the configured connector authorizer, give the Simulator a real API base URL and synthetic session, and have the owner complete Google sign-in in `ASWebAuthenticationSession`. Confirm the callback scheme `tallylane` returns to the app and the connector becomes `linked`. Never print secrets.
+Cloud model inference and VoiceOver utterance text on the physical iPhone are done (see the current snapshot). One item is left:
+
+1. Google OAuth inside the iOS app (iPhone or Simulator). Start the local API with the configured connector authorizer, give the app a reachable API base URL and synthetic session, and have the owner complete Google sign-in in `ASWebAuthenticationSession`. Confirm the callback scheme `tallylane` returns to the app and the connector becomes `linked`. Never print secrets.
 
 Physical QA notes from the earlier pass: Xcode Device Interaction rejects physical devices; use the signed XCUITest runner. The physical Files picker uses folder cells, not the Simulator `On My iPhone` sidebar row. Auto-Lock on `XiroTheDev` may still be Never until the owner restores it.
 
