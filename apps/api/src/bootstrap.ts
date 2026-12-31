@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import { DEFAULT_BODY_LIMIT, jsonUnder, LARGER_BODY_LIMITS } from "./http/body-limits.js";
 import { StandardSchemaValidationPipe } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { NodeAdapter } from "@nestjs/platform-node";
@@ -31,7 +32,11 @@ export async function createApi(
       logger: false,
     },
   );
-  app.useBodyParser("json", { limit: "16kb", inflate: false });
+  // The first matching parser reads the body; the default skips a body already read.
+  for (const { prefix, limit } of LARGER_BODY_LIMITS) {
+    app.useBodyParser("json", { limit, inflate: false, type: jsonUnder(prefix) });
+  }
+  app.useBodyParser("json", { limit: DEFAULT_BODY_LIMIT, inflate: false });
   app.useGlobalPipes(new StandardSchemaValidationPipe());
   app.useGlobalFilters(new ApiErrorFilter());
   if (config.SWAGGER_ACCESS_SECRET) configureSwagger(app, config.SWAGGER_ACCESS_SECRET);

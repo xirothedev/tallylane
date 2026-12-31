@@ -20,6 +20,7 @@ export const API_ROUTES = {
   accountData: "/v1/me/account-data",
   accountDataFeed: "/v1/me/account-data/changes",
   accountDataRecord: "/v1/me/account-data/:kind/:id",
+  attachment: "/v1/me/attachments/:id",
   bankHubStatus: "/v1/me/bank-hub/status",
   adminAuditEvents: "/v1/admin/audit-events",
   adminServiceStatus: "/v1/admin/service-status",
@@ -241,5 +242,6 @@ export * from "./hosted-sync.js";
 export * from "./cloud-automation.js";
 export * from "./sepay.js";
 export * from "./account-data.js";
+export * from "./attachments.js";
 export * from "./bank-hub.js";
 export * from "./connectors.js";

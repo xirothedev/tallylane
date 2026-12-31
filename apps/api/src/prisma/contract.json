@@ -4,6 +4,10 @@
   "target": "postgres",
   "profileHash": "920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7",
   "roots": {
+    "AccountAttachment": {
+      "model": "AccountAttachment",
+      "namespace": "public"
+    },
     "AccountDataChange": {
       "model": "AccountDataChange",
       "namespace": "public"
@@ -109,6 +113,87 @@
     "namespaces": {
       "public": {
         "models": {
+          "AccountAttachment": {
+            "fields": {
+              "accountId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "attachmentId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "contents": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "account": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "accountId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "AppAccount",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "accountId": {
+                  "column": "accountId"
+                },
+                "attachmentId": {
+                  "column": "attachmentId"
+                },
+                "contents": {
+                  "column": "contents"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                }
+              },
+              "namespaceId": "public",
+              "table": "AccountAttachment"
+            }
+          },
           "AccountDataChange": {
             "fields": {
               "accountId": {
@@ -390,6 +475,21 @@
               }
             },
             "relations": {
+              "accountAttachments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "accountId"
+                  ]
+                },
+                "to": {
+                  "model": "AccountAttachment",
+                  "namespace": "public"
+                }
+              },
               "accountDataChanges": {
                 "cardinality": "1:N",
                 "on": {
@@ -3211,6 +3311,90 @@
             }
           },
           "table": {
+            "AccountAttachment": {
+              "columns": {
+                "accountId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "attachmentId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "contents": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "AccountAttachment_accountId_idx"
+                  },
+                  "name": "AccountAttachment_accountId_fkey",
+                  "onDelete": "cascade",
+                  "onUpdate": "cascade",
+                  "source": {
+                    "columns": [
+                      "accountId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "AccountAttachment"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "AppAccount"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "accountId",
+                    "attachmentId"
+                  ],
+                  "name": "AccountAttachment_accountId_attachmentId_key",
+                  "unique": true
+                },
+                {
+                  "columns": [
+                    "accountId"
+                  ],
+                  "name": "AccountAttachment_accountId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ],
+                "name": "AccountAttachment_pkey"
+              },
+              "uniques": []
+            },
             "AccountDataChange": {
               "checks": [
                 {
@@ -6130,12 +6314,37 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "69c785820df086a9c7cacd40f94d9bbcb6f28d31f52ff9dda931945bb4b6da93"
+    "storageHash": "45b428603020de50f3e495d14896c02c1454a38022820bb698f7dce06606bc50"
   },
   "execution": {
-    "executionHash": "0e47e64590e8a6c2190436a2d99957975a6adf26cb781ffe0a708100581ac701",
+    "executionHash": "cdf523357a87602fef2a7f3f141d4d8f81f210e95ee4597eb140f458a39fbed7",
     "mutations": {
       "defaults": [
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "AccountAttachment",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "AccountAttachment",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
         {
           "onCreate": {
             "id": "timestampNow",

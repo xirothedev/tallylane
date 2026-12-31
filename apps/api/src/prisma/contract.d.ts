@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'69c785820df086a9c7cacd40f94d9bbcb6f28d31f52ff9dda931945bb4b6da93'>;
+  StorageHashBase<'45b428603020de50f3e495d14896c02c1454a38022820bb698f7dce06606bc50'>;
 export type ExecutionHash =
-  ExecutionHashBase<'0e47e64590e8a6c2190436a2d99957975a6adf26cb781ffe0a708100581ac701'>;
+  ExecutionHashBase<'cdf523357a87602fef2a7f3f141d4d8f81f210e95ee4597eb140f458a39fbed7'>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
 
@@ -638,6 +638,15 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 >;
 
 export namespace Models {
+  export type public_AccountAttachment = {
+    accountId: FieldOutputTypes['public']['AccountAttachment']['accountId'];
+    attachmentId: FieldOutputTypes['public']['AccountAttachment']['attachmentId'];
+    contents: FieldOutputTypes['public']['AccountAttachment']['contents'];
+    createdAt: FieldOutputTypes['public']['AccountAttachment']['createdAt'];
+    id: FieldOutputTypes['public']['AccountAttachment']['id'];
+    account: public_AppAccount;
+    readonly [RelationKeys]?: 'account';
+  };
   export type public_AccountDataChange = {
     accountId: FieldOutputTypes['public']['AccountDataChange']['accountId'];
     changedAt: FieldOutputTypes['public']['AccountDataChange']['changedAt'];
@@ -667,6 +676,7 @@ export namespace Models {
     createdAt: FieldOutputTypes['public']['AppAccount']['createdAt'];
     deletionConfirmedAt: FieldOutputTypes['public']['AppAccount']['deletionConfirmedAt'];
     id: FieldOutputTypes['public']['AppAccount']['id'];
+    accountAttachments: public_AccountAttachment[];
     accountDataChanges: public_AccountDataChange[];
     accountRecords: public_AccountRecord[];
     appSessions: public_AppSession[];
@@ -679,6 +689,7 @@ export namespace Models {
     signInIdentities: public_SignInIdentity[];
     transactionEvidences: public_TransactionEvidence[];
     readonly [RelationKeys]?:
+      | 'accountAttachments'
       | 'accountDataChanges'
       | 'accountRecords'
       | 'appSessions'
@@ -943,6 +954,7 @@ export namespace Models {
 
 export declare const models: {
   public: {
+    AccountAttachment: Models.public_AccountAttachment;
     AccountDataChange: Models.public_AccountDataChange;
     AccountRecord: Models.public_AccountRecord;
     AppAccount: Models.public_AppAccount;
@@ -989,6 +1001,74 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
+            readonly AccountAttachment: {
+              columns: {
+                readonly accountId: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly attachmentId: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly contents: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: {
+                readonly columns: readonly ['id'];
+                readonly name: 'AccountAttachment_pkey';
+              };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'AccountAttachment_accountId_attachmentId_key';
+                  readonly columns: readonly ['accountId', 'attachmentId'];
+                  readonly unique: true;
+                },
+                {
+                  readonly name: 'AccountAttachment_accountId_idx';
+                  readonly columns: readonly ['accountId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'AccountAttachment';
+                    readonly columns: readonly ['accountId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'AppAccount';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'AccountAttachment_accountId_fkey';
+                },
+              ];
+            };
             readonly AccountDataChange: {
               columns: {
                 readonly accountId: {
@@ -3125,6 +3205,10 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
+    readonly AccountAttachment: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'AccountAttachment';
+    };
     readonly AccountDataChange: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'AccountDataChange';
@@ -3230,6 +3314,59 @@ type ContractBase = Omit<
     readonly namespaces: {
       readonly public: {
         readonly models: {
+          readonly AccountAttachment: {
+            readonly fields: {
+              readonly accountId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly attachmentId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly contents: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+            };
+            readonly relations: {
+              readonly account: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AppAccount';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['accountId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'AccountAttachment';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly accountId: { readonly column: 'accountId' };
+                readonly attachmentId: { readonly column: 'attachmentId' };
+                readonly contents: { readonly column: 'contents' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly id: { readonly column: 'id' };
+              };
+            };
+          };
           readonly AccountDataChange: {
             readonly fields: {
               readonly accountId: {
@@ -3419,6 +3556,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly accountAttachments: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AccountAttachment';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['accountId'];
+                };
+              };
               readonly accountDataChanges: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -5297,6 +5445,26 @@ type ContractBase = Omit<
     readonly executionHash: ExecutionHash;
     readonly mutations: {
       readonly defaults: readonly [
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'AccountAttachment';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'AccountAttachment';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
         {
           readonly onCreate: {
             readonly id: 'timestampNow';

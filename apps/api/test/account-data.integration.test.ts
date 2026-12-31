@@ -85,6 +85,30 @@ describe.skipIf(!databaseUrl)("Account data HTTP contract", () => {
     return { Authorization: `Bearer ${token}`, ...extra };
   }
 
+  it("stores an attachment once per account and removes it", async () => {
+    const owner = await register();
+    const other = await register();
+    const path = `/v1/me/attachments/${crypto.randomUUID()}`;
+    const put = (token: string, contentsBase64: string) =>
+      request(path, {
+        method: "PUT",
+        headers: jsonHeaders(token),
+        body: JSON.stringify({ contentsBase64 }),
+      });
+    // Larger than the default 16 KB body limit.
+    const contents = Buffer.alloc(40_000, 7).toString("base64");
+    expect((await put(owner.token, contents)).status).toBe(204);
+    expect((await put(owner.token, contents)).status).toBe(204);
+    expect((await put(owner.token, "b3RoZXI=")).status).toBe(409);
+    expect((await request(path, { headers: auth(other.token) })).status).toBe(404);
+    const read = await request(path, { headers: auth(owner.token) });
+    expect(await read.json()).toMatchObject({ contentsBase64: contents });
+    expect(
+      (await request(path, { method: "DELETE", headers: auth(owner.token) })).status,
+    ).toBe(204);
+    expect((await request(path, { headers: auth(owner.token) })).status).toBe(404);
+  });
+
   it("creates active records per account and kind, and exposes an incremental change feed", async () => {
     const owner = await register();
     const other = await register();
