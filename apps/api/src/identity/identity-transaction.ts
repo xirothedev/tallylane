@@ -11,6 +11,17 @@ export function candidateKey(identity: { issuer: string; subject: string }) {
   return credentialHash(JSON.stringify([identity.issuer, identity.subject]));
 }
 
+function retryablePostgresCode(error: unknown): "40001" | "40P01" | undefined {
+  let current: unknown = error;
+  for (let depth = 0; depth < 5 && current && typeof current === "object"; depth++) {
+    const candidate = current as { sqlState?: unknown; code?: unknown; cause?: unknown };
+    if (candidate.sqlState === "40001" || candidate.sqlState === "40P01") return candidate.sqlState;
+    if (candidate.code === "40001" || candidate.code === "40P01") return candidate.code;
+    current = candidate.cause;
+  }
+  return undefined;
+}
+
 export async function retrySerializableTransaction<T>(
   database: Database,
   operation: (tx: PostgresTransactionContext<Contract>) => Promise<T>,
@@ -20,7 +31,8 @@ export async function retrySerializableTransaction<T>(
       return await database.client.transaction(operation, { isolationLevel: "Serializable" });
     } catch (error) {
       const state = sqlState(error);
-      if (state !== "40001" && state !== "40P01") throw error;
+      const known = state === "40001" || state === "40P01";
+      if (!known && !retryablePostgresCode(error)) throw error;
       await new Promise((resolve) => setTimeout(resolve, 2 ** attempt));
     }
   }

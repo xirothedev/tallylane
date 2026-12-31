@@ -38,11 +38,13 @@ extension ChatPlaceholderView {
 
   func handleChatAppear() {
     activeContext = context
-    if let automationID {
+    if let openThreadID {
+      editingText = store.agentThreadDraft(id: openThreadID)
+    } else if let automationID {
       editingText = store.automationDraft(id: automationID)
     } else {
       editingText = store.draft(for: activeContext)
-      _ = store.visitMainChat()
+      if !embedded { _ = store.visitMainChat() }
       if startAutomation { beginAutomation() }
     }
     if let automationID {
@@ -119,6 +121,20 @@ extension ChatPlaceholderView {
   var conversationSheets: some View {
     conversationNavigation
       .photosPicker(isPresented: $selectingPhoto, selection: $selectedPhoto, matching: .images)
+      .fileImporter(isPresented: $selectingFile, allowedContentTypes: [.data]) { result in
+        attachChatFile(result)
+      }
+      .sheet(isPresented: $showsConnectors) {
+        ConnectorLibraryView(mode: .connectors) { name, available in
+          recordConnector(name, available: available)
+        }
+      }
+      .sheet(isPresented: $showsSkills) {
+        ConnectorLibraryView(mode: .skills, onSelectSkill: recordSkill)
+      }
+      .alert("chat.file.failed", isPresented: $fileFailure) {
+        Button("action.done", role: .cancel) {}
+      }
       .task(id: selectedPhoto) { await loadPhoto() }
       .task(id: scanID) { await readPhoto() }
       .alert("transaction.storage.error", isPresented: $photoSaveFailed) {
@@ -132,6 +148,7 @@ extension ChatPlaceholderView {
           saveManualAutomation(draft, title: $0, instructions: $1)
         }
       }
+      .sheet(isPresented: $showsThreadList) { threadListSheet }
       .sheet(item: $cloudAutomation) { sheet in
         AutomationCloudIntakeSheet(
           input: sheet.input,
@@ -167,6 +184,22 @@ extension ChatPlaceholderView {
       .navigationBarTitleDisplayMode(.inline)
       .accessibilityElement(children: .contain)
       .accessibilityIdentifier("chat.content")
+      .sheet(
+        isPresented: Binding(
+          get: { boundRoute != nil },
+          set: { if !$0 { boundRoute = nil } })
+      ) {
+        if let boundRoute {
+          NavigationStack {
+            boundDestination(boundRoute)
+              .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                  Button("action.close") { self.boundRoute = nil }
+                }
+              }
+          }
+        }
+      }
       .toolbar {
         if automationID != nil {
           ToolbarItem(placement: .topBarTrailing) {

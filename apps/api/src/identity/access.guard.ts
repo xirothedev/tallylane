@@ -19,6 +19,7 @@ import { StaffSessions, type StaffPrincipal } from "../staff/staff-sessions.js";
 
 const QUERY_ALLOWED_ROUTES = new Set<string>([
   API_ROUTES.staffGoogleCallback,
+  API_ROUTES.connectorGoogleCallback,
   API_ROUTES.diagnosticsAggregates,
   API_ROUTES.staffSupportQueue,
   API_ROUTES.adminIncidents,

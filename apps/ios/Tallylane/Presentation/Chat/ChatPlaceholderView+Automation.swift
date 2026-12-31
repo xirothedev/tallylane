@@ -48,13 +48,33 @@ extension ChatPlaceholderView {
       requestPhotoRead()
       return
     }
-    let sent: Bool
-    if let automationID {
-      sent = store.sendAutomation(input.wrappedValue, id: automationID)
-    } else {
-      sent = store.send(input.wrappedValue)
+    Task { await deliverCurrentConversation() }
+  }
+
+  func deliverCurrentConversation() async {
+    guard !sending else { return }
+    sending = true
+    defer { sending = false }
+    let text = input.wrappedValue
+    if let openThreadID {
+      let sent = store.sendAgentThread(text, id: openThreadID)
+      guard sent else { return }
+      if let thread = store.agentThread(openThreadID), !thread.status.isTerminal {
+        let modelSummary = await AgentFoundationModels.summarizeThread(
+          prompt: thread.prompt, reply: text, in: locale)
+        _ = AgentThreadRunner.finishThread(
+          id: openThreadID, store: store,
+          summary: modelSummary ?? locale.appString("chat.thread.scriptedSummary"))
+      }
+      finishSentMessage()
+      return
     }
-    if sent { finishSentMessage() }
+    if let automationID {
+      if store.sendAutomation(text, id: automationID) { finishSentMessage() }
+      return
+    }
+    let assessment = await AgentFoundationModels.classify(prompt: text, in: locale)
+    if store.sendMainChatRequest(text, assessment: assessment) { finishSentMessage() }
   }
 
   func finishSentMessage() {
@@ -63,7 +83,6 @@ extension ChatPlaceholderView {
     composing = false
     composerResetToken = UUID()
   }
-
   func beginAutomation() {
     guard localAutomationAvailable else {
       if localModel != "manual", CloudAutomationConfiguration.isAvailable, !editingText.isEmpty {

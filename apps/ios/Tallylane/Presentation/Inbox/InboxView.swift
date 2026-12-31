@@ -294,6 +294,7 @@ struct InboxDetailView: View {
             } else {
               contextActions(item)
             }
+            BoundThreadList(binding: .inbox(item.id))
             if let workID = item.workID, let work = store.item(workID), work.section != .suggested {
               NavigationLink("inbox.viewWork", value: PrototypeRoute.work(workID))
                 .frame(minHeight: 44, alignment: .leading)

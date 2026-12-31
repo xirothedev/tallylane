@@ -72,6 +72,20 @@ const environmentSchema = z.object({
   STAFF_GOOGLE_CLIENT_SECRET: z.string().min(1).max(256).optional(),
   STAFF_GOOGLE_CALLBACK_URL: z.url().optional(),
   STAFF_GOOGLE_TEST_ORIGIN: z.url().optional(),
+  GOOGLE_CONNECTOR_CLIENT_ID: z
+    .string()
+    .max(255)
+    .regex(/^[a-zA-Z0-9-]+\.apps\.googleusercontent\.com$/)
+    .optional(),
+  GOOGLE_CONNECTOR_CLIENT_SECRET: z.string().min(1).max(256).optional(),
+  GOOGLE_CONNECTOR_CALLBACK_URL: z.url().optional(),
+  CONTEXT7_CONNECTOR_API_KEY: z.string().min(1).max(256).optional(),
+  CONNECTOR_LINK_STORE: z.string().min(1).max(1024).optional(),
+  CONNECTOR_TOKEN_STORE: z.string().min(1).max(1024).optional(),
+  CONNECTOR_TOKEN_ENCRYPTION_KEY: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .optional(),
   GOOGLE_TEST_JWKS_URL: z.url().optional(),
   APPLE_EMULATOR_CLIENT_ID: z.string().min(1).max(255).optional(),
   APPLE_EMULATOR_ISSUER: z.url().optional(),
@@ -229,6 +243,56 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
         config.STAFF_GOOGLE_TEST_ORIGIN.replace(/\/$/, ""))
   )
     throw new Error("Staff Google test transport requires a loopback test origin");
+  const googleConnector =
+    !!config.GOOGLE_CONNECTOR_CLIENT_ID ||
+    !!config.GOOGLE_CONNECTOR_CLIENT_SECRET ||
+    !!config.GOOGLE_CONNECTOR_CALLBACK_URL;
+  if (googleConnector) {
+    const callback =
+      config.GOOGLE_CONNECTOR_CALLBACK_URL && new URL(config.GOOGLE_CONNECTOR_CALLBACK_URL);
+    const validCallback =
+      callback &&
+      (callback.protocol === "https:" ||
+        (local &&
+          callback.protocol === "http:" &&
+          ["127.0.0.1", "localhost", "[::1]"].includes(callback.hostname)));
+    if (
+      !config.GOOGLE_CONNECTOR_CLIENT_ID ||
+      !config.GOOGLE_CONNECTOR_CLIENT_SECRET ||
+      !callback ||
+      !validCallback ||
+      callback.username ||
+      callback.password ||
+      callback.search ||
+      callback.hash ||
+      callback.pathname !== "/v1/me/connectors/google/callback" ||
+      config.GOOGLE_CONNECTOR_CLIENT_ID === config.GOOGLE_CLIENT_ID ||
+      config.GOOGLE_CONNECTOR_CLIENT_ID === config.STAFF_GOOGLE_CLIENT_ID ||
+      (config.STAFF_GOOGLE_CLIENT_SECRET &&
+        config.GOOGLE_CONNECTOR_CLIENT_SECRET === config.STAFF_GOOGLE_CLIENT_SECRET)
+    ) {
+      throw new Error(
+        "Google connector OAuth requires a separate client and an environment-specific callback",
+      );
+    }
+  }
+  const connectorConfigured = googleConnector || !!config.CONTEXT7_CONNECTOR_API_KEY;
+  if (!!config.CONNECTOR_TOKEN_STORE !== !!config.CONNECTOR_TOKEN_ENCRYPTION_KEY) {
+    throw new Error("Connector token storage requires both a store path and an encryption key");
+  }
+  if (
+    connectorConfigured &&
+    (!config.CONNECTOR_LINK_STORE ||
+      !config.CONNECTOR_TOKEN_STORE ||
+      !config.CONNECTOR_TOKEN_ENCRYPTION_KEY)
+  ) {
+    throw new Error(
+      "Configured connectors require encrypted token storage and a durable link store",
+    );
+  }
+  if (config.CONNECTOR_LINK_STORE && config.CONNECTOR_LINK_STORE === config.CONNECTOR_TOKEN_STORE) {
+    throw new Error("Connector links and encrypted credentials require separate stores");
+  }
   if (
     config.SYNC_S3_ENDPOINT ||
     config.SYNC_S3_BUCKET ||

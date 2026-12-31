@@ -92,23 +92,14 @@
               : (draft.direction == .unresolved
                 ? "entry.status.unreviewed" : "entry.status.suggested")))
 
-        Group {
-          if dynamicTypeSize.isAccessibilitySize {
-            Button {
-              choosingMeaning = true
-            } label: {
-              choiceLabel("entry.meaning", value: "entry.meaning." + draft.meaning.rawValue)
-            }
-            .buttonStyle(.plain)
-          } else {
-            Menu {
-              meaningOptions
-            } label: {
-              choiceLabel("entry.meaning", value: "entry.meaning." + draft.meaning.rawValue)
-            }
-          }
+        Button {
+          amountFocused = false
+          detailFocus = nil
+          choosingMeaning = true
+        } label: {
+          choiceLabel("entry.meaning", value: "entry.meaning." + draft.meaning.rawValue)
         }
-        .tint(.primary)
+        .foregroundStyle(.primary)
         .accessibilityIdentifier("entry.meaning")
         .accessibilityValue(
           Text(

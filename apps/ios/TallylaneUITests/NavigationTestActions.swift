@@ -43,7 +43,9 @@ extension XCUIApplication {
   }
 
   func dismissTopSheet() {
-    let bar = navigationBars.allElementsBoundByIndex.last ?? navigationBars.firstMatch
+    let bars = navigationBars.allElementsBoundByIndex
+    let bar =
+      bars.last(where: { $0.exists && $0.isHittable }) ?? bars.last ?? navigationBars.firstMatch
     XCTAssertTrue(bar.exists)
     let handle = bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.28))
     let end = handle.withOffset(CGVector(dx: 0, dy: frame.height * 0.56))

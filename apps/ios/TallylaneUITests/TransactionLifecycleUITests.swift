@@ -51,7 +51,9 @@ final class TransactionLifecycleUITests: XCTestCase {
     let meaning = app.buttons["entry.meaning"]
     reveal(meaning, in: app)
     meaning.tap()
-    app.buttons["entry.meaning.choice.expense"].tap()
+    let expense = app.buttons["entry.meaning.choice.expense"]
+    XCTAssertTrue(expense.waitForExistence(timeout: 5))
+    expense.tap()
     let primary = app.buttons["entry.primaryAction"]
     reveal(primary, in: app)
     primary.tap()
