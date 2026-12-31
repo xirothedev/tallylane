@@ -36,7 +36,7 @@ extension PersonalWorkUITests {
       "The original Inbox item should open from a Project Task")
   }
 
-  func testDeletingTaskReportsWhenLocalStorageCannotSave() throws {
+  func testDeletingTaskReportsWhenStorageCannotSave() throws {
     guard UIDevice.current.userInterfaceIdiom == .phone else {
       throw XCTSkip("Uses the compact dock.")
     }
@@ -55,7 +55,7 @@ extension PersonalWorkUITests {
     tap(app.buttons.matching(identifier: "task.delete.confirm").firstMatch)
     let error = app.alerts["Couldn’t Complete Action"]
     XCTAssertTrue(
-      error.waitForExistence(timeout: 5), "A failed deletion must report a local storage error")
+      error.waitForExistence(timeout: 5), "A failed deletion must report a storage error")
     XCTAssertTrue(error.staticTexts["Could not save changes. Try again."].exists)
     tap(error.buttons.firstMatch)
     XCTAssertTrue(app.descendants(matching: .any)["work.detail.check-source"].exists)

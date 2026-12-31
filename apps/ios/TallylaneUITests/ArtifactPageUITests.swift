@@ -5,7 +5,7 @@ import XCTest
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments = [
-      "-prototype-scenario", "empty", "-personal-work-test-store", UUID().uuidString,
+      "-prototype-scenario", "empty",
       "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
     ]
     app.launch()

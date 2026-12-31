@@ -216,7 +216,7 @@ public typealias Artifact = PersonalDocument
 /// Document Attachment Input.
 public struct DocumentAttachmentInput: Sendable {
   /// Byte Limit .
-  public static let byteLimit = 20 * 1_024 * 1_024
+  public static let byteLimit = 3 * 1_024 * 1_024
   /// Document Byte Limit .
   public static let documentByteLimit = 60 * 1_024 * 1_024
   /// Metadata.
@@ -259,14 +259,28 @@ public struct PersonalWorkSnapshot: Codable, Sendable {
 
   /// Creates a value.
   public init() {}
+
+  /// Creates a value from stored entities.
+  public init(
+    tasks: [PrototypeWorkItem], removedFixtureTaskIDs: Set<String>, projects: [PersonalProject],
+    documents: [PersonalDocument]
+  ) {
+    self.tasks = tasks
+    self.removedFixtureTaskIDs = removedFixtureTaskIDs
+    self.projects = projects
+    self.documents = documents
+  }
 }
 
 /// Personal Work Persistence.
 public protocol PersonalWorkPersistence: Sendable {
-  func load() throws -> PersonalWorkSnapshot
+  /// Load.
+  func load() async throws -> PersonalWorkSnapshot
+  /// Store the difference between two snapshots.
   func commit(
     _ snapshot: PersonalWorkSnapshot, replacing previous: PersonalWorkSnapshot,
     importing attachments: [DocumentAttachmentInput], removing attachmentIDs: Set<UUID>
-  ) throws
-  func data(for attachmentID: UUID) throws -> Data
+  ) async throws
+  /// Attachment bytes.
+  func data(for attachmentID: UUID) async throws -> Data
 }

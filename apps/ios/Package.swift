@@ -38,7 +38,6 @@ let package = Package(
         "FoundationModelsAvailabilityTests.swift",
         "ChatComposerSyncTests.swift",
         "LocalizationTests.swift",
-        "PersonalWorkDatabaseTests.swift",
         "RedactionKitTests.swift",
         "SidebarSelectionTests.swift",
         "SyntheticManualEntryTests.swift",

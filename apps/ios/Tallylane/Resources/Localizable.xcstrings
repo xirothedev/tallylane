@@ -5401,13 +5401,13 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Không thể nhập tệp. Hãy chọn tệp có dung lượng tối đa 20 MB."
+            "value" : "Không thể nhập tệp. Hãy chọn tệp có dung lượng tối đa 3 MB."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Could not import the file. Choose a file up to 20 MB."
+            "value" : "Could not import the file. Choose a file up to 3 MB."
           }
         }
       }
@@ -11904,91 +11904,6 @@
         }
       }
     },
-    "settings.account.email" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Email"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Email"
-          }
-        }
-      }
-    },
-    "settings.account.empty" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chưa có"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unavailable"
-          }
-        }
-      }
-    },
-    "settings.account.local" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hồ sơ trên thiết bị"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Local profile"
-          }
-        }
-      }
-    },
-    "settings.account.name" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tên hiển thị"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Display name"
-          }
-        }
-      }
-    },
-    "settings.account.offline" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ngoại tuyến"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Offline"
-          }
-        }
-      }
-    },
     "settings.account.signInMethods" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12006,23 +11921,6 @@
         }
       }
     },
-    "settings.account.signedOut" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chưa đăng nhập"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Signed out"
-          }
-        }
-      }
-    },
     "settings.account.title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12036,6 +11934,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Account"
+          }
+        }
+      }
+    },
+    "settings.account.unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not load your account. Try again."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không tải được tài khoản. Hãy thử lại."
           }
         }
       }

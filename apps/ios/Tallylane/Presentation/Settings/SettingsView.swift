@@ -1,55 +1,28 @@
-import Network
 import SwiftUI
 import TallylanePrototype
 
 struct SettingsView: View {
   @Environment(PrototypeStore.self) var store
   @Environment(LocalDiagnostics.self) private var diagnostics
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.appLanguage) private var language
   @State var unavailableDeletion = false
   @State private var confirmingHistory = false
   @State private var confirmingPersonalWork = false
   @State private var personalFailure: String?
-  @State private var profile: AppAccountProfile?
-  @State private var offline = false
 
   var body: some View {
     List {
       Section {
         NavigationLink {
-          AppAccountDetails(profile: $profile, offline: $offline)
+          AppAccountDetails()
         } label: {
           settingsRow(
             "settings.account.title", symbol: "person.crop.circle", showsDisclosure: true
           ) {
-            if let profile, !offline {
-              Text(verbatim: profile.displayName).modifier(CompactRowText())
-            } else {
-              Text("settings.account.local").modifier(CompactRowText())
-            }
+            EmptyView()
           }
         }
         .accessibilityIdentifier("settings.account")
-        .disabled(offline)
-        .blur(radius: offline ? 5 : 0)
-        .accessibilityHidden(offline)
-        .overlay {
-          if offline {
-            Label {
-              Text("settings.account.offline")
-            } icon: {
-              PrototypeGlyph(symbol: "wifi.slash")
-                .frame(width: 14, height: 14)
-            }
-            .font(.footnote.weight(.medium))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(PrototypeTheme.raised, in: Capsule())
-            .accessibilityIdentifier("settings.account.offline")
-          }
-        }
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: offline)
         .modifier(SettingsRowInsets())
         settingsRow("navigation.sync", symbol: AppDestination.sync.symbol) {
           Text("settings.sync.server").modifier(CompactRowText())
@@ -181,16 +154,6 @@ struct SettingsView: View {
     .navigationLinkIndicatorVisibility(.hidden)
     .accessibilityIdentifier("settings.content")
     .modifier(MainPageStyle(title: "navigation.settings"))
-    .task {
-      profile = AppAccountProfileCache.forSettings().load()
-      #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-prototype-account-offline") {
-          offline = true
-          return
-        }
-      #endif
-      await watchAccountConnectivity($offline)
-    }
     .confirmationDialog(
       "settings.history.confirm", isPresented: $confirmingHistory, titleVisibility: .visible
     ) {

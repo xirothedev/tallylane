@@ -173,6 +173,11 @@ struct AppShell: View {
         }
       #endif
       .onChange(of: isRegularWidth) { _, _ in dockPanel = nil }
+      .task(id: scenePhase == .active) {
+        // Another device may have changed the account since the app was last in front.
+        guard scenePhase == .active else { return }
+        await store.loadPersonalWork()
+      }
       .task(id: scenePhase == .active ? locale.identifier : nil) {
         guard scenePhase == .active else { return }
         let language = locale
