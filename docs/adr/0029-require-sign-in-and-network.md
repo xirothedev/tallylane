@@ -19,7 +19,21 @@ On-device processing stays on the device where supported. Signing in does not au
 
 Implemented: Google sign-in, the signed-in and online gate, and sign-out. Debug builds on the Simulator skip the gate for automated tests unless launched with `-require-sign-in`.
 
-Not implemented: Tasks, Projects, Artifacts and their attached files, manual transactions, pending Shortcut captures, and Memory are still stored on the device. The server has no storage for attached files and no route that creates a manual transaction.
+Implemented on the server, with no copy written to the device:
+
+- Tasks and Projects, as `work` account records.
+- Artifacts, as `artifact` account records, and their attached files through `/v1/me/attachments/:id`. A file is at most 3 MB so that its request fits the host's body limit [U].
+- The Settings account screen, which reads `/v1/me`.
+
+An edit appears at once and is sent in order. If the server refuses it, the app reloads the server's copy and says so; an edit not yet sent is lost if the app is terminated first.
+
+The workspace database of an earlier build is copied to the first account that signs in and then deleted. If a file cannot be uploaded, the database is renamed and kept but never read again.
+
+Still on the device or not stored at all:
+
+- Pending Shortcut captures. They hold raw notification text, which [ADR 0005](0005-pending-notification-capture-storage.md) keeps on the device. Moving them needs a privacy decision.
+- The Debug-only synthetic manual-entry and forecast pilots, with their local SQLite ledger. The server has no route that creates a manual transaction.
+- Chat, Inbox, Automation, and Memory prototype state, which lives only for the session and is not yet saved anywhere.
 
 Before a release build can sign anyone in:
 
@@ -33,8 +47,7 @@ Before a release build can sign anyone in:
 
 ## Open
 
-- What happens to data already stored only on a device.
-- Where attached files are stored.
+- Whether attached files stay in Postgres or move to object storage, and the storage quota per account. No quota is enforced yet.
 - Whether a capture made without a network is queued for upload or refused.
 - Sign in with Apple. It needs a paid Apple Developer membership [U].
 - App Store review requirements for required sign-in, including account deletion and Sign in with Apple alongside Google [U].
