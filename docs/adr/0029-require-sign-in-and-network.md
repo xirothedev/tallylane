@@ -1,6 +1,8 @@
 # Require sign-in and a network connection
 
-Accepted 2027-01-01. The owner decided that Tallylane requires sign-up and sign-in and requires an internet connection, and that offline mode is removed. Not implemented yet.
+Accepted 2027-01-01. The owner decided that Tallylane requires sign-up and sign-in and requires an internet connection, and that offline mode is removed. All data moves to the server and the device keeps only a cache. Offline use may return in two to three years, when supported hardware makes it worthwhile.
+
+The server is hosted on Vercel.
 
 ## Decision
 
@@ -13,13 +15,26 @@ This extends ADR 0026, which already removed offline use for account and transac
 
 On-device processing stays on the device where supported. Signing in does not authorize sending images, message text, or other data beyond what the person approves.
 
+## Status
+
+Implemented: Google sign-in, the signed-in and online gate, and sign-out. Debug builds on the Simulator skip the gate for automated tests unless launched with `-require-sign-in`.
+
+Not implemented: Tasks, Projects, Artifacts and their attached files, manual transactions, pending Shortcut captures, and Memory are still stored on the device. The server has no storage for attached files and no route that creates a manual transaction.
+
+Before a release build can sign anyone in:
+
+- The hosted API needs `GOOGLE_CLIENT_ID` and `GOOGLE_IOS_CLIENT_ID`, and the `google_sign_in` rollout enabled.
+- The app build needs `TALLYLANE_API_BASE_URL`.
+- The Vercel account must be unblocked.
+
 ## Considered options
 
 - **Keep the local profile and link it later**: rejected by the owner.
 
 ## Open
 
-- What happens to Tasks, Artifacts, manual entries, and pending Shortcut captures already stored only on a device.
+- What happens to data already stored only on a device.
+- Where attached files are stored.
 - Whether a capture made without a network is queued for upload or refused.
-- Sign in with Apple. It needs a paid Apple Developer membership [U]; Google sign-in needs an iOS OAuth client that is not configured yet.
+- Sign in with Apple. It needs a paid Apple Developer membership [U].
 - App Store review requirements for required sign-in, including account deletion and Sign in with Apple alongside Google [U].
