@@ -3,6 +3,7 @@ import type { PostgresClient } from "@prisma/orm-postgres/runtime";
 import type { Contract } from "../prisma/contract.d.js";
 import type { PostgresTransactionContext } from "@prisma/orm-postgres/runtime";
 import type { Database } from "../database.js";
+import { sqlState } from "../database-errors.js";
 import { ApiError } from "../http/api-error.filter.js";
 import { credentialHash } from "./credentials.js";
 
@@ -18,11 +19,8 @@ export async function retrySerializableTransaction<T>(
     try {
       return await database.client.transaction(operation, { isolationLevel: "Serializable" });
     } catch (error) {
-      if (!(
-        (error as { sqlState?: unknown })?.sqlState === "40001" ||
-        (error as { sqlState?: unknown })?.sqlState === "40P01"
-      ))
-        throw error;
+      const state = sqlState(error);
+      if (state !== "40001" && state !== "40P01") throw error;
       await new Promise((resolve) => setTimeout(resolve, 2 ** attempt));
     }
   }

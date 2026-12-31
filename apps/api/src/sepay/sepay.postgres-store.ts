@@ -2,6 +2,7 @@ import { and } from "@prisma/orm-postgres/orm-client";
 import type { Scalars } from "@prisma/orm-postgres/components/runtime";
 import type { Models } from "../prisma/contract.d.js";
 import { Database } from "../database.js";
+import { sqlState } from "../database-errors.js";
 import { ApiError } from "../http/api-error.filter.js";
 import type {
   AddTransactionEvidenceInput,
@@ -76,8 +77,8 @@ export class PostgresSepayStore implements SepayStore {
           { isolationLevel: "Serializable" },
         );
       } catch (error) {
-        const sqlState = (error as { sqlState?: unknown } | null)?.sqlState;
-        if (typeof sqlState !== "string" || !RETRYABLE_SQL_STATES.has(sqlState)) throw error;
+        const state = sqlState(error);
+        if (state === undefined || !RETRYABLE_SQL_STATES.has(state)) throw error;
         await new Promise((resolve) => setTimeout(resolve, 2 ** attempt));
       }
     }
