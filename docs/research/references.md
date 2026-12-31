@@ -110,3 +110,16 @@ Tallylane's draft → Inbox → approval flow, Citation, Tasks, and log for each
 The project owner chose Tallylane after the naming round on 2026-12-04. Preliminary checks of [Apple Vietnam](https://itunes.apple.com/search?term=Tallylane&country=vn&entity=software&limit=30) and [Apple US](https://itunes.apple.com/search?term=Tallylane&country=us&entity=software&limit=30) found no financial app with an exact name match in the returned result sets.
 
 The [TallyLane — Vehicle Counter](https://github.com/premgx78/TallyLane) project exists outside finance. Domain names, trademarks, bundle IDs, names reserved in App Store Connect, and other storefronts remain [U]. The working name does not establish trademark clearance.
+
+## SePay and Bank Hub reference — 2026-12-31
+
+Public vendor documentation reviewed for [ADR 0025](../adr/0025-sepay-user-webhook-ingest.md) and [ADR 0026](../adr/0026-server-first-account-data-and-bank-hub.md). These are official-source documentation claims [V-doc]; they do not verify contract terms, retention, pricing, security, legal review, or Bank Hub partner coverage.
+
+| Official source [V-doc] | Scope and limits |
+| --- | --- |
+| [SePay Test Mode](https://docs.sepay.vn/test-mode.html), [Test Mode overview](https://developer.sepay.vn/vi/tien-ich-khac/test-mode), and [webhook authentication](https://developer.sepay.vn/vi/sepay-webhooks/xac-thuc) | Test Mode is isolated from Live and requires company enablement plus an Admin, Super Admin, or Developer role. API Key authentication sends `Authorization: Apikey <key>`; HMAC-SHA256 uses `X-SePay-Signature` and `X-SePay-Timestamp` over the timestamp and raw body. The API Key scheme matches Tallylane's per-connection guard. |
+| [SePay CLI quick start](https://developer.sepay.vn/vi/agents/cli/bat-dau-nhanh) | Optional local receive path: log in, initialize a sandbox, and forward a Test Mode webhook to localhost without a public tunnel. |
+| [Bank Hub overview](https://developer.sepay.vn/vi/bankhub/tong-quan) and [SePay Bank Hub](https://sepay.vn/sepay-bank-hub.html) | Public bank and capability list; some banks are incoming-only via VA and others include outgoing/balance sync. The list changes; partner terms, pricing, and coverage require separate verification [U]. |
+| [Pricing](https://sepay.vn/bang-gia.html) and [privacy policy](https://sepay.vn/privacy.html) | Public plan prices and privacy wording. The reviewed privacy page does not state a retention period; contract terms and retention remain [U]. |
+
+Test Mode was exercised in a sandbox only on 2026-12-31 [V]: a sandbox MBBank account and API-key webhook were created, and a simulated incoming transaction was delivered to the local API and appeared in `/v1/me/transactions`. Live SePay, real bank transfers, contract terms, retention, and Bank Hub partner verification remain outside this evidence.

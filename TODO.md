@@ -20,11 +20,12 @@ The iPhone/iPad UI approval gate does not by itself validate Foundation Models, 
 - [x] Add server-side SePay webhook normalize/dedup seam (bank alias + reference dedup) with tests.
 - [x] Persist SePay webhook events in Postgres (idempotent by provider transaction id / bank reference).
 - [x] Add authenticated client endpoint/feed for normalized transactions.
-- [ ] Verify SePay webhook signature/secret scheme in production config (server-side only).
+- [x] Verify SePay Test Mode setup and simulated incoming transaction delivery to the local API (sandbox only, 2026-12-31); no Live/bank calls or real transfers.
+- [ ] Verify SePay webhook signature/secret scheme in production config (server-side only); Test Mode API-key delivery is verified locally, production deployment verification remains.
 - [x] Build iOS authenticated server client, durable GRDB Server cache, SePay connection UI (one-time URL + API key copy), server-sourced transaction list by source with possible-duplicate review, and Server account data sync status UI; simulator tests cover client/cache/model seams.
-- [ ] Complete owner UI review and real-device verification of SePay/transactions/sync screens; real SePay webhook secret/signature verification remains production-only.
+- [ ] Complete owner UI review and real-device verification of SePay/transactions/sync screens; production SePay webhook secret/signature verification remains deployment-specific.
 - [x] Model Bank Hub behind default-off `BANK_HUB_ENABLED` with authenticated status route returning incoming-only/unverified state and no provider calls.
-- [ ] Verify Bank Hub "incoming only" banks (none verified yet), partner terms, contract/pricing, retention, and legal/security review before support; keep disabled until then.
+- [ ] Verify Bank Hub "incoming only" banks (none verified yet; public documentation candidates are listed in [docs/bank-verification/README.md](docs/bank-verification/README.md), but not contract/coverage verification), partner terms, contract/pricing, retention, and legal/security review before support; keep disabled until then.
 
 ## 0b. Server account data (ADR 0026)
 

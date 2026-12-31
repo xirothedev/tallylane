@@ -84,7 +84,7 @@ Write the summary in [matrix.md](matrix.md) and keep raw captures in local test 
 
 Bank Hub remains modeled behind default-off `BANK_HUB_ENABLED` and is not a direct bank connection. No bank is verified for Tallylane support yet: the verified bank list is empty, the API reports `enabled: false` and `verification: "unverified"`, and enabling the flag still reports `contract_terms_coverage_unverified`.
 
-SePay's public Bank Hub documentation [S] (accessed 2026-12-31) lists these banks and scopes relevant to an incoming-only flow:
+SePay's public Bank Hub documentation [V-doc] ([overview](https://developer.sepay.vn/vi/bankhub/tong-quan), [partner bank page](https://sepay.vn/sepay-bank-hub.html), accessed 2026-12-31; see [references](../research/references.md#sepay-and-bank-hub-reference--2026-12-31)) lists these banks and scopes relevant to an incoming-only flow:
 
 - VPBank: personal main account syncs incoming; household business receives incoming via VA only; enterprise coming soon.
 - BIDV: personal/household receive incoming via VA only; enterprise coming soon.
