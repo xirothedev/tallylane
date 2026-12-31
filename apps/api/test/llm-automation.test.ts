@@ -3,7 +3,7 @@ import { AiModule } from "@nestjs/ai";
 import { FakeModel, providerError } from "@nestjs/ai/testing";
 import { cloudAutomationRequestSchema, type CloudAutomationInput } from "@tallylane/contracts";
 import { describe, expect, it } from "vitest";
-import { readConfiguration } from "../src/configuration.js";
+import { API_CONFIGURATION, readConfiguration } from "../src/configuration.js";
 import { readLlmConfiguration } from "../src/llm-configuration.js";
 import {
   AUTOMATION_PROVIDER,
@@ -16,6 +16,7 @@ import { automationCases, tiers } from "../eval/automation-cases.js";
 const MODEL = "subq-savant-1.4";
 const BASE_URL = "https://api.subq.ai/v1";
 const PROVIDER = "subq";
+const DISCLOSURE = { name: "Example AI", host: "llm.example.com" };
 
 const input = {
   operation: "draft",
@@ -141,14 +142,17 @@ describe("optional Automation LLM", () => {
     ).rejects.toThrow();
   });
 
-  it("resolves the registered SubQ model through AiModule", async () => {
+  it("resolves the registered model through AiModule", async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [
         AiModule.forRoot({
           models: { [AUTOMATION_PROVIDER]: new FakeModel([JSON.stringify(wireReply)]) },
         }),
       ],
-      providers: [SubqAutomationModel],
+      providers: [
+        SubqAutomationModel,
+        { provide: API_CONFIGURATION, useValue: { llm: { disclosure: DISCLOSURE } } },
+      ],
     }).compile();
     const chunks = await collect(
       moduleRef.get(SubqAutomationModel).stream(input, new AbortController().signal),
@@ -219,6 +223,22 @@ describe("optional Automation LLM", () => {
     }
   });
 
+  it("discloses the endpoint host, named by the operator when set", () => {
+    const llm = {
+      LLM_PROVIDER: PROVIDER,
+      LLM_API_KEY: "synthetic-key",
+      LLM_MODEL: MODEL,
+      LLM_BASE_URL: "https://llm.example.com/v1",
+    };
+    expect(readLlmConfiguration(llm)?.disclosure).toEqual({
+      name: "llm.example.com",
+      host: "llm.example.com",
+    });
+    expect(readLlmConfiguration({ ...llm, LLM_PROVIDER_NAME: "Example AI" })?.disclosure).toEqual(
+      DISCLOSURE,
+    );
+  });
+
   it("defines eighty unique, valid bilingual evaluation requests", () => {
     expect(automationCases).toHaveLength(80);
     expect(new Set(automationCases.map((item) => item.id)).size).toBe(automationCases.length);
@@ -233,7 +253,7 @@ describe("optional Automation LLM", () => {
       expect(
         cloudAutomationRequestSchema.safeParse({
           input: item.input,
-          consent: { provider: PROVIDER, approved: true },
+          consent: { provider: DISCLOSURE, approved: true },
         }).success,
       ).toBe(true);
       expect(item.anchors.length).toBeGreaterThan(0);

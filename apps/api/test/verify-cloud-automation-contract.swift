@@ -1,8 +1,13 @@
 import Foundation
 
 struct CloudAutomationContract: Decodable {
+  struct Provider: Decodable, Equatable {
+    let name: String
+    let host: String
+  }
+
   struct Consent: Decodable {
-    let provider: String
+    let provider: Provider
     let approved: Bool
   }
 
@@ -49,7 +54,7 @@ struct CloudAutomationContract: Decodable {
 let fixture = try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))
 let contract = try JSONDecoder().decode(CloudAutomationContract.self, from: fixture)
 
-precondition(contract.consent.provider == "subq")
+precondition(contract.consent.provider.host == "llm.example.com")
 precondition(contract.consent.approved)
 precondition(contract.draftRequest.input.operation == "draft")
 precondition(contract.draftRequest.input.locale == "vi-VN")

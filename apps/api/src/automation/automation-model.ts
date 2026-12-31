@@ -1,6 +1,7 @@
 import type {
   CloudAutomationInput,
   CloudAutomationPreview,
+  CloudAutomationProvider,
   CloudAutomationReply,
 } from "@tallylane/contracts";
 
@@ -16,7 +17,7 @@ export type AutomationStreamChunk =
   | { type: "final"; reply: CloudAutomationReply; usage?: AutomationUsage };
 
 export type SyntheticAutomationModel = {
-  provider: string;
+  disclosure: CloudAutomationProvider;
   timeoutMs?: number;
   stream(input: CloudAutomationInput, signal: AbortSignal): AsyncIterable<AutomationStreamChunk>;
 };

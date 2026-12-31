@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const API_ROUTES = {
   cloudAutomationDraft: "/v1/me/cloud-ai/automation-draft",
+  cloudAutomationProvider: "/v1/me/cloud-ai/provider",
   syncStatus: "/v1/me/sync",
   syncFeed: "/v1/me/sync/changes",
   syncRecord: "/v1/me/sync/records/:kind/:id",
