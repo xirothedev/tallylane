@@ -26,7 +26,7 @@ import {
   type AccountDataCreate,
   type AccountDataFeedQuery,
   type AccountDataListQuery,
-  type AccountDataType,
+  type AccountDataRecordRoute,
   type AccountDataUpdate,
 } from "@tallylane/contracts";
 import { ApiError } from "../http/api-error.filter.js";
@@ -92,7 +92,7 @@ export class AccountDataController {
   @ApiFailures(400, 401, 404, 429, 500, 503)
   get(
     @CurrentSession() session: SessionPrincipal,
-    @Param({ schema: accountDataRecordRouteSchema }) record: { kind: AccountDataType; id: string },
+    @Param({ schema: accountDataRecordRouteSchema }) record: AccountDataRecordRoute,
   ) {
     return this.accountData.get(session, record.kind, record.id);
   }
@@ -106,7 +106,7 @@ export class AccountDataController {
   @ApiFailures(400, 401, 404, 409, 413, 415, 429, 500, 503)
   update(
     @CurrentSession() session: SessionPrincipal,
-    @Param({ schema: accountDataRecordRouteSchema }) record: { kind: AccountDataType; id: string },
+    @Param({ schema: accountDataRecordRouteSchema }) record: AccountDataRecordRoute,
     @Body({ schema: accountDataUpdateSchema }) input: AccountDataUpdate,
   ) {
     return this.accountData.update(session, record.kind, record.id, input);
@@ -122,7 +122,7 @@ export class AccountDataController {
   @ApiFailures(400, 401, 404, 409, 429, 500, 503)
   async remove(
     @CurrentSession() session: SessionPrincipal,
-    @Param({ schema: accountDataRecordRouteSchema }) record: { kind: AccountDataType; id: string },
+    @Param({ schema: accountDataRecordRouteSchema }) record: AccountDataRecordRoute,
     @Headers() headers: Record<string, string | string[] | undefined>,
   ) {
     const parsed = accountDataDeleteHeadersSchema.safeParse(headers);

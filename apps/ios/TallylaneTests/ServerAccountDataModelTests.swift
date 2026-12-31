@@ -20,7 +20,7 @@
       XCTAssertNil(model.lastError)
       XCTAssertEqual(model.connections.count, 1)
       XCTAssertEqual(model.transactions.count, 1)
-      XCTAssertFalse(model.usingCachedData)
+      XCTAssertFalse(model.isShowingStaleCache)
 
       transport.failing = true
       let offline = SepayAccountModel(client: SepayAPIClient(api: api), cache: cache)
@@ -28,17 +28,17 @@
       XCTAssertEqual(offline.transactions.count, 1)
       await offline.refresh()
       XCTAssertEqual(offline.lastError, .unavailable)
-      XCTAssertTrue(offline.usingCachedData)
+      XCTAssertTrue(offline.isShowingStaleCache)
       XCTAssertEqual(offline.transactions.count, 1)
       XCTAssertTrue(try cache.hasStaleRows())
 
       let reopened = SepayAccountModel(client: SepayAPIClient(api: api), cache: cache)
       reopened.loadCache()
-      XCTAssertTrue(reopened.usingCachedData)
+      XCTAssertTrue(reopened.isShowingStaleCache)
       transport.failing = false
       await reopened.refresh()
       XCTAssertNil(reopened.lastError)
-      XCTAssertFalse(reopened.usingCachedData)
+      XCTAssertFalse(reopened.isShowingStaleCache)
       XCTAssertFalse(try cache.hasStaleRows())
     }
 
@@ -142,10 +142,10 @@
 
       let reopened = AccountDataSyncModel(client: AccountDataAPIClient(api: api), cache: cache)
       reopened.loadCache()
-      XCTAssertTrue(reopened.usingCachedData)
+      XCTAssertTrue(reopened.isShowingStaleCache)
       await reopened.refresh()
       XCTAssertNil(reopened.lastError)
-      XCTAssertFalse(reopened.usingCachedData)
+      XCTAssertFalse(reopened.isShowingStaleCache)
       XCTAssertFalse(try cache.hasStaleAccountRows())
     }
 
@@ -168,6 +168,86 @@
       XCTAssertNil(model.lastError)
       XCTAssertEqual(try cache.accountFeedCursor(), "0")
       XCTAssertNotNil(try cache.accountSyncDate())
+    }
+
+    @MainActor
+    func testAccountDataSyncModelInvalidationReportsUnavailableCache() {
+      let model = AccountDataSyncModel()
+      model.invalidateServerCache()
+      XCTAssertEqual(model.lastError, .failed)
+      model.invalidate()
+      XCTAssertEqual(model.lastError, .failed)
+    }
+
+    @MainActor
+    func testAccountDataSyncModelUnconfiguredRefreshPersistsStaleMarker() async throws {
+      let folder = temporaryDirectory()
+      defer { try? FileManager.default.removeItem(at: folder) }
+      let cache = try ServerCache(in: folder)
+      let server = FeedServer()
+      let api = ServerAPIClient(
+        baseURL: ServerAccountDataTestSupport.baseURL,
+        tokens: ServerAccountDataStaticTokens("test-token"),
+        transport: FeedTransport(server: server)
+      )
+      let seeded = AccountDataSyncModel(client: AccountDataAPIClient(api: api), cache: cache)
+      await seeded.refresh()
+      XCTAssertFalse(try cache.hasStaleAccountRows())
+
+      let offline = AccountDataSyncModel(client: nil, cache: cache)
+      offline.loadCache()
+      XCTAssertFalse(offline.isShowingStaleCache)
+      await offline.refresh()
+      XCTAssertEqual(offline.lastError, .notConfigured)
+      XCTAssertTrue(offline.isShowingStaleCache)
+      XCTAssertTrue(try cache.hasStaleAccountRows())
+    }
+
+    @MainActor
+    func testSepayConnectionCommitKeepsStaleTransactionMarker() async throws {
+      let folder = temporaryDirectory()
+      defer { try? FileManager.default.removeItem(at: folder) }
+      let cache = try ServerCache(in: folder)
+      let seeder = SepayAccountModel(
+        client: SepayAPIClient(
+          api: ServerAPIClient(
+            baseURL: ServerAccountDataTestSupport.baseURL,
+            tokens: ServerAccountDataStaticTokens("test-token"),
+            transport: ToggleServerTransport()
+          )
+        ),
+        cache: cache
+      )
+      await seeder.refresh()
+      try cache.markSePayStale()
+      try cache.saveConnections(try cache.loadConnections())
+
+      let credentialsJSON = """
+        {"connection":{"id":"33333333-3333-4333-8333-333333333333",\
+        "label":"New","status":"active","createdAt":"2026-12-30T10:05:00.000Z",\
+        "rotatedAt":null,"revokedAt":null,"lastWebhookAt":null},\
+        "webhookUrl":"https://hooks.example.invalid/sepay/token","apiKey":"secret"}
+        """
+      let transport = ServerAccountDataStubTransport { _ in
+        (201, Data(credentialsJSON.utf8))
+      }
+      let model = SepayAccountModel(
+        client: SepayAPIClient(
+          api: ServerAPIClient(
+            baseURL: ServerAccountDataTestSupport.baseURL,
+            tokens: ServerAccountDataStaticTokens("test-token"),
+            transport: transport
+          )
+        ),
+        cache: cache
+      )
+      model.loadCache()
+      XCTAssertTrue(model.isShowingStaleCache)
+      await model.createConnection(label: "New")
+      XCTAssertNil(model.lastError)
+      XCTAssertNotNil(model.credentials)
+      XCTAssertTrue(model.isShowingStaleCache)
+      XCTAssertTrue(try cache.hasStaleSepayRows())
     }
 
     private func temporaryDirectory() -> URL {

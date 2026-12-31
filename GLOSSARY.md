@@ -295,7 +295,7 @@ A direct data link to a **Spending account** provided through an official bank A
 _Avoid_: Notification capture, Shortcuts import, Connector
 
 **Bank Hub**:
-A modeled SePay partner flow, incoming-only and feature-flagged, that stays disabled and unverified until contract terms/coverage and legal/security review are verified. It does not imply direct bank credentials or an enabled provider.
+A modeled SePay partner flow, incoming-only and feature-flagged, that stays disabled and unverified until contract terms/coverage and legal/security review are verified. No per-bank incoming-only coverage is verified yet. It does not imply direct bank credentials or an enabled provider.
 _Avoid_: Direct bank connection, enabled provider, SePay webhook ingest
 
 **SePay webhook ingest**:

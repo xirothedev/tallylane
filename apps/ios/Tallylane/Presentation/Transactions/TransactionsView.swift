@@ -151,7 +151,7 @@ struct TransactionsView: View {
           .accessibilityIdentifier("transactions.server.retry")
         }
       }
-      if server.usingCachedData
+      if server.isShowingStaleCache
         || (!server.isConfigured && !server.transactions.isEmpty)
       {
         ServerCachedBanner(title: "transactions.server.cached")

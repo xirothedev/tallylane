@@ -10,6 +10,7 @@ import {
   sessionSchema,
 } from "@tallylane/contracts";
 import { createApi } from "../src/bootstrap.js";
+import { Database } from "../src/database.js";
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 const proofSecret = "synthetic-account-data-integration-secret-not-used-outside-tests";
@@ -291,5 +292,31 @@ describe.skipIf(!databaseUrl)("Account data HTTP contract", () => {
         })
       ).status,
     ).toBe(400);
+  });
+
+  it("cascades account deletion to account-data records and changes", async () => {
+    const owner = await register();
+    const created = await request("/v1/me/account-data", {
+      method: "POST",
+      headers: jsonHeaders(owner.token),
+      body: JSON.stringify({ kind: "memory", payload: { note: "Cascade me" } }),
+    });
+    expect(created.status).toBe(201);
+    const database = app.get(Database);
+    expect(
+      await database.orm.public.AccountRecord.where({ accountId: owner.accountId }).all(),
+    ).toHaveLength(1);
+    expect(
+      await database.orm.public.AccountDataChange.where({ accountId: owner.accountId }).all(),
+    ).toHaveLength(1);
+
+    await database.orm.public.AppAccount.where({ id: owner.accountId }).deleteAll();
+
+    expect(
+      await database.orm.public.AccountRecord.where({ accountId: owner.accountId }).all(),
+    ).toEqual([]);
+    expect(
+      await database.orm.public.AccountDataChange.where({ accountId: owner.accountId }).all(),
+    ).toEqual([]);
   });
 });

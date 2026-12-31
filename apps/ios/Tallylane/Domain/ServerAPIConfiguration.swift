@@ -11,7 +11,7 @@ nonisolated enum ServerAPIConfiguration {
   static let tokenEnvironmentKey = "TALLYLANE_SERVER_TEST_ACCESS_TOKEN"
   private static let legacyBaseURLKey = "cloudAutomation.baseURL"
   private static let legacyBaseURLEnvironmentKey = "TALLYLANE_API_BASE_URL"
-  private static let legacyTokenEnvironmentKey = "TALLYLANE_TEST_ACCESS_TOKEN"
+  fileprivate static let legacyTokenEnvironmentKey = "TALLYLANE_TEST_ACCESS_TOKEN"
 
   static var baseURL: URL? {
     #if DEBUG
@@ -19,8 +19,8 @@ nonisolated enum ServerAPIConfiguration {
       let environment = ProcessInfo.processInfo.environment
       let value =
         defaults.string(forKey: baseURLKey)
-        ?? defaults.string(forKey: legacyBaseURLKey)
         ?? environment[baseURLEnvironmentKey]
+        ?? defaults.string(forKey: legacyBaseURLKey)
         ?? environment[legacyBaseURLEnvironmentKey]
       if let value, let url = URL(string: value), url.scheme != nil, url.host != nil {
         return url
@@ -56,7 +56,7 @@ nonisolated enum ServerAPIConfiguration {
       let environment = ProcessInfo.processInfo.environment
       if let token =
         environment[ServerAPIConfiguration.tokenEnvironmentKey]
-        ?? environment["TALLYLANE_TEST_ACCESS_TOKEN"],
+        ?? environment[ServerAPIConfiguration.legacyTokenEnvironmentKey],
         !token.isEmpty
       {
         return token

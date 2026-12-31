@@ -115,10 +115,7 @@ nonisolated struct AccountDataAPIClient: Sendable {
     kind: AccountDataType? = nil,
     limit: Int = 100
   ) async throws -> AccountDataFeed {
-    var query = [URLQueryItem(name: "limit", value: String(min(max(limit, 1), 100)))]
-    if let cursor {
-      query.append(URLQueryItem(name: "cursor", value: cursor))
-    }
+    var query = ServerQuery.paginated(cursor: cursor, limit: limit)
     if let kind {
       query.append(URLQueryItem(name: "kind", value: kind.rawValue))
     }

@@ -30,31 +30,59 @@ function toJsonValue(payload: AccountDataPayload): JsonValue {
   return JSON.parse(JSON.stringify(payload)) as JsonValue;
 }
 
-function toApiRecord(row: AccountRecordRow): AccountDataRecord {
+function toApiRecordFields(fields: {
+  id: string;
+  kind: AccountDataType;
+  revision: number;
+  payload: unknown;
+  createdAt: Date;
+  updatedAt: Date;
+  deletedAt: Date | null;
+}): AccountDataRecord {
   return accountDataRecordSchema.parse({
-    id: row.id,
-    kind: row.kind,
-    revision: row.revision,
-    payload: row.payload,
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
-    deletedAt: row.deletedAt?.toISOString() ?? null,
+    id: fields.id,
+    kind: fields.kind,
+    revision: fields.revision,
+    payload: fields.payload,
+    createdAt: fields.createdAt.toISOString(),
+    updatedAt: fields.updatedAt.toISOString(),
+    deletedAt: fields.deletedAt?.toISOString() ?? null,
   });
+}
+
+function toApiRecord(row: AccountRecordRow): AccountDataRecord {
+  return toApiRecordFields(row);
 }
 
 function toApiChange(row: AccountDataChangeRow) {
   return accountDataChangeSchema.parse({
     seq: row.seq.toString(),
-    record: {
+    record: toApiRecordFields({
       id: row.recordId,
       kind: row.kind,
       revision: row.revision,
       payload: row.payload,
-      createdAt: row.createdAt.toISOString(),
-      updatedAt: row.changedAt.toISOString(),
-      deletedAt: row.deletedAt?.toISOString() ?? null,
-    },
+      createdAt: row.createdAt,
+      updatedAt: row.changedAt,
+      deletedAt: row.deletedAt,
+    }),
   });
+}
+
+async function appendChange(
+  tx: PostgresTransactionContext<Contract>,
+  input: {
+    accountId: SessionPrincipal["accountId"];
+    recordId: string;
+    kind: AccountDataType;
+    revision: number;
+    payload: JsonValue;
+    createdAt: Date;
+    changedAt: Date;
+    deletedAt: Date | null;
+  },
+) {
+  await tx.orm.public.AccountDataChange.create(input);
 }
 
 @Injectable()
@@ -127,7 +155,7 @@ export class AccountDataService {
         updatedAt: now,
         deletedAt: null,
       });
-      await tx.orm.public.AccountDataChange.create({
+      await appendChange(tx, {
         accountId: session.accountId,
         recordId: record.id,
         kind: input.kind,
@@ -170,7 +198,7 @@ export class AccountDataService {
         updatedAt: now,
       });
       if (!updated) throw new ApiError("CONFLICT");
-      await tx.orm.public.AccountDataChange.create({
+      await appendChange(tx, {
         accountId: session.accountId,
         recordId: current.id,
         kind,
@@ -213,7 +241,7 @@ export class AccountDataService {
         deletedAt: now,
       });
       if (!deleted) throw new ApiError("CONFLICT");
-      await tx.orm.public.AccountDataChange.create({
+      await appendChange(tx, {
         accountId: session.accountId,
         recordId: current.id,
         kind,

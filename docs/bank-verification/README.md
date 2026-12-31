@@ -80,6 +80,10 @@ Every run records at least:
 
 Write the summary in [matrix.md](matrix.md) and keep raw captures in local test data only.
 
+## Bank Hub incoming-only coverage (unverified)
+
+Bank Hub remains modeled behind default-off `BANK_HUB_ENABLED` and is not a direct bank connection. No bank is documented as verified for incoming-only coverage yet; the verified bank list is empty and the API reports `enabled: false` and `verification: "unverified"`. Any future list entry must name the bank, record the verified incoming-only scope, contract terms, retention, security and legal review, and update the adapter and published contract before enabling support.
+
 ## Incremental implementation
 
 The owner decided on 2026-12-09 to implement parsers from the samples already collected rather than waiting for the full case list, and to collect the missing variants from beta users. Implementation may start early, but a parsed claim still requires the evidence in the table above: unsampled variants stay untested rather than assumed supported. Case lists live per app, for example [mbbank-cases.md](mbbank-cases.md).

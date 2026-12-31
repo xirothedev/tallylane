@@ -113,6 +113,17 @@ nonisolated enum ServerJSON {
   }
 }
 
+/// Shared query construction for paginated server endpoints.
+nonisolated enum ServerQuery {
+  static func paginated(cursor: String?, limit: Int) -> [URLQueryItem] {
+    var items = [URLQueryItem(name: "limit", value: String(min(max(limit, 1), 100)))]
+    if let cursor {
+      items.append(URLQueryItem(name: "cursor", value: cursor))
+    }
+    return items
+  }
+}
+
 /// Authenticated JSON client for account-scoped Tallylane API routes.
 ///
 /// The client never stores tokens itself; a token provider supplies the current App session token.

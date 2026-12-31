@@ -24,7 +24,7 @@ The iPhone/iPad UI approval gate does not by itself validate Foundation Models, 
 - [x] Build iOS authenticated server client, durable GRDB Server cache, SePay connection UI (one-time URL + API key copy), server-sourced transaction list by source with possible-duplicate review, and Server account data sync status UI; simulator tests cover client/cache/model seams.
 - [ ] Complete owner UI review and real-device verification of SePay/transactions/sync screens; real SePay webhook secret/signature verification remains production-only.
 - [x] Model Bank Hub behind default-off `BANK_HUB_ENABLED` with authenticated status route returning incoming-only/unverified state and no provider calls.
-- [ ] Verify Bank Hub "incoming only" banks, partner terms, contract/pricing, retention, and legal/security review before support; keep disabled until then.
+- [ ] Verify Bank Hub "incoming only" banks (none verified yet), partner terms, contract/pricing, retention, and legal/security review before support; keep disabled until then.
 
 ## 0b. Server account data (ADR 0026)
 
@@ -32,7 +32,7 @@ The iPhone/iPad UI approval gate does not by itself validate Foundation Models, 
 - [x] Add contracts, Prisma migration, authenticated routes (`/v1/me/account-data`, `/v1/me/account-data/changes`, `/v1/me/account-data/:kind/:id`), and HTTP integration tests.
 - [x] Add iOS account-data API client, durable GRDB Server cache with persisted stale marking, revision/tombstone handling, and invalidation, feed replay model, and Sync UI.
 - [x] Supersede/deprecate earlier iCloud/hosted-encrypted sync direction (ADR 0016) and update PRODUCT/ARCHITECTURE/COMPLIANCE/GLOSSARY/README/plan docs.
-- [ ] Wire remaining Work/Inbox/Chat/Automation/Memory/Artifact prototype surfaces to server account data and verify end-to-end UI with real sign-in auth.
+- [ ] Wire remaining Work/Inbox/Chat/Automation/Memory/Artifact prototype surfaces to Server account data and verify end-to-end UI with real sign-in auth.
 - [ ] Verify production auth/session transport, cache/DB protection, deletion/backup/retention, and legal/privacy gates before real user data; keep AI on-device.
 
 ## 1. Platform verification and scaffolding
@@ -81,7 +81,7 @@ Deferred by the owner until Apple Developer Program registration is complete. Ev
 
 - [ ] Evaluate Apple/Google identity linking for the Tallylane account; earlier iCloud/Google Drive/hosted-encrypted sync provider selection is deprecated (ADR 0026). Do not enable production transmission before required approvals.
 - [ ] Design and test server-owned Automation definitions with one designated execution device, no automatic failover, and review of uncertain outcomes.
-- [ ] Define full Chat and memory server account-data surfaces, local-only original images, account switching, consent, deletion, and conflict handling; do not claim offline operation or pending delivery before confirmation.
+- [ ] Define full Chat and memory Server account data surfaces, local-only original images, account switching, consent, deletion, and conflict handling; do not claim offline operation or pending delivery before confirmation.
 - [ ] Test local/provider/backup and derived-data deletion; check encryption and key-recovery wording against the actual configuration.
 - [ ] Complete the manifest, privacy label worksheet, and usage descriptions from actual code.
 - [ ] Review Vietnamese legal requirements, AI labels, advice boundaries, the publishing entity, and App Review before beta.

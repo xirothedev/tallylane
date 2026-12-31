@@ -132,15 +132,11 @@ nonisolated struct SepayAPIClient: Sendable {
   }
 
   func transactions(cursor: String? = nil, limit: Int = 100) async throws -> SepayFeedPage {
-    var query = [URLQueryItem(name: "limit", value: String(min(max(limit, 1), 100)))]
-    if let cursor {
-      query.append(URLQueryItem(name: "cursor", value: cursor))
-    }
-    return try await api.decode(
+    try await api.decode(
       SepayFeedPage.self,
       method: "GET",
       path: "v1/me/transactions",
-      queryItems: query
+      queryItems: ServerQuery.paginated(cursor: cursor, limit: limit)
     )
   }
 }

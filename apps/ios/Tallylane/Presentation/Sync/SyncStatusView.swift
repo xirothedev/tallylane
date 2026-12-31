@@ -38,7 +38,7 @@ struct SyncStatusView: View {
             .accessibilityIdentifier("sync.server.retry")
           }
         }
-        if model.usingCachedData || (!model.isConfigured && totalRecords > 0) {
+        if model.isShowingStaleCache || (!model.isConfigured && totalRecords > 0) {
           ServerCachedBanner(title: "sync.server.cached")
             .accessibilityIdentifier("sync.server.cached")
         }

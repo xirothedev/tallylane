@@ -331,48 +331,57 @@ nonisolated extension ServerCache {
     }
   }
 
+  private static let initialSchemaSQL = """
+    CREATE TABLE sepay_connections (
+      id TEXT PRIMARY KEY NOT NULL,
+      payload BLOB NOT NULL,
+      created_at REAL NOT NULL
+    );
+    CREATE TABLE sepay_transactions (
+      id TEXT PRIMARY KEY NOT NULL,
+      payload BLOB NOT NULL,
+      ordinal INTEGER NOT NULL
+    );
+    CREATE TABLE sepay_feed_state (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      next_cursor TEXT,
+      updated_at REAL NOT NULL
+    );
+    CREATE TABLE account_records (
+      kind TEXT NOT NULL,
+      id TEXT NOT NULL,
+      payload BLOB NOT NULL,
+      revision INTEGER NOT NULL,
+      deleted INTEGER NOT NULL,
+      updated_at REAL NOT NULL,
+      PRIMARY KEY (kind, id)
+    );
+    CREATE TABLE account_feed_state (
+      key TEXT PRIMARY KEY NOT NULL,
+      cursor TEXT NOT NULL,
+      updated_at REAL NOT NULL
+    );
+    """
+
   private static func migrate(_ database: DatabaseQueue) throws {
     var migrator = DatabaseMigrator()
     migrator.registerMigration("serverCache.v1") { connection in
-      try connection.execute(
-        sql: """
-          CREATE TABLE sepay_connections (
-            id TEXT PRIMARY KEY NOT NULL,
-            payload BLOB NOT NULL,
-            created_at REAL NOT NULL
-          );
-          CREATE TABLE sepay_transactions (
-            id TEXT PRIMARY KEY NOT NULL,
-            payload BLOB NOT NULL,
-            ordinal INTEGER NOT NULL
-          );
-          CREATE TABLE sepay_feed_state (
-            id INTEGER PRIMARY KEY CHECK (id = 1),
-            next_cursor TEXT,
-            updated_at REAL NOT NULL
-          );
-          CREATE TABLE account_records (
-            kind TEXT NOT NULL,
-            id TEXT NOT NULL,
-            payload BLOB NOT NULL,
-            revision INTEGER NOT NULL,
-            deleted INTEGER NOT NULL,
-            updated_at REAL NOT NULL,
-            PRIMARY KEY (kind, id)
-          );
-          CREATE TABLE account_feed_state (
-            key TEXT PRIMARY KEY NOT NULL,
-            cursor TEXT NOT NULL,
-            updated_at REAL NOT NULL
-          );
-          """)
+      try connection.execute(sql: Self.initialSchemaSQL)
     }
     migrator.registerMigration("serverCache.v2") { connection in
       try connection.execute(
         sql: """
-          ALTER TABLE sepay_connections ADD COLUMN stale INTEGER NOT NULL DEFAULT 1;
-          ALTER TABLE sepay_transactions ADD COLUMN stale INTEGER NOT NULL DEFAULT 1;
-          ALTER TABLE account_records ADD COLUMN stale INTEGER NOT NULL DEFAULT 1;
+          ALTER TABLE sepay_connections ADD COLUMN stale INTEGER NOT NULL DEFAULT 0;
+          ALTER TABLE sepay_transactions ADD COLUMN stale INTEGER NOT NULL DEFAULT 0;
+          ALTER TABLE account_records ADD COLUMN stale INTEGER NOT NULL DEFAULT 0;
+          """)
+    }
+    migrator.registerMigration("serverCache.v3") { connection in
+      try connection.execute(
+        sql: """
+          UPDATE sepay_connections SET stale = 1;
+          UPDATE sepay_transactions SET stale = 1;
+          UPDATE account_records SET stale = 1;
           """)
     }
     try migrator.migrate(database)

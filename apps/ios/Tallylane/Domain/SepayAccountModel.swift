@@ -19,7 +19,7 @@ final class SepayAccountModel {
   private(set) var lastSyncedAt: Date?
   private(set) var isLoading = false
   private(set) var lastError: ServerRequestError?
-  private(set) var usingCachedData = false
+  private(set) var isShowingStaleCache = false
 
   var isConfigured: Bool { client != nil }
 
@@ -48,7 +48,7 @@ final class SepayAccountModel {
       transactions = try cache.loadTransactions()
       nextCursor = try cache.transactionFeedCursor()
       lastSyncedAt = try cache.transactionSyncDate()
-      usingCachedData = try cache.hasStaleSepayRows()
+      isShowingStaleCache = try cache.hasStaleSepayRows()
     } catch {
       lastError = .failed
     }
@@ -78,7 +78,7 @@ final class SepayAccountModel {
         bankHubStatus = try? await bankHub.status()
       }
       lastSyncedAt = Date()
-      usingCachedData = false
+      isShowingStaleCache = false
       lastError = nil
     } catch {
       fail(ServerRequestError(error))
@@ -182,7 +182,7 @@ final class SepayAccountModel {
     credentials = nil
     lastSyncedAt = nil
     lastError = nil
-    usingCachedData = false
+    isShowingStaleCache = false
   }
 
   /// Persists the server-confirmed connection list before publishing success state.
@@ -194,7 +194,9 @@ final class SepayAccountModel {
     apply: () -> Void
   ) {
     do {
-      try persistConnections(updated)
+      if let cache {
+        try cache.saveConnections(updated)
+      }
     } catch {
       apply()
       lastSyncedAt = Date()
@@ -203,20 +205,15 @@ final class SepayAccountModel {
     }
     apply()
     lastSyncedAt = Date()
-    usingCachedData = false
     lastError = nil
-  }
-
-  private func persistConnections(_ updated: [SepayConnection]) throws {
-    guard let cache else { return }
-    try cache.saveConnections(updated)
+    isShowingStaleCache = cache.map { (try? $0.hasStaleSepayRows()) ?? false } ?? false
   }
 
   private func fail(_ error: ServerRequestError) {
     try? cache?.markSePayStale()
     lastError = error
     if !connections.isEmpty || !transactions.isEmpty {
-      usingCachedData = true
+      isShowingStaleCache = true
     }
   }
 

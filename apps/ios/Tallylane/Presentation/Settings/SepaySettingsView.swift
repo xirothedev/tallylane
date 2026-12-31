@@ -3,6 +3,7 @@ import UIKit
 
 struct SepaySettingsView: View {
   @Environment(\.locale) private var locale
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @State private var model = SepayAccountModel.live()
   @State private var label = ""
   @State private var revokeID: UUID?
@@ -28,7 +29,7 @@ struct SepaySettingsView: View {
         if let lastError = model.lastError, lastError != .notConfigured {
           ServerErrorBanner(title: LocalizedStringKey(lastError.messageKey))
         }
-        if model.usingCachedData {
+        if model.isShowingStaleCache {
           ServerCachedBanner(title: "transactions.server.cached")
         }
         TextField("sepay.label", text: $label)
@@ -118,18 +119,19 @@ struct SepaySettingsView: View {
                 symbol: "building.columns", symbolColor: PrototypeTheme.secondaryText
               ) {
                 VStack(alignment: .leading, spacing: 4) {
-                  HStack(alignment: .firstTextBaseline) {
-                    Text(verbatim: connection.label)
-                      .font(.body.weight(.semibold))
-                    Spacer()
-                    Text(
-                      LocalizedStringKey(
-                        connection.status == .active
-                          ? "sepay.status.active" : "sepay.status.revoked")
-                    )
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(
-                      connection.status == .active ? PrototypeTheme.success : .secondary)
+                  if dynamicTypeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 2) {
+                      Text(verbatim: connection.label)
+                        .font(.body.weight(.semibold))
+                      connectionStatus(connection)
+                    }
+                  } else {
+                    HStack(alignment: .firstTextBaseline) {
+                      Text(verbatim: connection.label)
+                        .font(.body.weight(.semibold))
+                      Spacer()
+                      connectionStatus(connection)
+                    }
                   }
                   if let last = connection.lastWebhookAt {
                     LabeledContent("sepay.lastWebhook") {
@@ -141,7 +143,11 @@ struct SepaySettingsView: View {
                 }
               }
               if connection.status == .active {
-                HStack(spacing: 16) {
+                let actionLayout =
+                  dynamicTypeSize.isAccessibilitySize
+                  ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                  : AnyLayout(HStackLayout(alignment: .center, spacing: 16))
+                actionLayout {
                   Button("sepay.rotate") {
                     Task {
                       await model.rotateConnection(id: connection.id)
@@ -211,5 +217,15 @@ struct SepaySettingsView: View {
         revokeID = nil
       }
     }
+  }
+
+  @ViewBuilder
+  private func connectionStatus(_ connection: SepayConnection) -> some View {
+    Text(
+      LocalizedStringKey(
+        connection.status == .active ? "sepay.status.active" : "sepay.status.revoked")
+    )
+    .font(.caption.weight(.medium))
+    .foregroundStyle(connection.status == .active ? PrototypeTheme.success : .secondary)
   }
 }

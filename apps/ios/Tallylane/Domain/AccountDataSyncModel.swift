@@ -18,7 +18,7 @@ final class AccountDataSyncModel {
   private(set) var lastSyncedAt: Date?
   private(set) var lastError: ServerRequestError?
   private(set) var isRefreshing = false
-  private(set) var usingCachedData = false
+  private(set) var isShowingStaleCache = false
 
   var isConfigured: Bool { client != nil }
 
@@ -49,7 +49,7 @@ final class AccountDataSyncModel {
       tombstoneRevisions = try cache.loadAccountTombstones()
       cursor = try cache.accountFeedCursor()
       lastSyncedAt = try cache.accountSyncDate() ?? lastSyncedAt
-      usingCachedData = try cache.hasStaleAccountRows()
+      isShowingStaleCache = try cache.hasStaleAccountRows()
     } catch {
       lastError = .failed
     }
@@ -59,7 +59,8 @@ final class AccountDataSyncModel {
     guard !isRefreshing else { return }
     guard let client else {
       lastError = .notConfigured
-      if recordsByKind.values.contains(where: { !$0.isEmpty }) { usingCachedData = true }
+      try? cache?.markAccountRecordsStale()
+      refreshStaleFlag()
       return
     }
     isRefreshing = true
@@ -87,20 +88,22 @@ final class AccountDataSyncModel {
       applyToMemory(collected)
       cursor = nextCursor
       lastSyncedAt = Date()
-      usingCachedData = false
+      isShowingStaleCache = false
       lastError = nil
     } catch {
       try? cache?.markAccountRecordsStale()
       self.lastError = ServerRequestError(error)
-      if recordsByKind.values.contains(where: { !$0.isEmpty }) {
-        usingCachedData = true
-      }
+      refreshStaleFlag()
     }
   }
 
   func invalidate(kind: AccountDataType? = nil) {
+    guard let cache else {
+      lastError = .failed
+      return
+    }
     do {
-      try cache?.invalidateAccountData(kind: kind)
+      try cache.invalidateAccountData(kind: kind)
       if let kind {
         recordsByKind[kind] = nil
         tombstoneRevisions[kind] = nil
@@ -110,7 +113,7 @@ final class AccountDataSyncModel {
       }
       cursor = nil
       lastSyncedAt = nil
-      usingCachedData = false
+      isShowingStaleCache = false
       lastError = nil
     } catch {
       lastError = ServerRequestError(error)
@@ -120,18 +123,28 @@ final class AccountDataSyncModel {
   /// Clears every cached server dataset and cursor (including SePay cache rows) and notifies live
   /// views so they drop their in-memory copies before the next server refresh.
   func invalidateServerCache() {
+    guard let cache else {
+      lastError = .failed
+      return
+    }
     do {
-      try cache?.invalidateAll()
+      try cache.invalidateAll()
       recordsByKind = [:]
       tombstoneRevisions = [:]
       cursor = nil
       lastSyncedAt = nil
-      usingCachedData = false
+      isShowingStaleCache = false
       lastError = nil
       NotificationCenter.default.post(name: .serverCacheDidInvalidateAll, object: nil)
     } catch {
       lastError = ServerRequestError(error)
     }
+  }
+
+  private func refreshStaleFlag() {
+    let hasRecords = recordsByKind.values.contains { !$0.isEmpty }
+    let hasStaleRows = cache.flatMap { try? $0.hasStaleAccountRows() } ?? false
+    isShowingStaleCache = hasRecords || hasStaleRows
   }
 
   private func applyToMemory(_ changes: [AccountDataChange]) {

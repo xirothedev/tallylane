@@ -81,6 +81,7 @@ export const accountDataRecordRouteSchema = z.strictObject({
   kind: accountDataTypeSchema,
   id: z.uuid(),
 });
+export type AccountDataRecordRoute = z.infer<typeof accountDataRecordRouteSchema>;
 export const accountDataBaseRevisionSchema = z
   .string()
   .regex(/^[1-9][0-9]{0,8}$/)
