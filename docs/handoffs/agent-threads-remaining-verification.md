@@ -8,7 +8,7 @@ Evidence tags stay [V], [S], [I], [H], [U]. Simulator success is not device proo
 
 ## Current snapshot for a local agent
 
-Head of `cursor/remaining-verification-3530`: confirm after fetch. As of this writing the remote head is `13dc20c`.
+Head of `cursor/remaining-verification-3530`: confirm after fetch. The later owner commits reviewed here are `a65691c` and `13dc20c`.
 
 Already done, with owner-recorded evidence in [DEVICE-FINDINGS](../DEVICE-FINDINGS.md):
 
@@ -43,7 +43,7 @@ Repository: `xirothedev/tallylane`.
 | Implementation branch | `cursor/agent-threads-artifacts-3530` at `c53e5c0` |
 | Implementation base | `docs/agent-threads-artifacts-plan` |
 | Remaining-verification PR | [#95](https://github.com/xirothedev/tallylane/pull/95) `fix: verify remaining Agent thread and Artifact gaps` |
-| Remaining-verification branch | `cursor/remaining-verification-3530` at `13dc20c` or later; confirm the current head after fetch |
+| Remaining-verification branch | `cursor/remaining-verification-3530`; confirm the current head after fetch |
 | Remaining-verification base | `cursor/agent-threads-artifacts-3530` |
 | Plan PR | [#88](https://github.com/xirothedev/tallylane/pull/88) |
 
@@ -395,7 +395,7 @@ Xcode 27 uses Device Hub, not the old Simulator.app path under Xcode 26.
 
 Status on 2026-12-31 (including physical/model-path pass):
 
-- [ ] PR #95 description matches the later 2026-12-31 pass; refresh it from the live body and preserve human edits. Review threads from `2d256ba` remain resolved.
+- [x] PR #95 description matches the later 2026-12-31 pass; human edits and earlier artifact links are preserved. Review threads from `2d256ba` remain resolved.
 - [x] Foundation Models inference was observed on a capable Mac (macOS 27.3 Apple M5) with synthetic prompts; Simulator results, supplementary host Qwen/cloud model API harness results, and iPhone 12 Pro Max `deviceNotEligible` are recorded. Cloud-model inference from the iPhone app remains [U].
 - [x] A real connector authorizer is configured from the secret store; real provider authorization, refresh, restart, revoke, Context7 round-trip, and corrupt-store fail-closed behavior were observed without printing secrets. iOS Simulator OAuth end-to-end remains [U].
 - [x] Spoken VoiceOver was captured on the iOS 27.3 Simulator; Simulator utterance text was read through `voiceOverService`; physical VoiceOver focus traversal was observed on `XiroTheDev`. Physical VoiceOver utterances and spoken audio remain [U].
