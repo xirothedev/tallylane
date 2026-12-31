@@ -40,7 +40,7 @@ See the [pre-research](../research/agent-threads-artifacts-pre-research-2026-12-
 - Chat UI: `apps/ios/Tallylane/Presentation/Chat/ChatPlaceholderView*.swift`, `AskQuestionCard.swift`, `ChatComposerTextView.swift`, `ChatMentionPicker.swift`; components currently live in composer extensions or message enum cases.
 - Store/model: `PrototypeStore` + extensions, `PrototypeModels.swift`, `UnifiedChatSession.swift`, `ConversationSections.swift`, `AskQuestionFlow.swift`, `AutomationRuntime.swift`. Chat/automation state is session-only; personal work uses GRDB (`PersonalWorkStore`, `PersonalWorkDatabase`).
 - Automations: `Domain/AutomationIntake.swift` (Foundation Models), `CloudAutomation.swift`, `AutomationCloudIntake.swift`; server precedent `apps/api/src/automation/cloud-automation.controller.ts` and `packages/contracts/src/cloud-automation.ts`.
-- Personal Documents: `Presentation/Documents/*`, `Prototype/PersonalWork.swift`, `PersonalWorkStore.swift`, `PersonalWorkDatabase.swift`.
+- Personal Documents: `Presentation/Documents/*`, `Prototype/PersonalWork.swift`, `Prototype/PersonalWorkStore.swift`, `Domain/PersonalWorkDatabase.swift`.
 - Shell: `AppShell*.swift`, `Shared/CompactDock*.swift`, `Shared/PrototypeComponents.swift`, `Shared/ComposerChrome.swift`.
 - Tests: `apps/ios/TallylaneTests`, `apps/ios/TallylaneUITests`; accessibility identifiers exist for current composer/question/draft flows and must be preserved or migrated deliberately.
 - Existing research: `docs/research/on-device-ai-harness-design-20261205.md`, `macos-foundation-model-testing.md`, `foundation-models-app-optimization-20261210.md`, `docs/DEVICE-FINDINGS.md`.
