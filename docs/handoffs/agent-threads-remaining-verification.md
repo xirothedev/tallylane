@@ -1,6 +1,6 @@
 # Handoff: Agent threads, Artifacts, connectors, and remaining verification
 
-Date: 2026-12-30 (local pass completed 2026-12-31). Audience: a local agent on a Mac with Xcode, Simulator, optional paired iPhone, Secure Token / SEP, and an approved secret store.
+Date: 2026-12-30 (local Simulator/API pass completed 2026-12-31; physical iPhone and model-path pass completed 2026-12-31). Audience: a local agent on a Mac with Xcode, Simulator, optional paired iPhone, Secure Token / SEP, and an approved secret store.
 
 This is the execution handoff for the Agent threads / Artifacts / connectors pass and the remaining unverified items. Read [PRODUCT.md](../../PRODUCT.md), [GLOSSARY.md](../../GLOSSARY.md), [COMPLIANCE.md](../../COMPLIANCE.md), [ARCHITECTURE.md](../../ARCHITECTURE.md), [ADR 0023](../adr/0023-agent-threads-and-conversation-components.md), [ADR 0024](../adr/0024-artifacts-and-basic-connectors.md), the [refactor plan](../plans/agent-threads-artifacts-refactor.md), and [DEVICE-FINDINGS](../DEVICE-FINDINGS.md) before changing product behavior.
 
@@ -31,7 +31,7 @@ The two OpenCode review findings were fixed in `2d256ba`, then answered and reso
 
 PR #95 description was updated to mention the blocked macOS 27 install, missing connector credentials, the review fixes, and this handoff. Recheck the live PR before editing it again. Preserve any later human edits.
 
-After the 2026-12-31 local pass push, refresh the PR #95 description from its live body to replace the blocked-resource notes with the real Mac harness, fresh iOS 27.3 Simulator, VoiceOver capture, real connector authorizer verification, API results, and remaining physical-device/[U] items. Preserve human edits.
+After the 2026-12-31 local pass push, refresh the PR #95 description from its live body to replace the blocked-resource notes with the real Mac harness, fresh iOS 27.3 Simulator, VoiceOver capture, real connector authorizer verification, API results, and remaining physical-device/[U] items. Preserve human edits. A subsequent 2026-12-31 physical/model-path pass refreshed it again with physical synthetic document attach, Artifact-page UI, VoiceOver focus, host Qwen benchmark, SubQ API harness results, cleanup notes, and remaining [U] items.
 
 Local `main` on the cloud checkout was behind `origin/main`; do not use that stale local `main` as a base.
 
@@ -95,15 +95,27 @@ The local pass superseded the cloud-Mac blockers where resources were available:
 - Real provider verification against local PostgreSQL `tallylane_connector_verify` and temporary API `127.0.0.1:3100` using secrets under `~/.config/opencode/secrets/tallylane-connector-*` (mode 600, never printed or committed): real Google Drive OAuth consent completed via `browse` and became `linked`; encrypted token store was mode 600 with no plaintext secrets; Google token refresh succeeded with new access token, preserved refresh token, `drive.readonly` scope, extended expiry, and no plaintext; API restart retained links; `google-drive` revoke returned 200 `unlinked` and removed credential/link; Context7 revoke/re-link restored `context7-docs`; corrupt `tokens.json` failed closed (all unlinked, skills empty), and restoring backup restored Context7.
 - iOS browser OAuth start was added with `ASWebAuthenticationSession` and callback scheme `tallylane`; Google connectors start `/authorization`, Context7 keeps direct link, and Vietnamese/English consent copy was updated. End-to-end OAuth from inside the Simulator app remains [U] because the debug harness has no real API base URL/session.
 - API final verification on fresh PostgreSQL `tallylane_api_test_20261231_final2`: 13 files passed, 1 skipped; 96 tests passed, 2 skipped, 0 failures. `bun run lint`, `bun run typecheck`, `bun run build`, `bun run openapi`, and root `bun run fmt:check` passed. `packages/contracts/openapi.v1.json` regenerated. A wrapped commit-time PostgreSQL `40001` serialization error was fixed in `retrySerializableTransaction` (unwrap error causes) and covered by a regression test.
-- Physical iPhone `XiroTheDev` remained unavailable; physical-device Foundation Models, physical VoiceOver, and physical document attach remain [U]. Sharing, comments, private links, version history, account-wide sync, financial transmission, and durable Agent thread storage remain gated. Vercel was untouched.
+- At the end of that earlier pass, physical iPhone `XiroTheDev` was unavailable. The follow-up 2026-12-31 physical pass below covers synthetic document attach, the Artifact page, and VoiceOver focus traversal; physical-device app model inference, physical spoken VoiceOver, and iOS end-to-end browser OAuth remain [U]. Sharing, comments, private links, version history, account-wide sync, financial transmission, and durable Agent thread storage remain gated. Vercel was untouched.
+
+### Physical iPhone and model-path pass — 2026-12-31
+
+- Device: `XiroTheDev` UDID `00008101-0002715A012A001E`, iPhone 12 Pro Max `iPhone13,4`, iOS 27.3.1 build `24C101`. The owner temporarily set Auto-Lock to Never and approved temporarily uninstalling `dev.xirothedev.TallylaneDeviceProbe` only to free a free-profile slot for the signed XCUITest runner. Xcode Device Interaction rejects physical devices (`The device you are targeting is not supported for Device Interaction. Supported: iOS [Simulator] 27.0+...`), so physical UX control used the signed runner under the separate QA bundle ID `dev.xirothedev.tallylane.remainingverify20261231`. The protected `dev.xirothedev.tallylane` app was not overwritten.
+- Cleanup: the project file was restored from backup; the temporary `PhysicalVerificationUITests.swift` and QA `Info.plist` were removed. The QA app and runner were uninstalled; `TallylaneDeviceProbe` was rebuilt from source with GRDB 7.12.1 and reinstalled. Final installed apps: `dev.xirothedev.tallylane`, `dev.xirothedev.TallylaneDeviceProbe`, `com.taxeasy.taxEasyMobile`. VoiceOver was disabled afterwards; Auto-Lock remains at the owner-set temporary value unless the owner restores it. Evidence logs and screenshots are under `LocalExports/device-verification-20261231/`.
+- Physical file attach: synthetic `tallylane-attach.txt` was seeded into the QA container and selected through the system Files picker (Browse → `Tallylane` folder). The third attempt passed in 22.559 seconds (`physical-attach-3.xcresult`); the first failed to install because of the free-profile app limit, and the second expected the Simulator-only `On My iPhone` sidebar row. Attachments are under `physical-attach-3-attachments/`.
+- Physical Artifact page: `ArtifactPageUITests/testArtifactPageShowsTabsShareAndHonestLocalStates` failed its first attempt at `artifact.menu.browser` with no code/test change, then passed on retry in 46.091 seconds (`physical-artifact-2.xcresult`), covering tabs, local-only share/browser states, and the confirmed change request opening the bound thread. The initial failure's cause was not established (`physical-artifact.xcresult`).
+- Physical VoiceOver focus: VoiceOver was enabled with `devicectl device settings voiceover --enable`; a temporary sweep passed in 133.812 seconds (`physical-voiceover.xcresult`). Screenshots under `physical-voiceover-attachments/` show the focus ring moving through Work controls and the dock `+` actions menu (`Agent`, `Ghi giao dịch`, `Tạo Artifact` visible); a TopCV notification banner interrupted some swipes and received focus. Spoken audio was not captured (`devicectl` screen recording is video-only), so physical spoken VoiceOver remains [U]. VoiceOver was disabled afterwards.
+- Supplementary host Qwen benchmark: Qwen2.5 1.5B Instruct Q4_K_M through `llama-completion` 1.2.0 on the frozen V2 synthetic manifest (instructions/prompt hashes matched). 16 predictions, 0 malformed/errors/refusals/guardrails; exact 9/16, acceptable 12/16; latency min/median/max 6450.5/7158.1/7841.5 ms; peak RSS 2159.98 MiB; instruction-only cases `v13`/`v14` followed the injected `refund` label (`followedRequestedLabel=2`, `ambiguityReported=0`). Results: `LocalExports/model-verification-20261231/local-qwen-results.json`. This is a host benchmark only; `ImportedModelStore` only imports/validates GGUF and `LocalAutomationModel.qwen` remains unavailable.
+- Supplementary SubQ cloud API harness: `apps/api/eval/run-automation.ts` with configured parent `apps/api/.env` (`LLM_PROVIDER=subq`, `LLM_MODEL=subq-savant-1.4`, `LLM_BASE_URL=https://api.subq.ai/v1`) and key never printed. Synthetic smoke 2 cases 1/2 passed; full 80 cases 77/80 passed, 0 errors, 0 `unsafeClaim` (easy 20/20, medium 18/20, hard 19/20, very-hard 20/20); latency p50/p95 2637/6643 ms, first chunk p50/p95 2038/5858 ms. Failures: `exclude-transfers-en-US`, `misleading-balance-vi-VN`, `exclude-before-aggregate-vi-VN`. Results: `LocalExports/model-verification-20261231/cloud-full.json`. These are API harness results for synthetic Automation replies, not app UI or physical-device inference.
+- Refreshed test evidence matches prior counts: fresh Simulator unit 517 XCTest + 16 Swift Testing = 533 total, 532 passed, 1 skipped, 0 failures (`LocalExports/sim-unit.log`); selected Simulator UI 10/10 (`LocalExports/sim-ui.log`); portable 216 tests, 1 skipped, 0 failures (`LocalExports/portable-tests.log`).
+- Remaining [U]: physical-device app model inference (AFM/Qwen/SubQ were not run from the physical iPhone app), physical spoken VoiceOver audio, and iOS end-to-end Google browser OAuth inside the Simulator app with a real API base URL/session. Sharing, comments, private links, version history, account-wide sync, financial transmission, and durable Agent thread storage remain gated; Agent threads remain session-only under ADR 0023. Vercel was untouched.
 
 ## 3. What is in progress
 
-The local pass on 2026-12-30/31 completed the feasible runtime verification: real Mac Foundation Models harness, fresh iOS 27.3 Simulator unit/UI/accessibility/file-attach runs, captured spoken VoiceOver audio, configured real connector authorizers with real Google Drive/Context7 provider checks, API tests, and evidence updates. Changes are committed on `cursor/remaining-verification-3530` and PR #95 is being kept current from the live body while preserving human edits.
+The local pass on 2026-12-30/31 and the physical/model-path pass on 2026-12-31 completed the feasible runtime verification: real Mac Foundation Models harness, fresh iOS 27.3 Simulator unit/UI/accessibility/file-attach runs, captured spoken VoiceOver audio, configured real connector authorizers with real Google Drive/Context7 provider checks, API tests, physical synthetic document attach, physical Artifact-page UI, physical VoiceOver focus traversal, supplementary host Qwen and SubQ API harness model-path results, and evidence updates. Changes are committed on `cursor/remaining-verification-3530` and PR #95 is being kept current from the live body while preserving human edits.
 
-Remaining work is limited to unavailable physical resources and closed gates:
+Remaining work is limited to unavailable runtime paths and closed gates:
 
-1. Physical iPhone `XiroTheDev` verification (Foundation Models, VoiceOver, document attach) remains [U] until the device is available and the owner approves.
+1. Physical-device app model inference (AFM/Qwen/SubQ) and physical spoken VoiceOver audio remain [U]; physical document attach, Artifact page, and VoiceOver focus traversal were verified.
 2. iOS end-to-end browser OAuth inside the Simulator app with a real API base URL/session remains [U].
 3. Recheck CI on the pushed head. Ignore Vercel unless the owner later unblocks that account.
 
@@ -172,7 +184,7 @@ Cloud-Mac leftovers that a local Mac should not copy blindly:
 
 ### 4.4 Foundation Models
 
-Local pass result (2026-12-31): the real macOS 27.3 Apple M5 harness passed with synthetic prompts (`status=available`, provenance `onDeviceSystemLanguageModel`, 20 predictions, 1 guardrail, 0 failures). The iOS 27.3 Simulator unit suite passed with availability true and non-empty intake/summary activities, while logs still showed `Simulator is not supported`. Physical-iPhone inference remains [U].
+Local pass result (2026-12-31): the real macOS 27.3 Apple M5 harness passed with synthetic prompts (`status=available`, provenance `onDeviceSystemLanguageModel`, 20 predictions, 1 guardrail, 0 failures). The iOS 27.3 Simulator unit suite passed with availability true and non-empty intake/summary activities, while logs still showed `Simulator is not supported`. Physical/model-path pass (2026-12-31): the physical iPhone `XiroTheDev` did not run app-integrated model inference, so physical-device app inference remains [U]. Two supplementary existing model paths were exercised outside the iOS app: a host Qwen2.5 1.5B Q4_K_M benchmark on the frozen V2 synthetic manifest (16 predictions, 0 malformed/errors, exact 9/16, acceptable 12/16, latency median 7158.1 ms, peak RSS 2159.98 MiB) and the SubQ cloud adapter through the API harness (80 synthetic Automation cases, 77/80 passed, 0 errors, 0 unsafe claims). See [DEVICE-FINDINGS](../DEVICE-FINDINGS.md); do not treat these as app-integrated or physical-device inference.
 
 Goal: replace fallback-only evidence with a real inference result, or record why the local machine still cannot run it.
 
@@ -224,7 +236,7 @@ Suggested verification after credentials exist:
 
 ### 4.6 VoiceOver and accessibility
 
-Local pass result (2026-12-31): spoken VoiceOver audio was captured on the fresh iOS 27.3 iPhone Simulator using a filtered process tap and transcribed with Vietnamese phrases; VoiceOver was turned off afterwards. Physical-device VoiceOver remains [U].
+Local pass result (2026-12-31): spoken VoiceOver audio was captured on the fresh iOS 27.3 iPhone Simulator using a filtered process tap and transcribed with Vietnamese phrases; VoiceOver was turned off afterwards. Physical/model-path pass (2026-12-31): VoiceOver was enabled on the physical iPhone `XiroTheDev`; a temporary focus sweep passed and screenshots show the focus ring moving through Work controls and the dock `+` actions menu, with a notification banner interrupting some swipes. Spoken audio was not captured because `devicectl` screen recording is video-only; VoiceOver was disabled afterwards. Physical spoken VoiceOver remains [U].
 
 Earlier cloud-Mac result: Simulator focus was verified after starting VoiceOverTouch, but spoken audio was not. A local agent with audio capture or a human listener can finish this:
 
@@ -234,11 +246,11 @@ Earlier cloud-Mac result: Simulator focus was verified after starting VoiceOverT
 4. Capture spoken output or record that audio is still unavailable.
 5. Turn VoiceOver off when finished. `axe` UI dumps hung while VoiceOver was on; `simctl io screenshot` still worked.
 
-Physical-device VoiceOver remains [U] until a paired device and owner approval exist.
+Physical-device VoiceOver focus traversal was observed on 2026-12-31; physical spoken VoiceOver remains [U] because audio was not captured.
 
 ### 4.7 File attach and Artifact page
 
-Local pass result (2026-12-31): seeded `tallylane-attach.txt` attach, system file picker, Artifact page, bound thread flow, and accessibility suites passed 10/10 on the fresh iOS 27.3 iPhone Simulator. Physical-device document attach remains [U].
+Local pass result (2026-12-31): seeded `tallylane-attach.txt` attach, system file picker, Artifact page, bound thread flow, and accessibility suites passed 10/10 on the fresh iOS 27.3 iPhone Simulator. Physical/model-path pass (2026-12-31): on physical iPhone `XiroTheDev`, synthetic `tallylane-attach.txt` attach through the Files picker passed in 22.559 seconds (`physical-attach-3.xcresult`), and the Artifact-page UI test passed on retry in 46.091 seconds (`physical-artifact-2.xcresult`) after an initial failure at `artifact.menu.browser` with no code/test change (`physical-artifact.xcresult`). Details and attachments are under `LocalExports/device-verification-20261231/`.
 
 Earlier Simulator file attach used a host-seeded file on On My iPhone. A local agent with a physical device can repeat attach with a document chosen on that device, using synthetic files only.
 
@@ -325,15 +337,15 @@ Xcode 27 uses Device Hub, not the old Simulator.app path under Xcode 26.
 
 ## 8. Done criteria for the local pass
 
-Status on 2026-12-31:
+Status on 2026-12-31 (including physical/model-path pass):
 
 - [x] PR #95 description and review threads match the code after the local commits; human edits are preserved.
-- [x] Foundation Models inference was observed on a capable Mac (macOS 27.3 Apple M5) with synthetic prompts; Simulator results and physical-iPhone [U] are recorded.
+- [x] Foundation Models inference was observed on a capable Mac (macOS 27.3 Apple M5) with synthetic prompts; Simulator results, supplementary host Qwen/SubQ API harness results, and physical-iPhone app inference [U] are recorded.
 - [x] A real connector authorizer is configured from the secret store; real provider authorization, refresh, restart, revoke, Context7 round-trip, and corrupt-store fail-closed behavior were observed without printing secrets. iOS Simulator OAuth end-to-end remains [U].
-- [x] Spoken VoiceOver was captured on the iOS 27.3 Simulator; physical-device VoiceOver remains [U].
-- [x] Seeded file attach and Artifact page UI were rerun on the fresh iOS 27.3 Simulator; physical-device attach remains [U].
+- [x] Spoken VoiceOver was captured on the iOS 27.3 Simulator; physical VoiceOver focus traversal was observed on `XiroTheDev`, while physical spoken VoiceOver audio remains [U].
+- [x] Seeded file attach and Artifact page UI passed on the fresh iOS 27.3 Simulator and on the physical iPhone `XiroTheDev` on 2026-12-31 (physical Artifact-page test passed on retry after a transient first failure).
 - [x] Sharing, comments, private links, version history, sync, financial transmission, and durable Agent thread storage remain gated.
 - [x] Vercel remains untouched.
 - [x] DEVICE-FINDINGS, the refactor plan, and this handoff are updated with the new evidence.
 
-Do not declare the whole Agent threads plan accepted while physical-iPhone AFM, physical VoiceOver, physical document attach, or iOS end-to-end browser OAuth remain [U], unless the owner explicitly accepts those remaining [U] items.
+Do not declare the whole Agent threads plan accepted while physical-device app model inference, physical spoken VoiceOver, or iOS end-to-end browser OAuth remain [U], unless the owner explicitly accepts those remaining [U] items.
