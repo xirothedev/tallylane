@@ -172,17 +172,17 @@ nonisolated struct ServerAPIClient: Sendable {
     }
     request.httpBody = body
     let (data, response) = try await transport.send(request)
-    switch response.statusCode {
-    case 200..<300:
-      return data
-    case 401:
-      throw ServerAPIError.unauthorized
-    case 404:
-      throw ServerAPIError.notFound
-    case 409:
-      throw ServerAPIError.conflict
-    default:
-      throw ServerAPIError.http(response.statusCode)
+    guard 200..<300 ~= response.statusCode else { throw Self.failure(response.statusCode) }
+    return data
+  }
+
+  private static func failure(_ status: Int) -> ServerAPIError {
+    switch status {
+    case 401: .unauthorized
+    case 404: .notFound
+    case 409: .conflict
+    case 503: .unavailable
+    default: .http(status)
     }
   }
 
