@@ -40,7 +40,7 @@ extension AppShell {
 
   @MainActor static func openPersonalWork() -> any PersonalWorkPersistence {
     guard let api = ServerAPIConfiguration.makeClient() else { return UnavailablePersonalWork() }
-    return ServerPersonalWork(api: api)
+    return ServerPersonalWork(api: api, legacy: .forApp)
   }
 
   var colorScheme: ColorScheme? {

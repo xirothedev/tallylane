@@ -1,4 +1,5 @@
 #if canImport(Tallylane)
+  import GRDB
   import TallylanePrototype
   import XCTest
 
@@ -32,6 +33,53 @@
       XCTAssertEqual(server.records.count, 1)
     }
 
+    func testDeviceDatabaseMovesToTheAccountOnce() async throws {
+      let folder = URL.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+      let project = PersonalProject(title: "From the old build")
+      try writeLegacyDatabase(
+        .init(tasks: [], removedFixtureTaskIDs: [], projects: [project], documents: []), in: folder)
+      let server = FakeAccountServer()
+
+      let store = makeStore(server, legacy: LegacyPersonalWork(directory: folder))
+      await store.loadPersonalWork()
+
+      XCTAssertEqual(store.project(project.id)?.title, "From the old build")
+      XCTAssertEqual(server.records.count, 1)
+      XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path))
+    }
+
+    func testDeviceDatabaseStaysWhenTheServerRejectsIt() async throws {
+      let folder = URL.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+      defer { try? FileManager.default.removeItem(at: folder) }
+      try writeLegacyDatabase(
+        .init(
+          tasks: [], removedFixtureTaskIDs: [], projects: [PersonalProject(title: "Kept")],
+          documents: []), in: folder)
+      let server = FakeAccountServer()
+      server.rejectWrites = true
+
+      await makeStore(server, legacy: LegacyPersonalWork(directory: folder)).loadPersonalWork()
+
+      XCTAssertTrue(
+        FileManager.default.fileExists(
+          atPath: folder.appendingPathComponent("workspace.sqlite").path)
+      )
+    }
+
+    private func writeLegacyDatabase(_ snapshot: PersonalWorkSnapshot, in folder: URL) throws {
+      try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+      let database = try DatabaseQueue(path: folder.appendingPathComponent("workspace.sqlite").path)
+      let bytes = try PropertyListEncoder().encode(snapshot)
+      try database.write { connection in
+        try connection.execute(
+          sql: "CREATE TABLE workspace (id INTEGER PRIMARY KEY, revision TEXT, snapshot BLOB)")
+        try connection.execute(
+          sql: "CREATE TABLE document_file (id TEXT PRIMARY KEY, contents BLOB)")
+        try connection.execute(
+          sql: "INSERT INTO workspace VALUES (1, 'r', ?)", arguments: [bytes])
+      }
+    }
+
     func testRejectedWriteRestoresWhatTheServerHolds() async throws {
       let server = FakeAccountServer()
       let store = makeStore(server)
@@ -51,12 +99,14 @@
       XCTAssertFalse(store.saveProject(PersonalProject(title: "Too early")))
     }
 
-    private func makeStore(_ server: FakeAccountServer) -> PrototypeStore {
+    private func makeStore(
+      _ server: FakeAccountServer, legacy: LegacyPersonalWork? = nil
+    ) -> PrototypeStore {
       let api = ServerAPIClient(
         baseURL: ServerAccountDataTestSupport.baseURL,
         tokens: ServerAccountDataStaticTokens("test-token"),
         transport: ServerAccountDataStubTransport { server.handle($0) })
-      return PrototypeStore(personalPersistence: ServerPersonalWork(api: api))
+      return PrototypeStore(personalPersistence: ServerPersonalWork(api: api, legacy: legacy))
     }
   }
 

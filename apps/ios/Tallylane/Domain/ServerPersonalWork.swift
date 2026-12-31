@@ -65,11 +65,53 @@ actor ServerPersonalWork: PersonalWorkPersistence {
   private let records: AccountDataAPIClient
   private var references: [String: Reference] = [:]
 
-  init(api: ServerAPIClient) {
+  private let legacy: LegacyPersonalWork?
+
+  init(api: ServerAPIClient, legacy: LegacyPersonalWork? = nil) {
     records = AccountDataAPIClient(api: api)
+    self.legacy = legacy
   }
 
   func load() async throws -> PersonalWorkSnapshot {
+    let stored = try await read()
+    do {
+      return try await importLegacy(into: stored)
+    } catch {
+      // The device database stays for the next load; show what the server has.
+      return try await read()
+    }
+  }
+
+  /// Adds whatever the device database has that the account does not.
+  private func importLegacy(into stored: PersonalWorkSnapshot) async throws
+    -> PersonalWorkSnapshot
+  {
+    guard let legacy, let (old, files) = try legacy.read() else { return stored }
+    var attachments: [DocumentAttachmentInput] = []
+    var incomplete = false
+    let known = Set(stored.documents.map(\.id))
+    let documents = old.documents.filter { !known.contains($0.id) }.map { document in
+      var moved = document
+      moved.attachments = document.attachments.filter { attachment in
+        guard let bytes = files[attachment.id],
+          let input = try? DocumentAttachmentInput(
+            id: attachment.id, name: attachment.name, bytes: bytes)
+        else {
+          incomplete = true
+          return false
+        }
+        attachments.append(input)
+        return true
+      }
+      return moved
+    }
+    let next = stored.adding(old, documents: documents)
+    try await commit(next, replacing: stored, importing: attachments, removing: [])
+    try legacy.finish(keeping: incomplete)
+    return next
+  }
+
+  private func read() async throws -> PersonalWorkSnapshot {
     let stored: [AccountDataRecord]
     do {
       let work = try await records.list(kind: .work)

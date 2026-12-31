@@ -225,14 +225,14 @@ public struct DocumentAttachmentInput: Sendable {
   public let bytes: Data
 
   /// Creates a value.
-  public init(name: String, bytes: Data) throws {
+  public init(id: UUID = UUID(), name: String, bytes: Data) throws {
     guard !bytes.isEmpty, bytes.count <= Self.byteLimit else { throw PersonalWorkError.invalid }
     let sanitized = (name as NSString).lastPathComponent
     guard !sanitized.isEmpty, sanitized != ".", sanitized != "..",
       sanitized.utf8.count <= 240,
       sanitized.rangeOfCharacter(from: .controlCharacters) == nil
     else { throw PersonalWorkError.invalid }
-    metadata = .init(name: sanitized, byteCount: bytes.count)
+    metadata = .init(id: id, name: sanitized, byteCount: bytes.count)
     self.bytes = bytes
   }
 }
@@ -259,6 +259,16 @@ public struct PersonalWorkSnapshot: Codable, Sendable {
 
   /// Creates a value.
   public init() {}
+
+  /// Entities of an older snapshot that this one lacks, appended to it.
+  public func adding(_ older: PersonalWorkSnapshot, documents extra: [PersonalDocument]) -> Self {
+    var next = self
+    next.tasks += older.tasks.filter { task in !tasks.contains { $0.id == task.id } }
+    next.projects += older.projects.filter { item in !projects.contains { $0.id == item.id } }
+    next.documents += extra
+    next.removedFixtureTaskIDs.formUnion(older.removedFixtureTaskIDs)
+    return next
+  }
 
   /// Creates a value from stored entities.
   public init(

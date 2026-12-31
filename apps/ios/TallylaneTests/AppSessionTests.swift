@@ -36,7 +36,7 @@
     }
   }
 
-  private let testAPIURL = URL(fileURLWithPath: "/api")
+  private let testAPIURL = URL(fileURLWithPath: "/")
 
   private func session(_ access: String, expires: String) -> AppSession {
     AppSession(
