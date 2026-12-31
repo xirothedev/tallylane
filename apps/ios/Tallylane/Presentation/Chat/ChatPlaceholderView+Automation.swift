@@ -118,7 +118,8 @@ extension ChatPlaceholderView {
       if localModel != "manual", CloudAutomationConfiguration.isAvailable {
         cloudAutomation = CloudAutomationSheet(
           input: .revise(
-            locale: locale.identifier, title: title, instructions: instructions, request: request),
+            locale: CloudAutomationInput.apiLocale(locale), title: title,
+            instructions: instructions, request: request),
           revisionID: id,
           instruction: request
         )
@@ -158,7 +159,7 @@ extension ChatPlaceholderView {
     }
     cloudAutomation = CloudAutomationSheet(
       input: .draft(
-        locale: locale.identifier,
+        locale: CloudAutomationInput.apiLocale(locale),
         answers: Array(automationAnswers.suffix(3)) + [instruction]
       ),
       revisionID: nil,

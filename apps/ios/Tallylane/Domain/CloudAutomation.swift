@@ -32,6 +32,11 @@ nonisolated enum CloudAutomationInput: Encodable, Equatable, Sendable {
   case draft(locale: String, answers: [String])
   case revise(locale: String, title: String, instructions: String, request: String)
 
+  /// The API accepts language tags such as `vi-VN`, not identifiers such as `vi_VN`.
+  static func apiLocale(_ locale: Locale) -> String {
+    locale.language.languageCode?.identifier == "vi" ? "vi-VN" : "en-US"
+  }
+
   private enum CodingKeys: String, CodingKey {
     case operation, locale, answers, title, instructions, request
   }

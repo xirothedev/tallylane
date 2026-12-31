@@ -74,6 +74,11 @@
       XCTAssertTrue(renamed.replaces(CloudAutomationProvider.approved(in: defaults)))
     }
 
+    func testSendsALocaleTheAPIAccepts() {
+      XCTAssertEqual(CloudAutomationInput.apiLocale(Locale(identifier: "vi_VN")), "vi-VN")
+      XCTAssertEqual(CloudAutomationInput.apiLocale(Locale(identifier: "en_VN")), "en-US")
+    }
+
     func testEncodesTheRequestContracts() throws {
       let consent = CloudAutomationConsent(
         provider: .init(name: "Example AI", host: "llm.example.com"), approved: true)
