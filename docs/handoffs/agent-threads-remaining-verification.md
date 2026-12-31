@@ -10,12 +10,16 @@ Evidence tags stay [V], [S], [I], [H], [U]. Simulator success is not device proo
 
 Head of `cursor/remaining-verification-3530`: confirm after fetch. The later owner commits reviewed here include `a65691c`, `13dc20c`, `68305de`, and `09be9df`.
 
+Read this snapshot first. Later sections keep the history of earlier passes; some of those paragraphs still describe a remaining `[U]` that a later pass closed. Prefer this snapshot, section 3, section 4.10, and the later DEVICE-FINDINGS sections.
+
 Already done, with owner-recorded evidence in [DEVICE-FINDINGS](../DEVICE-FINDINGS.md):
 
 - Product implementation on PR #89, remaining-verification fixes on PR #95, real connector authorizer, Mac Foundation Models harness on macOS 27.3 Apple M5, fresh iOS 27.3 Simulator unit/UI/accessibility/file-attach, Simulator spoken VoiceOver audio, Simulator VoiceOver utterance text via `XCUIDevice.shared.voiceOverService`.
 - Physical iPhone `XiroTheDev` (iPhone 12 Pro Max, iOS 27.3.1): synthetic file attach, Artifact-page UI, VoiceOver focus sweep.
 - Later 2026-12-31 pass: hosted `FoundationModelsAvailabilityTests` on that phone reported `unavailable(deviceNotEligible)` with `supportsLocale` true for `vi_VN` and `en_US`. Apple Foundation Models inference cannot run on this hardware. See [eligibility research](../research/iphone12-pcc-eligibility.md).
-- `ArtifactPageUITests` now waits for the share sheet to close before opening the Artifact menu. Owner recorded a Simulator pass after that wait. The earlier physical timeout is recorded as likely sheet-dismissal, not reproduced on the phone.
+- `ArtifactPageUITests` now waits for the share sheet to close before opening the Artifact menu. Owner recorded a Simulator pass after that wait. Later the same day the signed runner passed that test on the physical iPhone on the first attempt (56.3 s).
+- Physical VoiceOver utterance text was read on that phone (18.3 s). That verifies utterance text, not audible output.
+- A cloud-model draft was returned from the iPhone app using the provider-consent build in [PR #102](https://github.com/xirothedev/tallylane/pull/102). That locale fix and consent path are not code on PR #95.
 
 Still open:
 
@@ -49,7 +53,7 @@ Repository: `xirothedev/tallylane`.
 
 Stack, lowest first: plan branch → PR #89 → PR #95. Do not retarget #95 onto `main` unless the owner asks. Do not merge either PR unless the owner asks. Preserve human edits to PR titles and descriptions.
 
-Required GitHub checks `title` and `label` passed on `13dc20c`. `stale` was skipped. Vercel `tallylane-web` and `tallylane-api` fail with `Account is blocked` on both PR #95 and its base. Leave Vercel alone.
+Required GitHub checks `title` and `label` passed on later heads of this branch, including `09be9df`. `stale` was skipped. Vercel `tallylane-web` and `tallylane-api` fail with `Account is blocked` on both PR #95 and its base. Leave Vercel alone. Recheck CI on the current head after fetch.
 
 The two OpenCode review findings were fixed in `2d256ba`, then answered and resolved on 2026-12-30:
 
@@ -82,6 +86,8 @@ Commits:
 - `1c27dc9` `docs: record physical iPhone and model-path verification`
 - `a65691c` `docs: record device and VoiceOver checks, drop provider assumptions`
 - `13dc20c` `test(ios): wait for the share sheet before opening the Artifact menu`
+- `68305de` `docs: record iPhone VoiceOver, Artifact and cloud model results`
+- `09be9df` `docs: drop finished items from the remaining list`
 
 Code and test changes:
 
@@ -145,16 +151,17 @@ Owner-recorded in [DEVICE-FINDINGS](../DEVICE-FINDINGS.md#later-device-and-voice
 - [S] Hosted `FoundationModelsAvailabilityTests` on the physical iPhone 12 Pro Max under a separate QA bundle ID: `SystemLanguageModel.default.availability` was `unavailable(deviceNotEligible)`; `supportsLocale` was true for `vi_VN` and `en_US`; deterministic classification fallback still asked for a thread. Apple Foundation Models inference cannot be tested on this hardware.
 - [I] In-app Qwen has no inference path.
 - [S] On the iOS 27.3 Simulator, `XCUIDevice.shared.voiceOverService` returned Vietnamese utterance text for the first 15 forward moves on the Work screen. That verifies utterance text, not audible output or pronunciation.
-- [S] `ArtifactPageUITests` now waits for the share sheet to close and for `artifact.menu.browser` before tapping. Owner recorded a Simulator pass. [I] The earlier physical failure was likely a tap during sheet dismissal; this was not reproduced on the phone.
-- Later the same day, [S] the cloud model path and the VoiceOver utterances ran on the physical iPhone (see the current snapshot). Remaining [U]: in-app Google OAuth.
+- [S] `ArtifactPageUITests` now waits for the share sheet to close and for `artifact.menu.browser` before tapping. Owner recorded a Simulator pass. [I] The earlier physical failure was likely a tap during sheet dismissal.
+- Later the same day, [S] `ArtifactPageUITests` passed on the physical iPhone on the first attempt (56.3 s), and a signed VoiceOver test read Vietnamese utterance text (18.3 s). Audible output remains [U].
+- [S] The cloud model path ran from the iPhone app with synthetic input on the provider-consent build in PR #102. Remaining executable [U]: in-app Google OAuth.
 
 ### Cloud Mac follow-up — 2026-12-31
 
-This cloud Mac is still macOS 26.6.2, Xcode 27.2, iOS 27.2 Simulator. It has no paired iPhone and no `LocalExports/`. After fetching `13dc20c`, `Tools/ios.sh build` skipped because the working tree was clean while `DerivedData/iPhone` still dated from 2026-12-30; `--force` was required. The first forced build hung in `waitForRemoteSourcePackagesToFinishLoading`; specific PIDs were stopped, packages were resolved, and `Tools/ios.sh build --force --jobs 1` then succeeded. `ArtifactPageUITests` launched the app to the empty Work screen, then hung in XCTest launch diagnostics (`spindumpAttachmentForProcessID`) and was stopped. That run is not a pass. Re-run the Artifact page UI test on the local Mac.
+This cloud Mac is still macOS 26.6.2, Xcode 27.2, iOS 27.2 Simulator. It has no paired iPhone and no `LocalExports/`. After fetching `13dc20c`, `Tools/ios.sh build` skipped because the working tree was clean while `DerivedData/iPhone` still dated from 2026-12-30; `--force` was required. The first forced build hung in `waitForRemoteSourcePackagesToFinishLoading`; specific PIDs were stopped, packages were resolved, and `Tools/ios.sh build --force --jobs 1` then succeeded. `ArtifactPageUITests` launched the app to the empty Work screen, then hung in XCTest launch diagnostics (`spindumpAttachmentForProcessID`) and was stopped. That run is not a pass. The owner later recorded a physical first-attempt pass after the share-sheet wait. Re-run the Artifact page UI test on the local Mac only if that later owner result needs a fresh local confirmation.
 
 ## 3. What is in progress
 
-The local pass on 2026-12-30/31 and the physical/model-path pass on 2026-12-31 completed the feasible runtime verification: real Mac Foundation Models harness, fresh iOS 27.3 Simulator unit/UI/accessibility/file-attach runs, captured spoken VoiceOver audio, configured real connector authorizers with real Google Drive/Context7 provider checks, API tests, physical synthetic document attach, physical Artifact-page UI, physical VoiceOver focus traversal, supplementary host Qwen and cloud model API harness results, and evidence updates. Changes are committed on `cursor/remaining-verification-3530` and PR #95 is being kept current from the live body while preserving human edits.
+The local, physical, and later 2026-12-31 passes completed the feasible runtime verification except in-app Google OAuth: real Mac Foundation Models harness, fresh iOS 27.3 Simulator unit/UI/accessibility/file-attach runs, captured spoken VoiceOver audio, configured real connector authorizers with real Google Drive/Context7 provider checks, API tests, physical synthetic document attach, physical Artifact-page UI including the later first-attempt pass, physical VoiceOver focus and utterance text, cloud-model draft from the iPhone app on PR #102, supplementary host Qwen and cloud model API harness results, and evidence updates. Changes are committed on `cursor/remaining-verification-3530`. Keep PR #95 aligned with DEVICE-FINDINGS while preserving human edits and the earlier artifact links.
 
 Open items after the later 2026-12-31 pass ([evidence](../DEVICE-FINDINGS.md#later-device-and-voiceover-pass--2026-12-31)):
 
@@ -296,7 +303,7 @@ Physical-device VoiceOver focus traversal was observed on 2026-12-31. Simulator 
 
 ### 4.7 File attach and Artifact page
 
-Local pass result (2026-12-31): seeded `tallylane-attach.txt` attach, system file picker, Artifact page, bound thread flow, and accessibility suites passed 10/10 on the fresh iOS 27.3 iPhone Simulator. Physical/model-path pass (2026-12-31): on physical iPhone `XiroTheDev`, synthetic `tallylane-attach.txt` attach through the Files picker passed in 22.559 seconds (`physical-attach-3.xcresult`), and the Artifact-page UI test passed on retry in 46.091 seconds (`physical-artifact-2.xcresult`) after an initial failure at `artifact.menu.browser` with no code/test change (`physical-artifact.xcresult`). Details and attachments are under `LocalExports/device-verification-20261231/`.
+Local pass result (2026-12-31): seeded `tallylane-attach.txt` attach, system file picker, Artifact page, bound thread flow, and accessibility suites passed 10/10 on the fresh iOS 27.3 iPhone Simulator. Physical/model-path pass (2026-12-31): on physical iPhone `XiroTheDev`, synthetic `tallylane-attach.txt` attach through the Files picker passed in 22.559 seconds (`physical-attach-3.xcresult`), and the Artifact-page UI test passed on retry in 46.091 seconds (`physical-artifact-2.xcresult`) after an initial failure at `artifact.menu.browser` with no code/test change (`physical-artifact.xcresult`). After the share-sheet wait landed, the owner recorded a later physical first-attempt pass (56.3 s). Details and attachments are under `LocalExports/device-verification-20261231/`. This cloud Mac has no `LocalExports/` and did not re-run the phone.
 
 Earlier Simulator file attach used a host-seeded file on On My iPhone. A local agent with a physical device can repeat attach with a document chosen on that device, using synthetic files only.
 
@@ -324,9 +331,19 @@ Prototype UI may show honest local/unavailable states. It must not claim collabo
 
 Do these only with the listed owner approval. Use synthetic data only. Record [U] if a resource is missing.
 
-Cloud model inference and VoiceOver utterance text on the physical iPhone are done (see the current snapshot). One item is left:
+Cloud model inference and VoiceOver utterance text on the physical iPhone are done (see the current snapshot). One executable item is left: Google OAuth inside the iOS app.
 
-1. Google OAuth inside the iOS app (iPhone or Simulator). Start the local API with the configured connector authorizer, give the app a reachable API base URL and synthetic session, and have the owner complete Google sign-in in `ASWebAuthenticationSession`. Confirm the callback scheme `tallylane` returns to the app and the connector becomes `linked`. Never print secrets.
+Do this on Simulator first. A physical iPhone needs a reachable API and a Google callback the phone can open; the development API binds to loopback, and a local HTTP Google callback is accepted only for `127.0.0.1`, `localhost`, or `[::1]`. A LAN IP callback is rejected unless it is HTTPS. The earlier cloud-model iPhone pass reached a test API through a temporary local-network relay; reuse that pattern only with owner approval.
+
+1. Confirm the approved secret store still has the connector files used on the local Mac: `~/.config/opencode/secrets/tallylane-connector-*`, mode 600. Load them into the API process. Do not print, commit, or paste them.
+2. Start local PostgreSQL and the API with a separate Google connector client. Required together: `GOOGLE_CONNECTOR_CLIENT_ID`, `GOOGLE_CONNECTOR_CLIENT_SECRET`, `GOOGLE_CONNECTOR_CALLBACK_URL` ending in `/v1/me/connectors/google/callback`, `CONNECTOR_LINK_STORE`, `CONNECTOR_TOKEN_STORE`, and `CONNECTOR_TOKEN_ENCRYPTION_KEY` (64 hex characters). `CONTEXT7_CONNECTOR_API_KEY` is optional for a Drive-only check. Do not reuse `GOOGLE_CLIENT_ID`, `GOOGLE_IOS_CLIENT_ID`, or the staff Google client. Unconfigured authorizer stays unavailable.
+3. Create a synthetic App session against that local API. The debug iOS client reads the access token only from `TALLYLANE_TEST_ACCESS_TOKEN`. It reads the API base URL from `TALLYLANE_API_BASE_URL` or the Settings field `cloudAutomation.baseURL`. Connector calls need the base URL; they do not need the Cloud AI permission toggle. Release builds return no connector client.
+4. Build and launch a Debug app with `Tools/ios.sh`, jobs 1. Open Settings → connectors (`settings.connectors`), approve `connector-link-v1`, and start Google Drive or Calendar. The app posts `/v1/me/connectors/:id/authorization`, then opens `ASWebAuthenticationSession` with callback scheme `tallylane`.
+5. The owner completes Google sign-in. Google returns to the API callback, and the API redirects to `tallylane://connector/callback?connector=...&status=linked`. The app accepts that callback only when scheme, host `connector`, path `/callback`, connector id, and `status=linked` all match. Then refresh and confirm the connector is `linked`.
+6. Revoke from the app or API and confirm `unlinked`. Record OS, Simulator or device, connector id, and whether the callback returned. Do not mark the item closed from a backend-only OAuth run, a stubbed transport, or a skipped Google round-trip.
+7. `GENERATE_INFOPLIST_FILE` is on and the project does not currently declare `CFBundleURLSchemes`. `ASWebAuthenticationSession` is started with `callbackURLScheme: "tallylane"`. If the Google sheet finishes and the app never receives the callback, record that result before changing the Info.plist.
+
+If the owner, Google account, reachable callback, or debug session is missing, leave the item [U].
 
 Physical QA notes from the earlier pass: Xcode Device Interaction rejects physical devices; use the signed XCUITest runner. The physical Files picker uses folder cells, not the Simulator `On My iPhone` sidebar row. Auto-Lock on `XiroTheDev` may still be Never until the owner restores it.
 
@@ -395,7 +412,7 @@ Xcode 27 uses Device Hub, not the old Simulator.app path under Xcode 26.
 
 Status on 2026-12-31 (including physical/model-path pass):
 
-- [x] PR #95 description matches the later 2026-12-31 pass; human edits and earlier artifact links are preserved. Review threads from `2d256ba` remain resolved.
+- [x] Keep the PR #95 description aligned with the later 2026-12-31 pass; preserve human edits and earlier artifact links. Review threads from `2d256ba` remain resolved. Recheck the live body after fetch.
 - [x] Foundation Models inference was observed on a capable Mac (macOS 27.3 Apple M5) with synthetic prompts; Simulator results, supplementary host Qwen/cloud model API harness results, and iPhone 12 Pro Max `deviceNotEligible` are recorded. A cloud-model draft was later returned in the iPhone app using the provider-consent build in PR #102.
 - [x] A real connector authorizer is configured from the secret store; real provider authorization, refresh, restart, revoke, Context7 round-trip, and corrupt-store fail-closed behavior were observed without printing secrets. iOS Simulator OAuth end-to-end remains [U].
 - [x] Spoken VoiceOver was captured on the iOS 27.3 Simulator; Simulator utterance text was read through `voiceOverService`; physical VoiceOver focus traversal was observed on `XiroTheDev`. Physical utterance text was later read; spoken audio remains [U].
@@ -404,4 +421,4 @@ Status on 2026-12-31 (including physical/model-path pass):
 - [x] Vercel remains untouched.
 - [x] DEVICE-FINDINGS, the refactor plan, and this handoff are updated with the new evidence.
 
-Do not declare the whole Agent threads plan accepted while on-device model inference, audible VoiceOver output, or iOS end-to-end browser OAuth remain [U], unless the owner explicitly accepts those remaining [U] items.
+Do not declare the whole Agent threads plan accepted while in-app Google OAuth remains [U], unless the owner explicitly accepts that remaining item. Foundation Models on this iPhone 12 Pro Max is a hardware ineligibility result. Audible VoiceOver output on the physical phone remains [U] and is separate from the closed utterance-text check.
