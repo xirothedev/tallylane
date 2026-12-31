@@ -21,21 +21,21 @@ The API keeps durable opaque session credentials in PostgreSQL as digests of ran
 
 ## Automation LLM pilot and evaluation
 
-The first adapter uses SubQ Savant 1.4 for editable Automation text. Keep these settings in the gitignored `apps/api/.env` (mode 600) or a secret manager; the model and endpoint are environment data, not code.
+The cloud model is replaceable and documentation does not assume a provider. Keep the provider, model, endpoint and key in the gitignored `apps/api/.env` (mode 600) or a secret manager. `LLM_PROVIDER` is the adapter id; the code currently accepts only the values listed in `src/llm-configuration.ts`, and the iOS consent names the same id.
 
 ```dotenv
 API_ENV=test
 DATABASE_URL=postgresql://tallylane_test:tallylane_test@127.0.0.1:55432/tallylane_test?schema=api_integration
 SYNTHETIC_PROOF_SECRET=<at least 32 characters>
-LLM_PROVIDER=subq
-LLM_MODEL=subq-savant-1.4
-LLM_BASE_URL=https://api.subq.ai/v1
+LLM_PROVIDER=<adapter id>
+LLM_MODEL=<model id>
+LLM_BASE_URL=<https endpoint>
 LLM_API_KEY=<private QA key>
 ```
 
 If your shell exports `GOOGLE_CLIENT_ID`, unset it for the synthetic pilot: `env -u GOOGLE_CLIENT_ID bun run dev`.
 
-The App API accepts this configuration only with `API_ENV=test`, a loopback PostgreSQL database, and synthetic App authentication. The client must use an active App session and explicitly approve the disclosed provider for each call. The API forwards only the approved operation, locale, and selected text. The adapter runs on the AI SDK through `AiModule` and answers with server-sent events: `partial` previews that are not authoritative, one validated `final` reply, or an `error` event. Render previews as plain text and replace them with the final reply. The adapter rejects a reply containing serialized approval directives, email addresses, or external URLs as soon as the pattern is complete. Each attempt has a 15-second first-chunk deadline, the request has a 45-second total deadline, and one retry is allowed before the first chunk. The request keeps a 1,800-token cap. The first valid Vietnamese smoke request took 17.4 seconds. Model replies cannot send ledger changes or approve an Automation. [SubQ models](https://docs.subq.ai/using-the-api/models/) · [SubQ Structured Outputs](https://docs.subq.ai/using-the-api/structured-outputs/)
+The App API accepts this configuration only with `API_ENV=test`, a loopback PostgreSQL database, and synthetic App authentication. The client must use an active App session and explicitly approve the disclosed provider for each call. The API forwards only the approved operation, locale, and selected text. The adapter runs on the AI SDK through `AiModule` and answers with server-sent events: `partial` previews that are not authoritative, one validated `final` reply, or an `error` event. Render previews as plain text and replace them with the final reply. The adapter rejects a reply containing serialized approval directives, email addresses, or external URLs as soon as the pattern is complete. Each attempt has a 15-second first-chunk deadline, the request has a 45-second total deadline, and one retry is allowed before the first chunk. The request keeps a 1,800-token cap. Model replies cannot send ledger changes or approve an Automation.
 
 Run the 80 synthetic English and Vietnamese cases with the adapter used by the App API.
 
