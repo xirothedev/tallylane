@@ -52,7 +52,10 @@ nonisolated struct IdentityAPI: Sendable {
   func deleteAccount(
     accessToken: String, proof: @MainActor (String) async throws -> String
   ) async throws {
-    struct Preparation: Decodable { let id: String }
+    struct Preparation: Decodable {
+      let id: String
+      let receipt: String
+    }
     struct Approval: Encodable {
       let challengeId: String
       let proof: String
@@ -66,10 +69,27 @@ nonisolated struct IdentityAPI: Sendable {
       body: ["provider": "google", "intent": "deletion_confirm", "targetId": prepared.id],
       accessToken: accessToken)
     let token = try await proof(challenge.nonce)
-    let _: Status = try await post(
-      "/v1/me/deletion-requests/\(prepared.id)/confirm",
-      body: Approval(challengeId: challenge.challengeId, proof: token),
-      accessToken: accessToken)
+    do {
+      let _: Status = try await post(
+        "/v1/me/deletion-requests/\(prepared.id)/confirm",
+        body: Approval(challengeId: challenge.challengeId, proof: token),
+        accessToken: accessToken)
+    } catch {
+      // The server may have committed and the reply been lost; the receipt still reads the status.
+      guard await isDeletionConfirmed(id: prepared.id, receipt: prepared.receipt) else {
+        throw error
+      }
+    }
+  }
+
+  private func isDeletionConfirmed(id: String, receipt: String) async -> Bool {
+    struct Status: Decodable { let status: String }
+    var request = URLRequest(url: baseURL.appending(path: "/v1/deletion-requests/\(id)"))
+    request.setValue("Bearer \(receipt)", forHTTPHeaderField: "Authorization")
+    guard let data = try? await send(request),
+      let found = try? JSONDecoder().decode(Status.self, from: data)
+    else { return false }
+    return found.status != "awaiting_confirmation"
   }
 
   private func post<Response: Decodable>(

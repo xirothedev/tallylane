@@ -52,7 +52,9 @@ export class MaintenanceController {
   }
 
   private async run() {
-    await this.retention.purge();
-    await this.deletion.drain();
+    // Independent, so a failing retention batch cannot postpone account deletion.
+    const results = await Promise.allSettled([this.deletion.drain(), this.retention.purge()]);
+    const failed = results.find((result) => result.status === "rejected");
+    if (failed) throw failed.reason;
   }
 }

@@ -69,15 +69,18 @@ export class DeletionWorker implements OnApplicationBootstrap, BeforeApplication
     await this.active;
   }
 
-  /** Runs the steps that are due now; serverless deployments have no background timer. */
-  async drain(): Promise<void> {
+  /**
+   * Runs the steps that are due now, for one request or for all of them; serverless
+   * deployments have no background timer.
+   */
+  async drain(requestId?: string): Promise<void> {
     for (let count = 0; count < drainLimit; count += 1) {
-      if (!(await this.runOne())) return;
+      if (!(await this.runOne(requestId))) return;
     }
   }
 
   /** Runs one due step and reports whether there was one. */
-  async runOne(): Promise<boolean> {
+  async runOne(requestId?: string): Promise<boolean> {
     if (!(await this.serving.readyForRequests())) return false;
     const now = this.clock();
     const leaseToken = crypto.randomUUID();
@@ -97,6 +100,7 @@ export class DeletionWorker implements OnApplicationBootstrap, BeforeApplication
             ),
           ),
           s.request.some((r) => r.confirmedAt.isNotNull()),
+          ...(requestId ? [s.requestId.eq(requestId)] : []),
         ),
       )
         .orderBy([(s) => s.nextAttemptAt.asc(), (s) => s.kind.asc(), (s) => s.id.asc()])

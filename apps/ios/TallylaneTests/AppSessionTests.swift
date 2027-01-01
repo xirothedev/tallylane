@@ -56,18 +56,27 @@
     let confirmStatus: Int
     var requests: [URLRequest] { lock.withLock { recorded } }
 
-    init(confirmStatus: Int) { self.confirmStatus = confirmStatus }
+    let deletionState: String
+
+    init(confirmStatus: Int, deletionState: String = "awaiting_confirmation") {
+      self.confirmStatus = confirmStatus
+      self.deletionState = deletionState
+    }
 
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
       lock.withLock { recorded.append(request) }
       guard let url = request.url else { throw ServerAPIError.invalidResponse }
       let confirming = url.path.hasSuffix("/confirm")
+      let reading = request.httpMethod == "GET"
       let body =
-        url.path.hasSuffix("/challenges")
-        ? #"{"challengeId":"challenge","nonce":"nonce"}"# : #"{"id":"request"}"#
+        reading
+        ? #"{"status":"\#(deletionState)"}"#
+        : url.path.hasSuffix("/challenges")
+          ? #"{"challengeId":"challenge","nonce":"nonce"}"#
+          : #"{"id":"request","receipt":"receipt"}"#
       guard
         let response = HTTPURLResponse(
-          url: url, statusCode: confirming ? confirmStatus : 201, httpVersion: nil,
+          url: url, statusCode: confirming ? confirmStatus : reading ? 200 : 201, httpVersion: nil,
           headerFields: nil)
       else { throw ServerAPIError.invalidResponse }
       return (Data(body.utf8), response)
@@ -96,6 +105,16 @@
         JSONSerialization.jsonObject(with: approval) as? [String: Any])
       XCTAssertEqual(fields["proof"] as? String, "proof-for-nonce")
       XCTAssertEqual(fields["approved"] as? Bool, true)
+    }
+
+    func testALostConfirmationReplyIsRecoveredWithTheReceipt() async throws {
+      let transport = DeletionTransport(confirmStatus: 500, deletionState: "completed")
+      let api = IdentityAPI(baseURL: testAPIURL, transport: transport)
+
+      try await api.deleteAccount(accessToken: "access") { _ in "proof" }
+
+      XCTAssertEqual(
+        transport.requests.last?.value(forHTTPHeaderField: "Authorization"), "Bearer receipt")
     }
 
     func testAnotherGoogleAccountCannotConfirmTheDeletion() async {

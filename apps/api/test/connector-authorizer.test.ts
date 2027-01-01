@@ -267,6 +267,37 @@ describe("Google connector OAuth authorizer", () => {
   });
 });
 
+describe("forgetting a deleted account", () => {
+  it("drops the credential and link even when Google cannot revoke it", async () => {
+    const stores = temporaryStore("forget");
+    const tokenStore = new EncryptedConnectorTokenStore(stores.tokenStore, encryptionKey);
+    const now = new Date("2026-12-30T00:00:00.000Z");
+    tokenStore.set("account-a", "google-drive", {
+      provider: "google",
+      accessToken: "access",
+      refreshToken: "refresh",
+      scopes: [driveScope],
+      expiresAt: new Date(now.getTime() + 3_600_000).toISOString(),
+      tokenType: "Bearer",
+    });
+    writeFileSync(stores.linkStore, JSON.stringify({ "account-a": ["google-drive"] }));
+    const { fetcher, requests } = recordingFetcher(() => new Response("", { status: 500 }));
+    const google = googleAuthorizer(tokenStore, fetcher, () => now);
+    const authorizer = new ConfiguredConnectorAuthorizer(new Map([["google-drive", google]]));
+
+    await new ConnectorLinks(authorizer, stores.linkStore).forget("account-a");
+
+    expect(requests).toHaveLength(1);
+    expect(
+      new EncryptedConnectorTokenStore(stores.tokenStore, encryptionKey).has(
+        "account-a",
+        "google-drive",
+      ),
+    ).toBe(false);
+    expect(JSON.parse(readFileSync(stores.linkStore, "utf8"))).toEqual({});
+  });
+});
+
 describe("Context7 connector authorizer", () => {
   it("verifies the provider key before linking and clears the encrypted key on revoke", async () => {
     const stores = temporaryStore("context7");

@@ -199,7 +199,7 @@ export class AccountDeletions {
     // Local synthetic fixtures step the worker themselves.
     if (this.config.SYNTHETIC_PROOF_SECRET) return confirmed;
     // The confirmation is committed: a failed cleanup is retried later, not reported as refused.
-    await this.worker.drain().catch(() => {
+    await this.worker.drain(id).catch(() => {
       console.error(JSON.stringify({ event: "deletion_worker_unavailable" }));
     });
     const request = await this.database.orm.public.DeletionRequest.where({ id })
