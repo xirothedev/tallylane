@@ -1,0 +1,201 @@
+[
+  {
+    "id": "table.ManualTransaction",
+    "label": "Create table \"ManualTransaction\"",
+    "summary": "Creates table \"ManualTransaction\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ManualTransaction"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ManualTransaction\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ManualTransaction\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"ManualTransaction\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"ManualTransaction\"",
+        "sql": "CREATE TABLE \"public\".\"ManualTransaction\" (\n  \"accountId\" uuid NOT NULL,\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"entry\" jsonb NOT NULL,\n  \"history\" jsonb NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"revision\" int4 NOT NULL,\n  \"transactionId\" uuid NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  CONSTRAINT \"ManualTransaction_pkey\" PRIMARY KEY (\"id\"),\n  CONSTRAINT \"manual_transaction_revision_positive_011293d4\" CHECK (revision > 0)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ManualTransaction\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"ManualTransaction\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"ManualTransaction\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "index.ManualTransaction.ManualTransaction_accountId_idx",
+    "label": "Create index \"ManualTransaction_accountId_idx\" on \"ManualTransaction\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ManualTransaction_accountId_idx",
+        "table": "ManualTransaction"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ManualTransaction_accountId_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ManualTransaction_accountId_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ManualTransaction_accountId_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ManualTransaction_accountId_idx\"",
+        "sql": "CREATE INDEX \"ManualTransaction_accountId_idx\" ON \"public\".\"ManualTransaction\" (\"accountId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ManualTransaction_accountId_idx\" exists on \"ManualTransaction\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ManualTransaction_accountId_idx\"",
+          "i",
+          "I",
+          "\"public\".\"ManualTransaction\"",
+          "btree",
+          "[\"accountId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ManualTransaction.ManualTransaction_accountId_transactionId_key",
+    "label": "Create index \"ManualTransaction_accountId_transactionId_key\" on \"ManualTransaction\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ManualTransaction_accountId_transactionId_key",
+        "table": "ManualTransaction"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ManualTransaction_accountId_transactionId_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ManualTransaction_accountId_transactionId_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ManualTransaction_accountId_transactionId_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ManualTransaction_accountId_transactionId_key\"",
+        "sql": "CREATE UNIQUE INDEX \"ManualTransaction_accountId_transactionId_key\" ON \"public\".\"ManualTransaction\" (\"accountId\", \"transactionId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ManualTransaction_accountId_transactionId_key\" exists on \"ManualTransaction\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ManualTransaction_accountId_transactionId_key\"",
+          "i",
+          "I",
+          "\"public\".\"ManualTransaction\"",
+          "btree",
+          "[\"accountId\",\"transactionId\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ManualTransaction.ManualTransaction_accountId_fkey",
+    "label": "Add foreign key \"ManualTransaction_accountId_fkey\" on \"ManualTransaction\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ManualTransaction_accountId_fkey",
+        "table": "ManualTransaction"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ManualTransaction_accountId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ManualTransaction_accountId_fkey",
+          "public",
+          "\"public\".\"ManualTransaction\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ManualTransaction_accountId_fkey\" on \"ManualTransaction\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ManualTransaction_accountId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ManualTransaction\"\nADD CONSTRAINT \"ManualTransaction_accountId_fkey\"\nFOREIGN KEY (\"accountId\")\nREFERENCES \"public\".\"AppAccount\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ManualTransaction_accountId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ManualTransaction_accountId_fkey",
+          "public",
+          "\"public\".\"ManualTransaction\"",
+          "f",
+          "[\"accountId\"]",
+          "\"public\".\"AppAccount\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  }
+]

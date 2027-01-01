@@ -7,6 +7,7 @@ export const DEFAULT_BODY_LIMIT = "16kb";
 export const LARGER_BODY_LIMITS = [
   { prefix: API_ROUTES.accountData, limit: "1mb" },
   { prefix: API_ROUTES.attachment.replace("/:id", ""), limit: "4300kb" },
+  { prefix: API_ROUTES.manualTransactions, limit: "64kb" },
   { prefix: API_ROUTES.sepayWebhook.replace("/:token", ""), limit: "64kb" },
 ] as const;
 

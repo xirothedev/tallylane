@@ -6,6 +6,8 @@ import {
   accountDataRecordSchema,
   bankHubStatusSchema,
   challengeResponseSchema,
+  manualTransactionListSchema,
+  manualTransactionSchema,
   profileSchema,
   sessionSchema,
 } from "@tallylane/contracts";
@@ -107,6 +109,89 @@ describe.skipIf(!databaseUrl)("Account data HTTP contract", () => {
       (await request(path, { method: "DELETE", headers: auth(owner.token) })).status,
     ).toBe(204);
     expect((await request(path, { headers: auth(owner.token) })).status).toBe(404);
+  });
+
+  it("keeps manual transactions per account with revisions, drafts and full erasure", async () => {
+    const owner = await register();
+    const other = await register();
+    const base = "/v1/me/manual-transactions";
+    const entry = (overrides: Record<string, unknown> = {}) => ({
+      status: "recorded",
+      amountText: "45.000",
+      amountConvention: "vietnamese",
+      currency: "VND",
+      amountMinorUnits: "45000",
+      direction: "outflow",
+      meaning: "expense",
+      amountConfirmed: true,
+      directionConfirmed: true,
+      meaningConfirmed: true,
+      categoryConfirmed: false,
+      category: "",
+      note: "Bữa trưa",
+      account: "",
+      source: "",
+      occurredAt: "2027-01-01T05:00:00.000Z",
+      timeZone: "Asia/Ho_Chi_Minh",
+      photoFingerprints: [],
+      possibleDuplicateOf: [],
+      ...overrides,
+    });
+    const put = (id: string, body: unknown, token = owner.token) =>
+      request(`${base}/${id}`, {
+        method: "PUT",
+        headers: jsonHeaders(token),
+        body: JSON.stringify(body),
+      });
+    const list = async (token = owner.token) =>
+      manualTransactionListSchema.parse(
+        await (await request(base, { headers: auth(token) })).json(),
+      ).items;
+    const remove = (id: string, revision: number) =>
+      request(`${base}/${id}`, {
+        method: "DELETE",
+        headers: auth(owner.token, { "X-Base-Revision": String(revision) }),
+      });
+
+    expect((await request(base)).status).toBe(401);
+    const id = crypto.randomUUID();
+    const draftId = crypto.randomUUID();
+
+    // A recorded transaction must be complete; a draft may not be.
+    const incomplete = { direction: "unresolved", amountMinorUnits: null };
+    expect((await put(id, { baseRevision: 0, entry: entry(incomplete) })).status).toBe(400);
+    const draft = { baseRevision: 0, entry: entry({ status: "draft", ...incomplete }) };
+    expect((await put(draftId, draft)).status).toBe(200);
+
+    const create = {
+      baseRevision: 0,
+      entry: entry(),
+      completingDraft: { id: draftId, revision: 1 },
+    };
+    expect((await put(id, create)).status).toBe(200);
+    // Retrying a write whose response was lost changes nothing.
+    expect((await put(id, create)).status).toBe(200);
+    expect((await list()).map((item) => [item.id, item.revision])).toEqual([[id, 1]]);
+    expect(await list(other.token)).toEqual([]);
+    expect((await put(id, { baseRevision: 1, entry: entry() }, other.token)).status).toBe(404);
+
+    const edited = entry({ amountText: "50.000", amountMinorUnits: "50000" });
+    const updated = manualTransactionSchema.parse(
+      await (await put(id, { baseRevision: 1, entry: edited })).json(),
+    );
+    expect(updated.revision).toBe(2);
+    expect(updated.history.map((item) => item.entry.amountMinorUnits)).toEqual(["45000"]);
+    expect((await put(id, { baseRevision: 1, entry: entry({ note: "cũ" }) })).status).toBe(409);
+
+    const second = crypto.randomUUID();
+    const linked = entry({ possibleDuplicateOf: [id] });
+    expect((await put(second, { baseRevision: 0, entry: linked })).status).toBe(200);
+    expect((await remove(id, 1)).status).toBe(409);
+    expect((await remove(id, 2)).status).toBe(204);
+    expect((await remove(id, 2)).status).toBe(204);
+    expect((await list()).map((item) => [item.id, item.entry.possibleDuplicateOf])).toEqual([
+      [second, []],
+    ]);
   });
 
   it("creates active records per account and kind, and exposes an incremental change feed", async () => {
