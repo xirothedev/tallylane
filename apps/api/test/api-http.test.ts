@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createApi } from "../src/bootstrap.js";
 import { readConfiguration } from "../src/configuration.js";
+import { sepayWebhookUrl } from "../src/sepay/sepay-connections.service.js";
 import { ConnectorLinks } from "../src/connectors/connector-links.js";
 import { ServingState } from "../src/http/serving-state.js";
 import { apiErrorSchema } from "@tallylane/contracts";
@@ -331,6 +332,15 @@ it.each(Object.keys(googleSignIn))("does not start a production API without %s",
       [name]: undefined,
     }),
   ).toThrow();
+});
+
+it("keeps the public address path prefix in a SePay webhook URL", () => {
+  expect(sepayWebhookUrl("https://web.tallylane.test/api/", "token")).toBe(
+    "https://web.tallylane.test/api/v1/webhooks/sepay/token",
+  );
+  expect(sepayWebhookUrl("http://127.0.0.1:3000", "token")).toBe(
+    "http://127.0.0.1:3000/v1/webhooks/sepay/token",
+  );
 });
 
 it("accepts only email addresses in ADMIN_EMAILS, and only with Google sign-in", () => {

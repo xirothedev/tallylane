@@ -43,6 +43,12 @@ function toCredentialsResponse(connection: SepayConnectionRecord, issued: Issued
   });
 }
 
+/** Concatenates, so a path prefix in the public address such as `/api` is kept. */
+export function sepayWebhookUrl(base: string, token: string) {
+  const prefix = base.replace(/\/$/, "");
+  return new URL(`${prefix}${API_ROUTES.sepayWebhook.replace(":token", token)}`).toString();
+}
+
 @Injectable()
 export class SepayConnections {
   constructor(
@@ -121,11 +127,7 @@ export class SepayConnections {
       credentialHash(token),
       credentialHash(apiKey),
     ]);
-    const origin = (this.config.API_PUBLIC_URL ?? fallbackOrigin).replace(/\/$/, "");
-    const webhookUrl = new URL(
-      API_ROUTES.sepayWebhook.replace(":token", token),
-      `${origin}/`,
-    ).toString();
+    const webhookUrl = sepayWebhookUrl(this.config.API_PUBLIC_URL ?? fallbackOrigin, token);
     return { apiKey, apiKeyHash, webhookTokenHash, webhookUrl };
   }
 }

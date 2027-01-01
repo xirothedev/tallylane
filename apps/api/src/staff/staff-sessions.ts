@@ -3,7 +3,7 @@ import { and, type ModelAccessor } from "@prisma/orm-postgres/orm-client";
 import type { db } from "../prisma/db.js";
 type StaffPermission = typeof db.nativeEnums.public.StaffPermission.Value;
 import type { Contract } from "../prisma/contract.d.js";
-import type { PostgresClient } from "@prisma/orm-postgres/runtime";
+import type { PostgresClient, PostgresTransactionContext } from "@prisma/orm-postgres/runtime";
 import { opaqueTokenSchema, type ExchangeRequest } from "@tallylane/contracts";
 import { createRemoteJWKSet, errors, jwtVerify } from "jose";
 import { z } from "zod";
@@ -142,7 +142,7 @@ export class StaffSessions {
   private async issue(handle: string, challengeId: string, admin: boolean) {
     const accessToken = `staff_${newCredential()}`;
     const accessHash = await credentialHash(accessToken);
-    return retrySerializableTransaction(this.database, async (tx) => {
+    const attempt = async (tx: PostgresTransactionContext<Contract>) => {
       const at = this.clock();
       if (admin) await grantAdmin(tx.orm, handle);
       const staff = await tx.orm.public.StaffIdentity.where({ handle, disabledAt: null })
@@ -159,7 +159,9 @@ export class StaffSessions {
       const expiresAt = new Date(at.getTime() + 900_000);
       await tx.orm.public.StaffSession.create({ staffId: staff.id, accessHash, expiresAt });
       return { accessToken, expiresAt: expiresAt.toISOString() };
-    });
+    };
+    // Two first sign-ins can race to create the identity; the retry reads the winning row.
+    return retrySerializableTransaction(this.database, attempt, ["23505"]);
   }
 
   async authenticate(credentials: string, permission?: StaffPermission): Promise<StaffPrincipal> {

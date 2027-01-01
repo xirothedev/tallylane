@@ -8637,6 +8637,13 @@
         "responses": {
           "200": {
             "description": "Staff sign-in page using the App's Google client",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -8667,7 +8674,7 @@
               }
             },
             "content": {
-              "text/html": {
+              "application/json": {
                 "schema": {
                   "allOf": [
                     {
@@ -8699,7 +8706,7 @@
               }
             },
             "content": {
-              "text/html": {
+              "application/json": {
                 "schema": {
                   "allOf": [
                     {

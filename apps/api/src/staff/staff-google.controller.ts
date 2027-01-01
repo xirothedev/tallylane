@@ -1,10 +1,10 @@
 import { Controller, Get, Inject, Res } from "@nestjs/common";
 import type { NodeResponse } from "@nestjs/platform-node";
-import { ApiProduces, ApiTags } from "@nestjs/swagger";
+import { ApiResponse, ApiTags } from "@nestjs/swagger";
 import { API_ROUTES } from "@tallylane/contracts";
 import { API_CONFIGURATION, type ApiConfiguration } from "../configuration.js";
 import { ApiError } from "../http/api-error.filter.js";
-import { ApiFailures, ApiResult } from "../http/openapi-response.js";
+import { ApiFailures } from "../http/openapi-response.js";
 import { Anonymous } from "../identity/access.guard.js";
 import { newCredential } from "../identity/credentials.js";
 
@@ -17,8 +17,12 @@ export class StaffGoogleController {
 
   @Anonymous()
   @Get(API_ROUTES.staffGoogleStart)
-  @ApiProduces("text/html")
-  @ApiResult(200, "Staff sign-in page using the App's Google client", undefined, true)
+  @ApiResponse({
+    status: 200,
+    description: "Staff sign-in page using the App's Google client",
+    content: { "text/html": { schema: { type: "string" } } },
+    headers: { "Cache-Control": { schema: { type: "string", enum: ["no-store"] } } },
+  })
   @ApiFailures(429, 503)
   page(@Res() response: NodeResponse) {
     const clientId = this.config.GOOGLE_CLIENT_ID;

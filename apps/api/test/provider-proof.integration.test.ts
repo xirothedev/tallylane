@@ -139,9 +139,11 @@ it.skipIf(!databaseUrl)(
         await rejected.body?.cancel();
       }
 
-      const first = await attempt({});
-      expect(first.status).toBe(200);
-      await first.body?.cancel();
+      // Concurrent first sign-ins must both succeed, not collide on the new identity.
+      for (const first of await Promise.all([attempt({}), attempt({})])) {
+        expect(first.status).toBe(200);
+        await first.body?.cancel();
+      }
       const second = await attempt({ email: "ops@example.com", hd: "example.com" });
       expect(second.status).toBe(200);
       const { accessToken } = (await second.json()) as { accessToken: string };
