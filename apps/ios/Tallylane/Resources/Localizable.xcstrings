@@ -71,13 +71,13 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Xóa các Task, dự án, Artifact, liên kết và tệp đã lưu trong kho cá nhân trên thiết bị này."
+            "value" : "Xóa các Task, dự án, Artifact, liên kết và tệp trong kho cá nhân, cả trên máy chủ Tallylane."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Delete saved tasks, projects, artifacts, links, and files from personal storage on this device."
+            "value" : "Delete saved tasks, projects, artifacts, links, and files from personal storage, including on the Tallylane server."
           }
         }
       }

@@ -96,10 +96,15 @@ nonisolated struct IdentityAPI: Sendable {
     var request = URLRequest(
       url: baseURL.appending(path: "/v1/deletion-requests/\(deletion.id)"))
     request.setValue("Bearer \(deletion.receipt)", forHTTPHeaderField: "Authorization")
-    guard let data = try? await send(request),
-      let found = try? JSONDecoder().decode(Status.self, from: data)
-    else { return nil }
-    return found.status != "awaiting_confirmation"
+    do {
+      let found = try JSONDecoder().decode(Status.self, from: await send(request))
+      return found.status != "awaiting_confirmation"
+    } catch ServerAPIError.unauthorized {
+      // The receipt expired or its request was replaced; waiting longer cannot answer.
+      return false
+    } catch {
+      return nil
+    }
   }
 
   private func post<Response: Decodable>(
