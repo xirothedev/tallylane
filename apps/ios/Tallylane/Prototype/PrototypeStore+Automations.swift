@@ -14,9 +14,10 @@ extension PrototypeStore {
     }
     var approved = work[index]
     approved.status = .approvedDemo
-    guard saveAutomation(approved) else { return }
+    guard
+      saveAutomation(approved, onStored: { self.resolveInbox(forWork: id, as: .accepted) })
+    else { return }
     work[index] = approved
-    resolveInbox(forWork: id, as: .accepted)
     feedbackKey = nil
   }
 
@@ -47,6 +48,8 @@ extension PrototypeStore {
   ) -> Bool {
     guard let index = work.firstIndex(where: { $0.id == id && $0.section == .automations })
     else { return false }
+    // A later reader must not mistake an earlier storage failure for this attempt's.
+    feedbackKey = nil
     let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
     var configuration = configuration
     configuration.instructions = configuration.instructions.trimmingCharacters(
@@ -120,7 +123,13 @@ extension PrototypeStore {
     let draft = PrototypeWorkItem(
       id: id, section: .automations, titleKey: "", summaryKey: "",
       status: .draft, customTitle: title, automation: .init(instructions: instructions))
-    guard saveAutomation(draft) else { return nil }
+    // The request stays in the chat if the draft is refused, so its text is not lost.
+    let discardCard: @MainActor () -> Void = {
+      self.messages.removeAll {
+        if case .automationDraft(let draftID) = $0.content { draftID == id } else { false }
+      }
+    }
+    guard saveAutomation(draft, onRefused: discardCard) else { return nil }
     work.insert(draft, at: 0)
     if let submittedInput { submitAutomationMessage(submittedInput) }
     messages.append(.init(content: .automationDraft(id), attachment: nil))

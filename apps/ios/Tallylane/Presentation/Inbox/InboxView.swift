@@ -208,6 +208,7 @@ private struct InboxRow: View {
 }
 
 struct InboxDetailView: View {
+  @State private var draftFailure: String?
   @Environment(\.locale) private var locale
   let itemID: String
   @Environment(PrototypeStore.self) private var store
@@ -299,6 +300,7 @@ struct InboxDetailView: View {
       }
     }
     .background(detailSurface)
+    .personalWorkFailureAlert($draftFailure)
     .navigationTitle("inbox.detail.title")
     .navigationBarTitleDisplayMode(.inline)
   }
@@ -313,8 +315,12 @@ struct InboxDetailView: View {
       }
       if item.kind == .finding {
         Button("inbox.createDraft", systemImage: "bolt.badge.clock") {
-          store.draftFromInbox(item.id)
-          PrototypeHaptics.success()
+          if store.draftFromInbox(item.id) != nil {
+            PrototypeHaptics.success()
+          } else {
+            PrototypeHaptics.error()
+            draftFailure = store.personalWorkFailureMessage
+          }
         }
         .primaryActionStyle()
         .accessibilityIdentifier("inbox.createDraft.\(item.id)")

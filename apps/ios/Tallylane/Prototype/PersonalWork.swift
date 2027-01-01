@@ -271,6 +271,8 @@ public struct PersonalWorkSnapshot: Codable, Sendable {
     next.tasks += older.tasks.filter { task in !tasks.contains { $0.id == task.id } }
     next.projects += older.projects.filter { item in !projects.contains { $0.id == item.id } }
     next.documents += extra
+    let added = older.automations.filter { item in !automations.contains { $0.id == item.id } }
+    if !added.isEmpty { next.savedAutomations = automations + added }
     next.removedFixtureTaskIDs.formUnion(older.removedFixtureTaskIDs)
     return next
   }

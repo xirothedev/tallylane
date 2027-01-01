@@ -1,5 +1,11 @@
 import Foundation
 
+/// What to do once storage has answered a write.
+struct PersonalWriteEffects {
+  var stored: (@MainActor () -> Void)?
+  var refused: (@MainActor () -> Void)?
+}
+
 extension PrototypeStore {
   /// Projects.
   public var projects: [PersonalProject] { personalWork.projects }
@@ -198,28 +204,6 @@ extension PrototypeStore {
     return task
   }
 
-  /// Keeps an Automation the user created or changed; false when storage refuses the write.
-  func saveAutomation(_ automation: PrototypeWorkItem) -> Bool {
-    var items = personalWork.automations
-    if let index = items.firstIndex(where: { $0.id == automation.id }) {
-      items[index] = automation
-    } else {
-      items.insert(automation, at: 0)
-    }
-    var next = personalWork
-    next.savedAutomations = items
-    return updatePersonalWork(next)
-  }
-
-  func removeAutomation(_ id: String) -> Bool {
-    var next = personalWork
-    next.savedAutomations = personalWork.automations.filter { $0.id != id }
-    if PrototypeFixtures.work.contains(where: { $0.id == id }) {
-      next.removedFixtureTaskIDs.insert(id)
-    }
-    return updatePersonalWork(next)
-  }
-
   @discardableResult
   func savePersonalTask(_ task: PrototypeWorkItem) -> Bool {
     var next = personalWork
@@ -230,19 +214,20 @@ extension PrototypeStore {
   @discardableResult
   func updatePersonalWork(
     _ snapshot: PersonalWorkSnapshot, importing attachments: [DocumentAttachmentInput] = [],
-    removing attachmentIDs: Set<UUID> = []
+    removing attachmentIDs: Set<UUID> = [], effects: PersonalWriteEffects = .init()
   ) -> Bool {
     guard !personalWorkUnavailable, !personalWorkLoading, !personalWritePending else {
       return personalWorkFailure()
     }
     var next = snapshot
     next.revision = UUID()
-    if let personalPersistence {
+    if personalPersistence != nil {
       // Show the change at once; a failed write restores what storage holds.
       enqueue(
         next, replacing: personalWork, importing: attachments, removing: attachmentIDs,
-        in: personalPersistence)
+        effects: effects)
     } else {
+      effects.stored?()
       for attachment in attachments {
         transientAttachments[attachment.metadata.id] = attachment.bytes
       }
@@ -255,17 +240,24 @@ extension PrototypeStore {
   private func enqueue(
     _ next: PersonalWorkSnapshot, replacing previous: PersonalWorkSnapshot,
     importing attachments: [DocumentAttachmentInput], removing attachmentIDs: Set<UUID>,
-    in persistence: any PersonalWorkPersistence
+    effects: PersonalWriteEffects
   ) {
+    guard let persistence = personalPersistence else { return }
     let earlier = personalCommit
     let generation = personalGeneration
     personalCommit = Task {
       await earlier?.value
-      guard generation == personalGeneration else { return }
+      // A write queued behind a refused one is dropped, so its side effects are undone too.
+      guard generation == personalGeneration else {
+        effects.refused?()
+        return
+      }
       do {
         try await persistence.commit(
           next, replacing: previous, importing: attachments, removing: attachmentIDs)
+        effects.stored?()
       } catch {
+        effects.refused?()
         await restorePersonalWork(after: error)
       }
     }
@@ -331,7 +323,6 @@ extension PrototypeStore {
       let restoredFixtures = PrototypeFixtures.work.filter { fixture in
         [.tasks, .automations].contains(fixture.section)
           && !latest.removedFixtureTaskIDs.contains(fixture.id)
-          && deletedAutomations[fixture.id] == nil
           && !stored.contains { $0.id == fixture.id }
           && !work.contains { $0.id == fixture.id }
       }
@@ -340,21 +331,9 @@ extension PrototypeStore {
     work.insert(contentsOf: stored, at: 0)
     personalWork = latest
     for index in inbox.indices {
-      if let task = latest.tasks.first(where: { $0.originInboxID == inbox[index].id }) {
-        inbox[index].workID = task.id
-      } else if let workID = inbox[index].workID, item(workID) == nil {
-        inbox[index].workID = nil
-      }
+      if let workID = inbox[index].workID, item(workID) == nil { inbox[index].workID = nil }
     }
-    resolveInboxForApprovedAutomations()
-  }
-
-  /// Inbox decisions live in memory, so a stored approval has to settle its proposal again.
-  func resolveInboxForApprovedAutomations() {
-    for automation in personalWork.automations
-    where [.approvedDemo, .paused].contains(automation.status) {
-      resolveInbox(forWork: automation.id, as: .accepted)
-    }
+    linkInboxToStoredWork()
   }
 
   @discardableResult

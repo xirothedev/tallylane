@@ -43,6 +43,7 @@ struct DraftEditor: View {
   @State var sources: Set<String>
   let canKeepExistingSchedule: Bool
   @State var invalid = false
+  @State var storageFailure: String?
   @State var saved = false
   @State var selectedField: Field?
   @FocusState var titleFocused: Bool
@@ -78,6 +79,7 @@ struct DraftEditor: View {
         sheetEditor
       }
     }
+    .personalWorkFailureAlert($storageFailure)
     .task(id: saved) {
       guard saved else { return }
       try? await Task.sleep(for: .milliseconds(850))

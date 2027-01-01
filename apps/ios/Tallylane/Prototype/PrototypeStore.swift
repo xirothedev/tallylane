@@ -258,11 +258,7 @@ public final class PrototypeStore {
     work.insert(contentsOf: personalWork.tasks + personalWork.automations, at: 0)
     inbox = scenario == .samples ? PrototypeFixtures.inbox(now: Date()) : []
     for index in inbox.indices {
-      if let task = personalWork.tasks.first(where: { $0.originInboxID == inbox[index].id }) {
-        inbox[index].workID = task.id
-      } else if let workID = inbox[index].workID,
-        personalWork.removedFixtureTaskIDs.contains(workID)
-      {
+      if let workID = inbox[index].workID, personalWork.removedFixtureTaskIDs.contains(workID) {
         inbox[index].workID = nil
       }
     }
@@ -285,7 +281,7 @@ public final class PrototypeStore {
     visits.clearUnfinished()
     deletedAutomations = [:]
     feedbackKey = nil
-    resolveInboxForApprovedAutomations()
+    linkInboxToStoredWork()
   }
 
 }

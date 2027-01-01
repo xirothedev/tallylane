@@ -93,8 +93,11 @@ struct AutomationReviewQuestion: View {
             } else {
               PrototypeHaptics.success()
             }
+            let refusal =
+              store.feedbackKey?.hasPrefix("personal.error.") == true
+              ? store.personalWorkFailureMessage : "draft.missing"
             announceActionFeedback(
-              approvalBlocked ? "draft.missing" : "feedback.approved", locale: locale)
+              approvalBlocked ? refusal : "feedback.approved", locale: locale)
           } label: {
             Text("draft.confirm.action")
               .font(.subheadline.weight(.semibold))
