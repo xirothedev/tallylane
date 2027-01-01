@@ -1,6 +1,6 @@
 import { Catch, HttpException, type ArgumentsHost, type ExceptionFilter } from "@nestjs/common";
 import type { NodeRequest, NodeResponse } from "@nestjs/platform-node";
-import type { ApiErrorCode } from "@tallylane/contracts";
+import { API_ROUTES, type ApiErrorCode } from "@tallylane/contracts";
 import { randomUUID } from "node:crypto";
 import { sqlState } from "../database-errors.js";
 
@@ -85,6 +85,14 @@ export class ApiErrorFilter implements ExceptionFilter {
       );
     }
     res.setHeader("Cache-Control", "no-store");
+    const path = req.url?.split("?", 1)[0];
+    if (path === API_ROUTES.connectorGoogleCallback) {
+      const redirect = new URL("tallylane://connector/callback");
+      redirect.searchParams.set("status", "failed");
+      res.setHeader("Referrer-Policy", "no-referrer");
+      res.redirect(302, redirect.href);
+      return;
+    }
     if (
       responseStatus === 401 &&
       (req.method === "GET" || req.method === "DELETE" || req.headers.authorization)

@@ -1,6 +1,8 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createApi } from "../src/bootstrap.js";
 import { readConfiguration } from "../src/configuration.js";
+import { ConnectorLinks } from "../src/connectors/connector-links.js";
+import { ServingState } from "../src/http/serving-state.js";
 import { apiErrorSchema } from "@tallylane/contracts";
 
 const DATABASE_URL = "postgresql://synthetic:synthetic@127.0.0.1:1/tallylane_test";
@@ -67,6 +69,75 @@ describe("API HTTP contract", () => {
       const response = await fetch(new URL(path, base));
       expect(response.status).toBe(401);
       expect(apiErrorSchema.parse(await response.json()).code).toBe("UNAUTHORIZED");
+    }
+  });
+
+  it("returns Google connector callback failures to the app scheme", async () => {
+    const failed = "tallylane://connector/callback?status=failed";
+    for (const path of [
+      "/v1/me/connectors/google/callback",
+      "/v1/me/connectors/google/callback?state=short&code=abc",
+      `/v1/me/connectors/google/callback?state=${"a".repeat(43)}&error=access_denied`,
+      `/v1/me/connectors/google/callback?state=${"a".repeat(43)}&code=provider-code`,
+    ]) {
+      const response = await fetch(new URL(path, base), { redirect: "manual" });
+      expect(response.status).toBe(302);
+      expect(response.headers.get("location")).toBe(failed);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+    }
+  });
+
+  it("returns Google connector callback unavailability to the app scheme", async () => {
+    const serving = app?.get(ServingState);
+    expect(serving).toBeDefined();
+    serving!.acceptingRequests = false;
+    try {
+      const response = await fetch(
+        new URL(
+          `/v1/me/connectors/google/callback?state=${"a".repeat(43)}&code=provider-code`,
+          base,
+        ),
+        { redirect: "manual" },
+      );
+      expect(response.status).toBe(302);
+      expect(response.headers.get("location")).toBe("tallylane://connector/callback?status=failed");
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      const blocked = await fetch(new URL("/v1/me", base));
+      expect(blocked.status).toBe(503);
+    } finally {
+      serving!.acceptingRequests = true;
+    }
+  });
+
+  it("returns unexpected Google connector callback failures to the app scheme", async () => {
+    const links = app?.get(ConnectorLinks);
+    expect(links).toBeDefined();
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const complete = vi
+      .spyOn(links!, "completeAuthorization")
+      .mockRejectedValue(new Error("token store write failed"));
+    try {
+      const response = await fetch(
+        new URL(
+          `/v1/me/connectors/google/callback?state=${"a".repeat(43)}&code=provider-code`,
+          base,
+        ),
+        { redirect: "manual" },
+      );
+      expect(response.status).toBe(302);
+      expect(response.headers.get("location")).toBe("tallylane://connector/callback?status=failed");
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      const line = String(log.mock.calls[0]?.[0]);
+      expect(JSON.parse(line)).toMatchObject({
+        event: "api_error",
+        status: 500,
+        method: "GET",
+        error: "Error",
+      });
+      expect(line).not.toMatch(/provider-code|token store write failed|aaaaaaaa/);
+    } finally {
+      complete.mockRestore();
+      log.mockRestore();
     }
   });
 

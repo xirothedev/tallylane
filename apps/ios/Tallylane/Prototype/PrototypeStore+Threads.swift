@@ -26,6 +26,13 @@ extension PrototypeStore {
     return thread
   }
 
+  /// Drops a thread that was created for a send that then failed.
+  public func discardAgentThread(_ id: String) {
+    agentThreads[id] = nil
+    threadOrder.removeAll { $0 == id }
+    pendingThreadContextReplacement[id] = nil
+  }
+
   /// Agent Thread.
   public func agentThread(_ id: String) -> AgentThread? {
     guard var thread = agentThreads[id] else { return nil }

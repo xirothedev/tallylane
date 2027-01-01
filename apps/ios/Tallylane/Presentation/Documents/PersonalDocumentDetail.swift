@@ -105,7 +105,10 @@ struct PersonalDocumentDetail: View {
         parent: .mainChat, prompt: request, title: document.title)
     else { return }
     _ = store.bindAgentThread(thread.id, to: .artifact(document.id))
-    guard store.sendAgentThread(request, id: thread.id) else { return }
+    guard store.sendAgentThread(request, id: thread.id) else {
+      store.discardAgentThread(thread.id)
+      return
+    }
     changeRequest = ""
     presentedChangeThreadID = thread.id
     if width != .compact {
