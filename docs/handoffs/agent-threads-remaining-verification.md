@@ -16,7 +16,7 @@ Evidence tags stay [V], [S], [I], [H], [U]. Simulator success is not device proo
 
 ## Current snapshot for a local agent
 
-`main` is `44cc248` (`Merge pull request #95 from xirothedev/cursor/remaining-verification-3530`). PR #88, PR #89, and PR #95 are merged. Confirm after fetch.
+`main` is `97c8934` (`Merge pull request #102 from xirothedev/feat/cloud-provider-consent`). PR #88, PR #89, PR #95, PR #102, and PR #108 are merged. Confirm after fetch.
 
 Already done, with owner-recorded evidence in [DEVICE-FINDINGS](../DEVICE-FINDINGS.md):
 
@@ -25,7 +25,7 @@ Already done, with owner-recorded evidence in [DEVICE-FINDINGS](../DEVICE-FINDIN
 - Later 2026-12-31 pass: hosted `FoundationModelsAvailabilityTests` on that phone reported `unavailable(deviceNotEligible)` with `supportsLocale` true for `vi_VN` and `en_US`. Apple Foundation Models inference cannot run on this hardware. See [eligibility research](../research/iphone12-pcc-eligibility.md).
 - `ArtifactPageUITests` waits for the share sheet to close before opening the Artifact menu. Owner recorded a Simulator pass after that wait. Later the same day the signed runner passed that test on the physical iPhone on the first attempt (56.3 s).
 - Physical VoiceOver utterance text was read on that phone (18.3 s). That verifies utterance text, not audible output.
-- A cloud-model draft was returned from the iPhone app using the provider-consent build in [PR #102](https://github.com/xirothedev/tallylane/pull/102). Current API code accepts adapter id `subq` only. The locale the app sends must be `vi-VN`.
+- A cloud-model draft was returned from the iPhone app using the provider-consent build in [PR #102](https://github.com/xirothedev/tallylane/pull/102). That PR is now merged to `main`. Current API code accepts adapter id `subq` only. The locale the app sends must be `vi-VN`.
 
 In progress on this follow-up branch, after PR #95 merged without these review fixes:
 
@@ -222,7 +222,7 @@ git log --oneline -8
 gh pr list --repo xirothedev/tallylane --state open
 ```
 
-Confirm `main` contains the PR #95 merge `44cc248` or a later commit. If a follow-up PR for the review fixes and this handoff is still open, check that branch out instead of rewriting `main`. Read the live PR description and review comments before changing code.
+Confirm `main` contains the PR #95 merge `44cc248` and the later PR #102 merge `97c8934`, or a later commit. If a follow-up PR for the review fixes and this handoff is still open, check that branch out instead of rewriting `main`. Read the live PR description and review comments before changing code.
 
 Keep the conventional-commit title. Do not rewrite human PR text.
 
