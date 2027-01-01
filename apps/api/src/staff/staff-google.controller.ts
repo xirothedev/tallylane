@@ -50,11 +50,6 @@ export class StaffGoogleController {
   }
 }
 
-// Relative to the page, so the calls keep a proxy's path prefix such as `/api`.
-function sibling(route: string) {
-  return route.slice(route.lastIndexOf("/") + 1);
-}
-
 function signInPage(clientId: string, nonce: string) {
   return `<!doctype html>
 <html lang="vi">
@@ -68,8 +63,9 @@ function signInPage(clientId: string, nonce: string) {
 <script src="${google}client" nonce="${nonce}"></script>
 <script nonce="${nonce}">
 const show = (text) => (document.getElementById("status").textContent = text);
+const prefix = location.pathname.split(${JSON.stringify(API_ROUTES.staffGoogleStart)})[0];
 async function post(path, body) {
-  const response = await fetch(path, {
+  const response = await fetch(prefix + path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -79,13 +75,13 @@ async function post(path, body) {
 }
 addEventListener("load", async () => {
   try {
-    const challenge = await post(${JSON.stringify(sibling(API_ROUTES.staffChallenge))}, {});
+    const challenge = await post(${JSON.stringify(API_ROUTES.staffChallenge)}, {});
     google.accounts.id.initialize({
       client_id: ${JSON.stringify(clientId)},
       nonce: challenge.nonce,
       callback: async ({ credential }) => {
         try {
-          const session = await post(${JSON.stringify(sibling(API_ROUTES.staffExchange))}, {
+          const session = await post(${JSON.stringify(API_ROUTES.staffExchange)}, {
             challengeId: challenge.challengeId,
             proof: credential,
           });

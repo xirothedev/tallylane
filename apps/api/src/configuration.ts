@@ -218,6 +218,9 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
   if (config.ADMIN_EMAILS.length && !config.GOOGLE_CLIENT_ID) {
     throw new Error("Admin sign-in requires the Google sign-in client");
   }
+  if (config.ADMIN_EMAILS.length && config.SYNTHETIC_STAFF_PROOF_SECRET) {
+    throw new Error("Admin and synthetic staff sign-in require separate environments");
+  }
   const googleConnector =
     !!config.GOOGLE_CONNECTOR_CLIENT_ID ||
     !!config.GOOGLE_CONNECTOR_CLIENT_SECRET ||

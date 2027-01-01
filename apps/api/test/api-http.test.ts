@@ -354,6 +354,13 @@ it("accepts only email addresses in ADMIN_EMAILS, and only with Google sign-in",
     "ADMIN_EMAILS",
   );
   expect(() =>
+    readConfiguration({
+      ...local,
+      ADMIN_EMAILS: "a@b.co",
+      SYNTHETIC_STAFF_PROOF_SECRET: "synthetic-staff-proof-secret-only-for-tests",
+    }),
+  ).toThrow("Admin and synthetic staff sign-in require separate environments");
+  expect(() =>
     readConfiguration({ API_ENV: "test", DATABASE_URL, ADMIN_EMAILS: "a@b.co" }),
   ).toThrow("Admin sign-in requires the Google sign-in client");
 });
