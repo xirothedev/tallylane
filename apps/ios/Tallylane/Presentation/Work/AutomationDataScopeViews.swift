@@ -2,23 +2,30 @@ import SwiftUI
 import TallylanePrototype
 
 extension AutomationDataScope {
-  /// The server's rule, so one account written two ways stays one choice.
-  nonisolated static func normalizedAccount(_ number: String) -> String? {
-    let digits = number.filter { $0.isASCII && $0.isNumber }
-    if digits.count >= 4 { return digits }
-    let token = number.folding(options: .diacriticInsensitive, locale: nil).uppercased()
-      .split { !($0.isASCII && ($0.isLetter || $0.isNumber)) }
-      .joined(separator: "_")
-    return token.isEmpty ? nil : token
-  }
-
-  /// Shows only the last four digits of an account number.
-  func title(locale: Locale) -> String {
+  /// Masks the account number, keeping enough of it to tell the `others` apart.
+  func title(locale: Locale, among others: [AutomationDataScope]) -> String {
     switch self {
-    case .allTransactions: locale.appString("automation.scope.all")
-    case .bankAccount(let bankCode, let accountNumber):
-      "\(bankCode ?? locale.appString("automation.scope.unknownBank")) ••\(accountNumber.suffix(4))"
+    case .allTransactions:
+      return locale.appString("automation.scope.all")
+    case .bankAccount(let bankCode, _):
+      let bank = bankCode ?? locale.appString("automation.scope.unknownBank")
+      return "\(bank) \(maskedAccount(among: others) ?? "")"
     }
+  }
+}
+
+extension SepayAccountModel {
+  /// Each bank account seen in the loaded transactions.
+  fileprivate var accountScopes: [AutomationDataScope] {
+    var accounts: [AutomationDataScope] = []
+    for transaction in transactions {
+      guard let number = transaction.accountNumber.flatMap(AutomationDataScope.normalizedAccount)
+      else { continue }
+      let account = AutomationDataScope.bankAccount(
+        bankCode: transaction.bankCode, accountNumber: number)
+      if !accounts.contains(account) { accounts.append(account) }
+    }
+    return accounts
   }
 }
 
@@ -29,13 +36,17 @@ struct AutomationDataScopePicker: View {
   @Environment(\.locale) private var locale
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
+    let choices = self.choices
+    return VStack(alignment: .leading, spacing: 8) {
       Picker("draft.scope.title", selection: $selection) {
         Text("automation.scope.choose").tag(AutomationDataScope?.none)
         ForEach(choices, id: \.self) { scope in
-          Text(verbatim: scope.title(locale: locale)).tag(AutomationDataScope?.some(scope))
+          Text(verbatim: scope.title(locale: locale, among: choices))
+            .tag(AutomationDataScope?.some(scope))
         }
       }
+      // The enclosing section or field already shows this title.
+      .labelsHidden()
       .pickerStyle(.menu)
       .accessibilityIdentifier("draft.editor.scope")
       if selection != nil { AutomationDataScopeNote() }
@@ -45,14 +56,7 @@ struct AutomationDataScopePicker: View {
 
   /// Every transaction, then each bank account seen in the loaded ones.
   private var choices: [AutomationDataScope] {
-    var accounts: [AutomationDataScope] = []
-    for transaction in server.transactions {
-      guard let number = transaction.accountNumber.flatMap(AutomationDataScope.normalizedAccount)
-      else { continue }
-      let account = AutomationDataScope.bankAccount(
-        bankCode: transaction.bankCode, accountNumber: number)
-      if !accounts.contains(account) { accounts.append(account) }
-    }
+    var accounts = server.accountScopes
     // A saved account stays selectable while its transactions are not loaded.
     if let selection, selection != .allTransactions, !accounts.contains(selection) {
       accounts.append(selection)
@@ -72,17 +76,20 @@ private struct AutomationDataScopeNote: View {
 /// What an item reads: its data scope in plain sight, otherwise its source references.
 struct AutomationSources: View {
   let item: PrototypeWorkItem
+  @Environment(SepayAccountModel.self) private var server: SepayAccountModel?
   @Environment(\.locale) private var locale
 
   var body: some View {
     if let scope = item.automation?.dataScope {
       VStack(alignment: .leading, spacing: 4) {
-        Text(verbatim: scope.title(locale: locale))
+        Text(verbatim: scope.title(locale: locale, among: server?.accountScopes ?? []))
           .font(.subheadline.weight(.semibold))
         AutomationDataScopeNote()
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       .accessibilityIdentifier("automation.scope.\(item.id)")
+      // Other accounts at the same bank decide how much of the number to show.
+      .task { await server?.refreshIfNeeded() }
     } else {
       CitationList(sourceIDs: item.sourceIDs, contextID: item.id)
     }

@@ -21,9 +21,9 @@ extension PrototypeStore {
     feedbackKey = nil
   }
 
-  /// An Automation needs something to read: a data scope, or sample sources that still exist.
+  /// An Automation needs something to read: a valid data scope, or sample sources that still exist.
   private func hasDataToRead(_ item: PrototypeWorkItem) -> Bool {
-    if item.automation?.dataScope != nil { return true }
+    if let scope = item.automation?.dataScope { return scope.isValid }
     return !item.sourceIDs.isEmpty && item.sourceIDs.allSatisfy { source($0) != nil }
   }
 
@@ -60,7 +60,8 @@ extension PrototypeStore {
       in: .whitespacesAndNewlines)
     guard (1...160).contains(title.count),
       (1...2_000).contains(configuration.instructions.count),
-      Set(sourceIDs).count == sourceIDs.count, sourceIDs.allSatisfy({ source($0) != nil })
+      Set(sourceIDs).count == sourceIDs.count, sourceIDs.allSatisfy({ source($0) != nil }),
+      configuration.dataScope?.isValid != false
     else { return false }
     if configuration.timing == .existing, work[index].scheduleKey == "draft.schedule.missing",
       work[index].customSchedule == nil

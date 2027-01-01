@@ -9,4 +9,4 @@ The alternative was to approve a fixed list of transactions, as the sample data 
 - Changing the scope returns the Automation to awaiting approval.
 - "All transactions" includes manual and SePay transactions, and any later kind of transaction record. A new kind of data that is not a transaction needs its own approval.
 - A run must read only what the scope allows. Runs are still simulated and read nothing; enforcing the scope belongs to the first real run.
-- A bank account is identified by its bank code and account number, stored in the Automation record. The screen shows the last four digits.
+- A bank account is identified by its bank code and account number, stored in the Automation record. The screen shows the last four digits, and more when another account at the same bank ends the same way.
