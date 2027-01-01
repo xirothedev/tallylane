@@ -18,13 +18,15 @@ Tallylane helps them record, understand, and track their combined spending. The 
 
 ## Main surfaces
 
-| Surface          | Role                                                                                              |
-| ---------------- | ------------------------------------------------------------------------------------------------- |
-| Work (Công việc) | One unified list of work to be done or active                                                     |
-| Inbox            | Proactive findings, anomalies and requests for review, with details, sources and relevant actions |
-| Chat             | One main conversation, real Agent threads for multi-step work, one Automation conversation per Automation, and one Agent thread per Automation run |
+| Surface                  | Role                                                                                                                                               |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Overview (Tổng quan)     | First surface: actual spending this month, remaining estimate, pending decisions, upcoming expenses and recent transactions                        |
+| Transactions (Giao dịch) | Recorded transactions, drafts and duplicates to review                                                                                             |
+| Work (Công việc)         | One unified list of work to be done or active, including accepted Tasks, Automations and Artifacts                                                 |
+| Inbox                    | Proactive findings, anomalies and requests that await the user's review or decision, with sources and actions                                      |
+| Chat                     | One main conversation, real Agent threads for multi-step work, one Automation conversation per Automation, and one Agent thread per Automation run |
 
-Layout details and reference images are in [docs/design/README.md](docs/design/README.md).
+The Agent supports these surfaces rather than being a destination of its own. Navigation, autonomy levels and the first-run order are decided in [ADR 0027](docs/adr/0027-overview-first-navigation.md). Layout details and reference images are in [docs/design/README.md](docs/design/README.md).
 
 ## Core user flow
 
@@ -38,6 +40,7 @@ Layout details and reference images are in [docs/design/README.md](docs/design/R
 
 ## Financial data rules
 
+- A synced transaction counts toward spending only after the owner confirms it is an expense; see [ADR 0028](docs/adr/0028-owner-review-of-synced-transactions.md).
 - A plus sign means inflow; a minus sign means outflow. This direction alone does not establish income or expense.
 - Transfers between the same user's spending accounts do not count as income or expense. When evidence is insufficient, suggest the meaning and wait for confirmation.
 - A refund has a distinct financial meaning. Rules for matching a refund to its original expense and handling different periods must be settled before automatic calculation.

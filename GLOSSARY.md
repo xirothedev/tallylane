@@ -18,6 +18,10 @@ _Avoid_: Spending account, source of funds
 A record of a money movement involving the user, with an amount, time, and financial meaning to establish.
 _Avoid_: Expense before the movement is identified as spending
 
+**Transaction review**:
+The owner's explicit statement of what a synced **Transaction** was: expense, income, own-account transfer, refund or duplicate. Until then an outflow is unconfirmed and not spending.
+_Avoid_: Classification suggestion, direction, automatic categorisation
+
 **Transaction draft**:
 An incomplete record or proposal of a money movement saved for later completion. A **Transaction draft** is excluded from **Actual spending** and forecasts until completed.
 _Avoid_: Completed Transaction, Automation draft
@@ -150,8 +154,16 @@ _Avoid_: Agent, account switcher
 A proposal for a **Task** that the user has not yet accepted into their to-do list.
 _Avoid_: Accepted Task
 
+**Overview**:
+The first surface of the app, showing the current month's actual spending, the remaining estimate, upcoming expected expenses, and what needs review.
+_Avoid_: Dashboard, Home
+
+**Autonomy level**:
+How much the user must approve before the agent does something: runs freely, approve once, confirm every time, or never.
+_Avoid_: Standing rule, permission mode
+
 **Inbox**:
-A collection of **Inbox item** entries proactively sent by the agent for the user to review or act on.
+A collection of **Inbox item** entries proactively sent by the agent that await the user's review or decision. Accepted Tasks and Automations live in **Work**, not in the active Inbox list.
 _Avoid_: System notifications, chat
 
 **Inbox item**:
