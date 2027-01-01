@@ -54,7 +54,7 @@ extension QAScreenshotTests {
     XCUIDevice.shared.orientation = .portrait
     let app = XCUIApplication()
     app.launchArguments = [
-      "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN", "-prototype-account-demo",
+      "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN",
       "-prototype-appearance", "dark",
     ]
     app.launch()
@@ -123,11 +123,9 @@ extension QAScreenshotTests {
     XCTAssertTrue(app.buttons["settings.sync"].exists, "Sync opens from Settings")
     captureAttachment("iphone-settings-profile")
     account.tap()
-    let email = app.descendants(matching: .any)["settings.account.email"]
-    let methods = app.descendants(matching: .any)["settings.account.methods"]
-    XCTAssertTrue(email.waitForExistence(timeout: 5))
-    XCTAssertTrue((email.label + (email.value as? String ?? "")).contains("minh.an@example.com"))
-    XCTAssertTrue((methods.label + (methods.value as? String ?? "")).contains("Apple, Google"))
+    // This run has no server, so the screen must say so instead of showing a stored profile.
+    let unavailable = app.descendants(matching: .any)["settings.account.unavailable"]
+    XCTAssertTrue(unavailable.waitForExistence(timeout: 5))
     captureAttachment("iphone-settings-account")
     goBack(in: app)
     app.buttons["settings.notifications"].tap()
@@ -183,23 +181,5 @@ extension QAScreenshotTests {
     app.buttons.matching(identifier: "task.delete.confirm").firstMatch.tap()
     XCTAssertTrue(app.descendants(matching: .any)["work.content"].waitForExistence(timeout: 5))
     XCTAssertFalse(task.exists)
-  }
-
-  func testPhoneOfflineAccountKeepsSyncStateReadable() throws {
-    guard !isPad else { throw XCTSkip("iPhone dock") }
-    XCUIDevice.shared.orientation = .portrait
-    let app = XCUIApplication()
-    app.launchArguments = [
-      "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN", "-prototype-account-demo",
-      "-prototype-account-offline", "-prototype-appearance", "dark",
-    ]
-    app.launch()
-    openSecondary("settings", in: app)
-    let offline = app.descendants(matching: .any)["settings.account.offline"]
-    XCTAssertTrue(offline.waitForExistence(timeout: 5))
-    XCTAssertFalse(app.buttons["settings.account"].isHittable)
-    XCTAssertFalse(app.staticTexts["Minh An"].exists)
-    XCTAssertTrue(app.descendants(matching: .any)["settings.sync"].exists)
-    captureAttachment("iphone-settings-offline")
   }
 }

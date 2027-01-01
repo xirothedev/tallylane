@@ -12,56 +12,29 @@ extension AppShell {
     }
   }
 
-  #if DEBUG
-    func openShortcutPhotoDraft() {
-      guard scenePhase == .active, draftStore.isDurable else { return }
-      do {
-        try draftStore.refreshFromRepository()
-        draftsRevision += 1
-        guard manualEntryRequest == nil, !mainChatPresented, detailChat == nil,
-          !creatingTask, creatingDocument == nil, !choosingDocumentLocation,
-          !startingAutomation,
-          let draft = try draftStore.takeShortcutReview()
-        else { return }
-        creating = false
-        manualEntryRequest = ManualEntryRequest(draftID: draft.id, draftsOnly: false)
-      } catch {
-        // Leave the committed draft in storage. The next launch can reopen it.
-      }
-    }
+  var recordedTransactions: [ManualEntry.Record] {
+    _ = draftsRevision
+    return draftStore.records.sorted { $0.value.occurredAt > $1.value.occurredAt }
+  }
 
-    var recordedTransactions: [SyntheticManualEntry.Record] {
-      _ = draftsRevision
-      return draftStore.records.sorted { $0.value.occurredAt > $1.value.occurredAt }
-    }
-
-    var transactionDrafts: [SyntheticManualEntry.DraftRecord] {
-      _ = draftsRevision
-      return draftStore.drafts
-    }
-  #endif
+  var transactionDrafts: [ManualEntry.DraftRecord] {
+    _ = draftsRevision
+    return draftStore.drafts
+  }
 
   var draftCount: Int {
-    #if DEBUG
-      _ = draftsRevision
-      return draftStore.drafts.count
-    #else
-      return 0
-    #endif
+    _ = draftsRevision
+    return draftStore.drafts.count
   }
 
   var draftEntries: [DraftInboxEntry] {
-    #if DEBUG
-      _ = draftsRevision
-      return draftStore.drafts.map { record in
-        let amount = record.draft.amountText.trimmingCharacters(in: .whitespacesAndNewlines)
-        return DraftInboxEntry(
-          id: record.id,
-          summary: amount.isEmpty ? record.draft.currency : "\(amount) \(record.draft.currency)")
-      }
-    #else
-      return []
-    #endif
+    _ = draftsRevision
+    return draftStore.drafts.map { record in
+      let amount = record.draft.amountText.trimmingCharacters(in: .whitespacesAndNewlines)
+      return DraftInboxEntry(
+        id: record.id,
+        summary: amount.isEmpty ? record.draft.currency : "\(amount) \(record.draft.currency)")
+    }
   }
 
   func openDrafts() {
@@ -87,59 +60,40 @@ extension AppShell {
   }
 
   var createTransaction: (() -> Void)? {
-    #if DEBUG
-      draftStore.unavailable
-        ? nil
-        : {
-          manualEntryRequest = ManualEntryRequest(draftID: nil, draftsOnly: false)
-        }
-    #else
-      nil
-    #endif
+    draftStore.unavailable
+      ? nil
+      : {
+        manualEntryRequest = ManualEntryRequest(draftID: nil, draftsOnly: false)
+      }
   }
 
   var importTransaction: (() -> Void)? {
-    #if DEBUG
-      draftStore.unavailable
-        ? nil
-        : {
-          manualEntryRequest = ManualEntryRequest(draftID: nil, draftsOnly: false, fromPhoto: true)
-        }
-    #else
-      nil
-    #endif
+    draftStore.unavailable
+      ? nil
+      : {
+        manualEntryRequest = ManualEntryRequest(draftID: nil, draftsOnly: false, fromPhoto: true)
+      }
   }
 
   @ViewBuilder func manualEntrySheet(_ request: ManualEntryRequest) -> some View {
-    #if DEBUG
-      SyntheticManualEntryView(
-        store: draftStore, draftID: request.draftID, draftsOnly: request.draftsOnly,
-        fromPhoto: request.fromPhoto,
-        onDraftsChanged: { draftsRevision += 1 },
-        onTransactionSaved: { selectDestination(.transactions) },
-        onFinish: { manualEntryRequest = nil }
-      )
-      .composerSheetPresentation()
-    #else
-      EmptyView()
-    #endif
+    ManualEntryView(
+      store: draftStore, draftID: request.draftID, draftsOnly: request.draftsOnly,
+      fromPhoto: request.fromPhoto,
+      onDraftsChanged: { draftsRevision += 1 },
+      onTransactionSaved: { selectDestination(.transactions) },
+      onFinish: { manualEntryRequest = nil }
+    )
+    .composerSheetPresentation()
   }
 
-  #if DEBUG
-    func saveImageDraft(_ details: AgentPhotoReview.Details) -> Bool {
-      guard details.review != .sensitive else { return false }
-      var draft = SyntheticManualEntry.Draft(convention: .preferred)
-      draft.suggestPhotoFields(
-        details, source: locale.appString("entry.photo.source"), includeDate: true)
-      do {
-        _ = try draftStore.writeDraft(draft, id: nil)
-        draftsRevision += 1
-        return true
-      } catch {
-        return false
-      }
-    }
-  #endif
+  func saveImageDraft(_ details: AgentPhotoReview.Details) async throws {
+    guard details.review != .sensitive else { throw ManualEntry.StorageError.unavailable }
+    var draft = ManualEntry.Draft(convention: .preferred)
+    draft.suggestPhotoFields(
+      details, source: locale.appString("entry.photo.source"), includeDate: true)
+    _ = try await draftStore.writeDraft(draft, id: nil)
+    draftsRevision += 1
+  }
 
   func selectDestination(_ next: AppDestination?) {
     if next != selection && store.chatCompositionActive {

@@ -3,9 +3,11 @@ import { API_ROUTES } from "@tallylane/contracts";
 
 export const DEFAULT_BODY_LIMIT = "16kb";
 
-/** Account records hold chats and documents. A SePay webhook has two 8,192-character texts. */
+/** Account records hold chats and documents; attachments arrive as base64 text. A SePay webhook has two 8,192-character texts. */
 export const LARGER_BODY_LIMITS = [
-  { prefix: API_ROUTES.accountData, limit: "256kb" },
+  { prefix: API_ROUTES.accountData, limit: "1mb" },
+  { prefix: API_ROUTES.attachment.replace("/:id", ""), limit: "4300kb" },
+  { prefix: API_ROUTES.manualTransactions, limit: "64kb" },
   { prefix: API_ROUTES.sepayWebhook.replace("/:token", ""), limit: "64kb" },
 ] as const;
 

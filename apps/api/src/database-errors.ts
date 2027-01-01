@@ -5,6 +5,8 @@ function findSqlState(error: unknown, seen: Set<unknown>): string | undefined {
   seen.add(error);
   const record = error as Record<string, unknown>;
   if (typeof record.sqlState === "string") return record.sqlState;
+  // Drivers report the conflicts worth retrying as a plain `code`.
+  if (record.code === "40001" || record.code === "40P01") return record.code;
   for (const key of nestedErrorKeys) {
     const state = findSqlState(record[key], seen);
     if (state) return state;

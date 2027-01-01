@@ -4,10 +4,14 @@ import { ok } from "node:assert/strict";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SignJWT } from "jose";
 import {
+  apiErrorSchema,
   challengeResponseSchema,
+  connectorLinkSchema,
+  connectorListSchema,
   deletionStatusSchema,
   profileSchema,
   sessionSchema,
+  skillListSchema,
   type CloudAutomationPreview,
   type CloudAutomationReply,
 } from "@tallylane/contracts";
@@ -167,6 +171,42 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
       body: JSON.stringify(body),
     });
   }
+
+  it("lists connectors and skills for a signed-in account and keeps linking unavailable", async () => {
+    const session = await exchange(await prepare("apple", "register", "connector-http-test"));
+    const headers = { Authorization: `Bearer ${session.accessToken}` };
+    const listed = await fetch(new URL("/v1/me/connectors", baseUrl), { headers });
+    expect(listed.status).toBe(200);
+    expect(listed.headers.get("cache-control")).toBe("no-store");
+    const connectors = connectorListSchema.parse(await listed.json());
+    expect(connectors.connectors.map((item) => item.id)).toEqual([
+      "google-drive",
+      "google-calendar",
+      "context7",
+    ]);
+    expect(connectors.connectors.every((item) => item.status === "unavailable")).toBe(true);
+
+    const skills = await fetch(new URL("/v1/me/skills", baseUrl), { headers });
+    expect(skills.status).toBe(200);
+    expect(skills.headers.get("cache-control")).toBe("no-store");
+    expect(skillListSchema.parse(await skills.json()).skills).toEqual([]);
+
+    const refused = await fetch(new URL("/v1/me/connectors/context7/link", baseUrl), {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({ approved: true, disclosure: "connector-link-v1" }),
+    });
+    expect(refused.status).toBe(503);
+    expect(apiErrorSchema.parse(await refused.json()).code).toBe("UNAVAILABLE");
+
+    const revoked = await fetch(new URL("/v1/me/connectors/context7/revoke", baseUrl), {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: "{}",
+    });
+    expect(revoked.status).toBe(200);
+    expect(connectorLinkSchema.parse(await revoked.json()).status).toBe("unavailable");
+  });
 
   it("sends only an explicitly permitted Automation draft request through the App API", async () => {
     const session = await exchange(await prepare("apple", "register", "cloud-draft-test"));

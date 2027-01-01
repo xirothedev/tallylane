@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- OAuth client IDs are public identifiers, not secrets. -->
+  <key>GIDClientID</key>
+  <string>1045289223033-t686fe32a7vp1opccpfdfh2skrbmcmsl.apps.googleusercontent.com</string>
+  <key>GIDServerClientID</key>
+  <string>1045289223033-4n45r2n1vtdgdbo0lg5n7orsjt2grrcg.apps.googleusercontent.com</string>
+  <key>TallylaneAPIBaseURL</key>
+  <string>$(TALLYLANE_API_BASE_URL)</string>
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLSchemes</key>
+      <array>
+        <string>com.googleusercontent.apps.1045289223033-t686fe32a7vp1opccpfdfh2skrbmcmsl</string>
+      </array>
+    </dict>
+  </array>
+</dict>
+</plist>

@@ -48,13 +48,33 @@ extension ChatPlaceholderView {
       requestPhotoRead()
       return
     }
-    let sent: Bool
-    if let automationID {
-      sent = store.sendAutomation(input.wrappedValue, id: automationID)
-    } else {
-      sent = store.send(input.wrappedValue)
+    Task { await deliverCurrentConversation() }
+  }
+
+  func deliverCurrentConversation() async {
+    guard !sending else { return }
+    sending = true
+    defer { sending = false }
+    let text = input.wrappedValue
+    if let openThreadID {
+      let sent = store.sendAgentThread(text, id: openThreadID)
+      guard sent else { return }
+      if let thread = store.agentThread(openThreadID), !thread.status.isTerminal {
+        let modelSummary = await AgentFoundationModels.summarizeThread(
+          prompt: thread.prompt, reply: text, in: locale)
+        _ = AgentThreadRunner.finishThread(
+          id: openThreadID, store: store,
+          summary: modelSummary ?? locale.appString("chat.thread.scriptedSummary"))
+      }
+      finishSentMessage()
+      return
     }
-    if sent { finishSentMessage() }
+    if let automationID {
+      if store.sendAutomation(text, id: automationID) { finishSentMessage() }
+      return
+    }
+    let assessment = await AgentFoundationModels.classify(prompt: text, in: locale)
+    if store.sendMainChatRequest(text, assessment: assessment) { finishSentMessage() }
   }
 
   func finishSentMessage() {
@@ -63,7 +83,6 @@ extension ChatPlaceholderView {
     composing = false
     composerResetToken = UUID()
   }
-
   func beginAutomation() {
     guard localAutomationAvailable else {
       if localModel != "manual", CloudAutomationConfiguration.isAvailable, !editingText.isEmpty {
@@ -361,37 +380,5 @@ extension ChatPlaceholderView {
     revisingAutomationID = nil
     presentDraftReview(id)
     diagnostics.record(.automationIntakeDraft)
-  }
-
-  func presentSampleQuestions() {
-    let frequencyPrompt =
-      automationID == nil
-      ? locale.appString("chat.questions.prompt.frequency")
-      : locale.appString("chat.questions.prompt.automation")
-    guard !composerHasMarkedText,
-      let frequency = ChatQuestion(
-        id: "frequency", prompt: frequencyPrompt,
-        mode: .single,
-        options: [
-          .init(
-            id: "weekly", label: locale.appString("chat.questions.frequency.weekly"),
-            note: locale.appString("chat.questions.frequency.weekly.note")),
-          .init(
-            id: "monthly", label: locale.appString("chat.questions.frequency.monthly"),
-            note: locale.appString("chat.questions.frequency.monthly.note")),
-        ]),
-      let detail = ChatQuestion(
-        id: "detail", prompt: locale.appString("chat.questions.prompt.detail"),
-        mode: .multiple,
-        options: [
-          .init(
-            id: "amount", label: locale.appString("chat.questions.detail.amount"),
-            note: locale.appString("chat.questions.detail.amount.note")),
-          .init(
-            id: "sources", label: locale.appString("chat.questions.detail.sources"),
-            note: locale.appString("chat.questions.detail.sources.note")),
-        ])
-    else { return }
-    _ = store.startQuestions([frequency, detail], automationID: automationID)
   }
 }

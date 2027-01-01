@@ -225,3 +225,37 @@ extension ChatPlaceholderView {
     }
   }
 }
+
+extension ChatPlaceholderView {
+  func presentSampleQuestions() {
+    let frequencyPrompt =
+      automationID == nil
+      ? locale.appString("chat.questions.prompt.frequency")
+      : locale.appString("chat.questions.prompt.automation")
+    guard !composerHasMarkedText,
+      let frequency = ChatQuestion(
+        id: "frequency", prompt: frequencyPrompt,
+        mode: .single,
+        options: [
+          .init(
+            id: "weekly", label: locale.appString("chat.questions.frequency.weekly"),
+            note: locale.appString("chat.questions.frequency.weekly.note")),
+          .init(
+            id: "monthly", label: locale.appString("chat.questions.frequency.monthly"),
+            note: locale.appString("chat.questions.frequency.monthly.note")),
+        ]),
+      let detail = ChatQuestion(
+        id: "detail", prompt: locale.appString("chat.questions.prompt.detail"),
+        mode: .multiple,
+        options: [
+          .init(
+            id: "amount", label: locale.appString("chat.questions.detail.amount"),
+            note: locale.appString("chat.questions.detail.amount.note")),
+          .init(
+            id: "sources", label: locale.appString("chat.questions.detail.sources"),
+            note: locale.appString("chat.questions.detail.sources.note")),
+        ])
+    else { return }
+    _ = store.startQuestions([frequency, detail], automationID: automationID)
+  }
+}

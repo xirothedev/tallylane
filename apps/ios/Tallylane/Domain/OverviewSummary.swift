@@ -146,7 +146,7 @@ extension OverviewSummary.Item {
   }
 
   #if DEBUG
-    init(recorded record: SyntheticManualEntry.Record, locale: Locale) {
+    init(recorded record: ManualEntry.Record, locale: Locale) {
       let value = record.value
       let expense =
         value.direction == .outflow && value.meaning == .expense && value.amountConfirmed

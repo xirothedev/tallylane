@@ -11,12 +11,14 @@ namespace public {
     id                      Uuid                     @id(map: "AppAccount_pkey") @onCreate(uuid())
     createdAt               DateTime                 @default(now()) @onCreate(now())
     deletionConfirmedAt     DateTime?
+    accountAttachments      AccountAttachment[]
     accountDataChanges      AccountDataChange[]
     accountRecords          AccountRecord[]
     appSessions             AppSession[]
     deletionSupportRequests DeletionSupportRequest[]
     hostedSync              HostedSync?
     ledgerTransactions      LedgerTransaction[]
+    manualTransactions      ManualTransaction[]
     pendingSignInLinks      PendingSignInLink[]
     protectedChallenges     ProtectedChallenge[]
     sepayConnections        SepayConnection[]
@@ -228,6 +230,34 @@ namespace public {
     @@index([accountId], map: "ProtectedChallenge_accountId_idx")
     @@index([expiresAt], map: "ProtectedChallenge_expiresAt_idx")
   @@check(expression: sql`nonce <> '' AND "expiresAt" >= "createdAt"`, name: "protected_challenge_valid")
+  }
+
+  model AccountAttachment {
+    id           Uuid       @id(map: "AccountAttachment_pkey") @onCreate(uuid())
+    accountId    Uuid
+    attachmentId Uuid
+    contents     String
+    createdAt    DateTime   @default(now()) @onCreate(now())
+    account      AppAccount @relation(fields: [accountId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "AccountAttachment_accountId_fkey")
+
+    @@index([accountId, attachmentId], map: "AccountAttachment_accountId_attachmentId_key", unique: true)
+    @@index([accountId], map: "AccountAttachment_accountId_idx")
+  }
+
+  model ManualTransaction {
+    id            Uuid       @id(map: "ManualTransaction_pkey") @onCreate(uuid())
+    accountId     Uuid
+    transactionId Uuid
+    revision      Int
+    entry         Json(storage: jsonb)
+    history       Json(storage: jsonb)
+    createdAt     DateTime
+    updatedAt     DateTime
+    account       AppAccount @relation(fields: [accountId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "ManualTransaction_accountId_fkey")
+
+    @@index([accountId, transactionId], map: "ManualTransaction_accountId_transactionId_key", unique: true)
+    @@index([accountId], map: "ManualTransaction_accountId_idx")
+    @@check(expression: sql`revision > 0`, name: "manual_transaction_revision_positive")
   }
 
   model AccountRecord {

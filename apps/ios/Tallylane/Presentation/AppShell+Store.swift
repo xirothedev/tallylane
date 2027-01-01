@@ -7,7 +7,7 @@ extension AppShell {
       let arguments = ProcessInfo.processInfo.arguments
       if arguments.contains("-prototype-personal-work-unavailable") {
         return PrototypeStore(
-          arguments: arguments, personalPersistence: UnavailablePersonalWorkDatabase())
+          arguments: arguments, personalPersistence: UnavailablePersonalWork())
       }
       let prefix = "dev.xirothedev.tallylane.test.greeting."
       if let index = arguments.firstIndex(of: "-prototype-greeting-suite"),
@@ -21,14 +21,11 @@ extension AppShell {
             arguments: arguments, preferences: preferences, preferencesDomain: suite)
         }
       }
+      // Without a server address, or in a scripted run, a Debug build keeps work in memory only.
       var persistence: (any PersonalWorkPersistence)?
-      if let flag = arguments.firstIndex(of: "-personal-work-test-store"),
-        arguments.indices.contains(flag + 1), let id = UUID(uuidString: arguments[flag + 1])
+      if ServerAPIConfiguration.isConfigured,
+        !arguments.contains(where: { $0.hasPrefix("-prototype-") || $0.hasPrefix("-debug-") })
       {
-        persistence = openPersonalWork(testID: id)
-      } else if !arguments.contains(where: {
-        $0.hasPrefix("-prototype-") || $0.hasPrefix("-debug-")
-      }) {
         persistence = openPersonalWork()
       }
       return PrototypeStore(
@@ -41,10 +38,9 @@ extension AppShell {
     #endif
   }
 
-  static func openPersonalWork(testID: UUID? = nil) -> any PersonalWorkPersistence {
-    do { return try PersonalWorkDatabase.forApp(testID: testID) } catch {
-      return UnavailablePersonalWorkDatabase()
-    }
+  @MainActor static func openPersonalWork() -> any PersonalWorkPersistence {
+    guard let api = ServerAPIConfiguration.makeClient() else { return UnavailablePersonalWork() }
+    return ServerPersonalWork(api: api, legacy: .forApp)
   }
 
   var colorScheme: ColorScheme? {

@@ -76,9 +76,14 @@ extension PrototypeStore {
     let incoming = attachments.map(\.metadata)
     var document = draft
     document.title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
+    document.summary = draft.summary.trimmingCharacters(in: .whitespacesAndNewlines)
+    document.normalizeArtifactContent()
     document.updatedAt = .now
     let oldLinks = Set(existing?.linkedDocumentIDs ?? [])
+    let tabBytes = document.tabs.reduce(0) { $0 + $1.body.utf8.count }
     guard (1...160).contains(document.title.count), document.body.utf8.count <= 250_000,
+      document.summary.count <= 2_000, (1...12).contains(document.tabs.count),
+      document.tabs.allSatisfy({ $0.title.count <= 80 }), tabBytes <= 250_000,
       draft.projectID == nil || project(draft.projectID) != nil,
       Set(draft.linkedDocumentIDs).count == draft.linkedDocumentIDs.count,
       draft.linkedDocumentIDs.allSatisfy({
@@ -145,9 +150,7 @@ extension PrototypeStore {
     guard document(documentID)?.attachments.contains(where: { $0.id == attachmentID }) == true
     else { throw PersonalWorkError.unavailable }
     if let personalPersistence {
-      return try await Task.detached(priority: .userInitiated) {
-        try personalPersistence.data(for: attachmentID)
-      }.value
+      return try await personalPersistence.data(for: attachmentID)
     }
     guard let bytes = transientAttachments[attachmentID] else {
       throw PersonalWorkError.unavailable
@@ -201,19 +204,17 @@ extension PrototypeStore {
     _ snapshot: PersonalWorkSnapshot, importing attachments: [DocumentAttachmentInput] = [],
     removing attachmentIDs: Set<UUID> = []
   ) -> Bool {
-    guard !personalWorkUnavailable, !personalWritePending else { return personalWorkFailure() }
-    var next = snapshot
-    next.revision = UUID()
-    do {
-      try personalPersistence?.commit(
-        next, replacing: personalWork, importing: attachments, removing: attachmentIDs)
-    } catch PersonalWorkError.stale {
-      reloadPersonalWork()
-      return personalWorkFailure("personal.error.changed")
-    } catch {
+    guard !personalWorkUnavailable, !personalWorkLoading, !personalWritePending else {
       return personalWorkFailure()
     }
-    if personalPersistence == nil {
+    var next = snapshot
+    next.revision = UUID()
+    if let personalPersistence {
+      // Show the change at once; a failed write restores what storage holds.
+      enqueue(
+        next, replacing: personalWork, importing: attachments, removing: attachmentIDs,
+        in: personalPersistence)
+    } else {
       for attachment in attachments {
         transientAttachments[attachment.metadata.id] = attachment.bytes
       }
@@ -223,6 +224,41 @@ extension PrototypeStore {
     return true
   }
 
+  private func enqueue(
+    _ next: PersonalWorkSnapshot, replacing previous: PersonalWorkSnapshot,
+    importing attachments: [DocumentAttachmentInput], removing attachmentIDs: Set<UUID>,
+    in persistence: any PersonalWorkPersistence
+  ) {
+    let earlier = personalCommit
+    let generation = personalGeneration
+    personalCommit = Task {
+      await earlier?.value
+      guard generation == personalGeneration else { return }
+      do {
+        try await persistence.commit(
+          next, replacing: previous, importing: attachments, removing: attachmentIDs)
+      } catch {
+        await restorePersonalWork(after: error)
+      }
+    }
+  }
+
+  private func restorePersonalWork(after error: any Error) async {
+    personalGeneration += 1
+    if let latest = try? await personalPersistence?.load() {
+      adoptPersonalWork(latest)
+    } else {
+      personalWorkUnavailable = true
+    }
+    if case PersonalWorkError.stale = error {
+      personalWorkFailure("personal.error.changed")
+    } else if case PersonalWorkError.full = error {
+      personalWorkFailure("personal.error.full")
+    } else {
+      personalWorkFailure()
+    }
+  }
+
   private func updatePersonalFiles(
     _ snapshot: PersonalWorkSnapshot, importing attachments: [DocumentAttachmentInput] = [],
     removing attachmentIDs: Set<UUID>
@@ -230,30 +266,33 @@ extension PrototypeStore {
     guard let personalPersistence else {
       return updatePersonalWork(snapshot, importing: attachments, removing: attachmentIDs)
     }
-    guard !personalWorkUnavailable, !personalWritePending else { return personalWorkFailure() }
+    guard !personalWorkUnavailable, !personalWorkLoading, !personalWritePending else {
+      return personalWorkFailure()
+    }
     personalWritePending = true
     defer { personalWritePending = false }
+    let generation = personalGeneration
+    await personalCommit?.value
+    guard generation == personalGeneration else { return false }
     let previous = personalWork
     var next = snapshot
     next.revision = UUID()
-    let committed = next
     do {
-      try await Task.detached(priority: .userInitiated) {
-        try personalPersistence.commit(
-          committed, replacing: previous, importing: attachments, removing: attachmentIDs)
-      }.value
-      personalWork = committed
+      try await personalPersistence.commit(
+        next, replacing: previous, importing: attachments, removing: attachmentIDs)
+      personalWork = next
       return true
-    } catch PersonalWorkError.stale {
-      reloadPersonalWork()
-      return personalWorkFailure("personal.error.changed")
     } catch {
-      return personalWorkFailure()
+      await restorePersonalWork(after: error)
+      return false
     }
   }
 
-  private func reloadPersonalWork() {
-    guard let latest = try? personalPersistence?.load() else { return }
+  func adoptPersonalWork(_ loaded: PersonalWorkSnapshot) {
+    var latest = loaded
+    for index in latest.documents.indices {
+      latest.documents[index].normalizeArtifactContent()
+    }
     let replacedTaskIDs = Set(personalWork.tasks.map(\.id) + latest.tasks.map(\.id))
     work.removeAll {
       replacedTaskIDs.contains($0.id) || latest.removedFixtureTaskIDs.contains($0.id)

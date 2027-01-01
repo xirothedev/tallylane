@@ -143,13 +143,9 @@ extension AppShell {
     case .source(let id):
       if let source = store.source(id) { SourceDetailView(source: source) }
     case .recordedTransaction(let id):
-      #if DEBUG
-        if let record = recordedTransactions.first(where: { $0.id == id }) {
-          RecordedTransactionDetail(record: record, store: draftStore) { draftsRevision += 1 }
-        }
-      #else
-        EmptyView()
-      #endif
+      if let record = recordedTransactions.first(where: { $0.id == id }) {
+        RecordedTransactionDetail(record: record, store: draftStore) { draftsRevision += 1 }
+      }
     default: EmptyView()
     }
   }

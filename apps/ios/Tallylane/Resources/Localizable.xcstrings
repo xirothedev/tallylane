@@ -2,7 +2,23 @@
   "sourceLanguage" : "vi",
   "strings" : {
     "document.body.placeholder": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Viết nội dung…"}}, "en": {"stringUnit": {"state": "translated", "value": "Write something…"}}}},
-    "document.save.progress": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Đang lưu tài liệu…"}}, "en": {"stringUnit": {"state": "translated", "value": "Saving Document…"}}}},
+    "document.save.progress" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang lưu Artifact…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saving Artifact…"
+          }
+        }
+      }
+    },
     "action.create": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Tạo"}}, "en": {"stringUnit": {"state": "translated", "value": "Create"}}}},
     "action.add": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Thêm"}}, "en": {"stringUnit": {"state": "translated", "value": "Add"}}}},
     "action.remove": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Gỡ"}}, "en": {"stringUnit": {"state": "translated", "value": "Remove"}}}},
@@ -10,14 +26,62 @@
     "composer.discard": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Bỏ thay đổi"}}, "en": {"stringUnit": {"state": "translated", "value": "Discard Changes"}}}},
     "composer.keepEditing": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Tiếp tục chỉnh sửa"}}, "en": {"stringUnit": {"state": "translated", "value": "Keep Editing"}}}},
     "composer.keyboard.hide": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Ẩn bàn phím"}}, "en": {"stringUnit": {"state": "translated", "value": "Hide Keyboard"}}}},
-    "navigation.documents": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Tài liệu"}}, "en": {"stringUnit": {"state": "translated", "value": "Documents"}}}},
+    "navigation.documents" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artifact"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artifacts"
+          }
+        }
+      }
+    },
     "status.backlog": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Để sau"}}, "en": {"stringUnit": {"state": "translated", "value": "Backlog"}}}},
     "personal.error.action": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Không thể thực hiện thao tác"}}, "en": {"stringUnit": {"state": "translated", "value": "Couldn’t Complete Action"}}}},
     "personal.error.unavailable": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Kho lưu trữ trên thiết bị chưa khả dụng"}}, "en": {"stringUnit": {"state": "translated", "value": "Local Storage Unavailable"}}}},
     "personal.error.save": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Không thể lưu thay đổi. Vui lòng thử lại."}}, "en": {"stringUnit": {"state": "translated", "value": "Could not save changes. Try again."}}}},
     "personal.error.changed": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Nội dung đã thay đổi. Hãy mở lại mục để xem bản mới nhất."}}, "en": {"stringUnit": {"state": "translated", "value": "This item changed. Reopen it to see the latest version."}}}},
-    "personal.deleteAll": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Xóa công việc và tài liệu cá nhân"}}, "en": {"stringUnit": {"state": "translated", "value": "Delete Personal Work and Documents"}}}},
-    "personal.deleteAll.details": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Xóa các Task, dự án, tài liệu, liên kết và tệp đã lưu trong kho cá nhân trên thiết bị này."}}, "en": {"stringUnit": {"state": "translated", "value": "Delete saved tasks, projects, documents, links, and files from personal storage on this device."}}}},
+    "personal.deleteAll" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa công việc và Artifact cá nhân"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete Personal Work and Artifacts"
+          }
+        }
+      }
+    },
+    "personal.deleteAll.details" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa các Task, dự án, Artifact, liên kết và tệp đã lưu trong kho cá nhân trên thiết bị này."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete saved tasks, projects, artifacts, links, and files from personal storage on this device."
+          }
+        }
+      }
+    },
     "task.priority": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Ưu tiên"}}, "en": {"stringUnit": {"state": "translated", "value": "Priority"}}}},
     "task.priority.none": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Chưa đặt ưu tiên"}}, "en": {"stringUnit": {"state": "translated", "value": "No Priority"}}}},
     "task.priority.urgent": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Khẩn cấp"}}, "en": {"stringUnit": {"state": "translated", "value": "Urgent"}}}},
@@ -57,36 +121,340 @@
     "project.tint.slate": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Xám đá"}}, "en": {"stringUnit": {"state": "translated", "value": "Slate"}}}},
     "project.edit": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Sửa dự án"}}, "en": {"stringUnit": {"state": "translated", "value": "Edit Project"}}}},
     "project.delete": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Xóa dự án"}}, "en": {"stringUnit": {"state": "translated", "value": "Delete Project"}}}},
-    "project.delete.details": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Task và tài liệu được giữ lại. Tài liệu chuyển về Tài liệu của tôi."}}, "en": {"stringUnit": {"state": "translated", "value": "Tasks and documents are kept. Documents move to My Documents."}}}},
+    "project.delete.details" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Task và Artifact được giữ lại. Artifact chuyển về Artifact của tôi."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tasks and artifacts are kept. Artifacts move to My Artifacts."
+          }
+        }
+      }
+    },
     "project.name": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Tên dự án"}}, "en": {"stringUnit": {"state": "translated", "value": "Project Name"}}}},
     "project.none": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Không có dự án"}}, "en": {"stringUnit": {"state": "translated", "value": "No Project"}}}},
     "project.error.invalid": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Chọn tên dự án duy nhất, dài tối đa 160 ký tự."}}, "en": {"stringUnit": {"state": "translated", "value": "Enter a unique project name of up to 160 characters."}}}},
     "project.unavailable": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Dự án không còn khả dụng"}}, "en": {"stringUnit": {"state": "translated", "value": "Project Unavailable"}}}},
-    "document.list.personal": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Tài liệu của tôi"}}, "en": {"stringUnit": {"state": "translated", "value": "My Documents"}}}},
-    "document.create": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Tạo tài liệu"}}, "en": {"stringUnit": {"state": "translated", "value": "Create Document"}}}},
-    "document.edit": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Sửa tài liệu"}}, "en": {"stringUnit": {"state": "translated", "value": "Edit Document"}}}},
+    "document.list.personal" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artifact của tôi"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My Artifacts"
+          }
+        }
+      }
+    },
+    "document.create" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tạo Artifact"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create Artifact"
+          }
+        }
+      }
+    },
+    "document.edit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sửa Artifact"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit Artifact"
+          }
+        }
+      }
+    },
     "document.preview": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Xem trước"}}, "en": {"stringUnit": {"state": "translated", "value": "Preview"}}}},
-    "document.delete": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Xóa tài liệu"}}, "en": {"stringUnit": {"state": "translated", "value": "Delete Document"}}}},
-    "document.singular": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Tài liệu"}}, "en": {"stringUnit": {"state": "translated", "value": "Document"}}}},
-    "document.delete.details": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Tệp trong tài liệu sẽ bị xóa khỏi Tallylane. Các mục đã liên kết sẽ hiển thị rằng tài liệu không còn khả dụng."}}, "en": {"stringUnit": {"state": "translated", "value": "Files in this document will be deleted from Tallylane. Linked items will show that the document is unavailable."}}}},
-    "document.title": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Tiêu đề tài liệu"}}, "en": {"stringUnit": {"state": "translated", "value": "Document Title"}}}},
-    "document.body": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Nội dung tài liệu"}}, "en": {"stringUnit": {"state": "translated", "value": "Document Body"}}}},
-    "document.link": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Liên kết tài liệu"}}, "en": {"stringUnit": {"state": "translated", "value": "Link Document"}}}},
+    "document.delete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa Artifact"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete Artifact"
+          }
+        }
+      }
+    },
+    "document.singular" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artifact"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artifact"
+          }
+        }
+      }
+    },
+    "document.delete.details" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tệp trong Artifact sẽ bị xóa khỏi Tallylane. Các mục đã liên kết sẽ hiển thị rằng Artifact không còn khả dụng."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files in this artifact will be deleted from Tallylane. Linked items will show that the artifact is unavailable."
+          }
+        }
+      }
+    },
+    "document.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiêu đề Artifact"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artifact Title"
+          }
+        }
+      }
+    },
+    "document.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nội dung Artifact"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artifact Body"
+          }
+        }
+      }
+    },
+    "document.link" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liên kết Artifact"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link Artifact"
+          }
+        }
+      }
+    },
     "document.unlink": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Gỡ liên kết"}}, "en": {"stringUnit": {"state": "translated", "value": "Unlink"}}}},
-    "document.links": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Tài liệu liên kết"}}, "en": {"stringUnit": {"state": "translated", "value": "Linked Documents"}}}},
+    "document.links" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artifact liên kết"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linked Artifacts"
+          }
+        }
+      }
+    },
     "document.attachments": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Tệp đính kèm"}}, "en": {"stringUnit": {"state": "translated", "value": "Attachments"}}}},
-    "document.list.empty": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Chưa có tài liệu"}}, "en": {"stringUnit": {"state": "translated", "value": "No Documents Yet"}}}},
-    "document.search": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Tìm tài liệu"}}, "en": {"stringUnit": {"state": "translated", "value": "Search Documents"}}}},
-    "document.search.empty": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Không tìm thấy tài liệu"}}, "en": {"stringUnit": {"state": "translated", "value": "No Documents Found"}}}},
-    "document.location.title": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Tạo tài liệu trong…"}}, "en": {"stringUnit": {"state": "translated", "value": "Create Document In…"}}}},
+    "document.list.empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có Artifact"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Artifacts Yet"
+          }
+        }
+      }
+    },
+    "document.search" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tìm Artifact"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search Artifacts"
+          }
+        }
+      }
+    },
+    "document.search.empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không tìm thấy Artifact"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Artifacts Found"
+          }
+        }
+      }
+    },
+    "document.location.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tạo Artifact trong…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create Artifact In…"
+          }
+        }
+      }
+    },
     "document.location.search": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Tìm nơi lưu tài liệu"}}, "en": {"stringUnit": {"state": "translated", "value": "Search Locations"}}}},
-    "document.unavailable": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Tài liệu không còn khả dụng"}}, "en": {"stringUnit": {"state": "translated", "value": "Document Unavailable"}}}},
-    "document.task.add": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Thêm tài liệu vào Task"}}, "en": {"stringUnit": {"state": "translated", "value": "Add Document to Task"}}}},
+    "document.unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artifact không còn khả dụng"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artifact Unavailable"
+          }
+        }
+      }
+    },
+    "document.task.add" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thêm Artifact vào Task"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Artifact to Task"
+          }
+        }
+      }
+    },
     "document.add.photo": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Thêm ảnh"}}, "en": {"stringUnit": {"state": "translated", "value": "Add Photo"}}}},
     "document.add.file": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Thêm tệp"}}, "en": {"stringUnit": {"state": "translated", "value": "Add File"}}}},
     "document.import.progress": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Đang nhập tệp…"}}, "en": {"stringUnit": {"state": "translated", "value": "Importing File…"}}}},
-    "document.import.failed": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Không thể nhập tệp. Hãy chọn tệp có dung lượng tối đa 20 MB."}}, "en": {"stringUnit": {"state": "translated", "value": "Could not import the file. Choose a file up to 20 MB."}}}},
-    "document.import.limit": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Mỗi tài liệu có thể chứa tối đa 30 tệp với tổng dung lượng 60 MB."}}, "en": {"stringUnit": {"state": "translated", "value": "Each document can contain up to 30 files totaling 60 MB."}}}},
+    "document.import.failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thể nhập tệp. Hãy chọn tệp có dung lượng tối đa 3 MB."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not import the file. Choose a file up to 3 MB."
+          }
+        }
+      }
+    },
+    "document.import.limit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mỗi Artifact có thể chứa tối đa 30 tệp với tổng dung lượng 60 MB."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each artifact can contain up to 30 files totaling 60 MB."
+          }
+        }
+      }
+    },
     "document.attachment.unavailable": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Không thể mở tệp đính kèm"}}, "en": {"stringUnit": {"state": "translated", "value": "Could Not Open Attachment"}}}},
     "document.format.heading": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Tiêu đề mục"}}, "en": {"stringUnit": {"state": "translated", "value": "Heading"}}}},
     "document.format.list": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Danh sách"}}, "en": {"stringUnit": {"state": "translated", "value": "List"}}}},
@@ -108,8 +476,6 @@
     "automation.review.approveNote": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Xác nhận sau khi xem hướng dẫn, nguồn và lịch chạy."}}, "en": {"stringUnit": {"state": "translated", "value": "Confirm after reviewing the instructions, sources, and schedule."}}}},
     "automation.review.question": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Bạn muốn làm gì với bản nháp này?"}}, "en": {"stringUnit": {"state": "translated", "value": "What would you like to do with this draft?"}}}},
     "automation.composer.prompt": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Mô tả việc bạn muốn tự động hóa…"}}, "en": {"stringUnit": {"state": "translated", "value": "Describe what you want to automate…"}}}},
-    "shortcuts.test.run": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Chạy thử thông báo mẫu"}}, "en": {"stringUnit": {"state": "translated", "value": "Run sample test"}}}},
-    "shortcuts.setup.enable": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Chọn Phím tắt để thêm, sau đó bật tự động hóa đã nhập."}}, "en": {"stringUnit": {"state": "translated", "value": "Choose Shortcuts to add it, then enable the imported automation."}}}},
     "automation.progress.reading": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Đang phân tích yêu cầu…"}}, "en": {"stringUnit": {"state": "translated", "value": "Thinking through your request…"}}}},
     "automation.progress.creating": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Đang tạo bản nháp…"}}, "en": {"stringUnit": {"state": "translated", "value": "Creating the draft…"}}}},
     "automation.progress.revising": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Đang chỉnh bản nháp…"}}, "en": {"stringUnit": {"state": "translated", "value": "Revising the draft…"}}}},
@@ -121,65 +487,11 @@
     "chat.tip.remember": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Ghi nhớ chủ đề này"}}, "en": {"stringUnit": {"state": "translated", "value": "Remember this topic"}}}},
     "settings.accessibility": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Trợ năng"}}, "en": {"stringUnit": {"state": "translated", "value": "Accessibility"}}}},
     "settings.accessibility.numberHelp": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Áp dụng khi nhập giao dịch mới. Bản nháp và giao dịch cũ giữ quy ước đã dùng."}}, "en": {"stringUnit": {"state": "translated", "value": "Applies to new entries. Existing drafts and transactions keep their original convention."}}}},
-    "shortcuts.setup.title": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Thiết lập nhanh Phím tắt"}}, "en": {"stringUnit": {"state": "translated", "value": "Shortcuts quick setup"}}}},
-    "shortcuts.photo.setup": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Tạo phím tắt nhận hình ảnh từ bảng chia sẻ. Thêm tác vụ Ghi giao dịch từ ảnh của Tallylane, rồi nhấn giữ nút Chọn để đặt ảnh thành Đầu vào phím tắt. Chỉ chia sẻ ảnh mẫu."}},"en":{"stringUnit":{"state":"translated","value":"Create a shortcut that receives images from the Share Sheet. Add Tallylane’s Record from photo action, then press and hold Choose to set the photo to Shortcut Input. Use sample images only."}}}},
-    "shortcuts.photo.enablePilot": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Bật phím tắt cho ảnh mẫu"}},"en":{"stringUnit":{"state":"translated","value":"Enable the sample photo Shortcut"}}}},
-    "shortcuts.photo.saved": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Đã lưu bản nháp để bạn xem lại."}},"en":{"stringUnit":{"state":"translated","value":"Saved a draft for you to review."}}}},
     "entry.photo.existingDraft": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Ảnh này đã có bản nháp trong Giao dịch."}},"en":{"stringUnit":{"state":"translated","value":"This image already has a draft in Transactions."}}}},
     "entry.photo.alreadyImported": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Ảnh này vừa được nhập. Mở Giao dịch để xem lại."}},"en":{"stringUnit":{"state":"translated","value":"This image was just imported. Open Transactions to review it."}}}},
-    "shortcuts.photo.alreadyReviewed": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Ảnh này đã được ghi nhận."}},"en":{"stringUnit":{"state":"translated","value":"This image has already been recorded."}}}},
-    "shortcuts.photo.unavailable": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Không thể lưu bản nháp trên thiết bị."}},"en":{"stringUnit":{"state":"translated","value":"Couldn’t save the draft on this device."}}}},
-    "shortcuts.setup.notificationRequires27": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Tự động hóa khi nhận thông báo từ ứng dụng cần iOS 27 trở lên."}},"en":{"stringUnit":{"state":"translated","value":"App notification automations require iOS 27 or later."}}}},
-    "shortcuts.setup.bank": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Ngân hàng"}}, "en": {"stringUnit": {"state": "translated", "value": "Bank"}}}},
-    "shortcuts.setup.install": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Thêm Phím tắt MB Bank"}}, "en": {"stringUnit": {"state": "translated", "value": "Add MB Bank shortcut"}}}},
-    "shortcuts.setup.templatePending": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Chưa có mẫu MB Bank trong bản này."}}, "en": {"stringUnit": {"state": "translated", "value": "The MB Bank template is unavailable in this build."}}}},
-    "shortcuts.setup.manual": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Thiết lập trong Phím tắt"}}, "en": {"stringUnit": {"state": "translated", "value": "Set up in Shortcuts"}}}},
-    "shortcuts.setup.map": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Tạo tự động hóa khi nhận thông báo từ MB Bank. Thêm Ghi thông báo ngân hàng. Chọn dữ liệu từ thông báo cho Tên ứng dụng, Tiêu đề, Tiêu đề phụ, Nội dung và Thời điểm nhận."}}, "en": {"stringUnit": {"state": "translated", "value": "Create a Notification automation for MB Bank. Add Capture bank notification and map the notification App, Title, Subtitle, Body, and Date."}}}},
-    "shortcuts.test.title": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Kiểm tra thông báo mẫu"}}, "en": {"stringUnit": {"state": "translated", "value": "Test Sample Alert"}}}},
-    "shortcuts.test.summary": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Tallylane đọc một thông báo có sẵn trong ứng dụng. Phép thử chỉ xác nhận việc đọc dữ liệu mẫu."}}, "en": {"stringUnit": {"state": "translated", "value": "Tallylane reads a built-in alert. The test verifies parsing of the sample only."}}}},
-    "shortcuts.test.complete": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Đã kiểm tra dữ liệu mẫu"}}, "en": {"stringUnit": {"state": "translated", "value": "Sample checked"}}}},
-    "shortcuts.test.passed": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Đã đọc thông báo mẫu MB Bank."}}, "en": {"stringUnit": {"state": "translated", "value": "Tallylane read the MB Bank sample."}}}},
-    "shortcuts.test.failed": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Không đọc được thông báo mẫu MB Bank."}}, "en": {"stringUnit": {"state": "translated", "value": "Tallylane could not read the MB Bank sample."}}}},
-    "shortcuts.setup.testHelp": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Phép thử dùng thông báo mẫu. Kiểm tra thông báo thật trên thiết bị sau khi bật tự động hóa."}}, "en": {"stringUnit": {"state": "translated", "value": "The test uses a sample alert. Check live bank delivery after enabling the automation on your device."}}}},
-    "captures.occurredAt": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Thời gian giao dịch"}}, "en": {"stringUnit": {"state": "translated", "value": "Transaction time"}}}},
-    "captures.balance": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Số dư ghi trên thông báo"}}, "en": {"stringUnit": {"state": "translated", "value": "Reported balance"}}}},
-    "captures.counterparty": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Đối tác giao dịch"}}, "en": {"stringUnit": {"state": "translated", "value": "Counterparty"}}}},
-    "captures.memo": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Nội dung giao dịch"}}, "en": {"stringUnit": {"state": "translated", "value": "Transaction memo"}}}},
     "release.synthetic": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Bản thử nghiệm dùng dữ liệu mẫu"}}, "en": {"stringUnit": {"state": "translated", "value": "Test build with sample data"}}}},
-    "intent.capture.unavailable": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Chưa thể lưu thông báo trong bản này."}},"en":{"stringUnit":{"state":"translated","value":"Notification capture is unavailable in this build."}}}},
-    "captures.title": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Dữ liệu từ Phím tắt"}},"en":{"stringUnit":{"state":"translated","value":"Shortcuts captures"}}}},
-    "captures.item": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Thông báo đã chuyển tiếp"}},"en":{"stringUnit":{"state":"translated","value":"Forwarded notification"}}}},
-    "captures.empty": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Chưa có thông báo đã chuyển tiếp"}},"en":{"stringUnit":{"state":"translated","value":"No forwarded notifications"}}}},
-    "captures.damaged": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Không thể đọc dữ liệu đã lưu"}},"en":{"stringUnit":{"state":"translated","value":"Saved captures could not be read"}}}},
-    "captures.unavailable": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Chưa thể mở dữ liệu từ Phím tắt"}},"en":{"stringUnit":{"state":"translated","value":"Shortcuts captures are unavailable"}}}},
-    "captures.retry": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Thử lại"}},"en":{"stringUnit":{"state":"translated","value":"Try again"}}}},
-    "captures.extracted": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Thông tin nhận diện"}},"en":{"stringUnit":{"state":"translated","value":"Detected information"}}}},
-    "captures.delete": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Xóa thông báo"}},"en":{"stringUnit":{"state":"translated","value":"Delete notification"}}}},
-    "captures.deleteAll": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Xóa tất cả thông báo"}},"en":{"stringUnit":{"state":"translated","value":"Delete all notifications"}}}},
-    "captures.confirm": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Xóa thông báo này khỏi thiết bị?"}},"en":{"stringUnit":{"state":"translated","value":"Delete this notification from this device?"}}}},
-    "captures.confirmAll": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Xóa tất cả thông báo đã chuyển tiếp khỏi thiết bị?"}},"en":{"stringUnit":{"state":"translated","value":"Delete all forwarded notifications from this device?"}}}},
-    "captures.deleteFailed": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Không thể xóa thông báo. Hãy thử lại."}},"en":{"stringUnit":{"state":"translated","value":"Could not delete the notification. Try again."}}}},
     "diagnostics.title": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Chẩn đoán trên thiết bị"}},"en":{"stringUnit":{"state":"translated","value":"On-device diagnostics"}}}},
     "diagnostics.local": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Đếm một số sự kiện kỹ thuật trong phiên này. Số liệu ở lại trên thiết bị và được xóa khi bạn tắt tùy chọn này hoặc đóng ứng dụng."}},"en":{"stringUnit":{"state":"translated","value":"Counts technical events for this session. Counts stay on this device and clear when you turn this off or quit the app."}}}},
-    "intent.capture.title": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Ghi thông báo ngân hàng"}}, "en": {"stringUnit": {"state": "translated", "value": "Capture bank notification"}}}},
-    "intent.capture.description": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Lưu trên thiết bị thông báo ngân hàng do Phím tắt chuyển tiếp."}}, "en": {"stringUnit": {"state": "translated", "value": "Keep a bank notification forwarded by Shortcuts on this device."}}}},
-    "intent.capture.field.title": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Tiêu đề"}}, "en": {"stringUnit": {"state": "translated", "value": "Title"}}}},
-    "intent.capture.field.subtitle": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Tiêu đề phụ"}}, "en": {"stringUnit": {"state": "translated", "value": "Subtitle"}}}},
-    "intent.capture.field.body": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Nội dung"}}, "en": {"stringUnit": {"state": "translated", "value": "Body"}}}},
-    "intent.capture.field.received": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Thời điểm nhận"}}, "en": {"stringUnit": {"state": "translated", "value": "Received at"}}}},
-    "intent.capture.field.bundle": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Mã ứng dụng"}}, "en": {"stringUnit": {"state": "translated", "value": "Bundle identifier"}}}},
-    "intent.capture.field.app": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Tên ứng dụng"}}, "en": {"stringUnit": {"state": "translated", "value": "App name"}}}},
-    "intent.capture.field.sender": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Người gửi"}}, "en": {"stringUnit": {"state": "translated", "value": "Sender"}}}},
-    "intent.capture.field.recipients": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Người nhận"}}, "en": {"stringUnit": {"state": "translated", "value": "Recipients"}}}},
-    "intent.capture.field.channel": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Kênh"}}, "en": {"stringUnit": {"state": "translated", "value": "Channel"}}}},
-    "intent.capture.field.bank": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Ngân hàng hoặc ví"}}, "en": {"stringUnit": {"state": "translated", "value": "Bank or wallet"}}}},
-    "intent.capture.saved": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Đã lưu thông báo trên thiết bị"}}, "en": {"stringUnit": {"state": "translated", "value": "Notification saved on this device"}}}},
-    "intent.capture.sensitive": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Đã bỏ qua thông báo chứa mã bảo mật"}}, "en": {"stringUnit": {"state": "translated", "value": "Skipped a notification containing a security code"}}}},
-    "intent.capture.channel.notification": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Thông báo"}}, "en": {"stringUnit": {"state": "translated", "value": "Notification"}}}},
-    "intent.capture.channel.message": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Tin nhắn"}}, "en": {"stringUnit": {"state": "translated", "value": "Message"}}}},
-    "intent.capture.channel.email": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Email"}}, "en": {"stringUnit": {"state": "translated", "value": "Email"}}}},
-    "intent.capture.channel.wallet": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Ví"}}, "en": {"stringUnit": {"state": "translated", "value": "Wallet"}}}},
-    "intent.capture.bank.other": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Khác"}}, "en": {"stringUnit": {"state": "translated", "value": "Other"}}}},
     "task.edit": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Sửa công việc"}}, "en": {"stringUnit": {"state": "translated", "value": "Edit Task"}}}},
     "task.delete": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Xóa công việc"}}, "en": {"stringUnit": {"state": "translated", "value": "Delete Task"}}}},
     "task.delete.confirm": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Xóa công việc này?"}}, "en": {"stringUnit": {"state": "translated", "value": "Delete this Task?"}}}},
@@ -212,11 +524,43 @@
     "automation.textOnly": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Hãy bỏ ảnh đính kèm rồi gửi mô tả bằng văn bản."}}, "en": {"stringUnit": {"state": "translated", "value": "Remove the attached photo and send a text description."}}}},
     "automation.intakeError": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Agent chưa thể chuẩn bị bản nháp. Bạn có thể thử lại."}}, "en": {"stringUnit": {"state": "translated", "value": "Agent could not prepare a draft. You can try again."}}}},
     "automation.agent.result": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Đã ghi kết quả mẫu trong Agent."}}, "en": {"stringUnit": {"state": "translated", "value": "The sample result is in Agent."}}}},
-    "ledger.unavailable": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Không mở được sổ giao dịch trên thiết bị."}}, "en": {"stringUnit": {"state": "translated", "value": "The on-device ledger could not be opened."}}}},
+    "ledger.unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không tải được giao dịch nhập tay từ máy chủ."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typed transactions could not be loaded from the server."
+          }
+        }
+      }
+    },
     "transaction.edit": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Sửa giao dịch"}}, "en": {"stringUnit": {"state": "translated", "value": "Edit transaction"}}}},
     "transaction.delete": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Xóa giao dịch"}}, "en": {"stringUnit": {"state": "translated", "value": "Delete transaction"}}}},
     "transaction.delete.confirm": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Xóa giao dịch và lịch sử?"}}, "en": {"stringUnit": {"state": "translated", "value": "Delete transaction and history?"}}}},
-    "transaction.delete.notice": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Mục nhập độc lập đang chờ xem lại vẫn còn trong Hộp thư nếu có."}}, "en": {"stringUnit": {"state": "translated", "value": "Independent inputs with pending reviews remain in Inbox, if any."}}}},
+    "transaction.delete.notice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giao dịch và lịch sử thay đổi của nó sẽ bị xoá khỏi tài khoản."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The transaction and its earlier versions are erased from your account."
+          }
+        }
+      }
+    },
     "transaction.history": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Lịch sử chỉnh sửa"}}, "en": {"stringUnit": {"state": "translated", "value": "Edit history"}}}},
     "transaction.draft.delete": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Xóa bản nháp"}}, "en": {"stringUnit": {"state": "translated", "value": "Delete draft"}}}},
     "transaction.draft.delete.confirm": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Xóa bản nháp giao dịch này?"}}, "en": {"stringUnit": {"state": "translated", "value": "Delete this Transaction draft?"}}}},
@@ -232,7 +576,6 @@
     "transactions.recorded.detail": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Chi tiết giao dịch"}}, "en": {"stringUnit": {"state": "translated", "value": "Transaction details"}}}},
     "chat.photo.saved": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Đã lưu bản nháp"}}, "en": {"stringUnit": {"state": "translated", "value": "Draft saved"}}}},
     "settings.notifications.deliveryStatus": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Tùy chọn được lưu trên thiết bị. Bản này chưa gửi thông báo theo lịch."}}, "en": {"stringUnit": {"state": "translated", "value": "Preferences are saved on this device. Scheduled delivery is unavailable in this build."}}}},
-    "settings.account.offline": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Ngoại tuyến"}}, "en": {"stringUnit": {"state": "translated", "value": "Offline"}}}},
     "settings.notifications": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Thông báo"}}, "en": {"stringUnit": {"state": "translated", "value": "Notifications"}}}},
     "settings.notifications.allow": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Thông báo trên thiết bị"}}, "en": {"stringUnit": {"state": "translated", "value": "Device notifications"}}}},
     "settings.notifications.system": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Mở Cài đặt iOS"}}, "en": {"stringUnit": {"state": "translated", "value": "Open iOS Settings"}}}},
@@ -260,10 +603,7 @@
     "chat.photo.failure": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Không đọc được ảnh này."}}, "en": {"stringUnit": {"state": "translated", "value": "Couldn’t read this image."}}}},
     "chat.photo.keepPreview": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Giữ ảnh xem trước trong phiên"}}, "en": {"stringUnit": {"state": "translated", "value": "Keep preview for this session"}}}},
     "chat.photo.save": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Lưu bản nháp giao dịch"}}, "en": {"stringUnit": {"state": "translated", "value": "Save transaction draft"}}}},
-    "settings.account.name": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Tên hiển thị"}}, "en": {"stringUnit": {"state": "translated", "value": "Display name"}}}},
-    "settings.account.email": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Email"}}, "en": {"stringUnit": {"state": "translated", "value": "Email"}}}},
     "settings.account.signInMethods": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Phương thức đăng nhập"}}, "en": {"stringUnit": {"state": "translated", "value": "Sign-in methods"}}}},
-    "settings.account.empty": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Chưa có"}}, "en": {"stringUnit": {"state": "translated", "value": "Unavailable"}}}},
     "settings.privacy.notice": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Dữ liệu và quyền riêng tư"}}, "en": {"stringUnit": {"state": "translated", "value": "Data and Privacy"}}}},
     "settings.privacy.storage.title": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Lưu trữ và xử lý"}}, "en": {"stringUnit": {"state": "translated", "value": "Storage and processing"}}}},
     "settings.privacy.storage.body": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Tallylane lưu trên thiết bị các công việc, dự án, tài liệu và tùy chọn bạn tạo trong ứng dụng. Khi bạn lưu tài liệu có tệp đính kèm, Tallylane giữ một bản sao của tệp để bạn có thể mở lại. Giao dịch SePay được lưu trên máy chủ Tallylane, kèm một bản sao trên thiết bị."}}, "en": {"stringUnit": {"state": "translated", "value": "Tallylane stores the tasks, projects, documents, and preferences you create in the app on this device. When you save a document with an attachment, Tallylane keeps a copy so you can reopen it. SePay transactions are stored on the Tallylane server, with a copy on this device."}}}},
@@ -282,8 +622,6 @@
     "chat.copied": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Đã sao chép"}}, "en": {"stringUnit": {"state": "translated", "value": "Copied"}}}},
     "dock.add": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Thêm"}}, "en": {"stringUnit": {"state": "translated", "value": "Add"}}}},
     "dock.transaction": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Ghi giao dịch"}}, "en": {"stringUnit": {"state": "translated", "value": "Record transaction"}}}},
-    "settings.account.local": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Hồ sơ trên thiết bị"}}, "en": {"stringUnit": {"state": "translated", "value": "Local profile"}}}},
-    "settings.account.signedOut": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Chưa đăng nhập"}}, "en": {"stringUnit": {"state": "translated", "value": "Signed out"}}}},
     "action.saved": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Đã lưu"}}, "en": {"stringUnit": {"state": "translated", "value": "Saved"}}}},
     "source.import": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Nguồn nhập"}}, "en": {"stringUnit": {"state": "translated", "value": "Import source"}}}},
     "source.import.sample.bank": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Thông báo ngân hàng mẫu"}}, "en": {"stringUnit": {"state": "translated", "value": "Sample bank notification"}}}},
@@ -2717,36 +3055,68 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Editing a test draft in memory."
+            "value" : "Editing a draft."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đang sửa một bản nháp thử nghiệm trong bộ nhớ."
+            "value" : "Đang sửa một bản nháp."
           }
         }
       }
     },
-    "entry.draft.editingOnDevice": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Đang sửa bản nháp thử nghiệm trên thiết bị."}},"en":{"stringUnit":{"state":"translated","value":"Editing a test draft on this device."}}}},
+    "entry.draft.editingOnDevice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang sửa bản nháp trong tài khoản."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editing a draft in your account."
+          }
+        }
+      }
+    },
     "entry.draft.saved" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Draft saved in test memory"
+            "value" : "Draft saved"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đã lưu nháp trong bộ nhớ thử nghiệm"
+            "value" : "Đã lưu bản nháp"
           }
         }
       }
     },
-    "entry.draft.savedOnDevice": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Đã lưu bản nháp thử nghiệm trên thiết bị"}},"en":{"stringUnit":{"state":"translated","value":"Test draft saved on this device"}}}},
+    "entry.draft.savedOnDevice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã lưu bản nháp vào tài khoản"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Draft saved to your account"
+          }
+        }
+      }
+    },
     "entry.drafts.empty" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2855,13 +3225,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Work (test)"
+            "value" : "Work"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Việc cần làm (thử nghiệm)"
+            "value" : "Việc cần làm"
           }
         }
       }
@@ -3008,13 +3378,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Overwrite will update the selected transaction and keep before/after history in test memory."
+            "value" : "Overwrite updates the selected transaction and keeps its before and after history."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ghi đè sẽ cập nhật giao dịch đã chọn và giữ lịch sử trước/sau trong bộ nhớ thử nghiệm."
+            "value" : "Ghi đè sẽ cập nhật giao dịch đã chọn và giữ lịch sử trước và sau."
           }
         }
       }
@@ -3484,13 +3854,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Preview test entry"
+            "value" : "Preview"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Xem trước bản thử"
+            "value" : "Xem trước"
           }
         }
       }
@@ -3501,13 +3871,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This test stays in memory and does not save a real transaction."
+            "value" : "The transaction is saved only after you accept it."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bản thử chỉ lưu trong bộ nhớ, không lưu giao dịch thật."
+            "value" : "Giao dịch chỉ được lưu khi bạn chấp nhận."
           }
         }
       }
@@ -3552,13 +3922,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Accepting the test confirms the values shown; unresolved items still need review."
+            "value" : "Accepting confirms the values shown; unresolved items still need review."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chấp nhận bản thử xác nhận các giá trị hiển thị; mục chưa xác định vẫn cần xem lại."
+            "value" : "Chấp nhận là xác nhận các giá trị đang hiển thị; mục chưa xác định vẫn cần xem lại."
           }
         }
       }
@@ -3569,13 +3939,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The data changed. Preview the test again."
+            "value" : "The data changed. Preview it again."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dữ liệu đã thay đổi. Hãy xem lại bản thử."
+            "value" : "Dữ liệu đã thay đổi. Hãy xem trước lại."
           }
         }
       }
@@ -3671,13 +4041,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Accept test entry"
+            "value" : "Accept"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chấp nhận bản thử"
+            "value" : "Chấp nhận"
           }
         }
       }
@@ -3688,13 +4058,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Accepted in test memory"
+            "value" : "Transaction saved"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đã chấp nhận trong bộ nhớ thử nghiệm"
+            "value" : "Đã lưu giao dịch"
           }
         }
       }
@@ -3852,40 +4222,6 @@
         }
       }
     },
-    "entry.synthetic.detail" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In-memory test only. Do not enter real financial data; nothing is retained after this session."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bản thử nghiệm trong bộ nhớ. Không nhập dữ liệu tài chính thật; dữ liệu không được lưu sau phiên này."
-          }
-        }
-      }
-    },
-    "entry.synthetic.notice" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Synthetic data only"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chỉ dành cho dữ liệu giả lập"
-          }
-        }
-      }
-    },
     "entry.timezone" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3909,13 +4245,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Test transaction entry"
+            "value" : "New transaction"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nhập giao dịch thử"
+            "value" : "Nhập giao dịch"
           }
         }
       }
@@ -6292,8 +6628,40 @@
     "navigation.more": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Tùy chọn khác" } }, "en": { "stringUnit": { "state": "translated", "value": "More options" } } } },
     "search.prompt": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Tìm theo tên" } }, "en": { "stringUnit": { "state": "translated", "value": "Search by name" } } } },
     "search.empty": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Không có kết quả" } }, "en": { "stringUnit": { "state": "translated", "value": "No matches" } } } },
-    "search.empty.body": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Nhập tên công việc, hộp thư, giao dịch hoặc tài liệu." } }, "en": { "stringUnit": { "state": "translated", "value": "Type a work, inbox, transaction, or document name." } } } },
-    "search.noResults.body": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Thử một tên khác. Tìm kiếm gồm công việc, hộp thư, giao dịch và tài liệu." } }, "en": { "stringUnit": { "state": "translated", "value": "Try another name. Search covers work, inbox, transactions, and documents." } } } },
+    "search.empty.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhập tên công việc, hộp thư, giao dịch hoặc Artifact."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type a work, inbox, transaction, or artifact name."
+          }
+        }
+      }
+    },
+    "search.noResults.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thử một tên khác. Tìm kiếm gồm công việc, hộp thư, giao dịch và Artifact."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try another name. Search covers work, inbox, transactions, and artifacts."
+          }
+        }
+      }
+    },
     "search.kind.work": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Công việc" } }, "en": { "stringUnit": { "state": "translated", "value": "Work" } } } },
     "search.kind.inbox": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Hộp thư" } }, "en": { "stringUnit": { "state": "translated", "value": "Inbox" } } } },
     "search.kind.transaction": { "extractionState": "manual", "localizations": { "vi": { "stringUnit": { "state": "translated", "value": "Giao dịch" } }, "en": { "stringUnit": { "state": "translated", "value": "Transaction" } } } },
@@ -6485,7 +6853,1742 @@
     "review.swipe.transfer": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Chuyển khoản"}},"en":{"stringUnit":{"state":"translated","value":"Transfer"}}}},
     "automation.history": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Kết quả gần đây"}},"en":{"stringUnit":{"state":"translated","value":"Recent results"}}}},
     "sync.server.invalidate.confirm": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Xóa bản lưu và tải lại?"}},"en":{"stringUnit":{"state":"translated","value":"Clear the saved copy and reload?"}}}},
-    "sync.server.invalidate.message": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Dữ liệu lưu tạm trên thiết bị sẽ bị xóa rồi tải lại từ máy chủ. Dữ liệu trên máy chủ không thay đổi."}},"en":{"stringUnit":{"state":"translated","value":"Data saved on this device is cleared, then loaded again from the server. Data on the server does not change."}}}}
+    "sync.server.invalidate.message": {"extractionState":"manual","localizations":{"vi":{"stringUnit":{"state":"translated","value":"Dữ liệu lưu tạm trên thiết bị sẽ bị xóa rồi tải lại từ máy chủ. Dữ liệu trên máy chủ không thay đổi."}},"en":{"stringUnit":{"state":"translated","value":"Data saved on this device is cleared, then loaded again from the server. Data on the server does not change."}}}},
+    "artifact.body.empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có nội dung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No content yet"
+          }
+        }
+      }
+    },
+    "artifact.browser.unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artifact này chỉ mở trong Tallylane. Không có trang trình duyệt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This Artifact opens only in Tallylane. There is no browser page."
+          }
+        }
+      }
+    },
+    "artifact.change.confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở luồng Agent để xem yêu cầu thay đổi?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open an Agent thread to review this change?"
+          }
+        }
+      }
+    },
+    "artifact.change.details" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yêu cầu không tự sửa Artifact. Nội dung chỉ đổi sau khi bạn xác nhận và lưu trong trình sửa."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The request does not edit the Artifact. Content changes only after you confirm and save in the editor."
+          }
+        }
+      }
+    },
+    "artifact.change.openThread" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở luồng"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open thread"
+          }
+        }
+      }
+    },
+    "artifact.change.placeholder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yêu cầu thay đổi"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Request a change"
+          }
+        }
+      }
+    },
+    "artifact.change.send" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gửi"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send"
+          }
+        }
+      }
+    },
+    "artifact.chart.hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mỗi dòng sau tiêu đề có dạng Nhãn,Giá trị."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each line after the header uses Label,Value."
+          }
+        }
+      }
+    },
+    "artifact.comments" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bình luận"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comments"
+          }
+        }
+      }
+    },
+    "artifact.comments.local" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bình luận nhiều người chưa khả dụng. Artifact này chỉ lưu trên thiết bị."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Multi-user comments are unavailable. This Artifact stays on this device."
+          }
+        }
+      }
+    },
+    "artifact.history" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lịch sử phiên bản"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version History"
+          }
+        }
+      }
+    },
+    "artifact.history.local" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ lần sửa gần nhất được lưu trên thiết bị. Lịch sử đầy đủ chưa khả dụng."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only the latest edit is stored on this device. Full history is unavailable."
+          }
+        }
+      }
+    },
+    "artifact.history.updated" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lần sửa gần nhất"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last updated"
+          }
+        }
+      }
+    },
+    "artifact.image.hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thêm ảnh trong trình sửa."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add an image in the editor."
+          }
+        }
+      }
+    },
+    "artifact.kind.chart" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biểu đồ"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chart"
+          }
+        }
+      }
+    },
+    "artifact.kind.document" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tài liệu"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Document"
+          }
+        }
+      }
+    },
+    "artifact.kind.image" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ảnh"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image"
+          }
+        }
+      }
+    },
+    "artifact.kind.sheet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bảng"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sheet"
+          }
+        }
+      }
+    },
+    "artifact.kind.slide" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trang chiếu"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slide"
+          }
+        }
+      }
+    },
+    "artifact.open" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open"
+          }
+        }
+      }
+    },
+    "artifact.openBrowser" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở trong trình duyệt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in Browser"
+          }
+        }
+      }
+    },
+    "artifact.owner.you" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bạn"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You"
+          }
+        }
+      }
+    },
+    "artifact.share" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chia sẻ"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share"
+          }
+        }
+      }
+    },
+    "artifact.share.export" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xuất"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export"
+          }
+        }
+      }
+    },
+    "artifact.share.invite" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mời chưa khả dụng"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invites are unavailable"
+          }
+        }
+      }
+    },
+    "artifact.share.onlyYou" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ bạn"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only you"
+          }
+        }
+      }
+    },
+    "artifact.share.owner" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chủ sở hữu"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Owner"
+          }
+        }
+      }
+    },
+    "artifact.share.privateLink" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sao chép liên kết riêng tư"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy private link"
+          }
+        }
+      }
+    },
+    "artifact.share.privateUnavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liên kết riêng tư chưa khả dụng. Không có dữ liệu nào được gửi đi."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Private links are unavailable. No data is sent."
+          }
+        }
+      }
+    },
+    "artifact.share.visibility" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ bạn"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only you"
+          }
+        }
+      }
+    },
+    "artifact.slide.next" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trang sau"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next slide"
+          }
+        }
+      }
+    },
+    "artifact.slide.previous" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trang trước"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous slide"
+          }
+        }
+      }
+    },
+    "artifact.summary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tóm tắt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Summary"
+          }
+        }
+      }
+    },
+    "artifact.tab.default" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab 1"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab 1"
+          }
+        }
+      }
+    },
+    "artifact.tab.menu" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab"
+          }
+        }
+      }
+    },
+    "artifact.tab.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tên tab"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab name"
+          }
+        }
+      }
+    },
+    "artifact.tab.new" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thẻ mới…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Tab…"
+          }
+        }
+      }
+    },
+    "artifact.tabs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabs"
+          }
+        }
+      }
+    },
+    "auth.consent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you don't have a Tallylane account yet, continuing creates one."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nếu chưa có tài khoản Tallylane, tài khoản sẽ được tạo khi bạn tiếp tục."
+          }
+        }
+      }
+    },
+    "auth.error.failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't sign in. Please try again."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thể đăng nhập. Hãy thử lại."
+          }
+        }
+      }
+    },
+    "auth.error.notConfigured" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This app build has no server configured."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bản ứng dụng này chưa được cấu hình máy chủ."
+          }
+        }
+      }
+    },
+    "auth.google" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue with Google"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiếp tục với Google"
+          }
+        }
+      }
+    },
+    "auth.intro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to see and track your spending. A network connection is required."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đăng nhập để xem và theo dõi chi tiêu của bạn. Cần có kết nối mạng."
+          }
+        }
+      }
+    },
+    "auth.offline.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tallylane needs a network connection. Reconnect to continue."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tallylane cần mạng để hoạt động. Hãy kết nối lại để tiếp tục."
+          }
+        }
+      }
+    },
+    "auth.offline.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No network connection"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không có kết nối mạng"
+          }
+        }
+      }
+    },
+    "auth.signOut" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign out"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đăng xuất"
+          }
+        }
+      }
+    },
+    "automation.review.actions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hành động được phép"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allowed actions"
+          }
+        }
+      }
+    },
+    "automation.review.later" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Để sau"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Later"
+          }
+        }
+      }
+    },
+    "automation.review.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tên"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        }
+      }
+    },
+    "automation.review.schedule" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lịch chạy"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schedule"
+          }
+        }
+      }
+    },
+    "automation.review.sources" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nguồn dữ liệu"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sources"
+          }
+        }
+      }
+    },
+    "chat.automation.mode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tự động hóa"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automation"
+          }
+        }
+      }
+    },
+    "chat.deeplink.unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mục này không còn khả dụng"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This item is no longer available"
+          }
+        }
+      }
+    },
+    "chat.file.failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thể đính kèm tệp."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not attach the file."
+          }
+        }
+      }
+    },
+    "chat.file.local" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tệp chỉ nằm trên máy này."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file stays on this device."
+          }
+        }
+      }
+    },
+    "chat.plus.automation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tự động hóa"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automation"
+          }
+        }
+      }
+    },
+    "chat.plus.connectors" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trình kết nối"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectors"
+          }
+        }
+      }
+    },
+    "chat.plus.file" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tệp"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File"
+          }
+        }
+      }
+    },
+    "chat.plus.menu" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thêm"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        }
+      }
+    },
+    "chat.plus.skills" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skills"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skills"
+          }
+        }
+      }
+    },
+    "chat.thread.back" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quay lại"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back"
+          }
+        }
+      }
+    },
+    "chat.thread.cancelled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã hủy"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelled"
+          }
+        }
+      }
+    },
+    "chat.thread.done" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xong"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        }
+      }
+    },
+    "chat.thread.failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không hoàn thành"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Failed"
+          }
+        }
+      }
+    },
+    "chat.thread.progress" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiến độ"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Progress"
+          }
+        }
+      }
+    },
+    "chat.thread.ready" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sẵn sàng xem"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ready for review"
+          }
+        }
+      }
+    },
+    "chat.thread.reply" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trả lời luồng…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reply to thread…"
+          }
+        }
+      }
+    },
+    "chat.thread.scriptedSummary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luồng đã hoàn tất. Chi tiết vẫn nằm trong luồng."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The thread finished. Details stay in the thread."
+          }
+        }
+      }
+    },
+    "chat.thread.summary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tóm tắt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Summary"
+          }
+        }
+      }
+    },
+    "chat.thread.waiting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chờ bạn"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for you"
+          }
+        }
+      }
+    },
+    "chat.thread.working" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang làm"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Working"
+          }
+        }
+      }
+    },
+    "chat.threads.empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có luồng"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No threads yet"
+          }
+        }
+      }
+    },
+    "chat.threads.list" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luồng"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Threads"
+          }
+        }
+      }
+    },
+    "chat.welcome.step.1" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bước 1"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step 1"
+          }
+        }
+      }
+    },
+    "chat.welcome.step.2" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bước 2"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step 2"
+          }
+        }
+      }
+    },
+    "chat.welcome.step.3" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bước 3"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step 3"
+          }
+        }
+      }
+    },
+    "chat.welcome.tools" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Công cụ hôm nay"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today's tools"
+          }
+        }
+      }
+    },
+    "chat.welcome.tools.detail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Theo trạng thái phiên hiện tại"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Based on this session"
+          }
+        }
+      }
+    },
+    "connector.consent.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tallylane liên kết qua máy chủ của mình. Với Google, bạn sẽ được chuyển tới trang đồng ý của Google để cấp quyền chỉ đọc."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tallylane links through its own server. For Google, you will be redirected to Google's consent page to grant read-only access."
+          }
+        }
+      }
+    },
+    "connector.consent.continue" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiếp tục"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue"
+          }
+        }
+      }
+    },
+    "connector.consent.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liên kết trình kết nối?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link this connector?"
+          }
+        }
+      }
+    },
+    "connector.context7" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Context7"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Context7"
+          }
+        }
+      }
+    },
+    "connector.error" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thể cập nhật trình kết nối."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not update the connector."
+          }
+        }
+      }
+    },
+    "connector.google-calendar" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Calendar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Calendar"
+          }
+        }
+      }
+    },
+    "connector.google-drive" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive"
+          }
+        }
+      }
+    },
+    "connector.revoke.action" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gỡ liên kết"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlink"
+          }
+        }
+      }
+    },
+    "connector.revoke.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tallylane sẽ yêu cầu máy chủ gỡ liên kết. Skill của trình kết nối này sẽ không còn khả dụng."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tallylane will ask its server to unlink this connector. Skills from it will no longer be available."
+          }
+        }
+      }
+    },
+    "connector.revoke.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gỡ liên kết trình kết nối?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlink this connector?"
+          }
+        }
+      }
+    },
+    "connector.status.linked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã liên kết"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linked"
+          }
+        }
+      }
+    },
+    "connector.status.server" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liên kết đi qua máy chủ Tallylane. Không có khóa trên máy này."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linking goes through the Tallylane server. No provider key is stored on this device."
+          }
+        }
+      }
+    },
+    "connector.status.signedOut" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cần phiên đăng nhập để liên kết."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in is required before linking."
+          }
+        }
+      }
+    },
+    "connector.status.unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa khả dụng"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unavailable"
+          }
+        }
+      }
+    },
+    "connector.status.unlinked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa liên kết"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not linked"
+          }
+        }
+      }
+    },
+    "personal.error.full" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your storage is full. Delete something and try again."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã hết dung lượng lưu trữ. Hãy xóa bớt rồi thử lại."
+          }
+        }
+      }
+    },
+    "server.error.quotaExceeded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your storage is full. Delete something and try again."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã hết dung lượng lưu trữ. Hãy xóa bớt rồi thử lại."
+          }
+        }
+      }
+    },
+    "settings.account.unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not load your account. Try again."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không tải được tài khoản. Hãy thử lại."
+          }
+        }
+      }
+    },
+    "settings.connectors" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trình kết nối"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectors"
+          }
+        }
+      }
+    },
+    "settings.sync.local" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ trên thiết bị"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On this device"
+          }
+        }
+      }
+    },
+    "entry.photo.alreadyReviewed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ảnh này đã được ghi nhận."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This image has already been recorded."
+          }
+        }
+      }
+    },
+    "skill.list.empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có skill nào từ trình kết nối đã liên kết."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No skills are available from a linked connector."
+          }
+        }
+      }
+    },
+    "sync.status.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bản mẫu không kết nối nhà cung cấp đồng bộ nào và không có lần đồng bộ thành công nào để hiển thị."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This sample has no sync provider connected and no successful sync to show."
+          }
+        }
+      }
+    },
+    "sync.status.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trạng thái đồng bộ"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync status"
+          }
+        }
+      }
+    },
+    "artifact.change.openEditor": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Mở trình sửa"}}, "en": {"stringUnit": {"state": "translated", "value": "Open Editor"}}}}
   },
   "version" : "1.0"
 }

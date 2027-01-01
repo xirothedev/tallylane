@@ -1,5 +1,7 @@
 # Local-only ledger repository foundation
 
+Retired on 2027-01-01 by [ADR 0029](0029-require-sign-in-and-network.md): the local ledger is removed and transactions are kept on the server.
+
 ## Decision
 
 Use GRDB.swift 7.12.1, pinned to its exact release, for the first local SQLite ledger repository. GRDB is MIT-licensed and supports the target iOS version. Its synchronous database queue groups the current record and revision writes into one SQLite transaction. The repository is not connected to the UI or real user data.

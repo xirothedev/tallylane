@@ -93,6 +93,63 @@
       XCTAssertEqual(json["baseRevision"] as? Int, 2)
     }
 
+    func testListReadsEveryPageAndSortsNewestFirst() async throws {
+      let older = try XCTUnwrap(UUID(uuidString: "33333333-3333-4333-8333-333333333333"))
+      let newer = try XCTUnwrap(UUID(uuidString: "44444444-4444-4444-8444-444444444444"))
+      let transport = ServerAccountDataStubTransport { request in
+        let following = request.url?.query?.contains("cursor=") == true
+        var record = self.accountDataRecordJSON(id: following ? newer : older)
+        if following {
+          record = record.replacingOccurrences(of: "T12:00:00", with: "T13:00:00")
+        }
+        let next = following ? "null" : "\"\(older.uuidString.lowercased())\""
+        return (200, Data(#"{"records":[\#(record)],"next":\#(next)}"#.utf8))
+      }
+
+      let records = try await accountDataClient(transport).list(kind: .work)
+
+      XCTAssertEqual(records.map(\.id), [newer, older])
+    }
+
+    func testListStopsAfterASinglePage() async throws {
+      let id = try XCTUnwrap(UUID(uuidString: "33333333-3333-4333-8333-333333333333"))
+      let transport = ServerAccountDataStubTransport { _ in
+        (200, Data(#"{"records":[\#(self.accountDataRecordJSON(id: id))],"next":null}"#.utf8))
+      }
+
+      let records = try await accountDataClient(transport).list()
+
+      XCTAssertEqual(records.map(\.id), [id])
+    }
+
+    func testFullAccountIsReportedAsQuotaExceeded() async throws {
+      let transport = ServerAccountDataStubTransport { _ in
+        (403, Data(#"{"code":"QUOTA_EXCEEDED","message":"full","requestId":"1"}"#.utf8))
+      }
+
+      do {
+        _ = try await accountDataClient(transport).create(kind: .work, payload: [:])
+        XCTFail("A full account must not accept the record")
+      } catch {
+        XCTAssertEqual(error as? ServerAPIError, .quotaExceeded)
+        XCTAssertEqual(ServerRequestError(error).messageKey, "server.error.quotaExceeded")
+      }
+    }
+  }
+
+  extension ServerAccountDataClientTests {
+    private func accountDataClient(
+      _ transport: ServerAccountDataStubTransport
+    ) -> AccountDataAPIClient {
+      AccountDataAPIClient(
+        api: ServerAPIClient(
+          baseURL: ServerAccountDataTestSupport.baseURL,
+          tokens: ServerAccountDataStaticTokens("test-token"),
+          transport: transport
+        )
+      )
+    }
+
     private func handleSepayRequest(
       _ request: URLRequest,
       connectionID: UUID,

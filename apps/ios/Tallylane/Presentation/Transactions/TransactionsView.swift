@@ -6,64 +6,60 @@ struct TransactionsView: View {
   @Environment(\.locale) private var locale
   @Environment(SepayAccountModel.self) private var server
   @State private var selectedServerTransaction: SepayTransaction?
-  #if DEBUG
-    var recorded: [SyntheticManualEntry.Record] = []
-    var drafts: [SyntheticManualEntry.DraftRecord] = []
-    var ledgerUnavailable = false
-    var onOpenDraft: ((UUID) -> Void)?
-  #endif
+  var recorded: [ManualEntry.Record] = []
+  var drafts: [ManualEntry.DraftRecord] = []
+  var ledgerUnavailable = false
+  var onOpenDraft: ((UUID) -> Void)?
 
   var body: some View {
     List {
-      #if DEBUG
-        if ledgerUnavailable {
-          CompactRow(symbol: "exclamationmark.triangle", symbolColor: PrototypeTheme.warning) {
-            Text("ledger.unavailable").font(.subheadline)
-          }
-          .modifier(CollectionRowStyle())
+      if ledgerUnavailable {
+        CompactRow(symbol: "exclamationmark.triangle", symbolColor: PrototypeTheme.warning) {
+          Text("ledger.unavailable").font(.subheadline)
         }
-        if !drafts.isEmpty, let onOpenDraft {
-          Section {
-            ForEach(drafts) { entry in
-              Button {
-                onOpenDraft(entry.id)
-              } label: {
-                CompactRow(
-                  symbol: "doc.badge.clock", symbolColor: PrototypeTheme.accent,
-                  showsDisclosure: true
-                ) {
-                  VStack(alignment: .leading, spacing: Metrics.gapTight) {
-                    Text("entry.drafts.inbox.item").font(.subheadline.weight(.semibold))
-                    Text(
-                      verbatim: entry.draft.note.isEmpty ? entry.draft.amountText : entry.draft.note
-                    )
-                    .font(.footnote).foregroundStyle(PrototypeTheme.secondaryText)
-                    .modifier(CompactRowText())
-                  }
+        .modifier(CollectionRowStyle())
+      }
+      if !drafts.isEmpty, let onOpenDraft {
+        Section {
+          ForEach(drafts) { entry in
+            Button {
+              onOpenDraft(entry.id)
+            } label: {
+              CompactRow(
+                symbol: "doc.badge.clock", symbolColor: PrototypeTheme.accent,
+                showsDisclosure: true
+              ) {
+                VStack(alignment: .leading, spacing: Metrics.gapTight) {
+                  Text("entry.drafts.inbox.item").font(.subheadline.weight(.semibold))
+                  Text(
+                    verbatim: entry.draft.note.isEmpty ? entry.draft.amountText : entry.draft.note
+                  )
+                  .font(.footnote).foregroundStyle(PrototypeTheme.secondaryText)
+                  .modifier(CompactRowText())
                 }
               }
-              .buttonStyle(.plain)
-              .modifier(CollectionRowStyle())
-              .accessibilityIdentifier("transactions.draft.\(entry.id)")
             }
-          } header: {
-            CollectionSectionTitle(title: "entry.drafts.inbox.title")
+            .buttonStyle(.plain)
+            .modifier(CollectionRowStyle())
+            .accessibilityIdentifier("transactions.draft.\(entry.id)")
           }
+        } header: {
+          CollectionSectionTitle(title: "entry.drafts.inbox.title")
         }
-        if !recorded.isEmpty {
-          Section {
-            ForEach(recorded) { record in
-              NavigationLink(value: PrototypeRoute.recordedTransaction(record.id)) {
-                RecordedTransactionRow(record: record, showsDisclosure: true)
-              }
-              .modifier(CollectionRowStyle())
-              .accessibilityIdentifier("transactions.recorded.\(record.id)")
+      }
+      if !recorded.isEmpty {
+        Section {
+          ForEach(recorded) { record in
+            NavigationLink(value: PrototypeRoute.recordedTransaction(record.id)) {
+              RecordedTransactionRow(record: record, showsDisclosure: true)
             }
-          } header: {
-            CollectionSectionTitle(title: "transactions.recorded")
+            .modifier(CollectionRowStyle())
+            .accessibilityIdentifier("transactions.recorded.\(record.id)")
           }
+        } header: {
+          CollectionSectionTitle(title: "transactions.recorded")
         }
-      #endif
+      }
       if showsServerSection { serverSections }
       if showsEmptyState {
         ContentUnavailableView(
@@ -118,9 +114,7 @@ struct TransactionsView: View {
   }
 
   private var showsEmptyState: Bool {
-    #if DEBUG
-      if !drafts.isEmpty || !recorded.isEmpty { return false }
-    #endif
+    if !drafts.isEmpty || !recorded.isEmpty { return false }
     return !showsServerSection && store.sources.isEmpty
   }
 
@@ -239,33 +233,31 @@ struct PendingReviewRow: View {
   }
 }
 
-#if DEBUG
-  private struct RecordedTransactionRow: View {
-    let record: SyntheticManualEntry.Record
-    var showsDisclosure = false
-    @Environment(\.locale) private var locale
+private struct RecordedTransactionRow: View {
+  let record: ManualEntry.Record
+  var showsDisclosure = false
+  @Environment(\.locale) private var locale
 
-    var body: some View {
-      TransactionRow(
-        title: Text(verbatim: record.displayTitle(locale: locale)),
-        date: Text(verbatim: record.draft.dateText(locale: locale)),
-        amount: Text(verbatim: record.signedAmount(locale: locale)),
-        inflow: record.value.direction == .inflow,
-        showsDisclosure: showsDisclosure)
-    }
+  var body: some View {
+    TransactionRow(
+      title: Text(verbatim: record.displayTitle(locale: locale)),
+      date: Text(verbatim: record.draft.dateText(locale: locale)),
+      amount: Text(verbatim: record.signedAmount(locale: locale)),
+      inflow: record.value.direction == .inflow,
+      showsDisclosure: showsDisclosure)
+  }
+}
+
+extension ManualEntry.Record {
+  func displayTitle(locale: Locale) -> String {
+    if !draft.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return draft.note }
+    return locale.appString(
+      String.LocalizationValue("entry.direction." + draft.direction.rawValue))
   }
 
-  extension SyntheticManualEntry.Record {
-    func displayTitle(locale: Locale) -> String {
-      if !draft.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return draft.note }
-      return locale.appString(
-        String.LocalizationValue("entry.direction." + draft.direction.rawValue))
-    }
-
-    func signedAmount(locale: Locale) -> String {
-      MinorUnitText.signed(
-        minorUnits: value.minorUnits, inflow: value.direction == .inflow,
-        currencyCode: value.currencyCode, locale: locale)
-    }
+  func signedAmount(locale: Locale) -> String {
+    MinorUnitText.signed(
+      minorUnits: value.minorUnits, inflow: value.direction == .inflow,
+      currencyCode: value.currencyCode, locale: locale)
   }
-#endif
+}

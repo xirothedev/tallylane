@@ -83,6 +83,7 @@ nonisolated struct AccountDataRecord: Identifiable, Codable, Equatable, Sendable
 
 nonisolated struct AccountDataRecordList: Decodable, Equatable, Sendable {
   let records: [AccountDataRecord]
+  var next: String?
 }
 
 nonisolated struct AccountDataChange: Decodable, Equatable, Sendable {
@@ -93,21 +94,34 @@ nonisolated struct AccountDataChange: Decodable, Equatable, Sendable {
 nonisolated struct AccountDataFeed: Decodable, Equatable, Sendable {
   let changes: [AccountDataChange]
   let next: String?
+  /// Absent from servers that only ever ended a feed with a short page.
+  var hasMore: Bool?
 }
 
 /// Authenticated client for Server account data (Work/Inbox/Chat/Automation/Memory/Artifact).
 nonisolated struct AccountDataAPIClient: Sendable {
   let api: ServerAPIClient
 
+  /// Every record, read page by page, most recently updated first.
   func list(kind: AccountDataType? = nil) async throws -> [AccountDataRecord] {
-    let query = kind.map { [URLQueryItem(name: "kind", value: $0.rawValue)] } ?? []
-    let response = try await api.decode(
-      AccountDataRecordList.self,
-      method: "GET",
-      path: "v1/me/account-data",
-      queryItems: query
-    )
-    return response.records
+    let base = kind.map { [URLQueryItem(name: "kind", value: $0.rawValue)] } ?? []
+    var records: [AccountDataRecord] = []
+    var cursor: String?
+    repeat {
+      let response = try await api.decode(
+        AccountDataRecordList.self,
+        method: "GET",
+        path: "v1/me/account-data",
+        queryItems: base + (cursor.map { [URLQueryItem(name: "cursor", value: $0)] } ?? [])
+      )
+      records += response.records
+      // A cursor that does not move would never end.
+      if let next = response.next, next == cursor { throw ServerAPIError.invalidResponse }
+      cursor = response.next
+    } while cursor != nil
+    return records.sorted {
+      ($0.updatedAt, $1.id.uuidString) > ($1.updatedAt, $0.id.uuidString)
+    }
   }
 
   func feed(

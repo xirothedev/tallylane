@@ -1,4 +1,3 @@
-import AppIntents
 import SwiftUI
 
 @main
@@ -10,7 +9,7 @@ struct TallylaneApp: App {
   private var language: AppLanguage = .system
 
   init() {
-    TallylaneShortcuts.updateAppShortcutParameters()
+    RetiredNotificationCaptures.remove()
     DocumentPreviewCache.clearAbandonedPreviews()
   }
 
@@ -19,16 +18,16 @@ struct TallylaneApp: App {
       Group {
         #if DEBUG
           if ProcessInfo.processInfo.arguments.contains("--synthetic-manual-entry") {
-            SyntheticManualEntryView()
+            ManualEntryView()
           } else if ProcessInfo.processInfo.arguments.contains("--synthetic-forecast-landing") {
             SyntheticForecastLandingView()
           } else if ProcessInfo.processInfo.arguments.contains("--synthetic-forecast") {
             SyntheticForecastPreviewView()
           } else {
-            AppShell()
+            gatedShell
           }
         #else
-          AppShell()
+          gatedShell
         #endif
       }
       .environment(diagnostics)
@@ -36,6 +35,14 @@ struct TallylaneApp: App {
       .onServerCacheInvalidated { sepay.resetAfterCacheInvalidation() }
       .environment(\.appLanguage, $language)
       .environment(\.locale, language.locale(following: systemLocale))
+    }
+  }
+
+  @ViewBuilder private var gatedShell: some View {
+    if AccessGatePolicy.isRequired {
+      AccessGate { AppShell() }
+    } else {
+      AppShell()
     }
   }
 }

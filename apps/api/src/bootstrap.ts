@@ -1,11 +1,11 @@
 import "reflect-metadata";
+import { DEFAULT_BODY_LIMIT, jsonUnder, LARGER_BODY_LIMITS } from "./http/body-limits.js";
 import { StandardSchemaValidationPipe } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { NodeAdapter } from "@nestjs/platform-node";
 import { AppModule } from "./app.module.js";
 import { readConfiguration, type ApiClock } from "./configuration.js";
 import { ApiErrorFilter } from "./http/api-error.filter.js";
-import { DEFAULT_BODY_LIMIT, LARGER_BODY_LIMITS, jsonUnder } from "./http/body-limits.js";
 import { configureSwagger } from "./http/swagger.js";
 
 import type { SyntheticCleanup } from "./deletion/deletion-worker.js";

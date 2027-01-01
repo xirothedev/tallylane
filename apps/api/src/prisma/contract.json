@@ -4,6 +4,10 @@
   "target": "postgres",
   "profileHash": "920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7",
   "roots": {
+    "AccountAttachment": {
+      "model": "AccountAttachment",
+      "namespace": "public"
+    },
     "AccountDataChange": {
       "model": "AccountDataChange",
       "namespace": "public"
@@ -54,6 +58,10 @@
     },
     "LedgerTransaction": {
       "model": "LedgerTransaction",
+      "namespace": "public"
+    },
+    "ManualTransaction": {
+      "model": "ManualTransaction",
       "namespace": "public"
     },
     "OperationsIncident": {
@@ -113,6 +121,83 @@
     "namespaces": {
       "public": {
         "models": {
+          "AccountAttachment": {
+            "fields": {
+              "accountId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "attachmentId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "contents": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "account": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": ["accountId"],
+                  "targetFields": ["id"]
+                },
+                "to": {
+                  "model": "AppAccount",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "accountId": {
+                  "column": "accountId"
+                },
+                "attachmentId": {
+                  "column": "attachmentId"
+                },
+                "contents": {
+                  "column": "contents"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                }
+              },
+              "namespaceId": "public",
+              "table": "AccountAttachment"
+            }
+          },
           "AccountDataChange": {
             "fields": {
               "accountId": {
@@ -386,6 +471,17 @@
               }
             },
             "relations": {
+              "accountAttachments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": ["id"],
+                  "targetFields": ["accountId"]
+                },
+                "to": {
+                  "model": "AccountAttachment",
+                  "namespace": "public"
+                }
+              },
               "accountDataChanges": {
                 "cardinality": "1:N",
                 "on": {
@@ -450,6 +546,17 @@
                 },
                 "to": {
                   "model": "LedgerTransaction",
+                  "namespace": "public"
+                }
+              },
+              "manualTransactions": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": ["id"],
+                  "targetFields": ["accountId"]
+                },
+                "to": {
+                  "model": "ManualTransaction",
                   "namespace": "public"
                 }
               },
@@ -1741,6 +1848,116 @@
               },
               "namespaceId": "public",
               "table": "LedgerTransaction"
+            }
+          },
+          "ManualTransaction": {
+            "fields": {
+              "accountId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "entry": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/jsonb@1",
+                  "kind": "scalar"
+                }
+              },
+              "history": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/jsonb@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "revision": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "transactionId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              }
+            },
+            "relations": {
+              "account": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": ["accountId"],
+                  "targetFields": ["id"]
+                },
+                "to": {
+                  "model": "AppAccount",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "accountId": {
+                  "column": "accountId"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "entry": {
+                  "column": "entry"
+                },
+                "history": {
+                  "column": "history"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "revision": {
+                  "column": "revision"
+                },
+                "transactionId": {
+                  "column": "transactionId"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "ManualTransaction"
             }
           },
           "OperationsIncident": {
@@ -3146,6 +3363,79 @@
             }
           },
           "table": {
+            "AccountAttachment": {
+              "columns": {
+                "accountId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "attachmentId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "contents": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "AccountAttachment_accountId_idx"
+                  },
+                  "name": "AccountAttachment_accountId_fkey",
+                  "onDelete": "cascade",
+                  "onUpdate": "cascade",
+                  "source": {
+                    "columns": ["accountId"],
+                    "namespaceId": "public",
+                    "tableName": "AccountAttachment"
+                  },
+                  "target": {
+                    "columns": ["id"],
+                    "namespaceId": "public",
+                    "tableName": "AppAccount"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": ["accountId", "attachmentId"],
+                  "name": "AccountAttachment_accountId_attachmentId_key",
+                  "unique": true
+                },
+                {
+                  "columns": ["accountId"],
+                  "name": "AccountAttachment_accountId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": ["id"],
+                "name": "AccountAttachment_pkey"
+              },
+              "uniques": []
+            },
             "AccountDataChange": {
               "checks": [
                 {
@@ -4540,6 +4830,100 @@
               },
               "uniques": []
             },
+            "ManualTransaction": {
+              "checks": [
+                {
+                  "expression": "revision > 0",
+                  "name": "manual_transaction_revision_positive_011293d4",
+                  "prefix": "manual_transaction_revision_positive"
+                }
+              ],
+              "columns": {
+                "accountId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "entry": {
+                  "codecId": "pg/jsonb@1",
+                  "dataType": "pg/jsonb",
+                  "nullable": false
+                },
+                "history": {
+                  "codecId": "pg/jsonb@1",
+                  "dataType": "pg/jsonb",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "revision": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "transactionId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "ManualTransaction_accountId_idx"
+                  },
+                  "name": "ManualTransaction_accountId_fkey",
+                  "onDelete": "cascade",
+                  "onUpdate": "cascade",
+                  "source": {
+                    "columns": ["accountId"],
+                    "namespaceId": "public",
+                    "tableName": "ManualTransaction"
+                  },
+                  "target": {
+                    "columns": ["id"],
+                    "namespaceId": "public",
+                    "tableName": "AppAccount"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": ["accountId"],
+                  "name": "ManualTransaction_accountId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": ["accountId", "transactionId"],
+                  "name": "ManualTransaction_accountId_transactionId_key",
+                  "unique": true
+                }
+              ],
+              "primaryKey": {
+                "columns": ["id"],
+                "name": "ManualTransaction_pkey"
+              },
+              "uniques": []
+            },
             "OperationsIncident": {
               "checks": [
                 {
@@ -5835,12 +6219,37 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "23b15285805aa8a3fea0b1b574ff92866a44344c22641ba1f2ffc5602862d751"
+    "storageHash": "962303fc5d3b73db5751826a120ffa2493025720c5c92647b443d3e8e8b71f83"
   },
   "execution": {
-    "executionHash": "c4807f1fb1fa561637e35385280e7e3d0c1f60119cbcb88ac8d956a6f9018070",
+    "executionHash": "a09f3df597704b7b5ad0f0c951b379475e280e74fbb8054935af92bf0b794977",
     "mutations": {
       "defaults": [
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "AccountAttachment",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "AccountAttachment",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
         {
           "onCreate": {
             "id": "timestampNow",
@@ -5989,6 +6398,17 @@
           },
           "ref": {
             "entry": "LedgerTransaction",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "ManualTransaction",
             "field": "id",
             "namespace": "public"
           }

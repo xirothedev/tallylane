@@ -223,7 +223,7 @@ A supported interactive item presented independently in a **Chat conversation** 
 _Avoid_: An ordinary user message, an independently created application feature, an Artifact
 
 **Thread binding**:
-A lookup association between an **Agent thread** and an external item such as a **Work** item or **Inbox item**, up to three items of each kind, giving access in both directions and supplying the thread's default context.
+A lookup association between an **Agent thread** and an external item such as a **Work** item or **Inbox item**, up to three items of each kind, giving access in both directions and supplying the thread's default context. Removing or replacing that context does not remove the lookup. If the bound item is deleted, the binding remains as an unavailable reference.
 _Avoid_: Context attachment, copy, ownership
 
 **Deep link**:
@@ -294,17 +294,13 @@ _Avoid_: Privacy policy, legal consent
 
 ### Connections to other apps
 
-**Shortcut setup test**:
-A user-initiated test of a Shortcuts-to-Tallylane connection whose result reports the observed test, not a guarantee of future execution.
-_Avoid_: Proof that an automation will always run
-
 **Payment handoff**:
 A user-initiated transfer of payment information to a supported financial app where the user reviews and authorizes any payment.
 _Avoid_: Tallylane payment, automatic money transfer
 
 **Bank connection**:
 A direct data link to a **Spending account** provided through an official bank API or a licensed aggregator under a contract Tallylane controls.
-_Avoid_: Notification capture, Shortcuts import, Connector
+_Avoid_: Connector
 
 **Bank Hub**:
 A modeled SePay partner flow, incoming-only and feature-flagged, that stays disabled and unverified until contract terms/coverage and legal/security review are verified. No per-bank incoming-only coverage is verified yet. It does not imply direct bank credentials or an enabled provider.
@@ -325,11 +321,3 @@ _Avoid_: Free-form bank name match
 **Connector**:
 A user-authorized link between Tallylane and an external service or MCP server, used only within the scope the user approves.
 _Avoid_: Bank connection, Automation, Import source
-
-**Notification capture**:
-An **Import source** that receives another app's notification text through a user-configured Shortcuts automation.
-_Avoid_: Bank connection, reading notifications directly
-
-**Pending capture**:
-A forwarded notification kept as evidence while it awaits review or dismissal.
-_Avoid_: Transaction draft, confirmed Transaction

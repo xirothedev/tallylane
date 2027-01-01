@@ -98,33 +98,21 @@ extension AppShell {
   }
 
   @ViewBuilder func searchDestination(wide: Bool) -> some View {
-    #if DEBUG
-      SearchView(
-        query: $searchQuery, path: $searchPath, focus: $searchFocused,
-        onExit: isRegularWidth ? nil : { selectDestination(searchReturnDestination) },
-        onOpenAgent: isRegularWidth ? nil : { openCompactAgent() },
-        detail: { routeContent($0, wide: false) }, recorded: recordedTransactions,
-        drafts: transactionDrafts, onOpenDraft: openDraft)
-    #else
-      SearchView(
-        query: $searchQuery, path: $searchPath, focus: $searchFocused,
-        onExit: isRegularWidth ? nil : { selectDestination(searchReturnDestination) },
-        onOpenAgent: isRegularWidth ? nil : { openCompactAgent() },
-        detail: { routeContent($0, wide: false) })
-    #endif
+    SearchView(
+      query: $searchQuery, path: $searchPath, focus: $searchFocused,
+      onExit: isRegularWidth ? nil : { selectDestination(searchReturnDestination) },
+      onOpenAgent: isRegularWidth ? nil : { openCompactAgent() },
+      detail: { routeContent($0, wide: false) }, recorded: recordedTransactions,
+      drafts: transactionDrafts, editorStore: draftStore,
+      onChange: { draftsRevision += 1 }, onOpenDraft: openDraft)
   }
 
   var transactionsDestination: some View {
     NavigationStack(path: $transactionsPath) {
-      Group {
-        #if DEBUG
-          TransactionsView(
-            recorded: recordedTransactions, drafts: transactionDrafts,
-            ledgerUnavailable: draftStore.unavailable, onOpenDraft: openDraft)
-        #else
-          TransactionsView()
-        #endif
-      }
+      TransactionsView(
+        recorded: recordedTransactions, drafts: transactionDrafts,
+        ledgerUnavailable: draftStore.unavailable, onOpenDraft: openDraft
+      )
       .toolbar { rootActions }
       .navigationDestination(for: PrototypeRoute.self) { route in
         routeContent(route, wide: false)

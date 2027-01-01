@@ -104,7 +104,7 @@ final class AccountDataSyncModel {
       let page = try await client.feed(cursor: current, kind: nil, limit: 100)
       collected += page.changes
       if let next = page.next { current = next }
-      if page.next == nil || page.changes.count < 100 {
+      if page.next == nil || !(page.hasMore ?? (page.changes.count >= 100)) {
         return .init(changes: collected, cursor: current ?? Self.initialCursor, drained: true)
       }
     }

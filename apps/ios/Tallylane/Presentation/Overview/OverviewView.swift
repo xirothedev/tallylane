@@ -6,7 +6,7 @@ import TallylanePrototype
 /// Without a server it shows labelled sample data.
 struct OverviewView: View {
   #if DEBUG
-    var recorded: [SyntheticManualEntry.Record] = []
+    var recorded: [ManualEntry.Record] = []
   #endif
   let showTransactions: () -> Void
   let showInbox: () -> Void

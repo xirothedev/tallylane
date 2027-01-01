@@ -62,6 +62,14 @@ describe("API HTTP contract", () => {
     expect(response.headers.get("www-authenticate")).toBe("Bearer");
   });
 
+  it("requires an App session before listing connectors or skills", async () => {
+    for (const path of ["/v1/me/connectors", "/v1/me/skills"]) {
+      const response = await fetch(new URL(path, base));
+      expect(response.status).toBe(401);
+      expect(apiErrorSchema.parse(await response.json()).code).toBe("UNAUTHORIZED");
+    }
+  });
+
   it("maps an unavailable database to a typed identity error", async () => {
     const response = await challenge('{"provider":"apple","intent":"register"}');
     expect(response.status).toBe(503);
@@ -217,19 +225,37 @@ it("validates API_PUBLIC_URL as an origin for webhook delivery", () => {
   }
 });
 
+// A production API also needs every Google sign-in setting.
+const googleSignIn = {
+  GOOGLE_CLIENT_ID: "app-audience.apps.googleusercontent.com",
+  GOOGLE_IOS_CLIENT_ID: "ios-presenter.apps.googleusercontent.com",
+  STAFF_GOOGLE_CLIENT_ID: "staff.apps.googleusercontent.com",
+  STAFF_GOOGLE_CLIENT_SECRET: "synthetic-staff-secret",
+  STAFF_GOOGLE_CALLBACK_URL: "https://api.tallylane.test/v1/admin/auth/google/callback",
+};
+
 it("requires API_PUBLIC_URL outside local environments", () => {
   for (const environment of ["staging", "production"] as const) {
-    expect(() => readConfiguration({ API_ENV: environment, DATABASE_URL })).toThrow(
+    const deployed = { API_ENV: environment, DATABASE_URL, ...googleSignIn };
+    expect(() => readConfiguration(deployed)).toThrow(
       "API_PUBLIC_URL is required outside local environments",
     );
     expect(() =>
-      readConfiguration({
-        API_ENV: environment,
-        DATABASE_URL,
-        API_PUBLIC_URL: "https://api.tallylane.test",
-      }),
+      readConfiguration({ ...deployed, API_PUBLIC_URL: "https://api.tallylane.test" }),
     ).not.toThrow();
   }
+});
+
+it.each(Object.keys(googleSignIn))("does not start a production API without %s", (name) => {
+  expect(() =>
+    readConfiguration({
+      API_ENV: "production",
+      DATABASE_URL,
+      API_PUBLIC_URL: "https://api.tallylane.test",
+      ...googleSignIn,
+      [name]: undefined,
+    }),
+  ).toThrow();
 });
 
 it("protects Swagger UI, assets, and both raw document formats", async () => {

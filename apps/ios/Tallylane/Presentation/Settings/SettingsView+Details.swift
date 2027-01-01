@@ -1,4 +1,3 @@
-import Network
 import SwiftUI
 import TallylanePrototype
 
@@ -93,42 +92,47 @@ struct InputAccessibilitySettings: View {
   }
 }
 
+/// The signed-in account as the server reports it.
+nonisolated struct ServerAccountProfile: Decodable {
+  struct Method: Decodable {
+    let provider: String
+  }
+
+  let signInMethods: [Method]
+
+  var methodNames: String {
+    signInMethods.map(\.provider.capitalized).joined(separator: ", ")
+  }
+}
+
 struct AppAccountDetails: View {
-  @Environment(\.locale) private var locale
-  @Binding var profile: AppAccountProfile?
-  @Binding var offline: Bool
+  @Environment(AuthModel.self) private var auth: AuthModel?
+  @State private var profile: ServerAccountProfile?
+  @State private var failed = false
 
   var body: some View {
     List {
       Section {
-        if offline {
-          Label {
-            Text("settings.account.offline")
-          } icon: {
-            PrototypeGlyph(symbol: "wifi.slash")
-              .frame(width: 14, height: 14)
-          }
-          .accessibilityIdentifier("settings.account.offline")
-        } else {
-          LabeledContent(
-            "settings.account.name",
-            value: profile?.displayName ?? locale.appString("settings.account.empty"))
-          LabeledContent(
-            "settings.account.email",
-            value: profile?.email ?? locale.appString("settings.account.empty")
-          )
-          .accessibilityIdentifier("settings.account.email")
+        if let profile {
           LabeledContent("settings.account.signInMethods") {
-            if let profile, !profile.methods.isEmpty {
-              Text(verbatim: profile.methods.map(\.title).joined(separator: ", "))
-            } else {
-              Text("settings.account.signedOut")
-            }
+            Text(verbatim: profile.methodNames)
           }
           .accessibilityIdentifier("settings.account.methods")
+        } else if failed {
+          Text("settings.account.unavailable")
+            .accessibilityIdentifier("settings.account.unavailable")
+        } else {
+          ProgressView()
         }
-      } header: {
-        Text("settings.account.local")
+      }
+      if let auth {
+        Section {
+          Button("auth.signOut", role: .destructive) {
+            PrototypeHaptics.warning()
+            Task { await auth.signOut() }
+          }
+          .accessibilityIdentifier("settings.account.signOut")
+        }
       }
     }
     .groupedListStyle()
@@ -136,7 +140,19 @@ struct AppAccountDetails: View {
     .navigationTitle("settings.account.title")
     .toolbarTitleDisplayMode(.inline)
     .accessibilityIdentifier("settings.account.details")
-    .task { await watchAccountConnectivity($offline) }
+    .task { await load() }
+  }
+
+  private func load() async {
+    guard let api = ServerAPIConfiguration.makeClient() else {
+      failed = true
+      return
+    }
+    do {
+      profile = try await api.decode(ServerAccountProfile.self, method: "GET", path: "v1/me")
+    } catch {
+      failed = true
+    }
   }
 }
 
@@ -205,14 +221,5 @@ extension SettingsView {
         }
       }
     }
-  }
-}
-
-@MainActor
-func watchAccountConnectivity(_ offline: Binding<Bool>) async {
-  let monitor = NWPathMonitor()
-  defer { monitor.cancel() }
-  for await path in monitor {
-    offline.wrappedValue = path.status == .unsatisfied
   }
 }
