@@ -12,7 +12,10 @@ extension PrototypeStore {
       feedbackKey = "draft.missing"
       return
     }
-    work[index].status = .approvedDemo
+    var approved = work[index]
+    approved.status = .approvedDemo
+    guard saveAutomation(approved) else { return }
+    work[index] = approved
     resolveInbox(forWork: id, as: .accepted)
     feedbackKey = nil
   }
@@ -58,11 +61,14 @@ extension PrototypeStore {
       return false
     }
     do { _ = try configuration.schedule() } catch { return false }
-    work[index].customTitle = title
-    if configuration.timing != .existing { work[index].customSchedule = nil }
-    work[index].automation = configuration
-    work[index].sourceIDs = sourceIDs
-    work[index].status = .awaitingApproval
+    var edited = work[index]
+    edited.customTitle = title
+    if configuration.timing != .existing { edited.customSchedule = nil }
+    edited.automation = configuration
+    edited.sourceIDs = sourceIDs
+    edited.status = .awaitingApproval
+    guard saveAutomation(edited) else { return false }
+    work[index] = edited
     feedbackKey = nil
     return true
   }
@@ -111,10 +117,11 @@ extension PrototypeStore {
       return nil
     }
     let id = UUID().uuidString
-    work.insert(
-      .init(
-        id: id, section: .automations, titleKey: "", summaryKey: "",
-        status: .draft, customTitle: title, automation: .init(instructions: instructions)), at: 0)
+    let draft = PrototypeWorkItem(
+      id: id, section: .automations, titleKey: "", summaryKey: "",
+      status: .draft, customTitle: title, automation: .init(instructions: instructions))
+    guard saveAutomation(draft) else { return nil }
+    work.insert(draft, at: 0)
     if let submittedInput { submitAutomationMessage(submittedInput) }
     messages.append(.init(content: .automationDraft(id), attachment: nil))
     return id
@@ -128,9 +135,12 @@ extension PrototypeStore {
     let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
     let schedule = schedule.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !title.isEmpty, !schedule.isEmpty else { return false }
-    work[index].customTitle = String(title.prefix(160))
-    work[index].customSchedule = String(schedule.prefix(300))
-    work[index].status = .awaitingApproval
+    var edited = work[index]
+    edited.customTitle = String(title.prefix(160))
+    edited.customSchedule = String(schedule.prefix(300))
+    edited.status = .awaitingApproval
+    guard saveAutomation(edited) else { return false }
+    work[index] = edited
     feedbackKey = nil
     return true
   }
@@ -143,7 +153,10 @@ extension PrototypeStore {
       feedbackKey = "draft.missing"
       return
     }
-    work[index].status = work[index].status == .paused ? .approvedDemo : .paused
+    var toggled = work[index]
+    toggled.status = toggled.status == .paused ? .approvedDemo : .paused
+    guard saveAutomation(toggled) else { return }
+    work[index] = toggled
     feedbackKey = nil
   }
 

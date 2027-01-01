@@ -257,6 +257,11 @@ public struct PersonalWorkSnapshot: Codable, Sendable {
   /// The snapshot key stays `documents`.
   public internal(set) var documents: [PersonalDocument] = []
 
+  /// Absent in snapshots that earlier builds wrote.
+  var savedAutomations: [PrototypeWorkItem]?
+  /// Automations the user created or changed.
+  public var automations: [PrototypeWorkItem] { savedAutomations ?? [] }
+
   /// Creates a value.
   public init() {}
 
@@ -273,8 +278,9 @@ public struct PersonalWorkSnapshot: Codable, Sendable {
   /// Creates a value from stored entities.
   public init(
     tasks: [PrototypeWorkItem], removedFixtureTaskIDs: Set<String>, projects: [PersonalProject],
-    documents: [PersonalDocument]
+    documents: [PersonalDocument], automations: [PrototypeWorkItem] = []
   ) {
+    savedAutomations = automations.isEmpty ? nil : automations
     self.tasks = tasks
     self.removedFixtureTaskIDs = removedFixtureTaskIDs
     self.projects = projects

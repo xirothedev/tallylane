@@ -162,7 +162,13 @@ extension PrototypeStore {
   @discardableResult
   public func clearPersonalWork() async -> Bool {
     let attachmentIDs = personalWork.documents.flatMap(\.attachments).map(\.id)
-    guard await updatePersonalFiles(.init(), removing: Set(attachmentIDs)) else { return false }
+    // This clears what the confirmation names; Automations are deleted on their own pages.
+    var cleared = PersonalWorkSnapshot()
+    cleared.savedAutomations = personalWork.savedAutomations
+    cleared.removedFixtureTaskIDs = personalWork.removedFixtureTaskIDs.filter { id in
+      PrototypeFixtures.work.contains { $0.id == id && $0.section == .automations }
+    }
+    guard await updatePersonalFiles(cleared, removing: Set(attachmentIDs)) else { return false }
     let fixtureTasks = PrototypeFixtures.work.filter { $0.section == .tasks }
     work.removeAll { $0.section == .tasks }
     if scenario == .samples { work.append(contentsOf: fixtureTasks) }
@@ -190,6 +196,28 @@ extension PrototypeStore {
     task.customSummary = note
     task.savedTaskProperties = properties
     return task
+  }
+
+  /// Keeps an Automation the user created or changed; false when storage refuses the write.
+  func saveAutomation(_ automation: PrototypeWorkItem) -> Bool {
+    var items = personalWork.automations
+    if let index = items.firstIndex(where: { $0.id == automation.id }) {
+      items[index] = automation
+    } else {
+      items.insert(automation, at: 0)
+    }
+    var next = personalWork
+    next.savedAutomations = items
+    return updatePersonalWork(next)
+  }
+
+  func removeAutomation(_ id: String) -> Bool {
+    var next = personalWork
+    next.savedAutomations = personalWork.automations.filter { $0.id != id }
+    if PrototypeFixtures.work.contains(where: { $0.id == id }) {
+      next.removedFixtureTaskIDs.insert(id)
+    }
+    return updatePersonalWork(next)
   }
 
   @discardableResult
@@ -293,19 +321,23 @@ extension PrototypeStore {
     for index in latest.documents.indices {
       latest.documents[index].normalizeArtifactContent()
     }
-    let replacedTaskIDs = Set(personalWork.tasks.map(\.id) + latest.tasks.map(\.id))
+    let previous = personalWork.tasks + personalWork.automations
+    let stored = latest.tasks + latest.automations
+    let replacedIDs = Set((previous + stored).map(\.id))
     work.removeAll {
-      replacedTaskIDs.contains($0.id) || latest.removedFixtureTaskIDs.contains($0.id)
+      replacedIDs.contains($0.id) || latest.removedFixtureTaskIDs.contains($0.id)
     }
     if scenario == .samples {
       let restoredFixtures = PrototypeFixtures.work.filter { fixture in
-        fixture.section == .tasks && !latest.removedFixtureTaskIDs.contains(fixture.id)
-          && !latest.tasks.contains { $0.id == fixture.id }
+        [.tasks, .automations].contains(fixture.section)
+          && !latest.removedFixtureTaskIDs.contains(fixture.id)
+          && deletedAutomations[fixture.id] == nil
+          && !stored.contains { $0.id == fixture.id }
           && !work.contains { $0.id == fixture.id }
       }
       work.append(contentsOf: restoredFixtures)
     }
-    work.insert(contentsOf: latest.tasks, at: 0)
+    work.insert(contentsOf: stored, at: 0)
     personalWork = latest
     for index in inbox.indices {
       if let task = latest.tasks.first(where: { $0.originInboxID == inbox[index].id }) {
@@ -313,6 +345,15 @@ extension PrototypeStore {
       } else if let workID = inbox[index].workID, item(workID) == nil {
         inbox[index].workID = nil
       }
+    }
+    resolveInboxForApprovedAutomations()
+  }
+
+  /// Inbox decisions live in memory, so a stored approval has to settle its proposal again.
+  func resolveInboxForApprovedAutomations() {
+    for automation in personalWork.automations
+    where [.approvedDemo, .paused].contains(automation.status) {
+      resolveInbox(forWork: automation.id, as: .accepted)
     }
   }
 

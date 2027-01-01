@@ -253,8 +253,9 @@ public final class PrototypeStore {
     work.removeAll { fixture in
       personalWork.removedFixtureTaskIDs.contains(fixture.id)
         || personalWork.tasks.contains { $0.id == fixture.id }
+        || personalWork.automations.contains { $0.id == fixture.id }
     }
-    work.insert(contentsOf: personalWork.tasks, at: 0)
+    work.insert(contentsOf: personalWork.tasks + personalWork.automations, at: 0)
     inbox = scenario == .samples ? PrototypeFixtures.inbox(now: Date()) : []
     for index in inbox.indices {
       if let task = personalWork.tasks.first(where: { $0.originInboxID == inbox[index].id }) {
@@ -284,6 +285,7 @@ public final class PrototypeStore {
     visits.clearUnfinished()
     deletedAutomations = [:]
     feedbackKey = nil
+    resolveInboxForApprovedAutomations()
   }
 
 }

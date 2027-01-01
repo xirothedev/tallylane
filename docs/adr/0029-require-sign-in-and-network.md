@@ -24,6 +24,7 @@ Implemented on the server, with no copy written to the device:
 - Tasks and Projects, as `work` account records.
 - Artifacts, as `artifact` account records, and their attached files through `/v1/me/attachments/:id`. A file is at most 3 MB so that its request fits the host's body limit [U].
 - The Settings account screen, which reads `/v1/me`.
+- Automations the user creates, edits, approves, pauses, or deletes, as `automation` account records: the definition and its approval state. Untouched sample Automations are not stored. Their conversations, runs, and results are not stored either.
 - Manually entered transactions and their drafts, including earlier versions of a recorded entry, through `/v1/me/manual-transactions`. The app reads every page, and reports a full account as such. A failed write changes nothing on screen and reloads the server's copy.
 
 An edit appears at once and is sent in order. If the server refuses it, the app reloads the server's copy and says so; an edit not yet sent is lost if the app is terminated first.
@@ -37,7 +38,7 @@ Removed on 2027-01-01 by the owner's decision, because SePay replaces it:
 
 Not stored at all:
 
-- Chat, Inbox, Automation, and Memory prototype state, which lives only for the session.
+- Chat, Inbox, and Memory prototype state, and Automation conversations and runs, which live only for the session.
 - The Debug-only synthetic forecast pilot.
 
 Before a release build can sign anyone in:

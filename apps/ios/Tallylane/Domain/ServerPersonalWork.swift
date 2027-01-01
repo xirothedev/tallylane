@@ -16,6 +16,7 @@ actor ServerPersonalWork: PersonalWorkPersistence {
     private var tasks: [(Date, PrototypeWorkItem)] = []
     private var projects: [(Date, PersonalProject)] = []
     private var documents: [PersonalDocument] = []
+    private var automations: [(Date, PrototypeWorkItem)] = []
     private var removedFixtures: Set<String> = []
 
     mutating func read(_ record: AccountDataRecord) throws {
@@ -33,6 +34,12 @@ actor ServerPersonalWork: PersonalWorkPersistence {
       case "task":
         let task = try entity(PrototypeWorkItem.self, from: data)
         return claim(key(task: task.id)) { tasks.append((createdAt, task)) }
+      case "automation":
+        let automation = try entity(PrototypeWorkItem.self, from: data)
+        guard automation.section == .automations else { return nil }
+        return claim(key(automation: automation.id)) {
+          automations.append((createdAt, automation))
+        }
       case "project":
         let project = try entity(PersonalProject.self, from: data)
         return claim(key(project: project.id)) { projects.append((createdAt, project)) }
@@ -58,7 +65,8 @@ actor ServerPersonalWork: PersonalWorkPersistence {
         tasks: tasks.sorted { $0.0 > $1.0 }.map(\.1),
         removedFixtureTaskIDs: removedFixtures,
         projects: projects.sorted { $0.0 < $1.0 }.map(\.1),
-        documents: documents.sorted { $0.updatedAt > $1.updatedAt })
+        documents: documents.sorted { $0.updatedAt > $1.updatedAt },
+        automations: automations.sorted { $0.0 > $1.0 }.map(\.1))
     }
   }
 
@@ -115,7 +123,8 @@ actor ServerPersonalWork: PersonalWorkPersistence {
     let stored: [AccountDataRecord]
     do {
       let work = try await records.list(kind: .work)
-      stored = try await work + records.list(kind: .artifact)
+      let artifacts = try await records.list(kind: .artifact)
+      stored = try await work + artifacts + records.list(kind: .automation)
     } catch {
       throw PersonalWorkError.unavailable
     }
@@ -197,6 +206,9 @@ actor ServerPersonalWork: PersonalWorkPersistence {
     for task in snapshot.tasks {
       result[key(task: task.id)] = (.work, try payload("task", task))
     }
+    for automation in snapshot.automations {
+      result[key(automation: automation.id)] = (.automation, try payload("automation", automation))
+    }
     for project in snapshot.projects {
       result[key(project: project.id)] = (.work, try payload("project", project))
     }
@@ -231,6 +243,7 @@ nonisolated private func entity<Value: Decodable>(_ type: Value.Type, from value
 }
 
 nonisolated private func key(task id: String) -> String { "task:\(id)" }
+nonisolated private func key(automation id: String) -> String { "automation:\(id)" }
 nonisolated private func key(project id: UUID) -> String { "project:\(id.uuidString)" }
 nonisolated private func key(document id: UUID) -> String { "document:\(id.uuidString)" }
 

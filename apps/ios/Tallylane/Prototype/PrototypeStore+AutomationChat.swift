@@ -53,6 +53,7 @@ extension PrototypeStore {
       work[index].section == .automations
     else { return false }
     let item = work[index]
+    guard removeAutomation(id) else { return false }
     deletedAutomations[id] = AutomationReference(
       id: id, titleKey: item.titleKey, customTitle: item.customTitle, deletedAt: time)
     work.remove(at: index)

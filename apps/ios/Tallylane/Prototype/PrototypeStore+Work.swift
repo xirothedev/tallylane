@@ -224,11 +224,12 @@ extension PrototypeStore {
     let workID =
       existing?.id ?? (deletedAutomations[initialID] == nil ? initialID : UUID().uuidString)
     if item(workID) == nil {
-      work.append(
-        .init(
-          id: workID, section: .automations, titleKey: "fixture.chat.title",
-          summaryKey: "fixture.chat.summary", status: .awaitingApproval,
-          sourceIDs: inbox[index].sourceIDs, originInboxID: id))
+      let proposal = PrototypeWorkItem(
+        id: workID, section: .automations, titleKey: "fixture.chat.title",
+        summaryKey: "fixture.chat.summary", status: .awaitingApproval,
+        sourceIDs: inbox[index].sourceIDs, originInboxID: id)
+      guard saveAutomation(proposal) else { return nil }
+      work.append(proposal)
     }
     inbox[index].workID = workID
     inbox[index].outcome = .accepted
