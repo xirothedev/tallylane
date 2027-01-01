@@ -18,6 +18,10 @@ final class AccessibilityAuditTests: XCTestCase {
     ]
     app.launch()
 
+    XCTAssertTrue(element("overview.content", in: app).waitForExistence(timeout: 10))
+    try auditVoiceOver(in: app)
+
+    app.openWork()
     XCTAssertTrue(element("work.content", in: app).waitForExistence(timeout: 10))
     try auditVoiceOver(in: app)
 
@@ -57,7 +61,16 @@ final class AccessibilityAuditTests: XCTestCase {
     XCTAssertTrue(element("source.detail", in: app).waitForExistence(timeout: 5))
     try auditVoiceOver(in: app)
     app.dismissTopSheet()
+    // An Inbox detail has only its own chat button; the Agent button is on the list.
+    if UIDevice.current.userInterfaceIdiom == .phone {
+      app.navigationBars.buttons.firstMatch.tap()
+      XCTAssertTrue(element("inbox.content", in: app).waitForExistence(timeout: 5))
+    }
 
+    try auditMainChat(in: app)
+  }
+
+  private func auditMainChat(in app: XCUIApplication) throws {
     let chat = app.revealMainAgent()
     XCTAssertTrue(chat.waitForExistence(timeout: 5))
     XCTAssertTrue(chat.isHittable)
@@ -80,6 +93,10 @@ final class AccessibilityAuditTests: XCTestCase {
     ]
     app.launch()
 
+    XCTAssertTrue(element("overview.empty", in: app).waitForExistence(timeout: 10))
+    try auditVoiceOver(in: app)
+
+    app.openWork()
     XCTAssertTrue(element("work.empty", in: app).waitForExistence(timeout: 10))
     try auditVoiceOver(in: app)
 

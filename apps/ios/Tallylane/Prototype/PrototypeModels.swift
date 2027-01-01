@@ -304,6 +304,10 @@ public enum PrototypeAppearance: String, CaseIterable {
 
 /// Prototype Route.
 public enum PrototypeRoute: Hashable {
+  /// The document library.
+  case documents
+  /// Synced transactions that wait for the owner's decision.
+  case transactionReview
   case document(UUID)
   case project(UUID)
   case recordedTransaction(UUID)

@@ -35,6 +35,7 @@ final class AutomationChatUITests: XCTestCase {
     let app = XCUIApplication()
     app.launchArguments = ["-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN"]
     app.launch()
+    app.openWork()
     let row = app.buttons["work.row.automations.rent-draft"]
     XCTAssertTrue(row.waitForExistence(timeout: 10))
     row.tap()
@@ -64,6 +65,7 @@ final class AutomationChatUITests: XCTestCase {
     let app = XCUIApplication()
     app.launchArguments = ["-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN"]
     app.launch()
+    app.openWork()
     let row = app.buttons["work.row.automations.rent-draft"]
     XCTAssertTrue(row.waitForExistence(timeout: 10))
     row.tap()
@@ -93,6 +95,7 @@ final class AutomationChatUITests: XCTestCase {
     let app = XCUIApplication()
     app.launchArguments = ["-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN"]
     app.launch()
+    app.openWork()
     let row = app.buttons["work.row.automations.rent-draft"]
     XCTAssertTrue(row.waitForExistence(timeout: 10))
     row.tap()
@@ -128,6 +131,7 @@ final class AutomationChatUITests: XCTestCase {
       "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN", "-prototype-urgent-demo",
     ]
     app.launch()
+    app.openWork()
     let row = app.buttons["work.row.automations.rent-draft"]
     XCTAssertTrue(row.waitForExistence(timeout: 10))
     row.tap()
@@ -149,6 +153,7 @@ final class AutomationChatUITests: XCTestCase {
     let app = XCUIApplication()
     app.launchArguments = ["-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN"]
     app.launch()
+    app.openWork()
     let row = app.buttons["work.row.automations.rent-draft"]
     XCTAssertTrue(row.waitForExistence(timeout: 10))
     row.tap()

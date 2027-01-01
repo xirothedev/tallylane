@@ -45,8 +45,8 @@ extension ChatPlaceholderView {
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
-      .padding(14)
-      .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: 16))
+      .padding(Metrics.margin)
+      .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: Metrics.radiusCard))
     }
   }
 
@@ -95,16 +95,22 @@ extension ChatPlaceholderView {
 
   @ViewBuilder var emptyConversationAction: some View {
     if let automationID {
-      Button("chat.automation.samplePrompt") {
+      Button {
         _ = store.sendAutomation(
           locale.appString("chat.automation.samplePrompt"), id: automationID)
+      } label: {
+        Text("chat.automation.samplePrompt").frame(minHeight: 44)
       }
       .buttonStyle(.bordered)
       .disabled(composerHasMarkedText || !editingText.isEmpty || !attachmentIsReady)
       .accessibilityIdentifier("chat.automation.samplePrompt")
     } else {
-      Button("chat.sample.try") {
+      Button {
         _ = store.send(locale.appString("chat.samplePrompt"))
+      } label: {
+        Text("chat.sample.try")
+          .frame(minHeight: 44)
+          .contentShape(Rectangle())
       }
       .font(.footnote)
       .disabled(composerHasMarkedText || !editingText.isEmpty || !attachmentIsReady)

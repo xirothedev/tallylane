@@ -32,17 +32,17 @@ final class SyntheticManualEntryUITests: XCTestCase {
   }
 
   func dismissKeyboardIfPresent(_ app: XCUIApplication) {
+    // Typing from the test hides the simulator's keyboard while the field keeps its focus. The next
+    // touch brings the keyboard back and moves the button away, so go by the button and try again.
+    let hide = app.buttons["entry.keyboard.hide"].firstMatch
+    for _ in 0..<3 where hide.exists {
+      if hide.isHittable { hide.tap() }
+      _ = hide.waitForNonExistence(timeout: 2)
+    }
     guard app.keyboards.firstMatch.exists else { return }
-    let done = app.toolbars.buttons["Done"].firstMatch
-    if done.exists && done.isHittable {
-      done.tap()
-    } else {
-      let returnKey = app.keyboards.buttons["Return"].firstMatch
-      if returnKey.exists && returnKey.isHittable { returnKey.tap() }
-    }
-    if app.keyboards.firstMatch.exists {
-      _ = app.keyboards.firstMatch.waitForNonExistence(timeout: 2)
-    }
+    let returnKey = app.keyboards.buttons["Return"].firstMatch
+    if returnKey.exists && returnKey.isHittable { returnKey.tap() }
+    _ = app.keyboards.firstMatch.waitForNonExistence(timeout: 2)
   }
 
   func assertValue(

@@ -72,6 +72,7 @@
         Menu {
           ForEach(SyntheticManualEntry.Direction.allCases, id: \.self) { value in
             Button {
+              dismissKeyboard()
               draft.selectDirection(value)
               PrototypeHaptics.selection()
             } label: {
@@ -122,6 +123,7 @@
     var meaningOptions: some View {
       ForEach(SyntheticManualEntry.Meaning.allCases, id: \.self) { value in
         Button {
+          dismissKeyboard()
           draft.selectMeaning(value)
           choosingMeaning = false
           PrototypeHaptics.selection()

@@ -2,6 +2,15 @@ import SwiftUI
 import TallylanePrototype
 import UIKit
 
+/// Gives up the keyboard now, outside a view update.
+///
+/// Disabling or removing a focused text editor makes SwiftUI do it while it updates the view, which
+/// can leave the app in an endless cycle.
+@MainActor func resignKeyboard() {
+  UIApplication.shared.sendAction(
+    #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+}
+
 extension View {
   func composerToolbar<Confirmation: View>(
     _ title: LocalizedStringKey, cancellationID: String = "composer.cancel",

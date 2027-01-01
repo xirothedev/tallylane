@@ -32,7 +32,15 @@
       XCTAssertEqual(transaction.amountMinorUnitsValue, 100_000)
       XCTAssertEqual(
         transaction.displayAmount(locale: Locale(identifier: "en_US")),
-        "-100,000 VND")
+        "-₫100,000")
+      // A list row leaves out the year only while it is the current one.
+      let day = transaction.occurredDate
+      let year = String(Calendar(identifier: .gregorian).component(.year, from: day))
+      let locale = Locale(identifier: "en_US")
+      XCTAssertFalse(transaction.rowDate(locale: locale, now: day).contains(year))
+      XCTAssertTrue(
+        transaction.rowDate(locale: locale, now: day.addingTimeInterval(400 * 86_400))
+          .contains(year))
     }
 
     func testAccountDataClientUsesRevisionHeaderAndFeedCursor() async throws {
@@ -63,6 +71,26 @@
       XCTAssertEqual(updated.payload["title"], .string("Renamed"))
 
       try await client.delete(kind: .work, id: id, baseRevision: 2)
+    }
+
+    func testReviewSendsAnExplicitNullWhenADecisionIsWithdrawn() async throws {
+      let id = UUID()
+      let transport = ServerAccountDataStubTransport { _ in (409, Data()) }
+      let client = SepayAPIClient(
+        api: ServerAPIClient(
+          baseURL: ServerAccountDataTestSupport.baseURL,
+          tokens: ServerAccountDataStaticTokens("test-token"), transport: transport))
+
+      _ = try? await client.review(id: id, decision: nil, baseRevision: 2)
+
+      let request = try XCTUnwrap(transport.requests.first)
+      XCTAssertEqual(request.httpMethod, "PUT")
+      XCTAssertEqual(
+        request.url?.path, "/v1/me/transactions/\(id.uuidString.lowercased())/review")
+      let json = try XCTUnwrap(
+        JSONSerialization.jsonObject(with: try XCTUnwrap(request.httpBody)) as? [String: Any])
+      XCTAssertTrue(json["decision"] is NSNull)
+      XCTAssertEqual(json["baseRevision"] as? Int, 2)
     }
 
     private func handleSepayRequest(

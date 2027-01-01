@@ -29,7 +29,7 @@ extension SyntheticManualEntryUITests {
     scrollTo(amount, app: app)
     amount.tap()
     amount.typeText("12,34")
-    app.buttons["Done"].firstMatch.tapIfPresent()
+    dismissKeyboardIfPresent(app)
     let direction = app.buttons["entry.direction"]
     scrollTo(direction, app: app)
     direction.tap()
@@ -59,7 +59,7 @@ extension SyntheticManualEntryUITests {
     scrollTo(note, app: app)
     note.tap()
     if replacing { note.clearAndType(values.note) } else { note.typeText(values.note) }
-    app.buttons["Done"].firstMatch.tapIfPresent()
+    dismissKeyboardIfPresent(app)
     let category = app.textFields["entry.category"]
     scrollTo(category, app: app)
     category.tap()
@@ -68,7 +68,7 @@ extension SyntheticManualEntryUITests {
     } else {
       category.typeText(values.category)
     }
-    app.buttons["Done"].firstMatch.tapIfPresent()
+    dismissKeyboardIfPresent(app)
     let disclosure = app.descendants(matching: .any)["entry.context.disclosure"].firstMatch
     dismissKeyboardIfPresent(app)
     scrollTo(disclosure, app: app)
@@ -78,12 +78,12 @@ extension SyntheticManualEntryUITests {
     scrollTo(account, app: app)
     account.tap()
     if replacing { account.clearAndType(values.account) } else { account.typeText(values.account) }
-    app.buttons["Done"].firstMatch.tapIfPresent()
+    dismissKeyboardIfPresent(app)
     let source = app.textFields["entry.source"]
     scrollTo(source, app: app)
     source.tap()
     if replacing { source.clearAndType(values.source) } else { source.typeText(values.source) }
-    app.buttons["Done"].firstMatch.tapIfPresent()
+    dismissKeyboardIfPresent(app)
   }
 
   func saveCompletedPreview(_ app: XCUIApplication) {
@@ -165,7 +165,6 @@ extension SyntheticManualEntryUITests {
     assertValue("entry.overwrite.\(prefix).account", equals: values.account, app: app)
     assertValue("entry.overwrite.\(prefix).source", equals: values.source, app: app)
     assertValueNotEmpty("entry.overwrite.\(prefix).date", app: app)
-    assertValue("entry.overwrite.\(prefix).timezone", equals: TimeZone.current.identifier, app: app)
   }
 
   func confirmChosenOverwrite(_ app: XCUIApplication) {
@@ -193,6 +192,7 @@ extension SyntheticManualEntryUITests {
     XCTAssertTrue(recordB.label.contains("source=<empty>"))
     XCTAssertTrue(recordB.label.contains("revisions=1"))
     XCTAssertTrue(recordB.label.contains("amount=12.34 USD"))
+    XCTAssertTrue(recordB.label.contains("tz=\(TimeZone.current.identifier)"))
   }
 
   func testDraftSaveReopenEditAndCompleteShowsSavedRegression() {
@@ -205,7 +205,7 @@ extension SyntheticManualEntryUITests {
     XCTAssertTrue(amount.waitForExistence(timeout: 10))
     amount.tap()
     amount.typeText("-45000")
-    app.buttons["Done"].firstMatch.tapIfPresent()
+    dismissKeyboardIfPresent(app)
 
     // Save incomplete draft (meaning unresolved) - no completed transaction.
     let primary = app.buttons["entry.primaryAction"]
@@ -228,7 +228,7 @@ extension SyntheticManualEntryUITests {
     for _ in 0..<8 where !amount.isHittable { app.swipeDown() }
     amount.tap()
     amount.typeText("7")
-    app.buttons["Done"].firstMatch.tapIfPresent()
+    dismissKeyboardIfPresent(app)
     scrollTo(draftOpen, app: app)
     draftOpen.tap()
 

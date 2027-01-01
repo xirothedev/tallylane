@@ -166,7 +166,22 @@ extension ChatPlaceholderView {
     )
   }
 
+  /// Shows what was sent, as the on-device path does, and empties the composer it came from.
+  ///
+  /// A request that fell back from the on-device model is already in the conversation.
+  private func recordCloudRequest(_ instruction: String, isRevision: Bool) {
+    if case .user(let sent)? = store.messages.last?.content, sent == instruction {
+      // Already shown.
+    } else {
+      store.submitAutomationMessage(instruction)
+    }
+    guard !isRevision else { return }
+    input.wrappedValue = ""
+    composerResetToken = UUID()
+  }
+
   func acceptCloudQuestion(_ question: String, instruction: String) {
+    recordCloudRequest(instruction, isRevision: false)
     let question = question.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !question.isEmpty else {
       automationError = "automation.intakeError"
@@ -184,6 +199,7 @@ extension ChatPlaceholderView {
     _ title: String, instructions: String, revisionID: String?, instruction: String
   ) {
     cloudAutomationMode = false
+    recordCloudRequest(instruction, isRevision: revisionID != nil)
     if let id = revisionID {
       guard let item = store.item(id), [.draft, .awaitingApproval].contains(item.status),
         let previousTitle = item.customTitle,

@@ -166,10 +166,10 @@
             editingDate = true
           }
           Button("entry.category.section", systemImage: "tag") { detailFocus = .category }
-          Button("composer.keyboard.hide", systemImage: "keyboard.chevron.compact.down") {
-            amountFocused = false
-            detailFocus = nil
-          }
+          Button(
+            "composer.keyboard.hide", systemImage: "keyboard.chevron.compact.down",
+            action: dismissKeyboard
+          )
           .accessibilityIdentifier("entry.keyboard.hide")
         }
         .labelStyle(.iconOnly)

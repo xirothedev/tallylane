@@ -105,6 +105,14 @@ nonisolated struct ServerCache {
     }
   }
 
+  func updateTransaction(_ item: SepayTransaction) throws {
+    try database.write { connection in
+      try connection.execute(
+        sql: "UPDATE sepay_transactions SET payload = ? WHERE id = ?",
+        arguments: [try ServerJSON.encode(item), item.id.uuidString])
+    }
+  }
+
   func loadTransactions() throws -> [SepayTransaction] {
     try database.read { connection in
       let rows = try Data.fetchAll(

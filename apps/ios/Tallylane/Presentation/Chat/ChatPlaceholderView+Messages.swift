@@ -48,8 +48,8 @@ extension ChatPlaceholderView {
           .foregroundStyle(.secondary)
       }
       Text(verbatim: text)
-        .padding(14)
-        .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: 16))
+        .padding(Metrics.margin)
+        .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: Metrics.radiusCard))
     }
     .frame(maxWidth: .infinity, alignment: .trailing)
     .id(message.id)
@@ -67,8 +67,8 @@ extension ChatPlaceholderView {
         }
       }
     }
-    .padding(14)
-    .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: 16))
+    .padding(Metrics.margin)
+    .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: Metrics.radiusCard))
     .frame(maxWidth: .infinity, alignment: .trailing)
     .id(message.id)
   }
@@ -92,10 +92,10 @@ extension ChatPlaceholderView {
         .font(.caption)
         .foregroundStyle(.secondary)
       }
-      .padding(16)
+      .padding(Metrics.margin)
       .frame(maxWidth: .infinity, alignment: .leading)
-      .background(PrototypeTheme.surface, in: RoundedRectangle(cornerRadius: 16))
-      .overlay(RoundedRectangle(cornerRadius: 16).stroke(PrototypeTheme.separator))
+      .background(PrototypeTheme.surface, in: RoundedRectangle(cornerRadius: Metrics.radiusCard))
+      .overlay(RoundedRectangle(cornerRadius: Metrics.radiusCard).stroke(PrototypeTheme.separator))
       .id(message.id)
     }
   #endif
@@ -217,9 +217,9 @@ extension ChatPlaceholderView {
         DraftSummary(item: draft, showsCitations: true, showsReview: false)
         reviewDraftButton(draft)
       }
-      .padding(18)
-      .background(PrototypeTheme.surface, in: RoundedRectangle(cornerRadius: 18))
-      .overlay(RoundedRectangle(cornerRadius: 18).stroke(PrototypeTheme.separator))
+      .padding(Metrics.margin)
+      .background(PrototypeTheme.surface, in: RoundedRectangle(cornerRadius: Metrics.radiusCard))
+      .overlay(RoundedRectangle(cornerRadius: Metrics.radiusCard).stroke(PrototypeTheme.separator))
       .accessibilityElement(children: .contain)
       .accessibilityIdentifier("chat.draft")
     }

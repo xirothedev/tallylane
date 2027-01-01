@@ -1,10 +1,11 @@
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 struct SepaySettingsView: View {
   @Environment(\.locale) private var locale
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-  @State private var model = SepayAccountModel.live()
+  @Environment(SepayAccountModel.self) private var model
   @State private var label = ""
   @State private var revokeID: UUID?
   @State private var copiedField: String?
@@ -21,7 +22,7 @@ struct SepaySettingsView: View {
       Section {
         if !model.isConfigured && model.connections.isEmpty {
           Text("sepay.notConfigured")
-            .foregroundStyle(.secondary)
+            .foregroundStyle(PrototypeTheme.secondaryText)
         }
         if model.isLoading {
           ServerLoadingRow()
@@ -60,7 +61,7 @@ struct SepaySettingsView: View {
         Section {
           Text("sepay.credentials.once")
             .font(.footnote)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(PrototypeTheme.secondaryText)
           LabeledContent("sepay.webhookUrl") {
             Text(verbatim: credentials.webhookURL.absoluteString)
               .font(.footnote.monospaced())
@@ -68,7 +69,7 @@ struct SepaySettingsView: View {
               .multilineTextAlignment(.trailing)
           }
           Button(copiedField == "url" ? "sepay.copied" : "sepay.copyWebhook") {
-            UIPasteboard.general.string = credentials.webhookURL.absoluteString
+            copySecret(credentials.webhookURL.absoluteString)
             copiedField = "url"
             ServerActionFeedback.success(locale.appString("sepay.copied"))
           }
@@ -80,7 +81,7 @@ struct SepaySettingsView: View {
               .multilineTextAlignment(.trailing)
           }
           Button(copiedField == "key" ? "sepay.copied" : "sepay.copyApiKey") {
-            UIPasteboard.general.string = credentials.apiKey
+            copySecret(credentials.apiKey)
             copiedField = "key"
             ServerActionFeedback.success(locale.appString("sepay.copied"))
           }
@@ -114,13 +115,13 @@ struct SepaySettingsView: View {
       if !model.connections.isEmpty {
         Section {
           ForEach(model.connections) { connection in
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: Metrics.gap) {
               CompactRow(
                 symbol: "building.columns", symbolColor: PrototypeTheme.secondaryText
               ) {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: Metrics.gapTight) {
                   if dynamicTypeSize.isAccessibilitySize {
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: Metrics.gapTight) {
                       Text(verbatim: connection.label)
                         .font(.body.weight(.semibold))
                       connectionStatus(connection)
@@ -137,16 +138,16 @@ struct SepaySettingsView: View {
                     LabeledContent("sepay.lastWebhook") {
                       Text(last, format: .dateTime.day().month(.abbreviated).hour().minute())
                     }
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.footnote)
+                    .foregroundStyle(PrototypeTheme.secondaryText)
                   }
                 }
               }
               if connection.status == .active {
                 let actionLayout =
                   dynamicTypeSize.isAccessibilitySize
-                  ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                  : AnyLayout(HStackLayout(alignment: .center, spacing: 16))
+                  ? AnyLayout(VStackLayout(alignment: .leading, spacing: Metrics.gap))
+                  : AnyLayout(HStackLayout(alignment: .center, spacing: Metrics.gapSection))
                 actionLayout {
                   Button("sepay.rotate") {
                     Task {
@@ -170,10 +171,11 @@ struct SepaySettingsView: View {
                   .accessibilityIdentifier("sepay.revoke.\(connection.id)")
                 }
                 .buttonStyle(.borderless)
-                .font(.footnote.weight(.medium))
+                .font(.subheadline.weight(.medium))
+                .padding(.bottom, Metrics.gapRow)
               }
             }
-            .padding(.vertical, 2)
+            .modifier(GroupedRowInsets())
             .accessibilityIdentifier("sepay.connection.\(connection.id)")
           }
         } header: {
@@ -183,18 +185,18 @@ struct SepaySettingsView: View {
         }
       }
     }
+    .groupedListStyle()
     .modifier(CompactDockClearance())
     .navigationTitle("settings.sepay.title")
     .navigationBarTitleDisplayMode(.inline)
     .accessibilityIdentifier("sepay.content")
     .task {
       model.loadCache()
-      await model.refresh()
+      await model.refreshConnections()
     }
-    .refreshable { await model.refresh() }
-    .onServerCacheInvalidated {
-      model.resetAfterCacheInvalidation()
-    }
+    .refreshable { await model.refreshConnections() }
+    // The one-time key is kept only while this screen shows it.
+    .onDisappear { model.clearCredentials() }
     .confirmationDialog(
       "sepay.revoke.confirm",
       isPresented: confirmingRevoke,
@@ -219,13 +221,21 @@ struct SepaySettingsView: View {
     }
   }
 
+  /// Keeps a one-time secret on this device and off the clipboard after ten minutes.
+  private func copySecret(_ value: String) {
+    UIPasteboard.general.setItems(
+      [[UTType.utf8PlainText.identifier: value]],
+      options: [.localOnly: true, .expirationDate: Date(timeIntervalSinceNow: 600)])
+  }
+
   @ViewBuilder
   private func connectionStatus(_ connection: SepayConnection) -> some View {
     Text(
       LocalizedStringKey(
         connection.status == .active ? "sepay.status.active" : "sepay.status.revoked")
     )
-    .font(.caption.weight(.medium))
-    .foregroundStyle(connection.status == .active ? PrototypeTheme.success : .secondary)
+    .font(.footnote.weight(.medium))
+    .foregroundStyle(
+      connection.status == .active ? PrototypeTheme.success : PrototypeTheme.secondaryText)
   }
 }

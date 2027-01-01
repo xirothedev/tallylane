@@ -15,7 +15,7 @@ extension SyntheticManualEntryUITests {
     amount.typeText("9223372036854775807")
     XCTAssertEqual(amount.value as? String, "9.223.372.036.854.775.807")
     captureBoundary("boundary-amount-entry")
-    app.buttons["Done"].firstMatch.tapIfPresent()
+    dismissKeyboardIfPresent(app)
     // Missing direction/meaning: primary action saves draft (not complete).
     scrollTo(app.buttons["entry.primaryAction"], app: app)
     XCTAssertTrue(app.buttons["entry.primaryAction"].label.contains("Save draft"))
@@ -48,7 +48,7 @@ extension SyntheticManualEntryUITests {
     amountEnd.tap()
     amount.typeText(XCUIKeyboardKey.delete.rawValue + "8")
     XCTAssertEqual(amount.value as? String, "9.223.372.036.854.775.808")
-    app.buttons["Done"].firstMatch.tapIfPresent()
+    dismissKeyboardIfPresent(app)
     scrollTo(app.buttons["entry.primaryAction"], app: app)
     app.buttons["entry.primaryAction"].tap()
     // overflow/malformed for completion; no completed record accepted
@@ -65,7 +65,7 @@ extension SyntheticManualEntryUITests {
     XCTAssertTrue(amount.waitForExistence(timeout: 10))
     amount.tap()
     amount.typeText("120000")
-    app.buttons["Done"].firstMatch.tapIfPresent()
+    dismissKeyboardIfPresent(app)
     let direction = app.buttons["entry.direction"]
     scrollTo(direction, app: app)
     direction.tap()
@@ -117,7 +117,7 @@ extension SyntheticManualEntryUITests {
     XCTAssertTrue(amount.waitForExistence(timeout: 10))
     amount.tap()
     amount.typeText("120000")
-    app.buttons["Done"].firstMatch.tapIfPresent()
+    dismissKeyboardIfPresent(app)
     let direction = app.buttons["entry.direction"]
     scrollTo(direction, app: app)
     direction.tap()
@@ -154,7 +154,7 @@ extension SyntheticManualEntryUITests {
     XCTAssertTrue(amount.waitForExistence(timeout: 10))
     amount.tap()
     amount.typeText("120000")
-    app.buttons["Done"].firstMatch.tapIfPresent()
+    dismissKeyboardIfPresent(app)
     let direction = app.buttons["entry.direction"]
     scrollTo(direction, app: app)
     direction.tap()
@@ -176,7 +176,7 @@ extension SyntheticManualEntryUITests {
     scrollTo(note, app: app)
     note.tap()
     note.typeText("updated note")
-    app.buttons["Done"].firstMatch.tapIfPresent()
+    dismissKeyboardIfPresent(app)
 
     scrollTo(primary, app: app)
     primary.tap()
@@ -247,8 +247,9 @@ extension SyntheticManualEntryUITests {
     assertValue("entry.overwrite.before.note", equals: "B note", app: app)
     assertValue("entry.overwrite.before.account", equals: "B acc", app: app)
     assertValue("entry.overwrite.before.source", equals: "B src", app: app)
+    // The preview shows the stored local time; the zone itself is checked on the saved records.
     assertValueContains("entry.overwrite.before.date", "Dec 5, 2026", app: app)
-    assertValue("entry.overwrite.before.timezone", equals: "Asia/Ho_Chi_Minh", app: app)
+    assertValueContains("entry.overwrite.before.date", "9:30", app: app)
     assertValue("entry.overwrite.after.amount", equals: "12.34 USD", app: app)
     assertValue("entry.overwrite.after.direction", equals: "Inflow", app: app)
     assertValue("entry.overwrite.after.meaning", equals: "Income", app: app)
@@ -257,7 +258,7 @@ extension SyntheticManualEntryUITests {
     assertValue("entry.overwrite.after.account", equals: "NEW acc", app: app)
     assertValue("entry.overwrite.after.source", equals: "Not provided", app: app)
     assertValueContains("entry.overwrite.after.date", "Dec 5, 2026", app: app)
-    assertValue("entry.overwrite.after.timezone", equals: "Asia/Ho_Chi_Minh", app: app)
+    assertValueContains("entry.overwrite.after.date", "9:30", app: app)
   }
 
   func confirmOverwrite(_ app: XCUIApplication) {
@@ -278,6 +279,7 @@ extension SyntheticManualEntryUITests {
     XCTAssertTrue(recordA.label.contains("source=A src"))
     XCTAssertTrue(recordA.label.contains("revisions=0"))
     XCTAssertTrue(recordA.label.contains("amount=12.34 USD"))
+    XCTAssertTrue(recordA.label.contains("tz=Asia/Ho_Chi_Minh"))
     let recordB = app.staticTexts.matching(
       NSPredicate(format: "label CONTAINS[c] %@ AND label CONTAINS[c] %@", "note=NEW note", "v=2")
     ).firstMatch

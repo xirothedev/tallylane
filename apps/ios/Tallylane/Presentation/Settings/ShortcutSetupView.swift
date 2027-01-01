@@ -72,8 +72,7 @@ struct ShortcutSetupView: View {
         #endif
       }
     }
-    .listStyle(.insetGrouped)
-    .scrollContentBackground(.hidden)
-    .modifier(MainPageStyle(title: "shortcuts.setup.title"))
+    .groupedListStyle()
+    .modifier(MainPageStyle(title: "shortcuts.setup.title", opensFromPage: true))
   }
 }

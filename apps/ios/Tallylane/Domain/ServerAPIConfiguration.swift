@@ -44,8 +44,14 @@ nonisolated enum ServerAPIConfiguration {
     #endif
   }
 
-  @MainActor static func makeCache() -> ServerCache? {
-    try? ServerCache.forApp()
+  @MainActor private static var openedCache: ServerCache?
+
+  /// One database connection for the whole app.
+  ///
+  /// A failed open is retried on the next call.
+  @MainActor static func sharedCache() -> ServerCache? {
+    if openedCache == nil { openedCache = try? ServerCache.forApp() }
+    return openedCache
   }
 }
 

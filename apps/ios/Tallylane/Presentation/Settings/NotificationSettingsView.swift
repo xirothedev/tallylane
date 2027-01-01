@@ -58,15 +58,13 @@ struct NotificationSettingsView: View {
           "settings.notifications.automations", detail: "settings.notifications.automations.body",
           value: $automations, id: "automations")
       } header: {
-        CollectionSectionTitle(title: "settings.notifications.categories")
+        Text("settings.notifications.categories")
       } footer: {
         Text("settings.notifications.deliveryStatus")
       }
     }
-    .listStyle(.insetGrouped)
-    .scrollContentBackground(.hidden)
+    .groupedListStyle()
     .modifier(CompactDockClearance())
-    .background(PrototypeTheme.canvas)
     .navigationTitle("settings.notifications")
     .navigationBarTitleDisplayMode(.inline)
     .task(id: scenePhase) {

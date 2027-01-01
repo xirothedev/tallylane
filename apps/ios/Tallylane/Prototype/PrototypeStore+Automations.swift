@@ -13,6 +13,7 @@ extension PrototypeStore {
       return
     }
     work[index].status = .approvedDemo
+    resolveInbox(forWork: id, as: .accepted)
     feedbackKey = nil
   }
 

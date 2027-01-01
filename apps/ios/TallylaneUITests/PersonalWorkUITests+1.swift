@@ -27,6 +27,7 @@ extension PersonalWorkUITests {
     XCTAssertTrue(link.waitForExistence(timeout: 8))
     app.terminate()
     app.launch()
+    app.openWork()
     try openTask(in: app)
     XCTAssertTrue(link.waitForExistence(timeout: 8))
     link.tap()
@@ -59,6 +60,9 @@ extension PersonalWorkUITests {
     let hide = app.buttons["Hide Keyboard"].firstMatch
     XCTAssertTrue(hide.waitForExistence(timeout: 3))
     hide.tap()
+    // Typing from the test hides the simulator's keyboard, and the first touch brings it back, which
+    // moves the button away from that touch.
+    if !app.keyboards.firstMatch.waitForNonExistence(timeout: 2) { hide.tap() }
     XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
     app.buttons["composer.cancel"].tap()
     let keep = app.buttons["Keep Editing"].firstMatch
@@ -81,9 +85,7 @@ extension PersonalWorkUITests {
     }
     continueAfterFailure = false
     let app = launchApp()
-    let documents = app.buttons["menu.documents"]
-    tap(app.buttons["navigation.more"])
-    tap(documents)
+    app.openDocuments()
     tap(app.buttons["document.library.add"])
     tap(app.buttons["project.library.create"])
     let projectTitle = app.textFields["project.editor.title"]

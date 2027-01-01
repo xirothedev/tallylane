@@ -102,7 +102,7 @@ import Foundation
       .init(
         id: "suggestion-cash", kind: .review, titleKey: "fixture.cash.title",
         bodyKey: "fixture.cash.summary", sourceIDs: [], workID: "review-cash",
-        publishedAt: daysAgo(2)),
+        publishedAt: daysAgo(1)),
       .init(
         id: "suggestion-recurring", kind: .review, titleKey: "fixture.recurring.title",
         bodyKey: "fixture.recurring.summary", sourceIDs: rentSources, workID: "review-recurring",

@@ -6,8 +6,8 @@ extension AppShell {
     switch destination {
     case .work: detail = store.visibleWork.first.map { .work($0.id) }
     case .inbox:
-      detail = store.orderedInbox.first { $0.outcome != .dismissed }.map { .inbox($0.id) }
-    case .search, .transactions, .documents, .sync, .settings: detail = nil
+      detail = store.pendingInbox.first.map { .inbox($0.id) }
+    case .overview, .search, .transactions, .documents, .settings: detail = nil
     case .chat: break
     }
   }
@@ -23,7 +23,7 @@ extension AppShell {
           !startingAutomation,
           let draft = try draftStore.takeShortcutReview()
         else { return }
-        dockPanel = nil
+        creating = false
         manualEntryRequest = ManualEntryRequest(draftID: draft.id, draftsOnly: false)
       } catch {
         // Leave the committed draft in storage. The next launch can reopen it.
@@ -148,6 +148,7 @@ extension AppShell {
       return
     }
     if next != selection { PrototypeHaptics.selection() }
+    if next == selection, !isRegularWidth, let next { popToRoot(next) }
     if next == .search {
       if destination == .search {
         searchPath = []
@@ -164,5 +165,16 @@ extension AppShell {
       chatReturnPaths = nil
     }
     selection = next
+  }
+
+  /// Tapping the current destination again returns to its first page.
+  private func popToRoot(_ destination: AppDestination) {
+    switch destination {
+    case .overview: overviewPath = NavigationPath()
+    case .transactions: transactionsPath = []
+    case .inbox: inboxPath = []
+    case .work: workPath = []
+    case .documents, .chat, .search, .settings: break
+    }
   }
 }

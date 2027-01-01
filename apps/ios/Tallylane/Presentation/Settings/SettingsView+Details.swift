@@ -38,10 +38,8 @@ struct LanguageSettingsView: View {
         .accessibilityIdentifier("settings.language.\(option.rawValue)")
       }
     }
-    .listStyle(.insetGrouped)
-    .scrollContentBackground(.hidden)
+    .groupedListStyle()
     .modifier(CompactDockClearance())
-    .background(PrototypeTheme.canvas)
     .navigationTitle(locale.appString("settings.language"))
     .toolbarTitleDisplayMode(.inline)
   }
@@ -65,10 +63,8 @@ struct PrivacyNoticeView: View {
         Text("settings.privacy.backups.body")
       }
     }
-    .listStyle(.insetGrouped)
-    .scrollContentBackground(.hidden)
+    .groupedListStyle()
     .modifier(CompactDockClearance())
-    .background(PrototypeTheme.canvas)
     .navigationTitle("settings.privacy.notice")
     .toolbarTitleDisplayMode(.inline)
     .accessibilityIdentifier("settings.privacy.notice.content")
@@ -92,15 +88,8 @@ struct InputAccessibilitySettings: View {
         Text("settings.accessibility.numberHelp")
       }
     }
-    .listStyle(.insetGrouped)
-    .scrollContentBackground(.hidden)
-    .modifier(MainPageStyle(title: "settings.accessibility"))
-  }
-}
-
-struct SettingsRowInsets: ViewModifier {
-  func body(content: Content) -> some View {
-    content.listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+    .groupedListStyle()
+    .modifier(MainPageStyle(title: "settings.accessibility", opensFromPage: true))
   }
 }
 
@@ -139,13 +128,11 @@ struct AppAccountDetails: View {
           .accessibilityIdentifier("settings.account.methods")
         }
       } header: {
-        CollectionSectionTitle(title: "settings.account.local")
+        Text("settings.account.local")
       }
     }
-    .listStyle(.insetGrouped)
-    .scrollContentBackground(.hidden)
+    .groupedListStyle()
     .modifier(CompactDockClearance())
-    .background(PrototypeTheme.canvas)
     .navigationTitle("settings.account.title")
     .toolbarTitleDisplayMode(.inline)
     .accessibilityIdentifier("settings.account.details")
@@ -183,7 +170,7 @@ extension SettingsView {
     }
     .buttonStyle(.plain)
     .accessibilityIdentifier("settings.appearance.menu")
-    .modifier(SettingsRowInsets())
+    .modifier(GroupedRowInsets())
   }
 
   func deletionRow(_ title: LocalizedStringKey, symbol: String, id: String) -> some View {
@@ -196,7 +183,7 @@ extension SettingsView {
     }
     .buttonStyle(.plain)
     .accessibilityIdentifier("settings.deletion.\(id)")
-    .modifier(SettingsRowInsets())
+    .modifier(GroupedRowInsets())
   }
 
   func settingsRow<Trailing: View>(
@@ -207,13 +194,13 @@ extension SettingsView {
       symbol: symbol, symbolColor: PrototypeTheme.secondaryText, showsDisclosure: showsDisclosure
     ) {
       ViewThatFits(in: .horizontal) {
-        HStack(spacing: 12) {
-          Text(title).font(.subheadline.weight(.medium))
+        HStack(spacing: Metrics.gapRow) {
+          Text(title)
           Spacer(minLength: 0)
           trailing().foregroundStyle(PrototypeTheme.secondaryText)
         }
-        VStack(alignment: .leading, spacing: 4) {
-          Text(title).font(.subheadline.weight(.medium))
+        VStack(alignment: .leading, spacing: Metrics.gapTight) {
+          Text(title)
           trailing().foregroundStyle(PrototypeTheme.secondaryText)
         }
       }

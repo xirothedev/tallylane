@@ -1,6 +1,5 @@
 import SwiftUI
 import TallylanePrototype
-import UIKit
 
 extension AppShell {
   func navigationLayout(wide: Bool, width: CGFloat) -> some View {
@@ -69,85 +68,6 @@ extension AppShell {
     .accessibilityIdentifier("prototype.wideLayout")
   }
 
-  var sidebar: some View {
-    let pinsSearchAndSettings = UIDevice.current.userInterfaceIdiom == .pad
-    return List(selection: Binding(get: { selection }, set: { selectDestination($0) })) {
-      Section {
-        ForEach([AppDestination.work, .inbox, .transactions, .documents, .chat]) { destination in
-          sidebarLink(destination)
-        }
-      }
-      Section {
-        sidebarLink(.sync)
-        if !pinsSearchAndSettings {
-          sidebarLink(.settings)
-          sidebarLink(.search)
-        }
-      }
-    }
-    .safeAreaInset(edge: .bottom, spacing: 0) {
-      if pinsSearchAndSettings {
-        VStack(spacing: 2) {
-          sidebarFooterButton(.search)
-          sidebarFooterButton(.settings)
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .background(PrototypeTheme.raised)
-      }
-    }
-    .navigationTitle("app.name")
-    .toolbarTitleDisplayMode(.inline)
-    .toolbar {
-      ToolbarItem(placement: .primaryAction) {
-        sidebarCreateMenu
-      }
-    }
-    .navigationSplitViewColumnWidth(
-      min: dynamicTypeSize.isAccessibilitySize ? 250 : 160,
-      ideal: dynamicTypeSize.isAccessibilitySize ? 280 : 190,
-      max: dynamicTypeSize.isAccessibilitySize ? 320 : 230
-    )
-    .tint(PrototypeTheme.sidebarSelection)
-    .scrollContentBackground(.hidden)
-    .background(PrototypeTheme.raised)
-  }
-
-  var sidebarCreateMenu: some View {
-    Menu {
-      if let createTransaction {
-        Button("dock.transaction", systemImage: "square.and.pencil") {
-          PrototypeHaptics.impact()
-          createTransaction()
-        }
-      }
-      if let importTransaction {
-        Button("dock.transaction.photo", systemImage: "photo") {
-          PrototypeHaptics.impact()
-          importTransaction()
-        }
-      }
-      Button("dock.task.create", systemImage: "checkmark.circle") {
-        PrototypeHaptics.impact()
-        creatingTask = true
-      }
-      Button("document.create", systemImage: "doc.badge.plus") {
-        PrototypeHaptics.impact()
-        choosingDocumentLocation = true
-      }
-      Button("automation.create", systemImage: "bolt.badge.clock") {
-        startingAutomation = true
-        selectDestination(.chat)
-      }
-      .accessibilityIdentifier("dock.automation.create")
-    } label: {
-      PrototypeGlyph(symbol: "plus", weight: .bold)
-        .frame(width: 16, height: 16)
-        .accessibilityLabel(Text("dock.add"))
-    }
-    .accessibilityIdentifier("dock.add")
-  }
-
   @ViewBuilder func navigationContent(wide: Bool) -> some View {
     let selectWork: ((String) -> Void)? = { id in
       if wide { detail = .work(id) } else { workPath.append(.work(id)) }
@@ -157,6 +77,8 @@ extension AppShell {
     }
     Group {
       switch destination {
+      case .overview:
+        overviewStack
       case .work:
         workStack(wide: wide, onSelect: selectWork)
       case .chat:
@@ -171,115 +93,8 @@ extension AppShell {
         NavigationStack {
           DocumentsView(selectedDocument: $documentToOpen)
         }
-      case .sync:
-        NavigationStack { SyncStatusView() }
       case .settings:
         NavigationStack { SettingsView() }
-      }
-    }
-  }
-
-  func workStack(wide: Bool, onSelect: ((String) -> Void)?) -> some View {
-    NavigationStack(path: $workPath) {
-      WorkView(
-        onSelect: onSelect, selectedID: wide ? selectedWorkID : nil,
-        draftCount: draftCount, onOpenDrafts: openDrafts
-      )
-      .navigationDestination(for: PrototypeRoute.self) { route in
-        routeContent(route, wide: wide)
-      }
-    }
-  }
-
-  func inboxStack(wide: Bool, onSelect: ((String) -> Void)?) -> some View {
-    NavigationStack(path: $inboxPath) {
-      InboxView(
-        onSelect: onSelect, selectedID: wide ? selectedInboxID : nil,
-        draftEntries: draftEntries, onOpenDraft: openDraft
-      )
-      .navigationDestination(for: PrototypeRoute.self) { route in
-        routeContent(route, wide: wide)
-      }
-    }
-  }
-
-  @ViewBuilder func searchDestination(wide: Bool) -> some View {
-    #if DEBUG
-      SearchView(
-        query: $searchQuery, path: $searchPath, focus: $searchFocused,
-        detail: { routeContent($0, wide: false) }, recorded: recordedTransactions,
-        drafts: transactionDrafts, editorStore: draftStore,
-        onChange: { draftsRevision += 1 }, onOpenDraft: openDraft)
-    #else
-      SearchView(query: $searchQuery, path: $searchPath, focus: $searchFocused) { route in
-        routeContent(route, wide: false)
-      }
-    #endif
-  }
-
-  var transactionsDestination: some View {
-    NavigationStack {
-      #if DEBUG
-        TransactionsView(
-          recorded: recordedTransactions, drafts: transactionDrafts, editorStore: draftStore,
-          onOpenDraft: openDraft, onChange: { draftsRevision += 1 })
-      #else
-        TransactionsView()
-      #endif
-    }
-  }
-
-  func sidebarLink(_ destination: AppDestination) -> some View {
-    NavigationLink(value: destination) {
-      if dynamicTypeSize.isAccessibilitySize {
-        sidebarLabel(destination)
-      } else {
-        Label(destination.title, systemImage: destination.symbol)
-          .listItemTint(PrototypeTheme.sidebarIcon)
-      }
-    }
-    .accessibilityIdentifier(destination.accessibilityID)
-  }
-
-  func sidebarFooterButton(_ destination: AppDestination) -> some View {
-    let selected = selection == destination
-    return Button {
-      selectDestination(destination)
-    } label: {
-      sidebarLabel(destination)
-        .foregroundStyle(selected ? .white : .primary)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-        .background(
-          selected ? PrototypeTheme.sidebarSelection : .clear, in: .rect(cornerRadius: 12)
-        )
-        .contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
-    .accessibilityAddTraits(selected ? .isSelected : [])
-    .accessibilityIdentifier(destination.accessibilityID)
-  }
-
-  @ViewBuilder func sidebarLabel(_ destination: AppDestination) -> some View {
-    let icon = PrototypeGlyph(
-      symbol: destination.symbol, weight: selection == destination ? .fill : .regular
-    )
-    .frame(width: 18, height: 18)
-    .foregroundStyle(selection == destination ? .white : PrototypeTheme.sidebarIcon)
-    .accessibilityHidden(true)
-    if dynamicTypeSize.isAccessibilitySize {
-      VStack(alignment: .leading, spacing: 4) {
-        icon
-        Text(destination.title)
-          .foregroundStyle(selection == destination ? .white : .primary)
-          .fixedSize(horizontal: false, vertical: true)
-      }
-    } else {
-      Label {
-        Text(destination.title)
-      } icon: {
-        icon
       }
     }
   }
@@ -290,8 +105,18 @@ extension AppShell {
         // A pushed destination replaces the parent toolbar in the two-column layout.
         if isRegularWidth && !wide {
           ToolbarItem(placement: .primaryAction) { chatButton }
+        } else if !isRegularWidth, !hasOwnChat(route) {
+          ToolbarItem(placement: .topBarTrailing) { compactAgentButton }
         }
       }
+  }
+
+  /// Work and Inbox details have a chat button about the item; a second one looks the same.
+  private func hasOwnChat(_ route: PrototypeRoute) -> Bool {
+    switch route {
+    case .work, .inbox: true
+    default: false
+    }
   }
 
   @ViewBuilder func routeView(_ route: PrototypeRoute, wide: Bool) -> some View {
@@ -305,8 +130,16 @@ extension AppShell {
         },
         selectedID: wide ? selectedWorkID : nil)
     case .inbox(let id): InboxDetailView(itemID: id)
+    case .documents: DocumentsView(selectedDocument: $documentToOpen)
     case .document(let id): PersonalDocumentDetail(id: id)
     case .project(let id): ProjectDetail(id: id)
+    case .transactionReview, .source, .recordedTransaction: transactionRoute(route)
+    }
+  }
+
+  @ViewBuilder private func transactionRoute(_ route: PrototypeRoute) -> some View {
+    switch route {
+    case .transactionReview: TransactionReviewView(model: server)
     case .source(let id):
       if let source = store.source(id) { SourceDetailView(source: source) }
     case .recordedTransaction(let id):
@@ -317,6 +150,7 @@ extension AppShell {
       #else
         EmptyView()
       #endif
+    default: EmptyView()
     }
   }
 
@@ -332,6 +166,21 @@ extension AppShell {
 
   var selectedInboxID: String? {
     if case .inbox(let id) = detail { id } else { nil }
+  }
+}
+
+/// A product icon in the iPhone top bar.
+struct ToolbarGlyphLabel: View {
+  let title: LocalizedStringKey
+  let symbol: String
+
+  var body: some View {
+    // A `Label` loses the size of its custom icon in the navigation bar.
+    PrototypeGlyph(symbol: symbol)
+      .frame(width: Metrics.dockGlyph, height: Metrics.dockGlyph)
+      .frame(minWidth: Metrics.rowMin, minHeight: Metrics.rowMin)
+      .contentShape(Rectangle())
+      .accessibilityLabel(Text(title))
   }
 }
 

@@ -47,6 +47,13 @@ extension QAScreenshotTests {
   }
 
   func auditMainPages(_ app: XCUIApplication, findings: AuditFindings) {
+    auditPage("overview", app: app, findings: findings)
+    _ = tapIdentifier("navigation.transactions", in: app)
+    XCTAssertTrue(
+      app.descendants(matching: .any)["transactions.content"].waitForExistence(timeout: 8))
+    auditPage("transactions", app: app, findings: findings)
+    app.openWork()
+    XCTAssertTrue(app.descendants(matching: .any)["work.content"].waitForExistence(timeout: 8))
     auditPage("work", app: app, findings: findings)
     _ = tapIdentifier("navigation.inbox", in: app)
     XCTAssertTrue(app.descendants(matching: .any)["inbox.content"].waitForExistence(timeout: 8))

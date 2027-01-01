@@ -7,7 +7,7 @@ extension SyntheticManualEntryUITests {
     let app = XCUIApplication()
     app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
     app.launch()
-    XCTAssertTrue(app.navigationBars["Work"].waitForExistence(timeout: 10))
+    XCTAssertTrue(app.navigationBars["Overview"].waitForExistence(timeout: 10))
     XCTAssertFalse(app.textFields["entry.amount"].exists)
     XCTAssertFalse(app.buttons["entry.primaryAction"].exists)
   }
@@ -53,14 +53,18 @@ extension SyntheticManualEntryUITests {
     amount.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
     amount.typeText(XCUIKeyboardKey.delete.rawValue + "1")
     XCTAssertEqual(amount.value as? String, "-120.001")
-    app.buttons["Done"].firstMatch.tapIfPresent()
+    dismissKeyboardIfPresent(app)
     scrollTo(app.buttons["entry.primaryAction"], app: app)
     app.buttons["entry.primaryAction"].tap()
     XCTAssertTrue(app.navigationBars["Preview"].waitForExistence(timeout: 5))
     XCTAssertTrue(app.descendants(matching: .any)["entry.review.amount"].label.contains("-120.001"))
     app.buttons["entry.back"].tap()
     app.buttons["entry.cancel"].tap()
-    XCTAssertTrue(app.navigationBars["Work"].waitForExistence(timeout: 5))
+    // The amount changed after the last saved draft, so leaving asks first.
+    let discard = app.alerts.buttons["Discard Changes"].firstMatch
+    XCTAssertTrue(discard.waitForExistence(timeout: 5))
+    discard.tap()
+    XCTAssertTrue(app.navigationBars["Overview"].waitForExistence(timeout: 5))
     XCTAssertFalse(app.staticTexts["Accepted in test memory"].exists)
   }
 
@@ -74,7 +78,7 @@ extension SyntheticManualEntryUITests {
     XCTAssertTrue(amount.waitForExistence(timeout: 10))
     amount.tap()
     amount.typeText("--1")
-    app.buttons["Done"].firstMatch.tapIfPresent()
+    dismissKeyboardIfPresent(app)
     // Incomplete/malformed input saves as draft, never as completed transaction.
     scrollTo(app.buttons["entry.primaryAction"], app: app)
     XCTAssertTrue(app.buttons["entry.primaryAction"].label.contains("Save draft"))
@@ -94,7 +98,7 @@ extension SyntheticManualEntryUITests {
     XCTAssertTrue(amount.waitForExistence(timeout: 10))
     amount.tap()
     amount.typeText("120000")
-    app.buttons["Done"].firstMatch.tapIfPresent()
+    dismissKeyboardIfPresent(app)
     let direction = app.buttons["entry.direction"]
     scrollTo(direction, app: app)
     direction.tap()
@@ -147,7 +151,7 @@ extension SyntheticManualEntryUITests {
     XCTAssertTrue(amount.waitForExistence(timeout: 10))
     amount.tap()
     amount.typeText("-120000")
-    app.buttons["Done"].firstMatch.tapIfPresent()
+    dismissKeyboardIfPresent(app)
     let direction = app.buttons["entry.direction"]
     scrollTo(direction, app: app)
     XCTAssertEqual(direction.value as? String, "Suggested, not yet confirmed")
@@ -186,7 +190,7 @@ extension SyntheticManualEntryUITests {
     XCTAssertTrue(amount.waitForExistence(timeout: 10))
     amount.tap()
     amount.typeText("-120000")
-    app.buttons["Done"].firstMatch.tapIfPresent()
+    dismissKeyboardIfPresent(app)
     scrollTo(app.buttons["entry.primaryAction"], app: app)
     XCTAssertTrue(app.buttons["entry.primaryAction"].label.contains("Save draft"))
     app.buttons["entry.primaryAction"].tap()

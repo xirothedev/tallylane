@@ -57,34 +57,37 @@ extension AppShell {
 }
 
 enum AppDestination: String, CaseIterable, Identifiable {
-  case work, inbox, chat, search, transactions, documents, sync, settings
+  case overview, transactions, inbox, work, documents, chat, search, settings
   var id: Self { self }
   var title: LocalizedStringKey {
     switch self {
+    case .overview: "overview.title"
     case .work: "navigation.work"
     case .inbox: "navigation.inbox"
     case .chat: "navigation.chat"
     case .search: "navigation.search"
     case .transactions: "navigation.transactions"
     case .documents: "navigation.documents"
-    case .sync: "navigation.sync"
     case .settings: "navigation.settings"
     }
   }
   var symbol: String {
     switch self {
+    case .overview: "chart.bar"
     case .work: "checklist"
     case .inbox: "tray"
     case .chat: "ellipsis.bubble"
     case .search: "magnifyingglass"
     case .transactions: "list.bullet.rectangle"
     case .documents: "doc.on.doc"
-    case .sync: "arrow.trianglehead.clockwise"
     case .settings: "gearshape"
     }
   }
   var accessibilityID: String { "navigation.\(rawValue)" }
 }
+
+/// Pages pushed on Overview that are not records.
+enum OverviewRoute: Hashable { case settings, sepay }
 
 /// A saved transaction draft shown in Inbox; one entry per saved draft.
 struct DraftInboxEntry: Identifiable {

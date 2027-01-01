@@ -2,33 +2,46 @@ import XCTest
 
 @MainActor
 extension XCUIApplication {
-  func revealMainAgent() -> XCUIElement {
-    let action = buttons["chat.open"]
-    let add = buttons["dock.add"]
-    if !action.exists && add.exists && add.isHittable { add.tap() }
-    return action
-  }
+  /// The Agent button in the top bar.
+  func revealMainAgent() -> XCUIElement { buttons["chat.open"] }
 
   func openMainAgent() {
     let action = revealMainAgent()
-    if !action.waitForExistence(timeout: 5) {
-      let add = buttons["dock.add"]
-      if add.exists {
-        let bounds = add.frame
-        let center = CGPoint(x: bounds.midX, y: bounds.midY)
-        if !bounds.isEmpty, frame.contains(center), !action.exists {
-          // The glass button can be visible before XCTest resolves its accessibility hit point.
-          add.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        }
-      }
-    }
     XCTAssertTrue(action.waitForExistence(timeout: 10))
     action.tap()
   }
 
+  /// The app opens on Overview, so tests about Work go there first.
+  func openWork() {
+    let work = buttons["navigation.work"]
+    XCTAssertTrue(work.waitForExistence(timeout: 15))
+    work.tap()
+  }
+
+  /// Settings sit in the sidebar on iPad and behind the profile button on Overview on iPhone.
+  func openSettings() {
+    let settings = buttons["navigation.settings"]
+    if !settings.waitForExistence(timeout: 2) {
+      let exit = buttons["search.exit"]
+      if exit.exists, exit.isHittable { exit.tap() }
+      let overview = buttons["navigation.overview"]
+      XCTAssertTrue(overview.waitForExistence(timeout: 5))
+      overview.tap()
+    }
+    XCTAssertTrue(settings.waitForExistence(timeout: 5))
+    settings.tap()
+  }
+
+  /// Documents sit in the sidebar on iPad and at the top of Work on iPhone.
+  func openDocuments() {
+    let documents = buttons["navigation.documents"]
+    if !documents.waitForExistence(timeout: 2) { openWork() }
+    XCTAssertTrue(documents.waitForExistence(timeout: 5))
+    documents.tap()
+  }
+
   func openSearch() {
     let search = buttons["navigation.search"]
-    if !search.exists || !search.isHittable { buttons["navigation.more"].tap() }
     XCTAssertTrue(search.waitForExistence(timeout: 5))
     search.tap()
   }

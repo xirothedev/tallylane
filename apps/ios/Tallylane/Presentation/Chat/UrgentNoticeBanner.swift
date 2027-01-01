@@ -13,7 +13,7 @@ struct UrgentNoticeBanner: View {
         openInbox(notice.id)
       } label: {
         Label {
-          VStack(alignment: .leading, spacing: 3) {
+          VStack(alignment: .leading, spacing: Metrics.gapTight) {
             Text("chat.trigger.urgent.sample").font(.caption.weight(.semibold))
             Text(LocalizedStringKey(item.titleKey)).font(.subheadline)
           }
@@ -21,12 +21,12 @@ struct UrgentNoticeBanner: View {
         } icon: {
           Image(systemName: "exclamationmark.circle")
         }
-        .padding(12)
-        .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: 14))
+        .padding(Metrics.margin)
+        .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: Metrics.radiusCard))
       }
       .buttonStyle(.plain)
       .disabled(store.chatCompositionActive)
-      .padding(.horizontal, 16)
+      .padding(.horizontal, Metrics.margin)
       .accessibilityIdentifier("chat.urgent.notice")
     }
   }

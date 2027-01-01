@@ -181,14 +181,14 @@ struct DocumentEditor: View {
         showingPreview ? "document.edit" : "document.preview",
         systemImage: showingPreview ? "pencil" : "eye"
       ) {
-        editingBody = false
+        resignKeyboard()
         showingPreview.toggle()
         PrototypeHaptics.selection()
       }
       .accessibilityIdentifier("document.editor.preview")
       if editingBody {
         Button("composer.keyboard.hide", systemImage: "keyboard.chevron.compact.down") {
-          editingBody = false
+          resignKeyboard()
         }
       }
     }
@@ -255,6 +255,7 @@ struct DocumentEditor: View {
 
   private func commit() {
     guard !saving && !openingFiles else { return }
+    resignKeyboard()
     saving = true
     let content = draft
     let files = imported

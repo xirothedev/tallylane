@@ -50,12 +50,18 @@ struct SettingsView: View {
           }
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: offline)
-        .modifier(SettingsRowInsets())
-        settingsRow("navigation.sync", symbol: AppDestination.sync.symbol) {
-          Text("settings.sync.server").modifier(CompactRowText())
+        .modifier(GroupedRowInsets())
+        NavigationLink {
+          SyncStatusView()
+        } label: {
+          settingsRow(
+            "navigation.sync", symbol: "arrow.trianglehead.clockwise", showsDisclosure: true
+          ) {
+            EmptyView()
+          }
         }
         .accessibilityIdentifier("settings.sync")
-        .modifier(SettingsRowInsets())
+        .modifier(GroupedRowInsets())
       }
       Section {
         NavigationLink {
@@ -66,7 +72,7 @@ struct SettingsView: View {
           }
         }
         .accessibilityIdentifier("settings.notifications")
-        .modifier(SettingsRowInsets())
+        .modifier(GroupedRowInsets())
         appearanceMenu
         NavigationLink {
           LanguageSettingsView()
@@ -76,7 +82,7 @@ struct SettingsView: View {
           }
         }
         .accessibilityIdentifier("settings.language")
-        .modifier(SettingsRowInsets())
+        .modifier(GroupedRowInsets())
         NavigationLink {
           InputAccessibilitySettings()
         } label: {
@@ -85,7 +91,7 @@ struct SettingsView: View {
           }
         }
         .accessibilityIdentifier("settings.accessibility")
-        .modifier(SettingsRowInsets())
+        .modifier(GroupedRowInsets())
         NavigationLink {
           ShortcutSetupView()
         } label: {
@@ -94,7 +100,7 @@ struct SettingsView: View {
           }
         }
         .accessibilityIdentifier("settings.shortcuts.setup")
-        .modifier(SettingsRowInsets())
+        .modifier(GroupedRowInsets())
         NavigationLink {
           CloudAISettingsView()
         } label: {
@@ -103,7 +109,7 @@ struct SettingsView: View {
           }
         }
         .accessibilityIdentifier("settings.cloud")
-        .modifier(SettingsRowInsets())
+        .modifier(GroupedRowInsets())
         NavigationLink {
           SepaySettingsView()
         } label: {
@@ -112,7 +118,7 @@ struct SettingsView: View {
           }
         }
         .accessibilityIdentifier("settings.sepay")
-        .modifier(SettingsRowInsets())
+        .modifier(GroupedRowInsets())
       }
       Section {
         NavigationLink {
@@ -123,7 +129,7 @@ struct SettingsView: View {
           }
         }
         .accessibilityIdentifier("settings.privacy.notice")
-        .modifier(SettingsRowInsets())
+        .modifier(GroupedRowInsets())
         Button {
           confirmingHistory = true
         } label: {
@@ -133,7 +139,7 @@ struct SettingsView: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("settings.deletion.history")
-        .modifier(SettingsRowInsets())
+        .modifier(GroupedRowInsets())
         #if DEBUG
           deletionRow("settings.deletion.memory", symbol: "archivebox", id: "memory")
         #endif
@@ -143,7 +149,7 @@ struct SettingsView: View {
           settingsRow("personal.deleteAll", symbol: "doc.on.doc") { EmptyView() }
         }
         .buttonStyle(.plain)
-        .modifier(SettingsRowInsets())
+        .modifier(GroupedRowInsets())
         NavigationLink {
           PendingCapturesView()
         } label: {
@@ -152,9 +158,9 @@ struct SettingsView: View {
           }
         }
         .accessibilityIdentifier("settings.captures")
-        .modifier(SettingsRowInsets())
+        .modifier(GroupedRowInsets())
       } header: {
-        CollectionSectionTitle(title: "settings.privacy")
+        Text("settings.privacy")
       }
       Section {
         Toggle(
@@ -167,11 +173,10 @@ struct SettingsView: View {
         Text("diagnostics.local")
       }
     }
-    .listStyle(.insetGrouped)
-    .scrollContentBackground(.hidden)
+    .groupedListStyle()
     .navigationLinkIndicatorVisibility(.hidden)
     .accessibilityIdentifier("settings.content")
-    .modifier(MainPageStyle(title: "navigation.settings"))
+    .modifier(MainPageStyle(title: "navigation.settings", opensFromPage: true))
     .task {
       profile = AppAccountProfileCache.forSettings().load()
       #if DEBUG

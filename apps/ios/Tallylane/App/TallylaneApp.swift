@@ -4,6 +4,7 @@ import SwiftUI
 @main
 struct TallylaneApp: App {
   @State private var diagnostics = LocalDiagnostics()
+  @State private var sepay = SepayAccountModel.live()
   @Environment(\.locale) private var systemLocale
   @AppStorage(AppLanguage.preferenceKey, store: AppLanguage.preferences)
   private var language: AppLanguage = .system
@@ -31,6 +32,8 @@ struct TallylaneApp: App {
         #endif
       }
       .environment(diagnostics)
+      .environment(sepay)
+      .onServerCacheInvalidated { sepay.resetAfterCacheInvalidation() }
       .environment(\.appLanguage, $language)
       .environment(\.locale, language.locale(following: systemLocale))
     }

@@ -37,7 +37,15 @@
       onTransactionSaved?()
     }
 
+    func dismissKeyboard() {
+      resignKeyboard()
+      amountFocused = false
+      detailFocus = nil
+    }
+
     func primaryAction() {
+      // The result of saving appears below the fields, where the keyboard would hide it.
+      dismissKeyboard()
       completionNeedsReview = false
       guard
         currentDraftID == nil

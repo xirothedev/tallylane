@@ -3,6 +3,7 @@ import SwiftUI
 struct SyncStatusView: View {
   @Environment(\.locale) private var locale
   @State private var model = AccountDataSyncModel.live()
+  @State private var confirmingReload = false
 
   private var totalRecords: Int {
     model.totalRecordCount
@@ -13,13 +14,13 @@ struct SyncStatusView: View {
       Section {
         Text("sync.server.body")
           .font(.footnote)
-          .foregroundStyle(.secondary)
+          .foregroundStyle(PrototypeTheme.secondaryText)
         if model.isRefreshing {
           ServerLoadingRow()
         }
         if !model.isConfigured && totalRecords == 0 {
           Text("sync.server.notConfigured")
-            .foregroundStyle(.secondary)
+            .foregroundStyle(PrototypeTheme.secondaryText)
         }
         if let lastError = model.lastError, lastError != .notConfigured {
           ServerErrorBanner(title: LocalizedStringKey(lastError.messageKey))
@@ -27,9 +28,9 @@ struct SyncStatusView: View {
             Button("server.retry") {
               Task {
                 await model.refresh()
-                if model.lastError == nil {
+                if model.lastError == nil, !model.isIncomplete {
                   ServerActionFeedback.success(locale.appString("sync.server.refreshed"))
-                } else {
+                } else if model.lastError != nil {
                   ServerActionFeedback.failure()
                 }
               }
@@ -42,6 +43,12 @@ struct SyncStatusView: View {
           ServerCachedBanner(title: "sync.server.cached")
             .accessibilityIdentifier("sync.server.cached")
         }
+        if model.isIncomplete {
+          Text("sync.server.incomplete")
+            .font(.footnote)
+            .foregroundStyle(PrototypeTheme.secondaryText)
+            .accessibilityIdentifier("sync.server.incomplete")
+        }
         LabeledContent("sync.server.lastSynced") {
           if let date = model.lastSyncedAt {
             Text(date, format: .dateTime.day().month(.abbreviated).hour().minute())
@@ -53,9 +60,9 @@ struct SyncStatusView: View {
         Button("sync.server.refresh") {
           Task {
             await model.refresh()
-            if model.lastError == nil {
+            if model.lastError == nil, !model.isIncomplete {
               ServerActionFeedback.success(locale.appString("sync.server.refreshed"))
-            } else if model.lastError != .notConfigured {
+            } else if let error = model.lastError, error != .notConfigured {
               ServerActionFeedback.failure()
             }
           }
@@ -63,17 +70,10 @@ struct SyncStatusView: View {
         .disabled(!model.isConfigured || model.isRefreshing)
         .accessibilityIdentifier("sync.server.refresh")
         Button("sync.server.invalidate", role: .destructive) {
-          model.invalidateServerCache()
-          if model.lastError != nil {
-            ServerActionFeedback.failure()
-            return
-          }
-          ServerActionFeedback.success(locale.appString("sync.server.invalidated"))
-          if model.isConfigured {
-            Task { await model.refresh() }
-          }
+          confirmingReload = true
         }
-        .disabled(model.isRefreshing)
+        // Clearing the saved copy without a way to load it again would leave nothing to show.
+        .disabled(!model.isConfigured || model.isRefreshing || model.lastError == .unavailable)
         .accessibilityIdentifier("sync.server.invalidate")
       } header: {
         Text("sync.server.title")
@@ -95,14 +95,32 @@ struct SyncStatusView: View {
         Text("sync.server.records")
       }
     }
-    .listStyle(.insetGrouped)
-    .scrollContentBackground(.hidden)
+    .groupedListStyle()
     .accessibilityIdentifier("sync.content")
-    .modifier(MainPageStyle(title: "navigation.sync"))
+    .modifier(MainPageStyle(title: "navigation.sync", opensFromPage: true))
+    .confirmationDialog(
+      "sync.server.invalidate.confirm", isPresented: $confirmingReload, titleVisibility: .visible
+    ) {
+      Button("sync.server.invalidate", role: .destructive, action: reload)
+        .accessibilityIdentifier("sync.server.invalidate.confirm")
+      Button("action.cancel", role: .cancel) {}
+    } message: {
+      Text("sync.server.invalidate.message")
+    }
     .task {
       model.loadCache()
       await model.refresh()
     }
     .refreshable { await model.refresh() }
+  }
+
+  private func reload() {
+    model.invalidateServerCache()
+    if model.lastError != nil {
+      ServerActionFeedback.failure()
+      return
+    }
+    ServerActionFeedback.success(locale.appString("sync.server.invalidated"))
+    Task { await model.refresh() }
   }
 }

@@ -69,6 +69,7 @@
           }
         }
       }
+      .groupedListStyle()
       .navigationTitle("transactions.recorded.detail")
       .navigationBarTitleDisplayMode(.inline)
       .accessibilityAction(.escape) { dismiss() }

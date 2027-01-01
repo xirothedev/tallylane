@@ -166,7 +166,7 @@
           Form {
             Section {
               Label("entry.duplicate.title", systemImage: "exclamationmark.triangle")
-                .foregroundStyle(.orange)
+                .foregroundStyle(PrototypeTheme.warning)
               Text("entry.duplicate.message").font(.footnote).foregroundStyle(.secondary)
             }
             Section("entry.duplicate.candidates") {

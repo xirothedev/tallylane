@@ -25,15 +25,16 @@ struct PendingCapturesView: View {
               symbol: "tray.and.arrow.down", symbolColor: PrototypeTheme.secondaryText,
               showsDisclosure: true
             ) {
-              VStack(alignment: .leading, spacing: 3) {
+              VStack(alignment: .leading, spacing: Metrics.gapTight) {
                 CaptureTitle(capture: capture)
-                  .font(.subheadline.weight(.medium))
+                  .font(.subheadline.weight(.semibold))
                   .modifier(CompactRowText())
                 Text(capture.receivedAt, format: .dateTime.day().month().hour().minute())
-                  .font(.caption).foregroundStyle(PrototypeTheme.secondaryText)
+                  .font(.footnote).foregroundStyle(PrototypeTheme.secondaryText)
               }
             }
           }
+          .modifier(GroupedRowInsets())
           .accessibilityIdentifier("captures.row")
         }
       } else if let readError {
@@ -55,9 +56,10 @@ struct PendingCapturesView: View {
         }
       }
     }
+    .groupedListStyle()
     .disabled(deleting)
     .navigationLinkIndicatorVisibility(.hidden)
-    .modifier(MainPageStyle(title: "captures.title"))
+    .modifier(MainPageStyle(title: "captures.title", opensFromPage: true))
     .task(id: scenePhase) {
       if scenePhase == .active { await refresh() }
     }
@@ -148,7 +150,7 @@ private struct PendingCaptureDetail: View {
       Section("intent.capture.field.body") {
         CaptureTitle(capture: capture).font(.headline)
         if let subtitle = capture.subtitle, !subtitle.isEmpty {
-          Text(verbatim: subtitle).foregroundStyle(.secondary)
+          Text(verbatim: subtitle).foregroundStyle(PrototypeTheme.secondaryText)
         }
         Text(verbatim: capture.body)
           .accessibilityIdentifier("captures.body")
@@ -206,8 +208,9 @@ private struct PendingCaptureDetail: View {
           .accessibilityIdentifier("captures.delete")
       }
     }
+    .groupedListStyle()
     .disabled(deleting)
-    .modifier(MainPageStyle(title: "captures.item"))
+    .modifier(MainPageStyle(title: "captures.item", opensFromPage: true))
     .privacySensitive()
     .confirmationDialog(
       "captures.confirm", isPresented: $confirmingDelete, titleVisibility: .visible

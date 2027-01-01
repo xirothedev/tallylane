@@ -173,18 +173,27 @@
       context.coordinator.parent = self
       field.placeholder = placeholder
       if field.text != text { field.text = text }
-      if isFocused.wrappedValue {
-        if !field.isFirstResponder { field.becomeFirstResponder() }
-      } else if context.coordinator.wasFocused && field.isFirstResponder {
-        field.resignFirstResponder()
+      let focused = isFocused.wrappedValue
+      if focused != field.isFirstResponder, focused || context.coordinator.wasFocused {
+        // Changing the first responder inside a view update can put SwiftUI in an endless cycle.
+        let coordinator = context.coordinator
+        Task { @MainActor in coordinator.applyFocus(to: field) }
       }
-      context.coordinator.wasFocused = isFocused.wrappedValue
+      context.coordinator.wasFocused = focused
     }
 
     final class Coordinator: NSObject, UITextFieldDelegate {
       var parent: GroupedAmountField
       var wasFocused = false
       init(_ parent: GroupedAmountField) { self.parent = parent }
+
+      func applyFocus(to field: UITextField) {
+        if parent.isFocused.wrappedValue {
+          if !field.isFirstResponder { field.becomeFirstResponder() }
+        } else if field.isFirstResponder {
+          field.resignFirstResponder()
+        }
+      }
 
       @objc func editingChanged(_ field: UITextField) {
         apply(field.text ?? "", to: field)
@@ -206,11 +215,36 @@
 
       private func apply(_ raw: String, to field: UITextField) {
         let formatted = parent.format(raw)
-        if field.text != formatted { field.text = formatted }
+        if field.text != formatted {
+          let caret =
+            field.selectedTextRange.map {
+              field.offset(from: field.beginningOfDocument, to: $0.end)
+            } ?? raw.count
+          field.text = formatted
+          let offset = GroupedAmountField.caret(afterFormatting: raw, at: caret, to: formatted)
+          if let position = field.position(from: field.beginningOfDocument, offset: offset) {
+            field.selectedTextRange = field.textRange(from: position, to: position)
+          }
+        }
         if parent.text != formatted { parent.text = formatted }
-        let end = field.endOfDocument
-        field.selectedTextRange = field.textRange(from: end, to: end)
       }
+    }
+
+    /// Keeps the caret beside the digit just edited: the same digits stay to its right.
+    ///
+    /// Around a separator the caret stays with the character it followed.
+    static func caret(afterFormatting raw: String, at caret: Int, to formatted: String) -> Int {
+      let trailingDigits = raw.dropFirst(caret).count(where: \.isNumber)
+      let followsDigit = raw.prefix(caret).last?.isNumber ?? false
+      let characters = Array(formatted)
+      var offset = characters.count
+      var digits = 0
+      while digits < trailingDigits, offset > 0 {
+        offset -= 1
+        if characters[offset].isNumber { digits += 1 }
+      }
+      while followsDigit, offset > 0, !characters[offset - 1].isNumber { offset -= 1 }
+      return offset
     }
   }
 
