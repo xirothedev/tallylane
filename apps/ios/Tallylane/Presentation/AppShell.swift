@@ -33,15 +33,12 @@ struct AppShell: View {
   @State var documentToOpen: UUID?
   @State var startingAutomation = false
 
-  #if DEBUG
-    @State var draftStore: SyntheticManualEntry.MemoryStore
-    @State var draftsRevision = 0
-    @AppStorage(ShortcutPhotoPilot.preferenceKey) var shortcutPhotoEnabled = false
+  @State var draftStore: ManualEntry.Store
+  @State var draftsRevision = 0
 
-    init(draftStore: SyntheticManualEntry.MemoryStore? = nil) {
-      _draftStore = State(initialValue: draftStore ?? .forPrototype())
-    }
-  #endif
+  init(draftStore: ManualEntry.Store? = nil) {
+    _draftStore = State(initialValue: draftStore ?? .forApp())
+  }
 
   var destination: AppDestination { selection ?? .work }
   var isRegularWidth: Bool { horizontalSizeClass == .regular }
@@ -100,9 +97,7 @@ struct AppShell: View {
       }
       .environment(\.usesCompactDock, !isRegularWidth && destination != .chat)
       .environment(\.detailChat, $detailChat)
-      #if DEBUG
-        .environment(\.saveAgentImageDraft, saveImageDraft)
-      #endif
+      .environment(\.saveAgentImageDraft, saveImageDraft)
       .overlay(alignment: .top) { FeedbackBanner().allowsHitTesting(false) }
       .sheet(
         item: Binding(
@@ -158,25 +153,17 @@ struct AppShell: View {
       .onChange(of: scenePhase, initial: true) { _, phase in
         guard phase == .active else { return }
         diagnostics.record(.appActive)
-        #if DEBUG
-          openShortcutPhotoDraft()
-        #endif
       }
-      #if DEBUG
-        .onReceive(NotificationCenter.default.publisher(for: IngestPhotoIntent.didSave)) { _ in
-          openShortcutPhotoDraft()
-        }
-        .onChange(of: shortcutPhotoEnabled) {
-          draftStore = .forPrototype()
-          draftsRevision += 1
-          openShortcutPhotoDraft()
-        }
-      #endif
       .onChange(of: isRegularWidth) { _, _ in dockPanel = nil }
       .task(id: scenePhase == .active) {
         // Another device may have changed the account since the app was last in front.
         guard scenePhase == .active else { return }
         await store.loadPersonalWork()
+      }
+      .task(id: scenePhase == .active) {
+        guard scenePhase == .active else { return }
+        await draftStore.load()
+        draftsRevision += 1
       }
       .task(id: scenePhase == .active ? locale.identifier : nil) {
         guard scenePhase == .active else { return }

@@ -1,5 +1,7 @@
 # Tallylane App Store review and remediation
 
+> Shortcut and notification capture was removed on 2027-01-01 in favor of SePay ([ADR 0029](../adr/0029-require-sign-in-and-network.md)). Statements about it below are historical.
+
 The audit covers iPhone and iPad for the Vietnam storefront as of 2026-12-14. The owner's [production plan](production-readiness.md) begins with an internal TestFlight using synthetic data, followed by a local-first public release and later releases for connected features. The feature inventory uses [PRODUCT.md](../../PRODUCT.md), [ARCHITECTURE.md](../../ARCHITECTURE.md), [COMPLIANCE.md](../../COMPLIANCE.md), [TODO.md](../../TODO.md), the [decision records](../adr/), and the original research brief. The [Apple source evidence](../research/apple-app-review-sources.md) cross-references current Apple requirements and the pinned supplementary checklist. [Apple App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/)
 
 ## Release decision

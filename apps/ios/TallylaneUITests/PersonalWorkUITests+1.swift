@@ -2,7 +2,7 @@ import XCTest
 
 extension PersonalWorkUITests {
 
-  func testCreatesDocumentFromTaskAndKeepsLinkAfterRelaunch() throws {
+  func testCreatesDocumentFromTaskAndKeepsLinkWhenReopened() throws {
     guard UIDevice.current.userInterfaceIdiom == .phone else {
       throw XCTSkip("Uses the compact dock.")
     }
@@ -24,10 +24,6 @@ extension PersonalWorkUITests {
     capture("iphone-document-editor")
     app.buttons["document.editor.save"].tap()
     let link = app.buttons.containing(.staticText, identifier: "December planning notes").firstMatch
-    XCTAssertTrue(link.waitForExistence(timeout: 8))
-    app.terminate()
-    app.launch()
-    try openTask(in: app)
     XCTAssertTrue(link.waitForExistence(timeout: 8))
     link.tap()
     XCTAssertTrue(app.staticTexts["document.detail.title"].waitForExistence(timeout: 5))

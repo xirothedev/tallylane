@@ -10,13 +10,11 @@ struct SearchView<Detail: View>: View {
   @Binding var path: [PrototypeRoute]
   let focus: FocusState<Bool>.Binding
   @ViewBuilder let detail: (PrototypeRoute) -> Detail
-  #if DEBUG
-    var recorded: [SyntheticManualEntry.Record] = []
-    var drafts: [SyntheticManualEntry.DraftRecord] = []
-    var editorStore: SyntheticManualEntry.MemoryStore?
-    var onChange: (() -> Void)?
-    var onOpenDraft: ((UUID) -> Void)?
-  #endif
+  var recorded: [ManualEntry.Record] = []
+  var drafts: [ManualEntry.DraftRecord] = []
+  var editorStore: ManualEntry.Store?
+  var onChange: (() -> Void)?
+  var onOpenDraft: ((UUID) -> Void)?
 
   var body: some View {
     NavigationStack(path: $path) {
@@ -87,17 +85,15 @@ struct SearchView<Detail: View>: View {
       }
       .buttonStyle(.plain)
     } else {
-      #if DEBUG
-        if case .draft(let id) = hit.kind {
-          Button {
-            focus.wrappedValue = false
-            onOpenDraft?(id)
-          } label: {
-            resultLabel(hit)
-          }
-          .buttonStyle(.plain)
+      if case .draft(let id) = hit.kind {
+        Button {
+          focus.wrappedValue = false
+          onOpenDraft?(id)
+        } label: {
+          resultLabel(hit)
         }
-      #endif
+        .buttonStyle(.plain)
+      }
     }
   }
 
@@ -160,32 +156,30 @@ struct SearchView<Detail: View>: View {
           kind: .transaction(source.id), titleKey: source.titleKey,
           symbol: AppDestination.transactions.symbol))
     }
-    #if DEBUG
-      for record in recorded {
-        let fields = [
-          record.displayTitle, record.value.category, record.value.accountID, record.value.sourceID,
-        ]
-        if fields.compactMap({ $0 }).contains(where: { $0.localizedStandardContains(needle) }) {
-          hits.append(
-            SearchHit(
-              kind: .recorded(record), titleKey: "",
-              symbol: AppDestination.transactions.symbol, customTitle: record.displayTitle))
-        }
+    for record in recorded {
+      let fields = [
+        record.displayTitle, record.value.category, record.value.accountID, record.value.sourceID,
+      ]
+      if fields.compactMap({ $0 }).contains(where: { $0.localizedStandardContains(needle) }) {
+        hits.append(
+          SearchHit(
+            kind: .recorded(record), titleKey: "",
+            symbol: AppDestination.transactions.symbol, customTitle: record.displayTitle))
       }
-      for draft in drafts {
-        let fields = [
-          draft.draft.note, draft.draft.amountText, draft.draft.category,
-          draft.draft.account, draft.draft.source,
-        ]
-        if fields.contains(where: { $0.localizedStandardContains(needle) }) {
-          hits.append(
-            .init(
-              kind: .draft(draft.id), titleKey: "entry.drafts.inbox.item",
-              symbol: "doc.badge.clock",
-              customTitle: draft.draft.note.isEmpty ? nil : draft.draft.note))
-        }
+    }
+    for draft in drafts {
+      let fields = [
+        draft.draft.note, draft.draft.amountText, draft.draft.category,
+        draft.draft.account, draft.draft.source,
+      ]
+      if fields.contains(where: { $0.localizedStandardContains(needle) }) {
+        hits.append(
+          .init(
+            kind: .draft(draft.id), titleKey: "entry.drafts.inbox.item",
+            symbol: "doc.badge.clock",
+            customTitle: draft.draft.note.isEmpty ? nil : draft.draft.note))
       }
-    #endif
+    }
     return hits
   }
 
@@ -249,10 +243,8 @@ private struct SearchHit: Identifiable {
     case transaction(String)
     case document(UUID)
     case project(UUID)
-    #if DEBUG
-      case recorded(SyntheticManualEntry.Record)
-      case draft(UUID)
-    #endif
+    case recorded(ManualEntry.Record)
+    case draft(UUID)
 
     var titleKey: LocalizedStringKey {
       switch self {
@@ -261,10 +253,8 @@ private struct SearchHit: Identifiable {
       case .transaction: "search.kind.transaction"
       case .document: "document.singular"
       case .project: "task.project"
-      #if DEBUG
-        case .recorded: "search.kind.transaction"
-        case .draft: "entry.drafts.inbox.item"
-      #endif
+      case .recorded: "search.kind.transaction"
+      case .draft: "entry.drafts.inbox.item"
       }
     }
 
@@ -275,10 +265,8 @@ private struct SearchHit: Identifiable {
       case .transaction(let id): .source(id)
       case .document(let id): .document(id)
       case .project(let id): .project(id)
-      #if DEBUG
-        case .recorded(let record): .recordedTransaction(record.id)
-        case .draft: nil
-      #endif
+      case .recorded(let record): .recordedTransaction(record.id)
+      case .draft: nil
       }
     }
 
@@ -289,10 +277,8 @@ private struct SearchHit: Identifiable {
       case .transaction(let id): "transaction.\(id)"
       case .document(let id): "document.\(id)"
       case .project(let id): "project.\(id)"
-      #if DEBUG
-        case .recorded(let record): "recorded.\(record.id)"
-        case .draft(let id): "draft.\(id)"
-      #endif
+      case .recorded(let record): "recorded.\(record.id)"
+      case .draft(let id): "draft.\(id)"
       }
     }
   }

@@ -34,6 +34,7 @@ struct ChatPlaceholderView: View {
   @State var confirmingDelete = false
   @State var deferredNotice: String?
   @State var showsAttachmentPicker = false
+  @State var savingImageDraft = false
   @State var composerExpanded = false
   @State var composerEditorWidth: CGFloat = 0
   @State var reviewDraftID: String?
@@ -47,6 +48,7 @@ struct ChatPlaceholderView: View {
   @State var retainedPreview = false
   @State var savedImageDraft = false
   @State var photoSaveFailed = false
+  @State var photoSaveFailureKey = "transaction.storage.error"
   @State var automationAnswers: [String] = []
   @State var automationMode = false
   @State var automationRequest: String?

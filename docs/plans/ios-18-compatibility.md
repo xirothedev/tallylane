@@ -1,5 +1,7 @@
 # iOS 18 delivery and QA plan
 
+> Shortcut and notification capture was removed on 2027-01-01 in favor of SePay ([ADR 0029](../adr/0029-require-sign-in-and-network.md)). Statements about it below are historical.
+
 The owner selected iOS 18 or later for iPhone and identified disabled MB Bank SMS alerts as a primary scenario. The app and local Swift package now build with an iOS 18 deployment minimum. The shared iPad target uses the same build setting. Signed-device support is still under verification. [Deployment decision](../adr/0021-target-ios-18-for-core-capture.md) · [App project](../../apps/ios/Tallylane.xcodeproj/project.pbxproj) · [Swift package](../../apps/ios/Package.swift)
 
 ## Implementation checkpoint

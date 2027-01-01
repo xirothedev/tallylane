@@ -60,15 +60,6 @@ struct SettingsView: View {
         .accessibilityIdentifier("settings.accessibility")
         .modifier(SettingsRowInsets())
         NavigationLink {
-          ShortcutSetupView()
-        } label: {
-          settingsRow("shortcuts.setup.title", symbol: "square.stack", showsDisclosure: true) {
-            EmptyView()
-          }
-        }
-        .accessibilityIdentifier("settings.shortcuts.setup")
-        .modifier(SettingsRowInsets())
-        NavigationLink {
           CloudAISettingsView()
         } label: {
           settingsRow("settings.cloud.title", symbol: "cloud", showsDisclosure: true) {
@@ -125,15 +116,6 @@ struct SettingsView: View {
           settingsRow("personal.deleteAll", symbol: "doc.on.doc") { EmptyView() }
         }
         .buttonStyle(.plain)
-        .modifier(SettingsRowInsets())
-        NavigationLink {
-          PendingCapturesView()
-        } label: {
-          settingsRow("captures.title", symbol: "tray.and.arrow.down", showsDisclosure: true) {
-            EmptyView()
-          }
-        }
-        .accessibilityIdentifier("settings.captures")
         .modifier(SettingsRowInsets())
       } header: {
         CollectionSectionTitle(title: "settings.privacy")

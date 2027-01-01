@@ -2342,278 +2342,6 @@
         }
       }
     },
-    "captures.balance" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Số dư ghi trên thông báo"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reported balance"
-          }
-        }
-      }
-    },
-    "captures.confirm" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Xóa thông báo này khỏi thiết bị?"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete this notification from this device?"
-          }
-        }
-      }
-    },
-    "captures.confirmAll" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Xóa tất cả thông báo đã chuyển tiếp khỏi thiết bị?"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete all forwarded notifications from this device?"
-          }
-        }
-      }
-    },
-    "captures.counterparty" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đối tác giao dịch"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Counterparty"
-          }
-        }
-      }
-    },
-    "captures.damaged" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Không thể đọc dữ liệu đã lưu"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saved captures could not be read"
-          }
-        }
-      }
-    },
-    "captures.delete" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Xóa thông báo"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete notification"
-          }
-        }
-      }
-    },
-    "captures.deleteAll" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Xóa tất cả thông báo"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete all notifications"
-          }
-        }
-      }
-    },
-    "captures.deleteFailed" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Không thể xóa thông báo. Hãy thử lại."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Could not delete the notification. Try again."
-          }
-        }
-      }
-    },
-    "captures.empty" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chưa có thông báo đã chuyển tiếp"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No forwarded notifications"
-          }
-        }
-      }
-    },
-    "captures.extracted" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thông tin nhận diện"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Detected information"
-          }
-        }
-      }
-    },
-    "captures.item" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thông báo đã chuyển tiếp"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Forwarded notification"
-          }
-        }
-      }
-    },
-    "captures.memo" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nội dung giao dịch"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transaction memo"
-          }
-        }
-      }
-    },
-    "captures.occurredAt" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thời gian giao dịch"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transaction time"
-          }
-        }
-      }
-    },
-    "captures.retry" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thử lại"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Try again"
-          }
-        }
-      }
-    },
-    "captures.title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dữ liệu từ Phím tắt"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shortcuts captures"
-          }
-        }
-      }
-    },
-    "captures.unavailable" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chưa thể mở dữ liệu từ Phím tắt"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shortcuts captures are unavailable"
-          }
-        }
-      }
-    },
     "chat.attachment.addContext" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6608,13 +6336,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Editing a test draft in memory."
+            "value" : "Editing a draft."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đang sửa một bản nháp thử nghiệm trong bộ nhớ."
+            "value" : "Đang sửa một bản nháp."
           }
         }
       }
@@ -6625,13 +6353,13 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đang sửa bản nháp thử nghiệm trên thiết bị."
+            "value" : "Đang sửa bản nháp trong tài khoản."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Editing a test draft on this device."
+            "value" : "Editing a draft in your account."
           }
         }
       }
@@ -6642,13 +6370,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Draft saved in test memory"
+            "value" : "Draft saved"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đã lưu nháp trong bộ nhớ thử nghiệm"
+            "value" : "Đã lưu bản nháp"
           }
         }
       }
@@ -6659,13 +6387,13 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đã lưu bản nháp thử nghiệm trên thiết bị"
+            "value" : "Đã lưu bản nháp vào tài khoản"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Test draft saved on this device"
+            "value" : "Draft saved to your account"
           }
         }
       }
@@ -6710,13 +6438,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Draft inbox (test)"
+            "value" : "Drafts"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hộp thư nháp (thử nghiệm)"
+            "value" : "Bản nháp"
           }
         }
       }
@@ -6778,13 +6506,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Work (test)"
+            "value" : "Work"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Việc cần làm (thử nghiệm)"
+            "value" : "Việc cần làm"
           }
         }
       }
@@ -6931,13 +6659,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Overwrite will update the selected transaction and keep before/after history in test memory."
+            "value" : "Overwrite updates the selected transaction and keeps its before and after history."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ghi đè sẽ cập nhật giao dịch đã chọn và giữ lịch sử trước/sau trong bộ nhớ thử nghiệm."
+            "value" : "Ghi đè sẽ cập nhật giao dịch đã chọn và giữ lịch sử trước và sau."
           }
         }
       }
@@ -7492,13 +7220,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Preview test entry"
+            "value" : "Preview"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Xem trước bản thử"
+            "value" : "Xem trước"
           }
         }
       }
@@ -7509,13 +7237,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This test stays in memory and does not save a real transaction."
+            "value" : "The transaction is saved only after you accept it."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bản thử chỉ lưu trong bộ nhớ, không lưu giao dịch thật."
+            "value" : "Giao dịch chỉ được lưu khi bạn chấp nhận."
           }
         }
       }
@@ -7560,13 +7288,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Accepting the test confirms the values shown; unresolved items still need review."
+            "value" : "Accepting confirms the values shown; unresolved items still need review."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chấp nhận bản thử xác nhận các giá trị hiển thị; mục chưa xác định vẫn cần xem lại."
+            "value" : "Chấp nhận là xác nhận các giá trị đang hiển thị; mục chưa xác định vẫn cần xem lại."
           }
         }
       }
@@ -7577,13 +7305,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The data changed. Preview the test again."
+            "value" : "The data changed. Preview it again."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dữ liệu đã thay đổi. Hãy xem lại bản thử."
+            "value" : "Dữ liệu đã thay đổi. Hãy xem trước lại."
           }
         }
       }
@@ -7679,13 +7407,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Accept test entry"
+            "value" : "Accept"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chấp nhận bản thử"
+            "value" : "Chấp nhận"
           }
         }
       }
@@ -7730,13 +7458,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Accepted in test memory"
+            "value" : "Transaction saved"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đã chấp nhận trong bộ nhớ thử nghiệm"
+            "value" : "Đã lưu giao dịch"
           }
         }
       }
@@ -7860,40 +7588,6 @@
         }
       }
     },
-    "entry.synthetic.detail" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In-memory test only. Do not enter real financial data; nothing is retained after this session."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bản thử nghiệm trong bộ nhớ. Không nhập dữ liệu tài chính thật; dữ liệu không được lưu sau phiên này."
-          }
-        }
-      }
-    },
-    "entry.synthetic.notice" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Synthetic data only"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chỉ dành cho dữ liệu giả lập"
-          }
-        }
-      }
-    },
     "entry.timezone" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7917,13 +7611,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Test transaction entry"
+            "value" : "New transaction"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nhập giao dịch thử"
+            "value" : "Nhập giao dịch"
           }
         }
       }
@@ -10119,359 +9813,19 @@
         }
       }
     },
-    "intent.capture.bank.other" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Khác"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Other"
-          }
-        }
-      }
-    },
-    "intent.capture.channel.email" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Email"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Email"
-          }
-        }
-      }
-    },
-    "intent.capture.channel.message" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tin nhắn"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Message"
-          }
-        }
-      }
-    },
-    "intent.capture.channel.notification" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thông báo"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notification"
-          }
-        }
-      }
-    },
-    "intent.capture.channel.wallet" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ví"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wallet"
-          }
-        }
-      }
-    },
-    "intent.capture.description" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lưu trên thiết bị thông báo ngân hàng do Phím tắt chuyển tiếp."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keep a bank notification forwarded by Shortcuts on this device."
-          }
-        }
-      }
-    },
-    "intent.capture.field.app" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tên ứng dụng"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App name"
-          }
-        }
-      }
-    },
-    "intent.capture.field.bank" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ngân hàng hoặc ví"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bank or wallet"
-          }
-        }
-      }
-    },
-    "intent.capture.field.body" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nội dung"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Body"
-          }
-        }
-      }
-    },
-    "intent.capture.field.bundle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mã ứng dụng"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bundle identifier"
-          }
-        }
-      }
-    },
-    "intent.capture.field.channel" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kênh"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Channel"
-          }
-        }
-      }
-    },
-    "intent.capture.field.received" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thời điểm nhận"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Received at"
-          }
-        }
-      }
-    },
-    "intent.capture.field.recipients" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Người nhận"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recipients"
-          }
-        }
-      }
-    },
-    "intent.capture.field.sender" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Người gửi"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sender"
-          }
-        }
-      }
-    },
-    "intent.capture.field.subtitle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tiêu đề phụ"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subtitle"
-          }
-        }
-      }
-    },
-    "intent.capture.field.title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tiêu đề"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Title"
-          }
-        }
-      }
-    },
-    "intent.capture.saved" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã lưu thông báo trên thiết bị"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notification saved on this device"
-          }
-        }
-      }
-    },
-    "intent.capture.sensitive" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã bỏ qua thông báo chứa mã bảo mật"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skipped a notification containing a security code"
-          }
-        }
-      }
-    },
-    "intent.capture.title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ghi thông báo ngân hàng"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Capture bank notification"
-          }
-        }
-      }
-    },
-    "intent.capture.unavailable" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chưa thể lưu thông báo trong bản này."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notification capture is unavailable in this build."
-          }
-        }
-      }
-    },
     "ledger.unavailable" : {
       "extractionState" : "manual",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Không mở được sổ giao dịch trên thiết bị."
+            "value" : "Không tải được giao dịch nhập tay từ máy chủ."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The on-device ledger could not be opened."
+            "value" : "Typed transactions could not be loaded from the server."
           }
         }
       }
@@ -11785,6 +11139,23 @@
         }
       }
     },
+    "server.error.quotaExceeded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your storage is full. Delete something and try again."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã hết dung lượng lưu trữ. Hãy xóa bớt rồi thử lại."
+          }
+        }
+      }
+    },
     "server.error.unauthorized" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13077,7 +12448,7 @@
         }
       }
     },
-    "shortcuts.photo.alreadyReviewed" : {
+    "entry.photo.alreadyReviewed" : {
       "extractionState" : "manual",
       "localizations" : {
         "vi" : {
@@ -13090,329 +12461,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This image has already been recorded."
-          }
-        }
-      }
-    },
-    "shortcuts.photo.enablePilot" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bật phím tắt cho ảnh mẫu"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enable the sample photo Shortcut"
-          }
-        }
-      }
-    },
-    "shortcuts.photo.saved" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã lưu bản nháp để bạn xem lại."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saved a draft for you to review."
-          }
-        }
-      }
-    },
-    "shortcuts.photo.setup" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tạo phím tắt nhận hình ảnh từ bảng chia sẻ. Thêm tác vụ Ghi giao dịch từ ảnh của Tallylane, rồi nhấn giữ nút Chọn để đặt ảnh thành Đầu vào phím tắt. Chỉ chia sẻ ảnh mẫu."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Create a shortcut that receives images from the Share Sheet. Add Tallylane’s Record from photo action, then press and hold Choose to set the photo to Shortcut Input. Use sample images only."
-          }
-        }
-      }
-    },
-    "shortcuts.photo.unavailable" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Không thể lưu bản nháp trên thiết bị."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn’t save the draft on this device."
-          }
-        }
-      }
-    },
-    "shortcuts.setup.bank" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ngân hàng"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bank"
-          }
-        }
-      }
-    },
-    "shortcuts.setup.enable" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chọn Phím tắt để thêm, sau đó bật tự động hóa đã nhập."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose Shortcuts to add it, then enable the imported automation."
-          }
-        }
-      }
-    },
-    "shortcuts.setup.install" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thêm Phím tắt MB Bank"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add MB Bank shortcut"
-          }
-        }
-      }
-    },
-    "shortcuts.setup.manual" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thiết lập trong Phím tắt"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set up in Shortcuts"
-          }
-        }
-      }
-    },
-    "shortcuts.setup.map" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tạo tự động hóa khi nhận thông báo từ MB Bank. Thêm Ghi thông báo ngân hàng. Chọn dữ liệu từ thông báo cho Tên ứng dụng, Tiêu đề, Tiêu đề phụ, Nội dung và Thời điểm nhận."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Create a Notification automation for MB Bank. Add Capture bank notification and map the notification App, Title, Subtitle, Body, and Date."
-          }
-        }
-      }
-    },
-    "shortcuts.setup.notificationRequires27" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tự động hóa khi nhận thông báo từ ứng dụng cần iOS 27 trở lên."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App notification automations require iOS 27 or later."
-          }
-        }
-      }
-    },
-    "shortcuts.setup.templatePending" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chưa có mẫu MB Bank trong bản này."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The MB Bank template is unavailable in this build."
-          }
-        }
-      }
-    },
-    "shortcuts.setup.testHelp" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Phép thử dùng thông báo mẫu. Kiểm tra thông báo thật trên thiết bị sau khi bật tự động hóa."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The test uses a sample alert. Check live bank delivery after enabling the automation on your device."
-          }
-        }
-      }
-    },
-    "shortcuts.setup.title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thiết lập nhanh Phím tắt"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shortcuts quick setup"
-          }
-        }
-      }
-    },
-    "shortcuts.test.complete" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã kiểm tra dữ liệu mẫu"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sample checked"
-          }
-        }
-      }
-    },
-    "shortcuts.test.failed" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Không đọc được thông báo mẫu MB Bank."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tallylane could not read the MB Bank sample."
-          }
-        }
-      }
-    },
-    "shortcuts.test.passed" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã đọc thông báo mẫu MB Bank."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tallylane read the MB Bank sample."
-          }
-        }
-      }
-    },
-    "shortcuts.test.run" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chạy thử thông báo mẫu"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Run sample test"
-          }
-        }
-      }
-    },
-    "shortcuts.test.summary" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tallylane đọc một thông báo có sẵn trong ứng dụng. Phép thử chỉ xác nhận việc đọc dữ liệu mẫu."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tallylane reads a built-in alert. The test verifies parsing of the sample only."
-          }
-        }
-      }
-    },
-    "shortcuts.test.title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kiểm tra thông báo mẫu"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Test Sample Alert"
           }
         }
       }
@@ -14715,13 +13763,13 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mục nhập độc lập đang chờ xem lại vẫn còn trong Hộp thư nếu có."
+            "value" : "Giao dịch và lịch sử thay đổi của nó sẽ bị xoá khỏi tài khoản."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Independent inputs with pending reviews remain in Inbox, if any."
+            "value" : "The transaction and its earlier versions are erased from your account."
           }
         }
       }
