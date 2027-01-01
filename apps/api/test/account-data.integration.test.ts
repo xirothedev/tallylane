@@ -269,8 +269,14 @@ describe.skipIf(!databaseUrl)("Account data HTTP contract", () => {
     const feed = accountDataFeedSchema.parse(await feedResponse.json());
     expect(feed.changes.map(({ record }) => record.revision)).toEqual([1, 2, 3]);
     expect(feed.changes.at(-1)).toMatchObject({
-      record: { id: record.id, payload: { title: "Renamed" }, deletedAt: expect.any(String) },
+      record: { id: record.id, deletedAt: expect.any(String) },
     });
+    expect(feed.changes.map(({ record }) => record.payload)).toEqual([{}, {}, {}]);
+    const stored = await app
+      .get(Database)
+      .orm.public.AccountRecord.where({ id: record.id })
+      .first();
+    expect(stored?.payload).toEqual({});
     const listAfterDelete = await request("/v1/me/account-data?kind=chat", {
       headers: auth(owner.token),
     });
@@ -292,6 +298,35 @@ describe.skipIf(!databaseUrl)("Account data HTTP contract", () => {
         })
       ).status,
     ).toBe(400);
+  });
+
+  it("accepts large records, bounds them, and refuses text it cannot store", async () => {
+    const owner = await register();
+    const create = (payload: object) =>
+      request("/v1/me/account-data", {
+        method: "POST",
+        headers: jsonHeaders(owner.token),
+        body: JSON.stringify({ kind: "artifact", payload }),
+      });
+    const kept = accountDataRecordSchema.parse(await (await create({ title: "Kept" })).json());
+    const large = await create({ body: "x".repeat(100_000) });
+    expect(large.status).toBe(201);
+    const { id } = accountDataRecordSchema.parse(await large.json());
+    expect((await create({ body: "x".repeat(300_000) })).status).toBe(413);
+    for (const payload of [{ a: "\0" }, { "\0": 1 }, { a: ["\u{d800}"] }]) {
+      expect((await create(payload)).status).toBe(400);
+    }
+
+    await request(`/v1/me/account-data/artifact/${id}`, {
+      method: "DELETE",
+      headers: auth(owner.token, { "X-Base-Revision": "1" }),
+    });
+    const feed = accountDataFeedSchema.parse(
+      await (await request("/v1/me/account-data/changes", { headers: auth(owner.token) })).json(),
+    );
+    expect(feed.changes.find(({ record }) => record.id === kept.id)?.record.payload).toEqual({
+      title: "Kept",
+    });
   });
 
   it("cascades account deletion to account-data records and changes", async () => {

@@ -67,8 +67,20 @@ export class ApiErrorFilter implements ExceptionFilter {
       error instanceof ApiError ? error.code : (safeErrorCode(status) ?? "INTERNAL_ERROR");
     const [responseStatus, message] = safeErrors[code];
     const requestId = randomUUID();
-    if (responseStatus >= 500 && responseStatus !== 503) {
-      console.error(JSON.stringify({ event: "api_error", requestId, status: responseStatus }));
+    if (responseStatus >= 500) {
+      // Never log the URL, message or details: they can hold a webhook token or personal data.
+      const { route } = req as { route?: { path?: unknown } };
+      console.error(
+        JSON.stringify({
+          event: "api_error",
+          requestId,
+          status: responseStatus,
+          method: req.method,
+          route: typeof route?.path === "string" ? route.path : null,
+          error: error instanceof Error ? error.constructor.name : typeof error,
+          sqlState: sqlState(error) ?? null,
+        }),
+      );
     }
     res.setHeader("Cache-Control", "no-store");
     if (

@@ -5,6 +5,8 @@ import {
   type SepayWebhookPayload,
   type SepayWebhookReason,
   type Transaction,
+  type TransactionDecision,
+  type TransactionReviewUpdate,
   type TransactionsFeedQuery,
 } from "@tallylane/contracts";
 import { API_CLOCK, type ApiClock } from "../configuration.js";
@@ -97,6 +99,16 @@ function payloadJson(payload: SepayWebhookPayload): JsonValue {
   return JSON.parse(JSON.stringify(payload)) as JsonValue;
 }
 
+/** SePay redelivers a rejected webhook, so text PostgreSQL cannot store is cleaned, not refused. */
+function storable<T>(value: T): T {
+  if (typeof value === "string") return value.replaceAll("\0", "").toWellFormed() as T;
+  if (Array.isArray(value)) return value.map(storable) as T;
+  if (typeof value !== "object" || value === null) return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [storable(key), storable(item)]),
+  ) as T;
+}
+
 function toApiTransaction(transaction: StoredSepayTransaction): Transaction {
   return transactionSchema.parse({
     id: transaction.id,
@@ -120,7 +132,16 @@ function toApiTransaction(transaction: StoredSepayTransaction): Transaction {
     possibleDuplicate: transaction.possibleDuplicateOfId !== null,
     possibleDuplicateOfId: transaction.possibleDuplicateOfId,
     receivedAt: transaction.receivedAt,
+    review: transaction.review,
   });
+}
+
+/** An outflow can never be income or a refund, and an inflow can never be an expense. */
+function allows(transaction: StoredSepayTransaction, decision: TransactionDecision): boolean {
+  if (decision === "duplicate") return transaction.possibleDuplicateOfId !== null;
+  if (transaction.amountMinorUnits == null || transaction.amountMinorUnits <= 0n) return false;
+  if (decision === "internal_transfer") return transaction.direction != null;
+  return transaction.direction === (decision === "expense" ? "out" : "in");
 }
 
 @Injectable()
@@ -132,14 +153,15 @@ export class SepayService {
 
   async ingest(
     connection: SepayConnectionRecord,
-    payload: SepayWebhookPayload,
+    received: SepayWebhookPayload,
   ): Promise<IngestResult> {
+    const payload = storable(received);
     const transaction = normalizeSepayWebhook(payload);
     const rawPayload = payloadJson(payload);
     const referenceKey = bankReferenceKey(transaction);
     const receivedAt = this.clock();
 
-    return this.store.transaction(async (store) => {
+    const result = await this.store.transaction(async (store): Promise<IngestResult> => {
       const evidence = (
         transactionId: string,
         matchReason: EvidenceMatchReason,
@@ -161,7 +183,6 @@ export class SepayService {
         if (evidenceMatchReason) {
           await store.addEvidence(evidence(transactionId, evidenceMatchReason));
         }
-        await store.markWebhookReceived(connection.id, receivedAt);
         return { duplicate: true, possible: false, reason, transactionId };
       };
 
@@ -217,13 +238,58 @@ export class SepayService {
         receivedAt,
       });
       await store.addEvidence(evidence(created.id, "primary"));
-      await store.markWebhookReceived(connection.id, receivedAt);
       return {
         duplicate: false,
         possible: !!possible,
         ...(possible ? { reason: possible.reason } : {}),
         transactionId: created.id,
       };
+    });
+    // Every delivery updates this one row, so inside the transaction it would make concurrent
+    // deliveries conflict. The transaction is already stored; losing the timestamp is harmless.
+    try {
+      await this.store.markWebhookReceived(connection.id, receivedAt);
+    } catch {
+      console.error(JSON.stringify({ event: "sepay_last_webhook_not_recorded" }));
+    }
+    return result;
+  }
+
+  /** Records the owner's decision. Only an explicit request reaches this; nothing infers one. */
+  async review(
+    session: SessionPrincipal,
+    id: string,
+    input: TransactionReviewUpdate,
+  ): Promise<Transaction> {
+    return this.store.transaction(async (store) => {
+      const now = this.clock();
+      await store.requireSession(session, now);
+      const current = await store.findTransaction(session.accountId, id);
+      if (!current) throw new ApiError("NOT_FOUND");
+      const revision = current.review?.revision ?? 0;
+      // The same write again, after its response was lost.
+      if (revision === input.baseRevision + 1 && current.review?.decision === input.decision) {
+        return toApiTransaction(current);
+      }
+      if (revision !== input.baseRevision) throw new ApiError("CONFLICT");
+      if (input.decision !== null && !allows(current, input.decision)) {
+        throw new ApiError("INVALID_REQUEST");
+      }
+      await store.addReview({
+        accountId: session.accountId,
+        transactionId: id,
+        revision: revision + 1,
+        decision: input.decision,
+        createdAt: now,
+      });
+      return toApiTransaction({
+        ...current,
+        review: {
+          decision: input.decision,
+          revision: revision + 1,
+          reviewedAt: now.toISOString(),
+        },
+      });
     });
   }
 

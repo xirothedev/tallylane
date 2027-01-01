@@ -2,6 +2,7 @@ import { Module, type DynamicModule } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { AccessGuard } from "./access.guard.js";
+import { clientAddress } from "../http/client-address.js";
 import { IdentityController } from "./identity.controller.js";
 import { IdentityService } from "./identity.service.js";
 import { ProviderProofVerifier } from "./provider-proof.js";
@@ -40,7 +41,6 @@ import { SubqAutomationModel } from "../automation/llm-automation.provider.js";
 import type { LlmConfiguration } from "../llm-configuration.js";
 
 @Module({
-  imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 30 }])],
   controllers: [
     IdentityController,
     SignInLinksController,
@@ -75,12 +75,19 @@ import type { LlmConfiguration } from "../llm-configuration.js";
 })
 export class IdentityModule {
   static configure(
+    behindVercel: boolean,
     cleanup?: SyntheticCleanup,
     automationModel?: SyntheticAutomationModel,
     llm?: LlmConfiguration,
   ): DynamicModule {
     return {
       module: IdentityModule,
+      imports: [
+        ThrottlerModule.forRoot({
+          throttlers: [{ ttl: 60_000, limit: 30 }],
+          getTracker: clientAddress(behindVercel),
+        }),
+      ],
       providers: [
         ...(cleanup ? [{ provide: SYNTHETIC_CLEANUP, useValue: cleanup }] : []),
         ...(automationModel

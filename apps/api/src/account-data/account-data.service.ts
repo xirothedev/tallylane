@@ -237,16 +237,22 @@ export class AccountDataService {
         deletedAt: null,
       }).updateFirst({
         revision,
+        payload: {},
         updatedAt: now,
         deletedAt: now,
       });
       if (!deleted) throw new ApiError("CONFLICT");
+      // The feed replays from the start after a cache reset, so earlier versions must go too.
+      await tx.orm.public.AccountDataChange.where({
+        accountId: session.accountId,
+        recordId: current.id,
+      }).updateAndCount({ payload: {} });
       await appendChange(tx, {
         accountId: session.accountId,
         recordId: current.id,
         kind,
         revision,
-        payload: current.payload,
+        payload: {},
         createdAt: current.createdAt,
         changedAt: now,
         deletedAt: now,

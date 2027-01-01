@@ -6,6 +6,7 @@ import {
   readLlmConfiguration,
 } from "./llm-configuration.js";
 import { hasOriginAuthority, isLoopbackHostname, isOriginUrl } from "./http/origin.js";
+import { parseTrustedProxies } from "./http/trusted-proxies.js";
 
 const environmentSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).optional(),
@@ -46,6 +47,7 @@ const environmentSchema = z.object({
     )
     .default(""),
   API_PUBLIC_URL: z.url().optional(),
+  TRUSTED_PROXIES: z.string().max(1_024).default(""),
   BANK_HUB_ENABLED: z.enum(["true", "false"]).default("false"),
   DATABASE_CA_PEM: z.string().min(1).max(16_384).optional(),
   DATABASE_URL: z.url({ protocol: /^postgres(?:ql)?$/ }),
@@ -275,5 +277,11 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
   if (!config.API_PUBLIC_URL && !local) {
     throw new Error("API_PUBLIC_URL is required outside local environments");
   }
-  return { ...config, local, llm };
+  return {
+    ...config,
+    local,
+    llm,
+    behindVercel: deployedEnvironment !== undefined,
+    trustedProxies: parseTrustedProxies(config.TRUSTED_PROXIES),
+  };
 }

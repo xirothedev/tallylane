@@ -1,11 +1,14 @@
-import { and } from "@prisma/orm-postgres/orm-client";
+import { and, or } from "@prisma/orm-postgres/orm-client";
+import type { TransactionDecision } from "@tallylane/contracts";
+import { retrySerializableTransaction } from "../identity/identity-transaction.js";
+import { requireCurrentSession } from "../identity/protected-proofs.js";
+import type { SessionPrincipal } from "../identity/identity.service.js";
 import type { Scalars } from "@prisma/orm-postgres/components/runtime";
 import type { Models } from "../prisma/contract.d.js";
 import { Database } from "../database.js";
-import { sqlState } from "../database-errors.js";
-import { ApiError } from "../http/api-error.filter.js";
 import type {
   AddTransactionEvidenceInput,
+  AddTransactionReviewInput,
   CreateSepayConnectionInput,
   CreateStoredTransactionInput,
   ListTransactionsOptions,
@@ -23,9 +26,8 @@ import type {
 type LedgerTransactionRow = Scalars<Models.public_LedgerTransaction>;
 type SepayConnectionRow = Scalars<Models.public_SepayConnection>;
 
-const TRANSACTION_MAX_ATTEMPTS = 6;
-const RETRYABLE_SQL_STATES = new Set(["40001", "40P01", "23505"]);
-const AMOUNT_CANDIDATE_LIMIT = 50;
+const UNIQUE_VIOLATION = "23505";
+const DUPLICATE_CANDIDATE_LIMIT = 50;
 
 function toConnectionRecord(row: SepayConnectionRow): SepayConnectionRecord {
   return {
@@ -60,6 +62,7 @@ function toStoredTransaction(row: LedgerTransactionRow): StoredSepayTransaction 
     receivedAt: row.receivedAt.toISOString(),
     possibleDuplicateOfId: row.possibleDuplicateOfId,
     possibleDuplicateReason: row.possibleDuplicateReason as PossibleDuplicateReason | null,
+    review: null,
   };
 }
 
@@ -70,19 +73,11 @@ export class PostgresSepayStore implements SepayStore {
   ) {}
 
   async transaction<T>(operation: (store: SepayStore) => Promise<T>): Promise<T> {
-    for (let attempt = 0; attempt < TRANSACTION_MAX_ATTEMPTS; attempt++) {
-      try {
-        return await this.database.client.transaction(
-          (tx) => operation(new PostgresSepayStore(this.database, tx.orm)),
-          { isolationLevel: "Serializable" },
-        );
-      } catch (error) {
-        const state = sqlState(error);
-        if (state === undefined || !RETRYABLE_SQL_STATES.has(state)) throw error;
-        await new Promise((resolve) => setTimeout(resolve, 2 ** attempt));
-      }
-    }
-    throw new ApiError("UNAVAILABLE");
+    return retrySerializableTransaction(
+      this.database,
+      (tx) => operation(new PostgresSepayStore(this.database, tx.orm)),
+      [UNIQUE_VIOLATION],
+    );
   }
 
   async createConnection(input: CreateSepayConnectionInput): Promise<SepayConnectionRecord> {
@@ -142,9 +137,9 @@ export class PostgresSepayStore implements SepayStore {
   }
 
   async markWebhookReceived(connectionId: string, receivedAt: Date): Promise<void> {
-    await this.orm.public.SepayConnection.where({ id: connectionId }).updateAndCount({
-      lastWebhookAt: receivedAt,
-    });
+    await this.orm.public.SepayConnection.where({ id: connectionId })
+      .where((c) => or(c.lastWebhookAt.isNull(), c.lastWebhookAt.lt(receivedAt)))
+      .updateAndCount({ lastWebhookAt: receivedAt });
   }
 
   async findTransactionByProviderTransactionId(
@@ -196,6 +191,7 @@ export class PostgresSepayStore implements SepayStore {
         and(t.accountId.eq(accountId), t.referenceCode.eq(reference)),
       )
         .orderBy((t) => t.seq.desc())
+        .limit(DUPLICATE_CANDIDATE_LIMIT)
         .all();
       for (const row of referenceRows) candidates.set(row.id, toStoredTransaction(row));
     }
@@ -209,7 +205,7 @@ export class PostgresSepayStore implements SepayStore {
         ),
       )
         .orderBy((t) => t.seq.desc())
-        .limit(AMOUNT_CANDIDATE_LIMIT)
+        .limit(DUPLICATE_CANDIDATE_LIMIT)
         .all();
       for (const row of amountRows) {
         if (!candidates.has(row.id)) candidates.set(row.id, toStoredTransaction(row));
@@ -243,6 +239,50 @@ export class PostgresSepayStore implements SepayStore {
     return toStoredTransaction(row);
   }
 
+  async requireSession(session: SessionPrincipal, now: Date): Promise<void> {
+    await requireCurrentSession(this.orm, session, now);
+  }
+
+  async findTransaction(accountId: string, id: string): Promise<StoredSepayTransaction | null> {
+    const row = await this.orm.public.LedgerTransaction.where({ accountId, id }).first();
+    if (!row) return null;
+    const [transaction] = await this.withReviews(accountId, [toStoredTransaction(row)]);
+    return transaction!;
+  }
+
+  async addReview(input: AddTransactionReviewInput): Promise<void> {
+    await this.orm.public.TransactionReview.create(input);
+  }
+
+  /** Attaches the newest review of each transaction; earlier ones stay as history. */
+  private async withReviews(
+    accountId: string,
+    transactions: StoredSepayTransaction[],
+  ): Promise<StoredSepayTransaction[]> {
+    if (transactions.length === 0) return transactions;
+    const rows = await this.orm.public.TransactionReview.where((review) =>
+      and(
+        review.accountId.eq(accountId),
+        review.transactionId.in(transactions.map((transaction) => transaction.id)),
+      ),
+    )
+      .orderBy((review) => review.revision.asc())
+      .all();
+    const latest = new Map(rows.map((row) => [row.transactionId, row]));
+    return transactions.map((transaction) => {
+      const row = latest.get(transaction.id);
+      if (!row) return transaction;
+      return {
+        ...transaction,
+        review: {
+          decision: row.decision as TransactionDecision | null,
+          revision: row.revision,
+          reviewedAt: row.createdAt.toISOString(),
+        },
+      };
+    });
+  }
+
   async addEvidence(input: AddTransactionEvidenceInput): Promise<void> {
     await this.orm.public.TransactionEvidence.create({
       accountId: input.accountId,
@@ -271,7 +311,7 @@ export class PostgresSepayStore implements SepayStore {
       .all();
     const items = rows.slice(0, options.limit).map(toStoredTransaction);
     return {
-      items,
+      items: await this.withReviews(accountId, items),
       next: rows.length > options.limit ? (rows[options.limit - 1]?.seq.toString() ?? null) : null,
     };
   }

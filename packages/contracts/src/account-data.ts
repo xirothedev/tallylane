@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isStorable, unstorableMessage } from "./text.js";
 
 export const accountDataTypeSchema = z.enum([
   "work",
@@ -12,6 +13,10 @@ export type AccountDataType = z.infer<typeof accountDataTypeSchema>;
 
 export const accountDataPayloadSchema = z.record(z.string(), z.json());
 export type AccountDataPayload = z.infer<typeof accountDataPayloadSchema>;
+const accountDataInputPayloadSchema = accountDataPayloadSchema.refine(
+  isStorable,
+  unstorableMessage,
+);
 
 export const accountDataRecordSchema = z.strictObject({
   id: z.uuid(),
@@ -67,13 +72,13 @@ export type AccountDataFeed = z.infer<typeof accountDataFeedSchema>;
 
 export const accountDataCreateSchema = z.strictObject({
   kind: accountDataTypeSchema,
-  payload: accountDataPayloadSchema,
+  payload: accountDataInputPayloadSchema,
 });
 export type AccountDataCreate = z.infer<typeof accountDataCreateSchema>;
 
 export const accountDataUpdateSchema = z.strictObject({
   baseRevision: z.int().positive(),
-  payload: accountDataPayloadSchema,
+  payload: accountDataInputPayloadSchema,
 });
 export type AccountDataUpdate = z.infer<typeof accountDataUpdateSchema>;
 

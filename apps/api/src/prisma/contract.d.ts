@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'69c785820df086a9c7cacd40f94d9bbcb6f28d31f52ff9dda931945bb4b6da93'>;
+  StorageHashBase<'23b15285805aa8a3fea0b1b574ff92866a44344c22641ba1f2ffc5602862d751'>;
 export type ExecutionHash =
-  ExecutionHashBase<'0e47e64590e8a6c2190436a2d99957975a6adf26cb781ffe0a708100581ac701'>;
+  ExecutionHashBase<'c4807f1fb1fa561637e35385280e7e3d0c1f60119cbcb88ac8d956a6f9018070'>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
 
@@ -678,6 +678,7 @@ export namespace Models {
     sepayConnections: public_SepayConnection[];
     signInIdentities: public_SignInIdentity[];
     transactionEvidences: public_TransactionEvidence[];
+    transactionReviews: public_TransactionReview[];
     readonly [RelationKeys]?:
       | 'accountDataChanges'
       | 'accountRecords'
@@ -689,7 +690,8 @@ export namespace Models {
       | 'protectedChallenges'
       | 'sepayConnections'
       | 'signInIdentities'
-      | 'transactionEvidences';
+      | 'transactionEvidences'
+      | 'transactionReviews';
   };
   export type public_AppSession = {
     accessExpiresAt: FieldOutputTypes['public']['AppSession']['accessExpiresAt'];
@@ -811,7 +813,8 @@ export namespace Models {
     subAccount: FieldOutputTypes['public']['LedgerTransaction']['subAccount'];
     account: public_AppAccount;
     evidences: public_TransactionEvidence[];
-    readonly [RelationKeys]?: 'account' | 'evidences';
+    reviews: public_TransactionReview[];
+    readonly [RelationKeys]?: 'account' | 'evidences' | 'reviews';
   };
   export type public_OperationsIncident = {
     dependency: FieldOutputTypes['public']['OperationsIncident']['dependency'];
@@ -939,6 +942,17 @@ export namespace Models {
     transaction: public_LedgerTransaction;
     readonly [RelationKeys]?: 'account' | 'connection' | 'transaction';
   };
+  export type public_TransactionReview = {
+    accountId: FieldOutputTypes['public']['TransactionReview']['accountId'];
+    createdAt: FieldOutputTypes['public']['TransactionReview']['createdAt'];
+    decision: FieldOutputTypes['public']['TransactionReview']['decision'];
+    id: FieldOutputTypes['public']['TransactionReview']['id'];
+    revision: FieldOutputTypes['public']['TransactionReview']['revision'];
+    transactionId: FieldOutputTypes['public']['TransactionReview']['transactionId'];
+    account: public_AppAccount;
+    transaction: public_LedgerTransaction;
+    readonly [RelationKeys]?: 'account' | 'transaction';
+  };
 }
 
 export declare const models: {
@@ -968,6 +982,7 @@ export declare const models: {
     StaffReadAudit: Models.public_StaffReadAudit;
     StaffSession: Models.public_StaffSession;
     TransactionEvidence: Models.public_TransactionEvidence;
+    TransactionReview: Models.public_TransactionReview;
   };
 };
 
@@ -1061,13 +1076,13 @@ type ContractBase = Omit<
               uniques: readonly [];
               indexes: readonly [
                 {
-                  readonly name: 'AccountDataChange_accountId_idx';
-                  readonly columns: readonly ['accountId'];
+                  readonly name: 'AccountDataChange_accountId_kind_seq_idx';
+                  readonly columns: readonly ['accountId', 'kind', 'seq'];
                   readonly unique: false;
                 },
                 {
-                  readonly name: 'AccountDataChange_accountId_kind_seq_idx';
-                  readonly columns: readonly ['accountId', 'kind', 'seq'];
+                  readonly name: 'AccountDataChange_accountId_recordId_idx';
+                  readonly columns: readonly ['accountId', 'recordId'];
                   readonly unique: false;
                 },
                 {
@@ -1154,11 +1169,6 @@ type ContractBase = Omit<
               };
               uniques: readonly [];
               indexes: readonly [
-                {
-                  readonly name: 'AccountRecord_accountId_idx';
-                  readonly columns: readonly ['accountId'];
-                  readonly unique: false;
-                },
                 {
                   readonly name: 'AccountRecord_accountId_kind_updatedAt_id_idx';
                   readonly columns: readonly ['accountId', 'kind', 'updatedAt', 'id'];
@@ -2082,19 +2092,20 @@ type ContractBase = Omit<
                   readonly unique: true;
                 },
                 {
-                  readonly name: 'LedgerTransaction_accountId_idx_cbfb3085';
-                  readonly prefix: 'LedgerTransaction_accountId_idx';
-                  readonly columns: readonly ['accountId'];
-                  readonly unique: false;
-                },
-                {
                   readonly name: 'LedgerTransaction_accountId_provider_providerTransactionId_key';
                   readonly columns: readonly ['accountId', 'provider', 'providerTransactionId'];
                   readonly unique: true;
                 },
                 {
-                  readonly name: 'LedgerTransaction_accountId_receivedAt_id_idx';
-                  readonly columns: readonly ['accountId', 'receivedAt', 'id'];
+                  readonly name: 'LedgerTransaction_accountId_referenceCode_idx_18de4516';
+                  readonly prefix: 'LedgerTransaction_accountId_referenceCode_idx';
+                  readonly columns: readonly ['accountId', 'referenceCode'];
+                  readonly where: '"referenceCode" IS NOT NULL';
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'LedgerTransaction_accountId_seq_idx';
+                  readonly columns: readonly ['accountId', 'seq'];
                   readonly unique: false;
                 },
                 {
@@ -2244,6 +2255,11 @@ type ContractBase = Omit<
                 {
                   readonly name: 'PendingSignInLink_candidateKey_status_idx';
                   readonly columns: readonly ['candidateKey', 'status'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'PendingSignInLink_expiresAt_idx';
+                  readonly columns: readonly ['expiresAt'];
                   readonly unique: false;
                 },
                 {
@@ -2527,12 +2543,6 @@ type ContractBase = Omit<
                 {
                   readonly name: 'SepayConnection_accountId_createdAt_idx';
                   readonly columns: readonly ['accountId', 'createdAt'];
-                  readonly unique: false;
-                },
-                {
-                  readonly name: 'SepayConnection_accountId_idx_cbfb3085';
-                  readonly prefix: 'SepayConnection_accountId_idx';
-                  readonly columns: readonly ['accountId'];
                   readonly unique: false;
                 },
                 {
@@ -2964,21 +2974,9 @@ type ContractBase = Omit<
               uniques: readonly [];
               indexes: readonly [
                 {
-                  readonly name: 'TransactionEvidence_accountId_idx_cbfb3085';
-                  readonly prefix: 'TransactionEvidence_accountId_idx';
-                  readonly columns: readonly ['accountId'];
-                  readonly unique: false;
-                },
-                {
                   readonly name: 'TransactionEvidence_accountId_provider_tx_key';
                   readonly columns: readonly ['accountId', 'provider', 'providerTransactionId'];
                   readonly unique: true;
-                },
-                {
-                  readonly name: 'TransactionEvidence_connectionId_idx_b3eeb6ac';
-                  readonly prefix: 'TransactionEvidence_connectionId_idx';
-                  readonly columns: readonly ['connectionId'];
-                  readonly unique: false;
                 },
                 {
                   readonly name: 'TransactionEvidence_connectionId_providerTransactionId_idx';
@@ -3030,6 +3028,93 @@ type ContractBase = Omit<
                     readonly columns: readonly ['id'];
                   };
                   readonly name: 'TransactionEvidence_transactionId_fkey';
+                },
+              ];
+            };
+            readonly TransactionReview: {
+              columns: {
+                readonly accountId: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly decision: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 32 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly revision: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly transactionId: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: {
+                readonly columns: readonly ['id'];
+                readonly name: 'TransactionReview_pkey';
+              };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'TransactionReview_accountId_idx';
+                  readonly columns: readonly ['accountId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'TransactionReview_transactionId_revision_key';
+                  readonly columns: readonly ['transactionId', 'revision'];
+                  readonly unique: true;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'TransactionReview';
+                    readonly columns: readonly ['accountId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'AppAccount';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'TransactionReview_accountId_fkey';
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'TransactionReview';
+                    readonly columns: readonly ['transactionId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'LedgerTransaction';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'TransactionReview_transactionId_fkey';
                 },
               ];
             };
@@ -3224,6 +3309,10 @@ type ContractBase = Omit<
     readonly TransactionEvidence: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'TransactionEvidence';
+    };
+    readonly TransactionReview: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'TransactionReview';
     };
   };
   readonly domain: {
@@ -3534,6 +3623,17 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'TransactionEvidence';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['accountId'];
+                };
+              };
+              readonly transactionReviews: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'TransactionReview';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -4359,6 +4459,17 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'TransactionEvidence';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['transactionId'];
+                };
+              };
+              readonly reviews: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'TransactionReview';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -5263,6 +5374,80 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly TransactionReview: {
+            readonly fields: {
+              readonly accountId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly decision: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 32 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly revision: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly transactionId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+            };
+            readonly relations: {
+              readonly account: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AppAccount';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['accountId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly transaction: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'LedgerTransaction';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['transactionId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'TransactionReview';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly accountId: { readonly column: 'accountId' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly decision: { readonly column: 'decision' };
+                readonly id: { readonly column: 'id' };
+                readonly revision: { readonly column: 'revision' };
+                readonly transactionId: { readonly column: 'transactionId' };
+              };
+            };
+          };
         };
       };
     };
@@ -5521,6 +5706,14 @@ type ContractBase = Omit<
           readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
           readonly ref: {
             readonly entry: 'TransactionEvidence';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'TransactionReview';
             readonly field: 'id';
             readonly namespace: 'public';
           };

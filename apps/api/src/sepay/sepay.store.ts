@@ -1,4 +1,6 @@
 import type { JsonValue } from "@prisma/orm-postgres/contract-types";
+import type { TransactionReview } from "@tallylane/contracts";
+import type { SessionPrincipal } from "../identity/identity.service.js";
 import type {
   PossibleDuplicateReason,
   SepayTransaction,
@@ -12,6 +14,7 @@ export type StoredSepayTransaction = TransactionIdentity & {
   receivedAt: string;
   possibleDuplicateOfId: string | null;
   possibleDuplicateReason: PossibleDuplicateReason | null;
+  review: TransactionReview | null;
 };
 
 export type SepayCredentialDigests = {
@@ -57,6 +60,14 @@ export type AddTransactionEvidenceInput = {
   receivedAt: Date;
 };
 
+export type AddTransactionReviewInput = {
+  accountId: string;
+  transactionId: string;
+  revision: number;
+  decision: TransactionReview["decision"];
+  createdAt: Date;
+};
+
 export type ListTransactionsOptions = {
   cursor?: bigint;
   limit: number;
@@ -96,6 +107,9 @@ export interface SepayStore {
   ): Promise<StoredSepayTransaction[]>;
   createTransaction(input: CreateStoredTransactionInput): Promise<StoredSepayTransaction>;
   addEvidence(input: AddTransactionEvidenceInput): Promise<void>;
+  requireSession(session: SessionPrincipal, now: Date): Promise<void>;
+  findTransaction(accountId: string, id: string): Promise<StoredSepayTransaction | null>;
+  addReview(input: AddTransactionReviewInput): Promise<void>;
   listTransactions(
     accountId: string,
     options: ListTransactionsOptions,

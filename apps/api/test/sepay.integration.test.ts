@@ -8,6 +8,7 @@ import {
   sepayConnectionListSchema,
   sepayWebhookResponseSchema,
   sessionSchema,
+  transactionSchema,
   transactionsFeedSchema,
   type SepayWebhookPayload,
 } from "@tallylane/contracts";
@@ -492,6 +493,96 @@ describe.skipIf(!databaseUrl)("SePay ingest HTTP contract", () => {
     });
   });
 
+  it("records only the owner's explicit review, with history and account scope", async () => {
+    const owner = await register();
+    const other = await register();
+    const connection = await createConnection(owner.token);
+    for (const [id, transferType] of [
+      [501, "out"],
+      [502, "in"],
+    ] as const) {
+      const sent = await sendWebhook(
+        connection.webhookUrl,
+        connection.apiKey,
+        payload(id, { transferType, referenceCode: `FT${id}${crypto.randomUUID()}` }),
+      );
+      expect(sent.status).toBe(200);
+    }
+    const feed = async () => {
+      const response = await request("/v1/me/transactions", {
+        headers: { Authorization: `Bearer ${owner.token}` },
+      });
+      return transactionsFeedSchema.parse(await response.json()).items;
+    };
+    const put = (id: string, body: object, token = owner.token) =>
+      request(`/v1/me/transactions/${id}/review`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify(body),
+      });
+
+    const items = await feed();
+    expect(items.map((item) => item.review)).toEqual([null, null]);
+    const outflow = items.find((item) => item.direction === "out")!;
+
+    const expense = { decision: "expense", baseRevision: 0 };
+    expect((await put(outflow.id, expense, other.token)).status).toBe(404);
+    expect((await put(outflow.id, { decision: "income", baseRevision: 0 })).status).toBe(400);
+    expect((await put(outflow.id, { decision: "duplicate", baseRevision: 0 })).status).toBe(400);
+
+    const confirmed = await put(outflow.id, expense);
+    expect(confirmed.status).toBe(200);
+    expect(transactionSchema.parse(await confirmed.json()).review?.revision).toBe(1);
+    const repeated = await put(outflow.id, expense);
+    expect(repeated.status).toBe(200);
+    expect(repeated.headers.get("x-ratelimit-limit")).toBe("300");
+    expect(transactionSchema.parse(await repeated.json()).review?.revision).toBe(1);
+    expect((await put(outflow.id, { decision: "internal_transfer", baseRevision: 0 })).status).toBe(
+      409,
+    );
+    expect((await put(outflow.id, { decision: null, baseRevision: 1 })).status).toBe(200);
+
+    const reviewed = (await feed()).find((item) => item.id === outflow.id)!;
+    expect(reviewed.review).toMatchObject({ decision: null, revision: 2 });
+    expect((await put(outflow.id, expense)).status).toBe(409);
+  });
+
+  it("keeps both legs of a transfer that share a bank reference unflagged", async () => {
+    const owner = await register();
+    const connection = await createConnection(owner.token);
+    for (const [id, transferType, accountNumber] of [
+      [601, "out", "0123456789"],
+      [602, "in", "9876543210"],
+    ] as const) {
+      const sent = await sendWebhook(
+        connection.webhookUrl,
+        connection.apiKey,
+        payload(id, { transferType, accountNumber }),
+      );
+      expect(sepayWebhookResponseSchema.parse(await sent.json())).toMatchObject({
+        duplicate: false,
+        possible: false,
+      });
+    }
+  });
+
+  it("stores a long webhook, cleans unstorable text, and records the delivery time", async () => {
+    const owner = await register();
+    const connection = await createConnection(owner.token);
+    const sent = await sendWebhook(
+      connection.webhookUrl,
+      connection.apiKey,
+      payload(701, {
+        content: "mua\0 sách",
+        description: "đ".repeat(8_192),
+        "extra\0": "\u{d800}",
+      } as Partial<SepayWebhookPayload>),
+    );
+    expect(sent.status).toBe(200);
+    expect((await readFeed(owner.token)).items[0]?.content).toBe("mua sách");
+    expect((await listConnections(owner.token)).connections[0]?.lastWebhookAt).not.toBeNull();
+  });
+
   it("paginates the scoped feed with a bounded cursor and validates query parameters", async () => {
     const owner = await register();
     const connection = await createConnection(owner.token);
@@ -508,6 +599,10 @@ describe.skipIf(!databaseUrl)("SePay ingest HTTP contract", () => {
       await response.body?.cancel();
     }
 
+    const headers = { Authorization: `Bearer ${owner.token}` };
+    const limited = await request("/v1/me/transactions", { headers });
+    expect(limited.headers.get("x-ratelimit-limit")).toBe("300");
+    await limited.body?.cancel();
     const firstPage = await readFeed(owner.token, "?limit=2");
     expect(firstPage.items.map((item) => item.amountMinorUnits)).toEqual(["300", "200"]);
     expect(firstPage.next).toMatch(/^[1-9][0-9]*$/);

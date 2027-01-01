@@ -11,6 +11,7 @@ export const API_ROUTES = {
   sepayConnectionRotate: "/v1/me/sepay/connections/:id/rotate",
   sepayWebhook: "/v1/webhooks/sepay/:token",
   transactionsFeed: "/v1/me/transactions",
+  transactionReview: "/v1/me/transactions/:id/review",
   accountData: "/v1/me/account-data",
   accountDataFeed: "/v1/me/account-data/changes",
   accountDataRecord: "/v1/me/account-data/:kind/:id",

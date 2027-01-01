@@ -147,6 +147,15 @@ describe("sepayDuplicateDecision", () => {
     ).toEqual({ kind: "possible", reason: "bank_reference_context" });
   });
 
+  it("never matches money in with money out", () => {
+    expect(
+      sepayDuplicateDecision(base, { ...base, providerTransactionId: "101", direction: "in" }),
+    ).toEqual({ kind: "distinct", reason: "direction_conflict" });
+    expect(
+      sepayDuplicateDecision(base, { ...base, providerTransactionId: "101", direction: null }),
+    ).toEqual({ kind: "possible", reason: "bank_reference_context" });
+  });
+
   it("flags a possible duplicate when only one side has a reference", () => {
     expect(
       sepayDuplicateDecision(base, {
