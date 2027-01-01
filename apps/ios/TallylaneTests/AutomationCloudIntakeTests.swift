@@ -6,7 +6,7 @@
   final class AutomationCloudIntakeTests: XCTestCase {
     private let request = CloudAutomationRequest(
       input: .draft(locale: "vi-VN", answers: ["Nhắc xem tiền đi chợ"]),
-      consent: .init(provider: "subq", approved: true)
+      consent: .init(provider: .init(name: "Example AI", host: "llm.example.com"), approved: true)
     )
     private let preview = CloudAutomationPreview(kind: .draft, title: "Xem tiền đi chợ")
     private let reply = CloudAutomationReply.draft(

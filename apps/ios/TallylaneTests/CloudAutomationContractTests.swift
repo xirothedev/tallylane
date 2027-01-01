@@ -60,8 +60,28 @@
       )
     }
 
+    func testOnlyADifferentProviderNeedsFreshApproval() throws {
+      let suite = UUID().uuidString
+      let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+      defer { defaults.removePersistentDomain(forName: suite) }
+      let first = CloudAutomationProvider(name: "Example AI", host: "llm.example.com")
+      XCTAssertFalse(first.replaces(CloudAutomationProvider.approved(in: defaults)))
+      first.approve(in: defaults)
+      XCTAssertFalse(first.replaces(CloudAutomationProvider.approved(in: defaults)))
+      let moved = CloudAutomationProvider(name: "Example AI", host: "other.example.com")
+      XCTAssertTrue(moved.replaces(CloudAutomationProvider.approved(in: defaults)))
+      let renamed = CloudAutomationProvider(name: "Other AI", host: "llm.example.com")
+      XCTAssertTrue(renamed.replaces(CloudAutomationProvider.approved(in: defaults)))
+    }
+
+    func testSendsALocaleTheAPIAccepts() {
+      XCTAssertEqual(CloudAutomationInput.apiLocale(Locale(identifier: "vi_VN")), "vi-VN")
+      XCTAssertEqual(CloudAutomationInput.apiLocale(Locale(identifier: "en_VN")), "en-US")
+    }
+
     func testEncodesTheRequestContracts() throws {
-      let consent = CloudAutomationConsent(provider: "subq", approved: true)
+      let consent = CloudAutomationConsent(
+        provider: .init(name: "Example AI", host: "llm.example.com"), approved: true)
       XCTAssertEqual(
         try object(
           CloudAutomationRequest(
@@ -75,7 +95,9 @@
             "locale": "vi-VN",
             "answers": ["Nhắc xem tiền đi chợ"],
           ],
-          "consent": ["provider": "subq", "approved": true],
+          "consent": [
+            "provider": ["name": "Example AI", "host": "llm.example.com"], "approved": true,
+          ],
         ] as NSDictionary
       )
       XCTAssertEqual(
@@ -98,7 +120,9 @@
             "instructions": "Every Friday",
             "request": "Move to Monday",
           ],
-          "consent": ["provider": "subq", "approved": true],
+          "consent": [
+            "provider": ["name": "Example AI", "host": "llm.example.com"], "approved": true,
+          ],
         ] as NSDictionary
       )
     }

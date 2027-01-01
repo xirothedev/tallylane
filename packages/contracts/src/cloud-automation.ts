@@ -21,10 +21,18 @@ const input = z.discriminatedUnion("operation", [
   }),
 ]);
 
+/** The company that receives the text, as disclosed to the person before each request. */
+export const cloudAutomationProviderSchema = z.strictObject({
+  name: z.string().trim().min(1).max(80),
+  host: z.string().min(1).max(255),
+});
+
+export type CloudAutomationProvider = z.infer<typeof cloudAutomationProviderSchema>;
+
 export const cloudAutomationRequestSchema = z.strictObject({
   input,
   consent: z.strictObject({
-    provider: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/),
+    provider: cloudAutomationProviderSchema,
     approved: z.boolean(),
   }),
 });

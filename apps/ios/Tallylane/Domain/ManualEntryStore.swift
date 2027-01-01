@@ -164,6 +164,8 @@ extension ManualEntry {
       for index in records.indices {
         records[index].possibleDuplicateOf.removeAll { $0 == record.id }
       }
+      // The server gave a new revision to every entry that linked to this one.
+      await load()
     }
 
     func editRecord(_ before: Record, with draft: Draft) async throws -> Draft {

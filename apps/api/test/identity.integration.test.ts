@@ -16,6 +16,7 @@ import {
   type CloudAutomationReply,
 } from "@tallylane/contracts";
 import { Database } from "../src/database.js";
+import { readLlmConfiguration } from "../src/llm-configuration.js";
 
 async function adminSql(url: string, statement: string) {
   const pool = new Pool({ connectionString: url });
@@ -70,6 +71,8 @@ async function automationEvents(response: Response) {
     });
 }
 
+const synthetic = { name: "Synthetic Model", host: "synthetic.test" };
+
 describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract", () => {
   let app: Awaited<ReturnType<typeof createApi>>;
   let baseUrl: string;
@@ -97,7 +100,7 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
       () => new Date(start + seconds * 1_000),
       (kind, id, signal) => cleanup(kind, id, signal),
       {
-        provider: "synthetic-model",
+        disclosure: synthetic,
         async *stream(input: object) {
           automationCalls.push(input);
           const output = await automationOutput;
@@ -215,12 +218,21 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
       locale: "vi-VN",
       answers: ["Xem lại tiền đi chợ mỗi tuần"],
     };
-    const consent = { provider: "synthetic-model", approved: true };
+    const consent = { provider: synthetic, approved: true };
+    const disclosed = await fetch(new URL("/v1/me/cloud-ai/provider", baseUrl), {
+      headers: { Authorization: `Bearer ${session.accessToken}` },
+    });
+    expect(await disclosed.json()).toEqual(synthetic);
     const send = (body: object) => requestAutomation(session.accessToken, body);
     expect((await requestAutomation(undefined, { input, consent })).status).toBe(401);
     expect((await send({ input, consent: { ...consent, approved: false } })).status).toBe(403);
     expect(
-      (await send({ input, consent: { ...consent, provider: "other-provider" } })).status,
+      (await send({ input, consent: { ...consent, provider: { ...synthetic, name: "Other" } } }))
+        .status,
+    ).toBe(403);
+    expect(
+      (await send({ input, consent: { ...consent, provider: { ...synthetic, host: "x.test" } } }))
+        .status,
     ).toBe(403);
     expect((await send({ input, consent, ledger: [] })).status).toBe(400);
     expect(
@@ -288,6 +300,7 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
           LLM_API_KEY: process.env.LLM_API_KEY,
           LLM_MODEL: process.env.LLM_MODEL,
           LLM_BASE_URL: process.env.LLM_BASE_URL,
+          LLM_PROVIDER_NAME: process.env.LLM_PROVIDER_NAME,
           ACCESS_TTL_SECONDS: "30",
         },
         () => new Date(start),
@@ -308,7 +321,10 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
                 locale: "vi-VN",
                 answers: ["Nhắc xem tiền ăn trưa lúc 19:00 mỗi thứ Sáu."],
               },
-              consent: { provider: "subq", approved: true },
+              consent: {
+                provider: readLlmConfiguration(process.env as Record<string, string>)!.disclosure,
+                approved: true,
+              },
             }),
           },
         );
@@ -328,7 +344,7 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     const session = await exchange(await prepare("apple", "register", "slow-cloud-draft-test"));
     const body = {
       input: { operation: "draft", locale: "vi-VN", answers: ["Nhắc xem lại chi tiêu"] },
-      consent: { provider: "synthetic-model", approved: true },
+      consent: { provider: synthetic, approved: true },
     };
     const reply = automationOutput;
     const slowProvider = Promise.withResolvers<unknown>();

@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Inject, Injectable } from "@nestjs/common";
 import { InjectModel } from "@nestjs/ai";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import {
@@ -12,6 +12,7 @@ import {
 } from "@tallylane/contracts";
 import { Output, streamText, type LanguageModel } from "ai";
 import { z } from "zod";
+import { API_CONFIGURATION, type ApiConfiguration } from "../configuration.js";
 import type { LlmConfiguration } from "../llm-configuration.js";
 import {
   AutomationLLMReplyError,
@@ -21,7 +22,7 @@ import {
 } from "./automation-model.js";
 import { assertSafeAutomationPreview, guardAutomationPreviews } from "./automation-reply-guard.js";
 
-/** Registry name of the SubQ provider in AiModule. */
+/** Registry name of the Automation model in AiModule. */
 export const AUTOMATION_PROVIDER = "subq";
 export const AUTOMATION_LLM_TIMEOUT_MS = 45_000;
 const FIRST_CHUNK_MS = 15_000;
@@ -39,7 +40,7 @@ const prompt = [
   'Use kind "question" with a nonempty question and empty title and instructions, or kind "draft" with nonempty title and instructions and an empty question.',
 ].join(" ");
 
-/** Builds the one SubQ model used by both the API and the evaluation script. */
+/** Builds the one Automation model used by both the API and the evaluation script. */
 export function createAutomationLanguageModel(config: LlmConfiguration): LanguageModel {
   return createOpenAICompatible({
     name: config.provider,
@@ -185,10 +186,16 @@ export async function* streamAutomation({
 
 @Injectable()
 export class SubqAutomationModel implements SyntheticAutomationModel {
-  readonly provider = AUTOMATION_PROVIDER;
+  readonly disclosure: SyntheticAutomationModel["disclosure"];
   readonly timeoutMs = AUTOMATION_LLM_TIMEOUT_MS;
 
-  constructor(@InjectModel(AUTOMATION_PROVIDER) private readonly model: LanguageModel) {}
+  constructor(
+    @InjectModel(AUTOMATION_PROVIDER) private readonly model: LanguageModel,
+    @Inject(API_CONFIGURATION) config: ApiConfiguration,
+  ) {
+    // AiModule registers this model only when config.llm exists.
+    this.disclosure = config.llm!.disclosure;
+  }
 
   stream(input: CloudAutomationInput, signal: AbortSignal): AsyncIterable<AutomationStreamChunk> {
     return streamAutomation({ model: this.model, input, signal });

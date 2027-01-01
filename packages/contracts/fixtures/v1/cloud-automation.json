@@ -1,12 +1,12 @@
 {
-  "consent": { "provider": "subq", "approved": true },
+  "consent": { "provider": { "name": "Example AI", "host": "llm.example.com" }, "approved": true },
   "draftRequest": {
     "input": {
       "operation": "draft",
       "locale": "vi-VN",
       "answers": ["Nhắc tôi xem lại tiền đi chợ mỗi tuần"]
     },
-    "consent": { "provider": "subq", "approved": true }
+    "consent": { "provider": { "name": "Example AI", "host": "llm.example.com" }, "approved": true }
   },
   "revisionRequest": {
     "input": {
@@ -16,7 +16,7 @@
       "instructions": "Xem vào cuối tuần.",
       "request": "Đổi sang thứ Sáu"
     },
-    "consent": { "provider": "subq", "approved": true }
+    "consent": { "provider": { "name": "Example AI", "host": "llm.example.com" }, "approved": true }
   },
   "events": {
     "partial": { "type": "partial", "reply": { "kind": "draft", "title": "Xem tiền đi chợ" } },
