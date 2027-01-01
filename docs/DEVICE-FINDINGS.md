@@ -702,3 +702,7 @@ VoiceOver behavior.
 [S] The cloud model path ran from the iPhone app with synthetic input, using the provider-consent build ([PR #102](https://github.com/xirothedev/tallylane/pull/102)) and a test API reached through a temporary relay on the local network. The consent sheet showed the server's provider. The first send failed because the app sent the locale `vi_VN` and the API accepts `vi-VN`; after the fix on that branch, a draft was returned. With the provider name changed on the server, Send stayed disabled until the new provider was approved.
 
 [U] In-app Google OAuth remains unverified.
+
+## Remaining-verification merge — 2027-01-01
+
+[S] The owner merged PR #95 into `main` as `44cc248`. Remaining-verification product code and the earlier evidence in this file are on `main`. In-app Google OAuth remains [U]. A follow-up branch registers the `tallylane` URL scheme, returns Google callback failures to the app, fails closed when the connector authorizer is unconfigured, and discards an Artifact change-request thread if the first send fails. Those code fixes do not close the in-app OAuth item. The local-agent procedure is in [the remaining-verification handoff](handoffs/agent-threads-remaining-verification.md).
