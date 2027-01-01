@@ -266,7 +266,9 @@ extension ChatPlaceholderView {
             .font(.subheadline)
           Spacer(minLength: 0)
           Button {
-            if let automationID {
+            if let openThreadID {
+              store.removeAgentThreadAttachment(id: openThreadID)
+            } else if let automationID {
               store.removeAutomationAttachment(id: automationID)
             } else {
               store.removeChatAttachment()
@@ -334,12 +336,17 @@ extension ChatPlaceholderView {
   }
 
   func proposeAttachment(_ context: ChatContext) -> UnifiedChatSession.AttachmentProposal {
+    if let openThreadID {
+      return store.proposeAgentThreadAttachment(context, id: openThreadID)
+    }
     if let automationID { return store.proposeAutomationAttachment(context, id: automationID) }
     return store.proposeChatAttachment(context)
   }
 
   func resolveAttachment(accept: Bool) {
-    if let automationID {
+    if let openThreadID {
+      store.resolveAgentThreadAttachmentReplacement(accept: accept, id: openThreadID)
+    } else if let automationID {
       store.resolveAutomationAttachment(accept: accept, id: automationID)
     } else {
       store.resolveChatAttachmentReplacement(accept: accept)

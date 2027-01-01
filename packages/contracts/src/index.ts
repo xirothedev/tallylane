@@ -2,6 +2,10 @@ import { z } from "zod";
 
 export const API_ROUTES = {
   cloudAutomationDraft: "/v1/me/cloud-ai/automation-draft",
+  connectors: "/v1/me/connectors",
+  connectorLink: "/v1/me/connectors/:id/link",
+  connectorRevoke: "/v1/me/connectors/:id/revoke",
+  skills: "/v1/me/skills",
   syncStatus: "/v1/me/sync",
   syncFeed: "/v1/me/sync/changes",
   syncRecord: "/v1/me/sync/records/:kind/:id",
@@ -236,3 +240,4 @@ export * from "./cloud-automation.js";
 export * from "./sepay.js";
 export * from "./account-data.js";
 export * from "./bank-hub.js";
+export * from "./connectors.js";

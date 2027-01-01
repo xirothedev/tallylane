@@ -591,3 +591,21 @@ field's accessibility snapshot and was interrupted. The updated full manual
 entry flow has not passed yet. These results are automated iPhone Simulator
 checks, not verification of spoken output, focus order, iPad, or physical-device
 VoiceOver behavior.
+
+## Agent threads Simulator check — 2026-12-25
+
+[S] On `Tallylane Verify iPhone 20261206` (iPhone 18 Pro, iOS 27.2, build 24B8117) with Xcode 27.2, `SystemLanguageModel.default.isAvailable` was true and `supportsLocale` was true for `vi_VN` and `en_US`. The app gates `AgentFoundationModels.isAvailable` and `AutomationIntake.isAvailable` were also true for Vietnamese. Result bundles: `DerivedData/iPhone/Logs/Test/20261225-022608.xcresult` and the retry `DerivedData/iPhone/Logs/Test/20261225-063923.xcresult`.
+
+[S] Both runs attempted real inference. The Simulator logged `InferenceError::operationNotAllowed::Simulator is not supported`, and `LanguageModelSession` could not resolve model details (`ModelManagerError` 1001). `AgentFoundationModels.classify` caught that failure and used the deterministic classifier: the synthetic Vietnamese request counted 3 steps and would create an Agent thread. `AutomationIntake.review` maps any model failure to `Failure.unavailable`, and the retry recorded `AFM intake mapped to unavailable`. This is not evidence that the on-device model produced a classification, todo update, or Automation draft.
+
+[S] Live main-chat send still calls `ComplexityClassifier.assess` directly. `FoundationModelsAgentOrchestrator` is not on that path, and a thread reply finishes with the scripted summary. Real Foundation Models thread orchestration therefore remains unverified on Simulator and on device.
+
+[S] Portable `swift test --jobs 1` passed 215 tests with 1 skip. The iPhone Simulator unit suite passed 516 tests with 1 protection-metadata skip. Selected iPhone UI suites for Chat threads, Ask User Question, Automation chat, bound Work threads, Artifacts, connectors, Personal Work, accessibility contracts, and accessibility audits passed. `AppShellTests` and the iPhone `PrototypeFlowTests` passed; the wide iPad prototype case was skipped on iPhone.
+
+[S] Thirteen `SyntheticManualEntryUITests` failed on this branch. The same five representative cases failed on docs branch `7049ca5` with the same messages, including a meaning menu that did not open while the software keyboard stayed up. A manual Simulator check opened the meaning choices after hiding the keyboard. These failures are recorded as a pre-existing Simulator interaction issue, not as a regression introduced by the Agent threads branch.
+
+[S] After freeing the Mac process limit and rebuilding with `Tools/ios.sh build --jobs 1`, the iPad 27.2 Simulator run completed. Result bundle: `DerivedData/iPhone/Logs/Test/20261225-064003.xcresult`. Ten selected UI tests ran: 9 passed and `ArtifactPageUITests/testArtifactPageShowsTabsShareAndHonestLocalStates` skipped because that test uses the compact dock. Passed cases covered bound Work threads, the `+` connector menu, all four `IPadAdaptivityUITests`, wide iPad context chat and main chat in dark appearance, thread reply and summary, and deleting an Automation without a `BackButton` because the Work list stays beside the detail column. The thread panel composer uses `chat.thread.composer` so a reply stays in the open thread while the main composer remains `chat.composer`. The same thread and Automation-delete tests also passed on `Tallylane Verify iPhone 20261206` (`20261225-063732.xcresult`).
+
+[S] The wide iPad prototype test kept dark-appearance screenshots of the Work split, context chat, and main chat. `IPadAdaptivityUITests` also kept screenshots of the sidebar and the Documents library destination.
+
+[U] Light-appearance iPad screenshots, iPhone light/dark screenshots, spoken VoiceOver, physical-device Foundation Models, the Mac Foundation Models harness, and the Artifact page on wide iPad were not completed in this check. The earlier iPad attempt was interrupted when the Mac hit its process limit; the retry above is the completed iPad result.

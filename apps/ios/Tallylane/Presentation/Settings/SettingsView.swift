@@ -113,6 +113,15 @@ struct SettingsView: View {
         }
         .accessibilityIdentifier("settings.sepay")
         .modifier(SettingsRowInsets())
+        NavigationLink {
+          ConnectorLibraryView(mode: .connectors, showsClose: false)
+        } label: {
+          settingsRow("settings.connectors", symbol: "link", showsDisclosure: true) {
+            EmptyView()
+          }
+        }
+        .accessibilityIdentifier("settings.connectors")
+        .modifier(SettingsRowInsets())
       }
       Section {
         NavigationLink {

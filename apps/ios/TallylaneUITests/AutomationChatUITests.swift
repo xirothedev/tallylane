@@ -110,8 +110,12 @@ final class AutomationChatUITests: XCTestCase {
     XCTAssertTrue(weekly.waitForExistence(timeout: 5))
     weekly.tap()
     app.buttons["chat.questions.next"].tap()
-    app.buttons["chat.questions.option.sources"].tap()
-    app.buttons["chat.questions.send"].tap()
+    let sources = app.buttons["chat.questions.option.sources"]
+    XCTAssertTrue(sources.waitForExistence(timeout: 5))
+    sources.tap()
+    let sendQuestions = app.buttons["chat.questions.send"]
+    XCTAssertTrue(sendQuestions.waitForExistence(timeout: 5))
+    sendQuestions.tap()
     XCTAssertTrue(app.staticTexts["Hằng tuần"].waitForExistence(timeout: 5))
     app.closeAgent()
     let main = app.buttons["chat.context.work"]
@@ -165,10 +169,14 @@ final class AutomationChatUITests: XCTestCase {
     confirm.tap()
     XCTAssertTrue(app.buttons["chat.automation.menu"].waitForNonExistence(timeout: 10))
     XCTAssertFalse(app.buttons["chat.automation.open"].exists)
-    // iOS 27 exposes the back button at app level rather than under navigationBars.
+    // iPhone pushes the Automation chat, so iOS 27 exposes BackButton at app level.
+    // Wide iPad keeps the Work list beside the detail column and has no BackButton.
     let back = app.buttons["BackButton"].firstMatch
-    XCTAssertTrue(back.waitForExistence(timeout: 5))
-    back.tap()
+    if back.waitForExistence(timeout: 2) {
+      back.tap()
+    } else {
+      XCTAssertTrue(app.staticTexts["Chọn một mục để xem"].waitForExistence(timeout: 5))
+    }
     XCTAssertFalse(app.buttons["work.row.automations.rent-draft"].exists)
     XCTAssertTrue(app.revealMainAgent().waitForExistence(timeout: 5))
   }

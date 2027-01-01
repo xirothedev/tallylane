@@ -192,12 +192,8 @@
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
-                  "localFields": [
-                    "accountId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
+                  "localFields": ["accountId"],
+                  "targetFields": ["id"]
                 },
                 "to": {
                   "model": "AppAccount",
@@ -315,12 +311,8 @@
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
-                  "localFields": [
-                    "accountId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
+                  "localFields": ["accountId"],
+                  "targetFields": ["id"]
                 },
                 "to": {
                   "model": "AppAccount",
@@ -393,12 +385,8 @@
               "accountDataChanges": {
                 "cardinality": "1:N",
                 "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "accountId"
-                  ]
+                  "localFields": ["id"],
+                  "targetFields": ["accountId"]
                 },
                 "to": {
                   "model": "AccountDataChange",
@@ -408,12 +396,8 @@
               "accountRecords": {
                 "cardinality": "1:N",
                 "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "accountId"
-                  ]
+                  "localFields": ["id"],
+                  "targetFields": ["accountId"]
                 },
                 "to": {
                   "model": "AccountRecord",
@@ -423,12 +407,8 @@
               "appSessions": {
                 "cardinality": "1:N",
                 "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "accountId"
-                  ]
+                  "localFields": ["id"],
+                  "targetFields": ["accountId"]
                 },
                 "to": {
                   "model": "AppSession",
@@ -438,12 +418,8 @@
               "deletionSupportRequests": {
                 "cardinality": "1:N",
                 "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "accountId"
-                  ]
+                  "localFields": ["id"],
+                  "targetFields": ["accountId"]
                 },
                 "to": {
                   "model": "DeletionSupportRequest",
@@ -454,12 +430,8 @@
                 "cardinality": "1:1",
                 "nullable": true,
                 "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "accountId"
-                  ]
+                  "localFields": ["id"],
+                  "targetFields": ["accountId"]
                 },
                 "to": {
                   "model": "HostedSync",
@@ -469,12 +441,8 @@
               "ledgerTransactions": {
                 "cardinality": "1:N",
                 "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "accountId"
-                  ]
+                  "localFields": ["id"],
+                  "targetFields": ["accountId"]
                 },
                 "to": {
                   "model": "LedgerTransaction",
@@ -484,12 +452,8 @@
               "pendingSignInLinks": {
                 "cardinality": "1:N",
                 "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "accountId"
-                  ]
+                  "localFields": ["id"],
+                  "targetFields": ["accountId"]
                 },
                 "to": {
                   "model": "PendingSignInLink",
@@ -499,12 +463,8 @@
               "protectedChallenges": {
                 "cardinality": "1:N",
                 "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "accountId"
-                  ]
+                  "localFields": ["id"],
+                  "targetFields": ["accountId"]
                 },
                 "to": {
                   "model": "ProtectedChallenge",
@@ -514,12 +474,8 @@
               "sepayConnections": {
                 "cardinality": "1:N",
                 "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "accountId"
-                  ]
+                  "localFields": ["id"],
+                  "targetFields": ["accountId"]
                 },
                 "to": {
                   "model": "SepayConnection",
@@ -529,12 +485,8 @@
               "signInIdentities": {
                 "cardinality": "1:N",
                 "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "accountId"
-                  ]
+                  "localFields": ["id"],
+                  "targetFields": ["accountId"]
                 },
                 "to": {
                   "model": "SignInIdentity",
@@ -544,12 +496,8 @@
               "transactionEvidences": {
                 "cardinality": "1:N",
                 "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "accountId"
-                  ]
+                  "localFields": ["id"],
+                  "targetFields": ["accountId"]
                 },
                 "to": {
                   "model": "TransactionEvidence",
@@ -652,12 +600,8 @@
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
-                  "localFields": [
-                    "accountId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
+                  "localFields": ["accountId"],
+                  "targetFields": ["id"]
                 },
                 "to": {
                   "model": "AppAccount",
@@ -668,12 +612,8 @@
                 "cardinality": "N:1",
                 "nullable": true,
                 "on": {
-                  "localFields": [
-                    "identityId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
+                  "localFields": ["identityId"],
+                  "targetFields": ["id"]
                 },
                 "to": {
                   "model": "SignInIdentity",
@@ -903,12 +843,8 @@
               "deletionSteps": {
                 "cardinality": "1:N",
                 "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "requestId"
-                  ]
+                  "localFields": ["id"],
+                  "targetFields": ["requestId"]
                 },
                 "to": {
                   "model": "DeletionStep",
@@ -918,12 +854,8 @@
               "identityDeletionGuards": {
                 "cardinality": "1:N",
                 "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "requestId"
-                  ]
+                  "localFields": ["id"],
+                  "targetFields": ["requestId"]
                 },
                 "to": {
                   "model": "IdentityDeletionGuard",
@@ -1035,12 +967,8 @@
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
-                  "localFields": [
-                    "requestId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
+                  "localFields": ["requestId"],
+                  "targetFields": ["id"]
                 },
                 "to": {
                   "model": "DeletionRequest",
@@ -1192,12 +1120,8 @@
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
-                  "localFields": [
-                    "accountId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
+                  "localFields": ["accountId"],
+                  "targetFields": ["id"]
                 },
                 "to": {
                   "model": "AppAccount",
@@ -1270,12 +1194,8 @@
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
-                  "localFields": [
-                    "accountId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
+                  "localFields": ["accountId"],
+                  "targetFields": ["id"]
                 },
                 "to": {
                   "model": "AppAccount",
@@ -1285,12 +1205,8 @@
               "hostedVersions": {
                 "cardinality": "1:N",
                 "on": {
-                  "localFields": [
-                    "accountId"
-                  ],
-                  "targetFields": [
-                    "accountId"
-                  ]
+                  "localFields": ["accountId"],
+                  "targetFields": ["accountId"]
                 },
                 "to": {
                   "model": "HostedVersion",
@@ -1418,12 +1334,8 @@
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
-                  "localFields": [
-                    "accountId"
-                  ],
-                  "targetFields": [
-                    "accountId"
-                  ]
+                  "localFields": ["accountId"],
+                  "targetFields": ["accountId"]
                 },
                 "to": {
                   "model": "HostedSync",
@@ -1509,12 +1421,8 @@
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
-                  "localFields": [
-                    "requestId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
+                  "localFields": ["requestId"],
+                  "targetFields": ["id"]
                 },
                 "to": {
                   "model": "DeletionRequest",
@@ -1722,12 +1630,8 @@
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
-                  "localFields": [
-                    "accountId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
+                  "localFields": ["accountId"],
+                  "targetFields": ["id"]
                 },
                 "to": {
                   "model": "AppAccount",
@@ -1737,12 +1641,8 @@
               "evidences": {
                 "cardinality": "1:N",
                 "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "transactionId"
-                  ]
+                  "localFields": ["id"],
+                  "targetFields": ["transactionId"]
                 },
                 "to": {
                   "model": "TransactionEvidence",
@@ -1972,12 +1872,8 @@
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
-                  "localFields": [
-                    "accountId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
+                  "localFields": ["accountId"],
+                  "targetFields": ["id"]
                 },
                 "to": {
                   "model": "AppAccount",
@@ -2105,12 +2001,8 @@
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
-                  "localFields": [
-                    "accountId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
+                  "localFields": ["accountId"],
+                  "targetFields": ["id"]
                 },
                 "to": {
                   "model": "AppAccount",
@@ -2370,12 +2262,8 @@
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
-                  "localFields": [
-                    "accountId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
+                  "localFields": ["accountId"],
+                  "targetFields": ["id"]
                 },
                 "to": {
                   "model": "AppAccount",
@@ -2385,12 +2273,8 @@
               "evidences": {
                 "cardinality": "1:N",
                 "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "connectionId"
-                  ]
+                  "localFields": ["id"],
+                  "targetFields": ["connectionId"]
                 },
                 "to": {
                   "model": "TransactionEvidence",
@@ -2491,12 +2375,8 @@
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
-                  "localFields": [
-                    "accountId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
+                  "localFields": ["accountId"],
+                  "targetFields": ["id"]
                 },
                 "to": {
                   "model": "AppAccount",
@@ -2506,12 +2386,8 @@
               "appSessions": {
                 "cardinality": "1:N",
                 "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "identityId"
-                  ]
+                  "localFields": ["id"],
+                  "targetFields": ["identityId"]
                 },
                 "to": {
                   "model": "AppSession",
@@ -2638,12 +2514,8 @@
               "staffPermissionGrants": {
                 "cardinality": "1:N",
                 "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "staffId"
-                  ]
+                  "localFields": ["id"],
+                  "targetFields": ["staffId"]
                 },
                 "to": {
                   "model": "StaffPermissionGrant",
@@ -2653,12 +2525,8 @@
               "staffSessions": {
                 "cardinality": "1:N",
                 "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "staffId"
-                  ]
+                  "localFields": ["id"],
+                  "targetFields": ["staffId"]
                 },
                 "to": {
                   "model": "StaffSession",
@@ -2707,12 +2575,8 @@
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
-                  "localFields": [
-                    "staffId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
+                  "localFields": ["staffId"],
+                  "targetFields": ["id"]
                 },
                 "to": {
                   "model": "StaffIdentity",
@@ -2878,12 +2742,8 @@
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
-                  "localFields": [
-                    "staffId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
+                  "localFields": ["staffId"],
+                  "targetFields": ["id"]
                 },
                 "to": {
                   "model": "StaffIdentity",
@@ -2996,12 +2856,8 @@
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
-                  "localFields": [
-                    "accountId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
+                  "localFields": ["accountId"],
+                  "targetFields": ["id"]
                 },
                 "to": {
                   "model": "AppAccount",
@@ -3012,12 +2868,8 @@
                 "cardinality": "N:1",
                 "nullable": true,
                 "on": {
-                  "localFields": [
-                    "connectionId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
+                  "localFields": ["connectionId"],
+                  "targetFields": ["id"]
                 },
                 "to": {
                   "model": "SepayConnection",
@@ -3028,12 +2880,8 @@
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
-                  "localFields": [
-                    "transactionId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
+                  "localFields": ["transactionId"],
+                  "targetFields": ["id"]
                 },
                 "to": {
                   "model": "LedgerTransaction",
@@ -3086,52 +2934,27 @@
           "native_enum": {
             "AccountDataType": {
               "kind": "postgres-enum",
-              "members": [
-                "work",
-                "inbox",
-                "chat",
-                "automation",
-                "memory",
-                "artifact"
-              ],
+              "members": ["work", "inbox", "chat", "automation", "memory", "artifact"],
               "typeName": "AccountDataType"
             },
             "AuthIntent": {
               "kind": "postgres-enum",
-              "members": [
-                "sign_in",
-                "register"
-              ],
+              "members": ["sign_in", "register"],
               "typeName": "AuthIntent"
             },
             "DeletionStepKind": {
               "kind": "postgres-enum",
-              "members": [
-                "provider_access",
-                "hosted_storage",
-                "account_data"
-              ],
+              "members": ["provider_access", "hosted_storage", "account_data"],
               "typeName": "DeletionStepKind"
             },
             "DeletionStepState": {
               "kind": "postgres-enum",
-              "members": [
-                "queued",
-                "running",
-                "completed",
-                "failed"
-              ],
+              "members": ["queued", "running", "completed", "failed"],
               "typeName": "DeletionStepState"
             },
             "LinkStatus": {
               "kind": "postgres-enum",
-              "members": [
-                "pending",
-                "confirmed",
-                "canceled",
-                "expired",
-                "conflict"
-              ],
+              "members": ["pending", "confirmed", "canceled", "expired", "conflict"],
               "typeName": "LinkStatus"
             },
             "ProtectedIntent": {
@@ -3148,10 +2971,7 @@
             },
             "Provider": {
               "kind": "postgres-enum",
-              "members": [
-                "apple",
-                "google"
-              ],
+              "members": ["apple", "google"],
               "typeName": "Provider"
             },
             "StaffAuditPurpose": {
@@ -3183,30 +3003,17 @@
             },
             "StaffReadOutcome": {
               "kind": "postgres-enum",
-              "members": [
-                "disclosed",
-                "verified",
-                "denied",
-                "assigned"
-              ],
+              "members": ["disclosed", "verified", "denied", "assigned"],
               "typeName": "StaffReadOutcome"
             },
             "SupportRequestStatus": {
               "kind": "postgres-enum",
-              "members": [
-                "open",
-                "canceled",
-                "expired",
-                "denied"
-              ],
+              "members": ["open", "canceled", "expired", "denied"],
               "typeName": "SupportRequestStatus"
             },
             "TransactionDirection": {
               "kind": "postgres-enum",
-              "members": [
-                "in",
-                "out"
-              ],
+              "members": ["in", "out"],
               "typeName": "TransactionDirection"
             }
           },
@@ -3297,16 +3104,12 @@
                   "onDelete": "cascade",
                   "onUpdate": "cascade",
                   "source": {
-                    "columns": [
-                      "accountId"
-                    ],
+                    "columns": ["accountId"],
                     "namespaceId": "public",
                     "tableName": "AccountDataChange"
                   },
                   "target": {
-                    "columns": [
-                      "id"
-                    ],
+                    "columns": ["id"],
                     "namespaceId": "public",
                     "tableName": "AppAccount"
                   }
@@ -3314,34 +3117,23 @@
               ],
               "indexes": [
                 {
-                  "columns": [
-                    "accountId"
-                  ],
+                  "columns": ["accountId"],
                   "name": "AccountDataChange_accountId_idx",
                   "unique": false
                 },
                 {
-                  "columns": [
-                    "accountId",
-                    "kind",
-                    "seq"
-                  ],
+                  "columns": ["accountId", "kind", "seq"],
                   "name": "AccountDataChange_accountId_kind_seq_idx",
                   "unique": false
                 },
                 {
-                  "columns": [
-                    "accountId",
-                    "seq"
-                  ],
+                  "columns": ["accountId", "seq"],
                   "name": "AccountDataChange_accountId_seq_idx",
                   "unique": false
                 }
               ],
               "primaryKey": {
-                "columns": [
-                  "seq"
-                ],
+                "columns": ["seq"],
                 "name": "AccountDataChange_pkey"
               },
               "uniques": []
@@ -3427,16 +3219,12 @@
                   "onDelete": "cascade",
                   "onUpdate": "cascade",
                   "source": {
-                    "columns": [
-                      "accountId"
-                    ],
+                    "columns": ["accountId"],
                     "namespaceId": "public",
                     "tableName": "AccountRecord"
                   },
                   "target": {
-                    "columns": [
-                      "id"
-                    ],
+                    "columns": ["id"],
                     "namespaceId": "public",
                     "tableName": "AppAccount"
                   }
@@ -3444,27 +3232,18 @@
               ],
               "indexes": [
                 {
-                  "columns": [
-                    "accountId"
-                  ],
+                  "columns": ["accountId"],
                   "name": "AccountRecord_accountId_idx",
                   "unique": false
                 },
                 {
-                  "columns": [
-                    "accountId",
-                    "kind",
-                    "updatedAt",
-                    "id"
-                  ],
+                  "columns": ["accountId", "kind", "updatedAt", "id"],
                   "name": "AccountRecord_accountId_kind_updatedAt_id_idx",
                   "unique": false
                 }
               ],
               "primaryKey": {
-                "columns": [
-                  "id"
-                ],
+                "columns": ["id"],
                 "name": "AccountRecord_pkey"
               },
               "uniques": []
@@ -3500,9 +3279,7 @@
               "foreignKeys": [],
               "indexes": [],
               "primaryKey": {
-                "columns": [
-                  "id"
-                ],
+                "columns": ["id"],
                 "name": "AppAccount_pkey"
               },
               "uniques": []
@@ -3581,16 +3358,12 @@
                   "onDelete": "cascade",
                   "onUpdate": "cascade",
                   "source": {
-                    "columns": [
-                      "accountId"
-                    ],
+                    "columns": ["accountId"],
                     "namespaceId": "public",
                     "tableName": "AppSession"
                   },
                   "target": {
-                    "columns": [
-                      "id"
-                    ],
+                    "columns": ["id"],
                     "namespaceId": "public",
                     "tableName": "AppAccount"
                   }
@@ -3603,16 +3376,12 @@
                   "onDelete": "setNull",
                   "onUpdate": "cascade",
                   "source": {
-                    "columns": [
-                      "identityId"
-                    ],
+                    "columns": ["identityId"],
                     "namespaceId": "public",
                     "tableName": "AppSession"
                   },
                   "target": {
-                    "columns": [
-                      "id"
-                    ],
+                    "columns": ["id"],
                     "namespaceId": "public",
                     "tableName": "SignInIdentity"
                   }
@@ -3620,45 +3389,33 @@
               ],
               "indexes": [
                 {
-                  "columns": [
-                    "accessHash"
-                  ],
+                  "columns": ["accessHash"],
                   "name": "AppSession_accessHash_key",
                   "unique": true
                 },
                 {
-                  "columns": [
-                    "accountId"
-                  ],
+                  "columns": ["accountId"],
                   "name": "AppSession_accountId_idx",
                   "unique": false
                 },
                 {
-                  "columns": [
-                    "identityId"
-                  ],
+                  "columns": ["identityId"],
                   "name": "AppSession_identityId_idx",
                   "unique": false
                 },
                 {
-                  "columns": [
-                    "refreshExpiresAt"
-                  ],
+                  "columns": ["refreshExpiresAt"],
                   "name": "AppSession_refreshExpiresAt_idx",
                   "unique": false
                 },
                 {
-                  "columns": [
-                    "refreshHash"
-                  ],
+                  "columns": ["refreshHash"],
                   "name": "AppSession_refreshHash_key",
                   "unique": true
                 }
               ],
               "primaryKey": {
-                "columns": [
-                  "id"
-                ],
+                "columns": ["id"],
                 "name": "AppSession_pkey"
               },
               "uniques": []
@@ -3745,17 +3502,13 @@
               "foreignKeys": [],
               "indexes": [
                 {
-                  "columns": [
-                    "expiresAt"
-                  ],
+                  "columns": ["expiresAt"],
                   "name": "AuthChallenge_expiresAt_idx",
                   "unique": false
                 }
               ],
               "primaryKey": {
-                "columns": [
-                  "id"
-                ],
+                "columns": ["id"],
                 "name": "AuthChallenge_pkey"
               },
               "uniques": []
@@ -3781,9 +3534,7 @@
               "foreignKeys": [],
               "indexes": [],
               "primaryKey": {
-                "columns": [
-                  "digest"
-                ],
+                "columns": ["digest"],
                 "name": "DeletionRecovery_pkey"
               },
               "uniques": []
@@ -3848,31 +3599,23 @@
               "foreignKeys": [],
               "indexes": [
                 {
-                  "columns": [
-                    "accountId"
-                  ],
+                  "columns": ["accountId"],
                   "name": "DeletionRequest_accountId_key",
                   "unique": true
                 },
                 {
-                  "columns": [
-                    "expiresAt"
-                  ],
+                  "columns": ["expiresAt"],
                   "name": "DeletionRequest_expiresAt_idx",
                   "unique": false
                 },
                 {
-                  "columns": [
-                    "receiptHash"
-                  ],
+                  "columns": ["receiptHash"],
                   "name": "DeletionRequest_receiptHash_key",
                   "unique": true
                 }
               ],
               "primaryKey": {
-                "columns": [
-                  "id"
-                ],
+                "columns": ["id"],
                 "name": "DeletionRequest_pkey"
               },
               "uniques": []
@@ -3973,16 +3716,12 @@
                   "onDelete": "cascade",
                   "onUpdate": "cascade",
                   "source": {
-                    "columns": [
-                      "requestId"
-                    ],
+                    "columns": ["requestId"],
                     "namespaceId": "public",
                     "tableName": "DeletionStep"
                   },
                   "target": {
-                    "columns": [
-                      "id"
-                    ],
+                    "columns": ["id"],
                     "namespaceId": "public",
                     "tableName": "DeletionRequest"
                   }
@@ -3990,26 +3729,18 @@
               ],
               "indexes": [
                 {
-                  "columns": [
-                    "requestId",
-                    "kind"
-                  ],
+                  "columns": ["requestId", "kind"],
                   "name": "DeletionStep_requestId_kind_key",
                   "unique": true
                 },
                 {
-                  "columns": [
-                    "state",
-                    "nextAttemptAt"
-                  ],
+                  "columns": ["state", "nextAttemptAt"],
                   "name": "DeletionStep_state_nextAttemptAt_idx",
                   "unique": false
                 }
               ],
               "primaryKey": {
-                "columns": [
-                  "id"
-                ],
+                "columns": ["id"],
                 "name": "DeletionStep_pkey"
               },
               "uniques": []
@@ -4145,16 +3876,12 @@
                   "onDelete": "cascade",
                   "onUpdate": "cascade",
                   "source": {
-                    "columns": [
-                      "accountId"
-                    ],
+                    "columns": ["accountId"],
                     "namespaceId": "public",
                     "tableName": "DeletionSupportRequest"
                   },
                   "target": {
-                    "columns": [
-                      "id"
-                    ],
+                    "columns": ["id"],
                     "namespaceId": "public",
                     "tableName": "AppAccount"
                   }
@@ -4162,56 +3889,39 @@
               ],
               "indexes": [
                 {
-                  "columns": [
-                    "accountId",
-                    "status"
-                  ],
+                  "columns": ["accountId", "status"],
                   "name": "DeletionSupportRequest_accountId_status_idx",
                   "unique": false
                 },
                 {
-                  "columns": [
-                    "assignedStaffId",
-                    "reference"
-                  ],
+                  "columns": ["assignedStaffId", "reference"],
                   "name": "DeletionSupportRequest_assignedStaffId_reference_idx",
                   "unique": false
                 },
                 {
-                  "columns": [
-                    "closedAt"
-                  ],
+                  "columns": ["closedAt"],
                   "name": "DeletionSupportRequest_closedAt_idx",
                   "unique": false
                 },
                 {
-                  "columns": [
-                    "accountId"
-                  ],
+                  "columns": ["accountId"],
                   "name": "DeletionSupportRequest_one_open",
                   "unique": true,
                   "where": "(status = 'open'::\"SupportRequestStatus\")"
                 },
                 {
-                  "columns": [
-                    "reference"
-                  ],
+                  "columns": ["reference"],
                   "name": "DeletionSupportRequest_reference_key",
                   "unique": true
                 },
                 {
-                  "columns": [
-                    "status",
-                    "expiresAt"
-                  ],
+                  "columns": ["status", "expiresAt"],
                   "name": "DeletionSupportRequest_status_expiresAt_idx",
                   "unique": false
                 }
               ],
               "primaryKey": {
-                "columns": [
-                  "id"
-                ],
+                "columns": ["id"],
                 "name": "DeletionSupportRequest_pkey"
               },
               "uniques": []
@@ -4249,16 +3959,12 @@
                   "onDelete": "cascade",
                   "onUpdate": "cascade",
                   "source": {
-                    "columns": [
-                      "accountId"
-                    ],
+                    "columns": ["accountId"],
                     "namespaceId": "public",
                     "tableName": "HostedSync"
                   },
                   "target": {
-                    "columns": [
-                      "id"
-                    ],
+                    "columns": ["id"],
                     "namespaceId": "public",
                     "tableName": "AppAccount"
                   }
@@ -4266,9 +3972,7 @@
               ],
               "indexes": [],
               "primaryKey": {
-                "columns": [
-                  "accountId"
-                ],
+                "columns": ["accountId"],
                 "name": "HostedSync_pkey"
               },
               "uniques": []
@@ -4382,16 +4086,12 @@
                   "onDelete": "cascade",
                   "onUpdate": "cascade",
                   "source": {
-                    "columns": [
-                      "accountId"
-                    ],
+                    "columns": ["accountId"],
                     "namespaceId": "public",
                     "tableName": "HostedVersion"
                   },
                   "target": {
-                    "columns": [
-                      "accountId"
-                    ],
+                    "columns": ["accountId"],
                     "namespaceId": "public",
                     "tableName": "HostedSync"
                   }
@@ -4399,44 +4099,28 @@
               ],
               "indexes": [
                 {
-                  "columns": [
-                    "accountId",
-                    "kind",
-                    "recordId",
-                    "revision"
-                  ],
+                  "columns": ["accountId", "kind", "recordId", "revision"],
                   "name": "HostedVersion_accountId_kind_recordId_revision_idx",
                   "unique": false
                 },
                 {
-                  "columns": [
-                    "accountId",
-                    "requestId"
-                  ],
+                  "columns": ["accountId", "requestId"],
                   "name": "HostedVersion_accountId_requestId_key",
                   "unique": true
                 },
                 {
-                  "columns": [
-                    "accountId",
-                    "resolvesId"
-                  ],
+                  "columns": ["accountId", "resolvesId"],
                   "name": "HostedVersion_accountId_resolvesId_key",
                   "unique": true
                 },
                 {
-                  "columns": [
-                    "accountId",
-                    "revision"
-                  ],
+                  "columns": ["accountId", "revision"],
                   "name": "HostedVersion_accountId_revision_key",
                   "unique": true
                 }
               ],
               "primaryKey": {
-                "columns": [
-                  "id"
-                ],
+                "columns": ["id"],
                 "name": "HostedVersion_pkey"
               },
               "uniques": []
@@ -4481,16 +4165,12 @@
                   "onDelete": "cascade",
                   "onUpdate": "cascade",
                   "source": {
-                    "columns": [
-                      "requestId"
-                    ],
+                    "columns": ["requestId"],
                     "namespaceId": "public",
                     "tableName": "IdentityDeletionGuard"
                   },
                   "target": {
-                    "columns": [
-                      "id"
-                    ],
+                    "columns": ["id"],
                     "namespaceId": "public",
                     "tableName": "DeletionRequest"
                   }
@@ -4498,17 +4178,13 @@
               ],
               "indexes": [
                 {
-                  "columns": [
-                    "requestId"
-                  ],
+                  "columns": ["requestId"],
                   "name": "IdentityDeletionGuard_requestId_idx",
                   "unique": false
                 }
               ],
               "primaryKey": {
-                "columns": [
-                  "candidateKey"
-                ],
+                "columns": ["candidateKey"],
                 "name": "IdentityDeletionGuard_pkey"
               },
               "uniques": []
@@ -4688,16 +4364,12 @@
                   "onDelete": "cascade",
                   "onUpdate": "cascade",
                   "source": {
-                    "columns": [
-                      "accountId"
-                    ],
+                    "columns": ["accountId"],
                     "namespaceId": "public",
                     "tableName": "LedgerTransaction"
                   },
                   "target": {
-                    "columns": [
-                      "id"
-                    ],
+                    "columns": ["id"],
                     "namespaceId": "public",
                     "tableName": "AppAccount"
                   }
@@ -4705,62 +4377,41 @@
               ],
               "indexes": [
                 {
-                  "columns": [
-                    "accountId",
-                    "bankReferenceKey"
-                  ],
+                  "columns": ["accountId", "bankReferenceKey"],
                   "name": "LedgerTransaction_accountId_bankReferenceKey_key_2aa87d21",
                   "prefix": "LedgerTransaction_accountId_bankReferenceKey_key",
                   "unique": true,
                   "where": "\"bankReferenceKey\" IS NOT NULL"
                 },
                 {
-                  "columns": [
-                    "accountId"
-                  ],
+                  "columns": ["accountId"],
                   "name": "LedgerTransaction_accountId_idx_cbfb3085",
                   "prefix": "LedgerTransaction_accountId_idx",
                   "unique": false
                 },
                 {
-                  "columns": [
-                    "accountId",
-                    "provider",
-                    "providerTransactionId"
-                  ],
+                  "columns": ["accountId", "provider", "providerTransactionId"],
                   "name": "LedgerTransaction_accountId_provider_providerTransactionId_key",
                   "unique": true
                 },
                 {
-                  "columns": [
-                    "accountId",
-                    "receivedAt",
-                    "id"
-                  ],
+                  "columns": ["accountId", "receivedAt", "id"],
                   "name": "LedgerTransaction_accountId_receivedAt_id_idx",
                   "unique": false
                 },
                 {
-                  "columns": [
-                    "accountId",
-                    "direction",
-                    "amountMinorUnits"
-                  ],
+                  "columns": ["accountId", "direction", "amountMinorUnits"],
                   "name": "LedgerTransaction_duplicate_candidates_idx",
                   "unique": false
                 },
                 {
-                  "columns": [
-                    "seq"
-                  ],
+                  "columns": ["seq"],
                   "name": "LedgerTransaction_seq_key",
                   "unique": true
                 }
               ],
               "primaryKey": {
-                "columns": [
-                  "id"
-                ],
+                "columns": ["id"],
                 "name": "LedgerTransaction_pkey"
               },
               "uniques": []
@@ -4820,9 +4471,7 @@
               "foreignKeys": [],
               "indexes": [],
               "primaryKey": {
-                "columns": [
-                  "id"
-                ],
+                "columns": ["id"],
                 "name": "OperationsIncident_pkey"
               },
               "uniques": []
@@ -4920,16 +4569,12 @@
                   "onDelete": "cascade",
                   "onUpdate": "cascade",
                   "source": {
-                    "columns": [
-                      "accountId"
-                    ],
+                    "columns": ["accountId"],
                     "namespaceId": "public",
                     "tableName": "PendingSignInLink"
                   },
                   "target": {
-                    "columns": [
-                      "id"
-                    ],
+                    "columns": ["id"],
                     "namespaceId": "public",
                     "tableName": "AppAccount"
                   }
@@ -4937,36 +4582,24 @@
               ],
               "indexes": [
                 {
-                  "columns": [
-                    "accountId",
-                    "provider",
-                    "status"
-                  ],
+                  "columns": ["accountId", "provider", "status"],
                   "name": "PendingSignInLink_accountId_provider_status_idx",
                   "unique": false
                 },
                 {
-                  "columns": [
-                    "candidateKey",
-                    "status"
-                  ],
+                  "columns": ["candidateKey", "status"],
                   "name": "PendingSignInLink_candidateKey_status_idx",
                   "unique": false
                 },
                 {
-                  "columns": [
-                    "accountId",
-                    "provider"
-                  ],
+                  "columns": ["accountId", "provider"],
                   "name": "PendingSignInLink_one_pending",
                   "unique": true,
                   "where": "(status = 'pending'::\"LinkStatus\")"
                 }
               ],
               "primaryKey": {
-                "columns": [
-                  "id"
-                ],
+                "columns": ["id"],
                 "name": "PendingSignInLink_pkey"
               },
               "uniques": []
@@ -5069,16 +4702,12 @@
                   "onDelete": "cascade",
                   "onUpdate": "cascade",
                   "source": {
-                    "columns": [
-                      "accountId"
-                    ],
+                    "columns": ["accountId"],
                     "namespaceId": "public",
                     "tableName": "ProtectedChallenge"
                   },
                   "target": {
-                    "columns": [
-                      "id"
-                    ],
+                    "columns": ["id"],
                     "namespaceId": "public",
                     "tableName": "AppAccount"
                   }
@@ -5086,24 +4715,18 @@
               ],
               "indexes": [
                 {
-                  "columns": [
-                    "accountId"
-                  ],
+                  "columns": ["accountId"],
                   "name": "ProtectedChallenge_accountId_idx",
                   "unique": false
                 },
                 {
-                  "columns": [
-                    "expiresAt"
-                  ],
+                  "columns": ["expiresAt"],
                   "name": "ProtectedChallenge_expiresAt_idx",
                   "unique": false
                 }
               ],
               "primaryKey": {
-                "columns": [
-                  "id"
-                ],
+                "columns": ["id"],
                 "name": "ProtectedChallenge_pkey"
               },
               "uniques": []
@@ -5191,26 +4814,18 @@
               "foreignKeys": [],
               "indexes": [
                 {
-                  "columns": [
-                    "id"
-                  ],
+                  "columns": ["id"],
                   "name": "RolloutRevision_id_key",
                   "unique": true
                 },
                 {
-                  "columns": [
-                    "staffId",
-                    "requestKey"
-                  ],
+                  "columns": ["staffId", "requestKey"],
                   "name": "RolloutRevision_staffId_requestKey_key",
                   "unique": true
                 }
               ],
               "primaryKey": {
-                "columns": [
-                  "capability",
-                  "revision"
-                ],
+                "columns": ["capability", "revision"],
                 "name": "RolloutRevision_pkey"
               },
               "uniques": []
@@ -5309,16 +4924,12 @@
                   "onDelete": "cascade",
                   "onUpdate": "cascade",
                   "source": {
-                    "columns": [
-                      "accountId"
-                    ],
+                    "columns": ["accountId"],
                     "namespaceId": "public",
                     "tableName": "SepayConnection"
                   },
                   "target": {
-                    "columns": [
-                      "id"
-                    ],
+                    "columns": ["id"],
                     "namespaceId": "public",
                     "tableName": "AppAccount"
                   }
@@ -5326,40 +4937,29 @@
               ],
               "indexes": [
                 {
-                  "columns": [
-                    "accountId",
-                    "createdAt"
-                  ],
+                  "columns": ["accountId", "createdAt"],
                   "name": "SepayConnection_accountId_createdAt_idx",
                   "unique": false
                 },
                 {
-                  "columns": [
-                    "accountId"
-                  ],
+                  "columns": ["accountId"],
                   "name": "SepayConnection_accountId_idx_cbfb3085",
                   "prefix": "SepayConnection_accountId_idx",
                   "unique": false
                 },
                 {
-                  "columns": [
-                    "apiKeyHash"
-                  ],
+                  "columns": ["apiKeyHash"],
                   "name": "SepayConnection_apiKeyHash_key",
                   "unique": true
                 },
                 {
-                  "columns": [
-                    "webhookTokenHash"
-                  ],
+                  "columns": ["webhookTokenHash"],
                   "name": "SepayConnection_webhookTokenHash_key",
                   "unique": true
                 }
               ],
               "primaryKey": {
-                "columns": [
-                  "id"
-                ],
+                "columns": ["id"],
                 "name": "SepayConnection_pkey"
               },
               "uniques": []
@@ -5428,16 +5028,12 @@
                   "onDelete": "cascade",
                   "onUpdate": "cascade",
                   "source": {
-                    "columns": [
-                      "accountId"
-                    ],
+                    "columns": ["accountId"],
                     "namespaceId": "public",
                     "tableName": "SignInIdentity"
                   },
                   "target": {
-                    "columns": [
-                      "id"
-                    ],
+                    "columns": ["id"],
                     "namespaceId": "public",
                     "tableName": "AppAccount"
                   }
@@ -5445,34 +5041,24 @@
               ],
               "indexes": [
                 {
-                  "columns": [
-                    "accountId",
-                    "provider"
-                  ],
+                  "columns": ["accountId", "provider"],
                   "name": "SignInIdentity_accountId_provider_key",
                   "unique": true
                 },
                 {
-                  "columns": [
-                    "issuer",
-                    "subject"
-                  ],
+                  "columns": ["issuer", "subject"],
                   "name": "SignInIdentity_issuer_subject_key",
                   "unique": true
                 },
                 {
-                  "columns": [
-                    "accountId"
-                  ],
+                  "columns": ["accountId"],
                   "name": "SignInIdentity_one_original",
                   "unique": true,
                   "where": "original"
                 }
               ],
               "primaryKey": {
-                "columns": [
-                  "id"
-                ],
+                "columns": ["id"],
                 "name": "SignInIdentity_pkey"
               },
               "uniques": []
@@ -5519,17 +5105,13 @@
               "foreignKeys": [],
               "indexes": [
                 {
-                  "columns": [
-                    "expiresAt"
-                  ],
+                  "columns": ["expiresAt"],
                   "name": "StaffChallenge_expiresAt_idx",
                   "unique": false
                 }
               ],
               "primaryKey": {
-                "columns": [
-                  "id"
-                ],
+                "columns": ["id"],
                 "name": "StaffChallenge_pkey"
               },
               "uniques": []
@@ -5568,17 +5150,13 @@
               "foreignKeys": [],
               "indexes": [
                 {
-                  "columns": [
-                    "handle"
-                  ],
+                  "columns": ["handle"],
                   "name": "StaffIdentity_handle_key",
                   "unique": true
                 }
               ],
               "primaryKey": {
-                "columns": [
-                  "id"
-                ],
+                "columns": ["id"],
                 "name": "StaffIdentity_pkey"
               },
               "uniques": []
@@ -5614,16 +5192,12 @@
                   "onDelete": "cascade",
                   "onUpdate": "cascade",
                   "source": {
-                    "columns": [
-                      "staffId"
-                    ],
+                    "columns": ["staffId"],
                     "namespaceId": "public",
                     "tableName": "StaffPermissionGrant"
                   },
                   "target": {
-                    "columns": [
-                      "id"
-                    ],
+                    "columns": ["id"],
                     "namespaceId": "public",
                     "tableName": "StaffIdentity"
                   }
@@ -5631,10 +5205,7 @@
               ],
               "indexes": [],
               "primaryKey": {
-                "columns": [
-                  "staffId",
-                  "permission"
-                ],
+                "columns": ["staffId", "permission"],
                 "name": "StaffPermissionGrant_pkey"
               },
               "uniques": []
@@ -5710,17 +5281,13 @@
               "foreignKeys": [],
               "indexes": [
                 {
-                  "columns": [
-                    "occurredAt"
-                  ],
+                  "columns": ["occurredAt"],
                   "name": "StaffReadAudit_occurredAt_idx",
                   "unique": false
                 }
               ],
               "primaryKey": {
-                "columns": [
-                  "id"
-                ],
+                "columns": ["id"],
                 "name": "StaffReadAudit_pkey"
               },
               "uniques": []
@@ -5778,16 +5345,12 @@
                   "onDelete": "cascade",
                   "onUpdate": "cascade",
                   "source": {
-                    "columns": [
-                      "staffId"
-                    ],
+                    "columns": ["staffId"],
                     "namespaceId": "public",
                     "tableName": "StaffSession"
                   },
                   "target": {
-                    "columns": [
-                      "id"
-                    ],
+                    "columns": ["id"],
                     "namespaceId": "public",
                     "tableName": "StaffIdentity"
                   }
@@ -5795,31 +5358,23 @@
               ],
               "indexes": [
                 {
-                  "columns": [
-                    "accessHash"
-                  ],
+                  "columns": ["accessHash"],
                   "name": "StaffSession_accessHash_key",
                   "unique": true
                 },
                 {
-                  "columns": [
-                    "expiresAt"
-                  ],
+                  "columns": ["expiresAt"],
                   "name": "StaffSession_expiresAt_idx",
                   "unique": false
                 },
                 {
-                  "columns": [
-                    "staffId"
-                  ],
+                  "columns": ["staffId"],
                   "name": "StaffSession_staffId_idx",
                   "unique": false
                 }
               ],
               "primaryKey": {
-                "columns": [
-                  "id"
-                ],
+                "columns": ["id"],
                 "name": "StaffSession_pkey"
               },
               "uniques": []
@@ -5900,16 +5455,12 @@
                   "onDelete": "cascade",
                   "onUpdate": "cascade",
                   "source": {
-                    "columns": [
-                      "accountId"
-                    ],
+                    "columns": ["accountId"],
                     "namespaceId": "public",
                     "tableName": "TransactionEvidence"
                   },
                   "target": {
-                    "columns": [
-                      "id"
-                    ],
+                    "columns": ["id"],
                     "namespaceId": "public",
                     "tableName": "AppAccount"
                   }
@@ -5922,16 +5473,12 @@
                   "onDelete": "setNull",
                   "onUpdate": "cascade",
                   "source": {
-                    "columns": [
-                      "connectionId"
-                    ],
+                    "columns": ["connectionId"],
                     "namespaceId": "public",
                     "tableName": "TransactionEvidence"
                   },
                   "target": {
-                    "columns": [
-                      "id"
-                    ],
+                    "columns": ["id"],
                     "namespaceId": "public",
                     "tableName": "SepayConnection"
                   }
@@ -5944,16 +5491,12 @@
                   "onDelete": "cascade",
                   "onUpdate": "cascade",
                   "source": {
-                    "columns": [
-                      "transactionId"
-                    ],
+                    "columns": ["transactionId"],
                     "namespaceId": "public",
                     "tableName": "TransactionEvidence"
                   },
                   "target": {
-                    "columns": [
-                      "id"
-                    ],
+                    "columns": ["id"],
                     "namespaceId": "public",
                     "tableName": "LedgerTransaction"
                   }
@@ -5961,50 +5504,35 @@
               ],
               "indexes": [
                 {
-                  "columns": [
-                    "accountId"
-                  ],
+                  "columns": ["accountId"],
                   "name": "TransactionEvidence_accountId_idx_cbfb3085",
                   "prefix": "TransactionEvidence_accountId_idx",
                   "unique": false
                 },
                 {
-                  "columns": [
-                    "accountId",
-                    "provider",
-                    "providerTransactionId"
-                  ],
+                  "columns": ["accountId", "provider", "providerTransactionId"],
                   "name": "TransactionEvidence_accountId_provider_tx_key",
                   "unique": true
                 },
                 {
-                  "columns": [
-                    "connectionId"
-                  ],
+                  "columns": ["connectionId"],
                   "name": "TransactionEvidence_connectionId_idx_b3eeb6ac",
                   "prefix": "TransactionEvidence_connectionId_idx",
                   "unique": false
                 },
                 {
-                  "columns": [
-                    "connectionId",
-                    "providerTransactionId"
-                  ],
+                  "columns": ["connectionId", "providerTransactionId"],
                   "name": "TransactionEvidence_connectionId_providerTransactionId_idx",
                   "unique": false
                 },
                 {
-                  "columns": [
-                    "transactionId"
-                  ],
+                  "columns": ["transactionId"],
                   "name": "TransactionEvidence_transactionId_idx",
                   "unique": false
                 }
               ],
               "primaryKey": {
-                "columns": [
-                  "id"
-                ],
+                "columns": ["id"],
                 "name": "TransactionEvidence_pkey"
               },
               "uniques": []
@@ -6013,48 +5541,23 @@
           "valueSet": {
             "AccountDataType": {
               "kind": "valueSet",
-              "values": [
-                "work",
-                "inbox",
-                "chat",
-                "automation",
-                "memory",
-                "artifact"
-              ]
+              "values": ["work", "inbox", "chat", "automation", "memory", "artifact"]
             },
             "AuthIntent": {
               "kind": "valueSet",
-              "values": [
-                "sign_in",
-                "register"
-              ]
+              "values": ["sign_in", "register"]
             },
             "DeletionStepKind": {
               "kind": "valueSet",
-              "values": [
-                "provider_access",
-                "hosted_storage",
-                "account_data"
-              ]
+              "values": ["provider_access", "hosted_storage", "account_data"]
             },
             "DeletionStepState": {
               "kind": "valueSet",
-              "values": [
-                "queued",
-                "running",
-                "completed",
-                "failed"
-              ]
+              "values": ["queued", "running", "completed", "failed"]
             },
             "LinkStatus": {
               "kind": "valueSet",
-              "values": [
-                "pending",
-                "confirmed",
-                "canceled",
-                "expired",
-                "conflict"
-              ]
+              "values": ["pending", "confirmed", "canceled", "expired", "conflict"]
             },
             "ProtectedIntent": {
               "kind": "valueSet",
@@ -6069,10 +5572,7 @@
             },
             "Provider": {
               "kind": "valueSet",
-              "values": [
-                "apple",
-                "google"
-              ]
+              "values": ["apple", "google"]
             },
             "StaffAuditPurpose": {
               "kind": "valueSet",
@@ -6101,28 +5601,15 @@
             },
             "StaffReadOutcome": {
               "kind": "valueSet",
-              "values": [
-                "disclosed",
-                "verified",
-                "denied",
-                "assigned"
-              ]
+              "values": ["disclosed", "verified", "denied", "assigned"]
             },
             "SupportRequestStatus": {
               "kind": "valueSet",
-              "values": [
-                "open",
-                "canceled",
-                "expired",
-                "denied"
-              ]
+              "values": ["open", "canceled", "expired", "denied"]
             },
             "TransactionDirection": {
               "kind": "valueSet",
-              "values": [
-                "in",
-                "out"
-              ]
+              "values": ["in", "out"]
             }
           }
         },

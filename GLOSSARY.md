@@ -211,7 +211,7 @@ A supported interactive item presented independently in a **Chat conversation** 
 _Avoid_: An ordinary user message, an independently created application feature, an Artifact
 
 **Thread binding**:
-A lookup association between an **Agent thread** and an external item such as a **Work** item or **Inbox item**, up to three items of each kind, giving access in both directions and supplying the thread's default context.
+A lookup association between an **Agent thread** and an external item such as a **Work** item or **Inbox item**, up to three items of each kind, giving access in both directions and supplying the thread's default context. Removing or replacing that context does not remove the lookup. If the bound item is deleted, the binding remains as an unavailable reference.
 _Avoid_: Context attachment, copy, ownership
 
 **Deep link**:

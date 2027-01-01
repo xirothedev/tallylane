@@ -229,8 +229,8 @@ final class AppShellTests: XCTestCase {
     app.descendants(matching: .any).matching(identifier: identifier).firstMatch
   }
 
-  /// A sent message can open the draft review in place of the composer; close it so the composer
-  /// state can be asserted.
+  /// A sent message can open the draft review beside the composer; close it so later
+  /// composer state can be asserted.
   private func dismissDraftReviewIfPresent(_ app: XCUIApplication) {
     let review = element("chat.composer.draftReview", in: app)
     guard review.waitForExistence(timeout: 5) else { return }

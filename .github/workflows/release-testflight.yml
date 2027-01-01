@@ -13,6 +13,7 @@ concurrency:
   group: testflight-release-${{ github.ref }}
   cancel-in-progress: false
 
+
 jobs:
   validate-tag:
     name: Validate TestFlight tag
@@ -77,6 +78,11 @@ jobs:
           ref: ${{ needs.validate-tag.outputs.commit }}
           persist-credentials: false
 
+
+      - name: Select Xcode (latest)
+        uses: maxim-lobanov/setup-xcode@v1.7.0
+        with:
+          xcode-version: latest-stable
       - name: Archive for iOS with Release settings
         shell: bash
         env:

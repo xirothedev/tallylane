@@ -76,9 +76,14 @@ extension PrototypeStore {
     let incoming = attachments.map(\.metadata)
     var document = draft
     document.title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
+    document.summary = draft.summary.trimmingCharacters(in: .whitespacesAndNewlines)
+    document.normalizeArtifactContent()
     document.updatedAt = .now
     let oldLinks = Set(existing?.linkedDocumentIDs ?? [])
+    let tabBytes = document.tabs.reduce(0) { $0 + $1.body.utf8.count }
     guard (1...160).contains(document.title.count), document.body.utf8.count <= 250_000,
+      document.summary.count <= 2_000, (1...12).contains(document.tabs.count),
+      document.tabs.allSatisfy({ $0.title.count <= 80 }), tabBytes <= 250_000,
       draft.projectID == nil || project(draft.projectID) != nil,
       Set(draft.linkedDocumentIDs).count == draft.linkedDocumentIDs.count,
       draft.linkedDocumentIDs.allSatisfy({

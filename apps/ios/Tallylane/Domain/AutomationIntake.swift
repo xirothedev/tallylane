@@ -50,7 +50,7 @@ enum AutomationIntake {
       case .draft(let title, let instructions):
         return .draft(title: title, instructions: instructions)
       }
-    } catch  where unsupportedLocale(error) {
+    } catch {
       throw Failure.unavailable
     }
   }
@@ -76,22 +76,9 @@ enum AutomationIntake {
         generating: ModelRevision.self
       ).content
       return Revision(title: revision.title, instructions: revision.instructions)
-    } catch  where unsupportedLocale(error) {
+    } catch {
       throw Failure.unavailable
     }
-  }
-
-  @available(iOS 26.0, *)
-  private static func unsupportedLocale(_ error: any Error) -> Bool {
-    if #available(iOS 27.0, *) {
-      guard let error = error as? LanguageModelError else { return false }
-      if case .unsupportedLanguageOrLocale = error { return true }
-    } else if let error = error as? LanguageModelSession.GenerationError,
-      case .unsupportedLanguageOrLocale = error
-    {
-      return true
-    }
-    return false
   }
 
   @available(iOS 26.0, *)

@@ -115,7 +115,7 @@ extension PersonalWorkUITests {
     try createTask(in: app)
     try openTask(in: app)
     tap(app.buttons["task.documents.add"])
-    tap(app.buttons["Link Document"].firstMatch)
+    tap(app.buttons["Link Artifact"].firstMatch)
     XCTAssertTrue(search.waitForExistence(timeout: 8))
     tap(search)
     search.typeText("Quarterly")

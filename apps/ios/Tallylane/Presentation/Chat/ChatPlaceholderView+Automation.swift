@@ -48,13 +48,23 @@ extension ChatPlaceholderView {
       requestPhotoRead()
       return
     }
-    let sent: Bool
-    if let automationID {
-      sent = store.sendAutomation(input.wrappedValue, id: automationID)
-    } else {
-      sent = store.send(input.wrappedValue)
+    if sendCurrentConversation() { finishSentMessage() }
+  }
+
+  func sendCurrentConversation() -> Bool {
+    if let openThreadID {
+      let sent = store.sendAgentThread(input.wrappedValue, id: openThreadID)
+      if sent, let thread = store.agentThread(openThreadID), !thread.status.isTerminal {
+        _ = AgentThreadRunner.finishThread(
+          id: openThreadID, store: store,
+          summary: locale.appString("chat.thread.scriptedSummary"))
+      }
+      return sent
     }
-    if sent { finishSentMessage() }
+    if let automationID {
+      return store.sendAutomation(input.wrappedValue, id: automationID)
+    }
+    return store.sendMainChatRequest(input.wrappedValue)
   }
 
   func finishSentMessage() {

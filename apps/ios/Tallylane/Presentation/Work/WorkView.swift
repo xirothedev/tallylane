@@ -327,6 +327,7 @@ struct WorkDetailView: View {
               }
             }
             CitationList(sourceIDs: item.sourceIDs, contextID: item.id)
+            BoundThreadList(binding: .work(item.id))
             if let origin = item.originInboxID, store.inboxItem(origin) != nil {
               NavigationLink("inbox.viewOriginal") {
                 InboxDetailView(itemID: origin)
