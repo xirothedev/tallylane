@@ -70,6 +70,21 @@ describe("API HTTP contract", () => {
     }
   });
 
+  it("returns Google connector callback failures to the app scheme", async () => {
+    const failed = "tallylane://connector/callback?status=failed";
+    for (const path of [
+      "/v1/me/connectors/google/callback",
+      "/v1/me/connectors/google/callback?state=short&code=abc",
+      `/v1/me/connectors/google/callback?state=${"a".repeat(43)}&error=access_denied`,
+      `/v1/me/connectors/google/callback?state=${"a".repeat(43)}&code=provider-code`,
+    ]) {
+      const response = await fetch(new URL(path, base), { redirect: "manual" });
+      expect(response.status).toBe(302);
+      expect(response.headers.get("location")).toBe(failed);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+    }
+  });
+
   it("maps an unavailable database to a typed identity error", async () => {
     const response = await challenge('{"provider":"apple","intent":"register"}');
     expect(response.status).toBe(503);

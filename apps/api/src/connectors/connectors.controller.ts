@@ -13,7 +13,6 @@ import {
   type ConnectorConsent,
   type ConnectorId,
 } from "@tallylane/contracts";
-import { ApiError } from "../http/api-error.filter.js";
 import { ApiFailures, ApiRequestBody, ApiResult } from "../http/openapi-response.js";
 import { Anonymous, CurrentSession } from "../identity/access.guard.js";
 import type { SessionPrincipal } from "../identity/identity.service.js";
@@ -93,20 +92,31 @@ export class ConnectorsController {
   @Header("Cache-Control", "no-store")
   @ApiQuery({ name: "state", required: true, description: "One-use OAuth browser state" })
   @ApiQuery({ name: "code", required: true, description: "Authorization code supplied by Google" })
-  @ApiResult(302, "Redirect back to the app after Google connector authorization", undefined, true)
-  @ApiFailures(400, 401, 429, 503)
+  @ApiResult(
+    302,
+    "Redirect back to the app after Google connector authorization, including a failed status when the browser round-trip cannot finish",
+    undefined,
+    true,
+  )
+  @ApiFailures(429)
   async googleCallback(@Req() request: NodeRequest, @Res() response: NodeResponse) {
-    const query = connectorGoogleCallbackQuerySchema.safeParse(request.query);
-    if (!query.success) throw new ApiError("INVALID_REQUEST");
-    if ("error" in query.data) throw new ApiError("UNAVAILABLE");
-    const linked = await this.links.completeAuthorization(
-      query.data.state,
-      query.data.code,
-      query.data.scope,
-    );
     const redirect = new URL("tallylane://connector/callback");
-    redirect.searchParams.set("connector", linked.id);
-    redirect.searchParams.set("status", "linked");
+    const query = connectorGoogleCallbackQuerySchema.safeParse(request.query);
+    if (!query.success || "error" in query.data) {
+      redirect.searchParams.set("status", "failed");
+    } else {
+      try {
+        const linked = await this.links.completeAuthorization(
+          query.data.state,
+          query.data.code,
+          query.data.scope,
+        );
+        redirect.searchParams.set("connector", linked.id);
+        redirect.searchParams.set("status", "linked");
+      } catch {
+        redirect.searchParams.set("status", "failed");
+      }
+    }
     response.setHeader("Cache-Control", "no-store");
     response.setHeader("Referrer-Policy", "no-referrer");
     response.redirect(302, redirect.href);

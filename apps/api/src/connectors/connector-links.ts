@@ -112,6 +112,7 @@ export class ConnectorLinks {
 
   private hasLink(accountId: string, id: ConnectorId): boolean {
     if (!this.linked.get(accountId)?.has(id)) return false;
+    if (!this.authorizer.configured(id)) return false;
     return !this.authorizer.hasCredential || this.authorizer.hasCredential(accountId, id);
   }
 

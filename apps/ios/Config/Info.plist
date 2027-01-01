@@ -17,6 +17,12 @@
         <string>com.googleusercontent.apps.1045289223033-t686fe32a7vp1opccpfdfh2skrbmcmsl</string>
       </array>
     </dict>
+    <dict>
+      <key>CFBundleURLSchemes</key>
+      <array>
+        <string>tallylane</string>
+      </array>
+    </dict>
   </array>
 </dict>
 </plist>

@@ -88,4 +88,15 @@ describe("connector links", () => {
     );
     expect(links.skills("account-a").skills).toEqual([]);
   });
+
+  it("does not report a stored link when the authorizer is no longer configured", async () => {
+    const storePath = join(mkdtempSync(join(tmpdir(), "tallylane-connectors-")), "links.json");
+    const first = new ConnectorLinks(new FakeAuthorizer(), storePath);
+    await first.link("account-a", "context7", consent);
+    const closed = new ConnectorLinks(undefined, storePath);
+    expect(closed.list("account-a").connectors.find((item) => item.id === "context7")?.status).toBe(
+      "unavailable",
+    );
+    expect(closed.skills("account-a").skills).toEqual([]);
+  });
 });

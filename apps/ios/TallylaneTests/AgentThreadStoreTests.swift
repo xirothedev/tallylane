@@ -23,6 +23,16 @@ final class AgentThreadStoreTests: XCTestCase {
     XCTAssertEqual(store.messages.count, parentCount)
   }
 
+  func testDiscardRemovesAThreadThatNeverReceivedItsFirstReply() throws {
+    let store = PrototypeStore()
+    let thread = try XCTUnwrap(store.createAgentThread(parent: .mainChat, prompt: "Yêu cầu đổi"))
+    XCTAssertEqual(store.bindAgentThread(thread.id, to: .work("rent-draft")), .bound)
+    store.discardAgentThread(thread.id)
+    XCTAssertNil(store.agentThread(thread.id))
+    XCTAssertTrue(store.agentThreadList().isEmpty)
+    XCTAssertTrue(store.threadsBound(to: .work("rent-draft")).isEmpty)
+  }
+
   func testThreadListIsNewestFirstAndFiltersByParent() throws {
     let store = PrototypeStore()
     let first = try XCTUnwrap(
