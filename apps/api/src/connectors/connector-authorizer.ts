@@ -464,7 +464,9 @@ export function createConnectorAuthorizer(config: ApiConfiguration): ConnectorAu
     config.GOOGLE_CONNECTOR_CALLBACK_URL
   );
   const context7Configured = !!config.CONTEXT7_CONNECTOR_API_KEY;
-  if (!googleConfigured && !context7Configured) {
+  // A token store left from an earlier setup is still opened, so deletion can empty it.
+  const storeConfigured = !!(config.CONNECTOR_TOKEN_STORE && config.CONNECTOR_TOKEN_ENCRYPTION_KEY);
+  if (!googleConfigured && !context7Configured && !storeConfigured) {
     return new UnavailableConnectorAuthorizer();
   }
   if (!config.CONNECTOR_TOKEN_STORE || !config.CONNECTOR_TOKEN_ENCRYPTION_KEY) {

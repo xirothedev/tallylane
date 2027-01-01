@@ -87,6 +87,13 @@ import UIKit
     isDeletingAccount = true
     deletionFailure = nil
     defer { isDeletingAccount = false }
+    // An earlier receipt must be resolved first; a new request would overwrite it.
+    await resumeDeletion()
+    guard isSignedIn else { return }
+    guard pendingDeletion.load() == nil else {
+      deletionFailure = .unknown
+      return
+    }
     do {
       let accessToken = try await ServerAPIConfiguration.session.accessToken()
       try await IdentityAPI(baseURL: baseURL).deleteAccount(

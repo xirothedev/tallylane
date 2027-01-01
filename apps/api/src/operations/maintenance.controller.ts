@@ -29,7 +29,8 @@ export class MaintenanceController {
   ) {
     this.authorize(authorization, this.config.MAINTENANCE_SERVICE_SECRET);
     if (!empty.safeParse(body).success) throw new ApiError("INVALID_REQUEST");
-    await this.run(false);
+    await this.retention.purge();
+    if (this.config.SYNTHETIC_PROOF_SECRET) await this.deletion.runOne();
   }
 
   /** Vercel Cron calls with GET and the project's `CRON_SECRET`. */
@@ -38,7 +39,7 @@ export class MaintenanceController {
   @HttpCode(204)
   async scheduled(@Headers("authorization") authorization: string | undefined) {
     this.authorize(authorization, this.config.CRON_SECRET);
-    await this.run(true);
+    await this.run();
   }
 
   private authorize(authorization: string | undefined, secret: string | undefined) {
@@ -51,13 +52,10 @@ export class MaintenanceController {
     }
   }
 
-  /** Only the daily schedule revives exhausted steps; other callers may run far more often. */
-  private async run(retryFailed: boolean) {
+  private async run() {
     // Independent, so a failing retention batch cannot postpone account deletion.
     const results = await Promise.allSettled([
-      (retryFailed ? this.deletion.requeueFailed() : Promise.resolve()).then(() =>
-        this.deletion.drain(),
-      ),
+      this.deletion.requeueFailed().then(() => this.deletion.drain()),
       this.retention.purge(),
     ]);
     const failed = results.find((result) => result.status === "rejected");

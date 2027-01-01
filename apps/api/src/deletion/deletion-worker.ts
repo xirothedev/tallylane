@@ -126,7 +126,7 @@ export class DeletionWorker implements OnApplicationBootstrap, BeforeApplication
           });
           if (required5 === null) throw new Error("Record not found");
         }
-        return null;
+        return "exhausted" as const;
       }
       const required4 = await tx.orm.public.DeletionStep.where({ id: available.id }).updateFirst(
         (s, { fns }) => ({
@@ -140,6 +140,8 @@ export class DeletionWorker implements OnApplicationBootstrap, BeforeApplication
       return required4;
     });
     if (!step) return false;
+    // Marked as failed: there may be other due steps behind it.
+    if (step === "exhausted") return true;
 
     try {
       if (step.kind !== "account_data" && this.cleanup) {
