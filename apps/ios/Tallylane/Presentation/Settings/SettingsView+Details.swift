@@ -109,6 +109,7 @@ struct AppAccountDetails: View {
   @Environment(AuthModel.self) private var auth: AuthModel?
   @State private var profile: ServerAccountProfile?
   @State private var failed = false
+  @State private var confirmingDeletion = false
 
   var body: some View {
     List {
@@ -133,7 +134,37 @@ struct AppAccountDetails: View {
           }
           .accessibilityIdentifier("settings.account.signOut")
         }
+        Section {
+          Button(role: .destructive) {
+            confirmingDeletion = true
+          } label: {
+            if auth.isDeletingAccount { ProgressView() } else { Text("account.delete") }
+          }
+          .disabled(auth.isDeletingAccount)
+          .accessibilityIdentifier("settings.account.delete")
+          .confirmationDialog(
+            "account.delete", isPresented: $confirmingDeletion, titleVisibility: .visible
+          ) {
+            Button("account.delete.confirm", role: .destructive) {
+              PrototypeHaptics.warning()
+              Task { await auth.deleteAccount() }
+            }
+            Button("action.cancel", role: .cancel) {}
+          } message: {
+            Text("account.delete.details")
+          }
+        }
       }
+    }
+    .alert(
+      "account.delete.failed.title",
+      isPresented: Binding(
+        get: { auth?.deletionFailure != nil },
+        set: { if !$0 { auth?.deletionFailure = nil } })
+    ) {
+      Button("action.close", role: .cancel) {}
+    } message: {
+      Text(deletionFailureMessage)
     }
     .groupedListStyle()
     .modifier(CompactDockClearance())
@@ -141,6 +172,14 @@ struct AppAccountDetails: View {
     .toolbarTitleDisplayMode(.inline)
     .accessibilityIdentifier("settings.account.details")
     .task { await load() }
+  }
+
+  private var deletionFailureMessage: LocalizedStringKey {
+    switch auth?.deletionFailure {
+    case .wrongAccount: "account.delete.failed.account"
+    case .unknown: "account.delete.failed.unknown"
+    default: "account.delete.failed"
+    }
   }
 
   private func load() async {

@@ -30,6 +30,8 @@ export interface ConnectorAuthorizer {
   configured(id: ConnectorId): boolean;
   authorize(accountId: string, id: ConnectorId): Promise<void>;
   revoke?(accountId: string, id: ConnectorId): Promise<void>;
+  /** Drops the stored credential even when the provider cannot be told to revoke it. */
+  forget?(accountId: string, id: ConnectorId): Promise<void>;
   hasCredential?(accountId: string, id: ConnectorId): boolean;
   beginAuthorization?(accountId: string, id: ConnectorId): Promise<ConnectorAuthorization>;
   completeAuthorization?(
@@ -255,6 +257,11 @@ export class GoogleConnectorAuthorizer implements ConnectorAuthorizer {
     this.tokenStore.delete(accountId, id);
   }
 
+  async forget(accountId: string, id: ConnectorId): Promise<void> {
+    await this.revoke(accountId, id).catch(() => {});
+    if (isGoogleConnectorId(id)) this.tokenStore.delete(accountId, id);
+  }
+
   private async revokeToken(token: string) {
     const response = await this.request(this.revokeEndpoint, {
       method: "POST",
@@ -388,7 +395,10 @@ export class Context7ConnectorAuthorizer implements ConnectorAuthorizer {
 export class ConfiguredConnectorAuthorizer implements ConnectorAuthorizer {
   private readonly delegates: Map<ConnectorId, ConnectorAuthorizer>;
 
-  constructor(delegates: Map<ConnectorId, ConnectorAuthorizer>) {
+  constructor(
+    delegates: Map<ConnectorId, ConnectorAuthorizer>,
+    private readonly tokenStore?: EncryptedConnectorTokenStore,
+  ) {
     this.delegates = delegates;
   }
 
@@ -405,6 +415,14 @@ export class ConfiguredConnectorAuthorizer implements ConnectorAuthorizer {
   async revoke(accountId: string, id: ConnectorId): Promise<void> {
     const delegate = this.delegates.get(id);
     if (delegate?.revoke) await delegate.revoke(accountId, id);
+  }
+
+  async forget(accountId: string, id: ConnectorId): Promise<void> {
+    const delegate = this.delegates.get(id);
+    if (delegate?.forget) await delegate.forget(accountId, id);
+    else if (delegate?.revoke) await delegate.revoke(accountId, id);
+    // A provider switched off since linking still has its credential on file.
+    else this.tokenStore?.delete(accountId, id);
   }
 
   hasCredential(accountId: string, id: ConnectorId): boolean {
@@ -446,7 +464,9 @@ export function createConnectorAuthorizer(config: ApiConfiguration): ConnectorAu
     config.GOOGLE_CONNECTOR_CALLBACK_URL
   );
   const context7Configured = !!config.CONTEXT7_CONNECTOR_API_KEY;
-  if (!googleConfigured && !context7Configured) {
+  // A token store left from an earlier setup is still opened, so deletion can empty it.
+  const storeConfigured = !!(config.CONNECTOR_TOKEN_STORE && config.CONNECTOR_TOKEN_ENCRYPTION_KEY);
+  if (!googleConfigured && !context7Configured && !storeConfigured) {
     return new UnavailableConnectorAuthorizer();
   }
   if (!config.CONNECTOR_TOKEN_STORE || !config.CONNECTOR_TOKEN_ENCRYPTION_KEY) {
@@ -476,5 +496,5 @@ export function createConnectorAuthorizer(config: ApiConfiguration): ConnectorAu
       }),
     );
   }
-  return new ConfiguredConnectorAuthorizer(delegates);
+  return new ConfiguredConnectorAuthorizer(delegates, tokenStore);
 }
