@@ -10,6 +10,7 @@ final class BoundThreadFlowUITests: XCTestCase {
       "-prototype-appearance", "light", "-prototype-scenario", "samples",
     ]
     app.launch()
+    app.openWork()
     let row = app.buttons["work.row.automations.weekly-check"]
     XCTAssertTrue(row.waitForExistence(timeout: 10))
     row.tap()
