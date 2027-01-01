@@ -7,6 +7,7 @@ struct DocumentsView: View {
   @State private var choosingLocation = false
   @State private var editor: DocumentEditorRequest?
   @State private var pendingLocation: DocumentEditorRequest?
+  @State private var pendingKind: ArtifactKind = .document
   @State private var creatingProject = false
   @Binding var selectedDocument: UUID?
 
@@ -31,6 +32,7 @@ struct DocumentsView: View {
                     .modifier(CompactRowText())
                 }
               }
+              .modifier(GroupedRowInsets())
               .accessibilityIdentifier("project.row.\(project.id)")
             }
           }
@@ -42,14 +44,18 @@ struct DocumentsView: View {
                 PersonalDocumentDetail(id: document.id)
               } label: {
                 CompactRow(
-                  symbol: "doc.text", symbolColor: PrototypeTheme.secondaryText,
+                  symbol: document.kind.symbol, symbolColor: PrototypeTheme.secondaryText,
                   showsDisclosure: true
                 ) {
                   Text(document.title)
                     .font(.subheadline.weight(.semibold))
                     .modifier(CompactRowText(lines: 2))
+                  Text(LocalizedStringKey(document.kind.titleKey))
+                    .font(.caption)
+                    .foregroundStyle(PrototypeTheme.secondaryText)
                 }
               }
+              .modifier(GroupedRowInsets())
               .accessibilityIdentifier("document.row.\(document.id)")
             }
           }
@@ -61,10 +67,9 @@ struct DocumentsView: View {
         }
       }
     }
-    .listStyle(.insetGrouped)
-    .scrollContentBackground(.hidden)
+    .groupedListStyle()
     .navigationLinkIndicatorVisibility(.hidden)
-    .modifier(MainPageStyle(title: "navigation.documents"))
+    .modifier(MainPageStyle(title: "navigation.documents", opensFromPage: true))
     .searchable(
       text: $query, placement: .navigationBarDrawer(displayMode: .always),
       prompt: "document.search"
@@ -74,9 +79,18 @@ struct DocumentsView: View {
         Menu {
           Button("document.create", systemImage: "doc.badge.plus") {
             PrototypeHaptics.impact()
+            pendingKind = .document
             choosingLocation = true
           }
           .accessibilityIdentifier("document.library.create")
+          ForEach(ArtifactKind.allCases.filter { $0 != .document }, id: \.self) { kind in
+            Button(LocalizedStringKey(kind.titleKey), systemImage: kind.symbol) {
+              PrototypeHaptics.impact()
+              pendingKind = kind
+              choosingLocation = true
+            }
+            .accessibilityIdentifier("artifact.library.create.\(kind.rawValue)")
+          }
           Button("project.create", systemImage: "folder.badge.plus") {
             PrototypeHaptics.impact()
             creatingProject = true
@@ -99,7 +113,7 @@ struct DocumentsView: View {
       content: {
         DocumentPicker(mode: .location) { result in
           guard case .location(let projectID) = result else { return }
-          pendingLocation = .init(projectID: projectID)
+          pendingLocation = .init(projectID: projectID, kind: pendingKind)
         }
       }
     )
@@ -117,8 +131,7 @@ struct DocumentsView: View {
   private var visibleDocuments: [PersonalDocument] {
     store.documents.filter { document in
       if query.isEmpty { return document.projectID == nil }
-      return document.title.localizedStandardContains(query)
-        || document.body.localizedStandardContains(query)
+      return document.matchesSearch(query)
     }
   }
 }
@@ -180,6 +193,7 @@ struct ProjectDetail: View {
             } label: {
               WorkRow(item: item, showsDisclosure: true)
             }
+            .modifier(GroupedRowInsets())
           }
           Button("dock.task.create", systemImage: "plus") { creatingTask = true }
         }
@@ -189,7 +203,7 @@ struct ProjectDetail: View {
               PersonalDocumentDetail(id: document.id)
             } label: {
               CompactRow(
-                symbol: "doc.text", symbolColor: PrototypeTheme.secondaryText,
+                symbol: document.kind.symbol, symbolColor: PrototypeTheme.secondaryText,
                 showsDisclosure: true
               ) {
                 Text(document.title)
@@ -197,11 +211,13 @@ struct ProjectDetail: View {
                   .modifier(CompactRowText(lines: 2))
               }
             }
+            .modifier(GroupedRowInsets())
           }
           Button("document.create", systemImage: "plus") { editor = .init(projectID: id) }
             .accessibilityIdentifier("project.document.create")
         }
       }
+      .groupedListStyle()
       .navigationLinkIndicatorVisibility(.hidden)
       .modifier(CompactDockClearance())
       .navigationTitle(project.title)

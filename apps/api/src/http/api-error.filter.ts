@@ -2,6 +2,7 @@ import { Catch, HttpException, type ArgumentsHost, type ExceptionFilter } from "
 import type { NodeRequest, NodeResponse } from "@nestjs/platform-node";
 import type { ApiErrorCode } from "@tallylane/contracts";
 import { randomUUID } from "node:crypto";
+import { sqlState } from "../database-errors.js";
 
 const safeErrors = {
   INVALID_REQUEST: [400, "The request is invalid."],
@@ -15,6 +16,8 @@ const safeErrors = {
   RATE_LIMITED: [429, "Too many requests."],
   UNAVAILABLE: [503, "The service is unavailable."],
   INTERNAL_ERROR: [500, "The service could not complete the request."],
+  // Last, so a plain 403 still reads as FORBIDDEN.
+  QUOTA_EXCEEDED: [403, "The account storage limit has been reached."],
 } as const satisfies Record<ApiErrorCode, readonly [number, string]>;
 
 export function safeErrorCode(status: number) {
@@ -39,13 +42,7 @@ function databaseIsUnavailable(error: unknown) {
       "57P01",
       "57P02",
       "57P03",
-    ].some(
-      (state) =>
-        typeof error === "object" &&
-        error !== null &&
-        "sqlState" in error &&
-        error.sqlState === state,
-    ) ||
+    ].includes(sqlState(error) ?? "") ||
     (error instanceof Error &&
       ["DRIVER.CONNECTION_FAILED", "DRIVER.CLOSED", "RUNTIME.ABORTED"].some((code) =>
         error.message.includes(code),
@@ -72,8 +69,20 @@ export class ApiErrorFilter implements ExceptionFilter {
       error instanceof ApiError ? error.code : (safeErrorCode(status) ?? "INTERNAL_ERROR");
     const [responseStatus, message] = safeErrors[code];
     const requestId = randomUUID();
-    if (responseStatus >= 500 && responseStatus !== 503) {
-      console.error(JSON.stringify({ event: "api_error", requestId, status: responseStatus }));
+    if (responseStatus >= 500) {
+      // Never log the URL, message or details: they can hold a webhook token or personal data.
+      const { route } = req as { route?: { path?: unknown } };
+      console.error(
+        JSON.stringify({
+          event: "api_error",
+          requestId,
+          status: responseStatus,
+          method: req.method,
+          route: typeof route?.path === "string" ? route.path : null,
+          error: error instanceof Error ? error.constructor.name : typeof error,
+          sqlState: sqlState(error) ?? null,
+        }),
+      );
     }
     res.setHeader("Cache-Control", "no-store");
     if (

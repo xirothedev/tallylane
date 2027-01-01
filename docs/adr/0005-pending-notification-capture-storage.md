@@ -1,5 +1,7 @@
 # Local pending-capture storage for forwarded notifications
 
+Retired on 2027-01-01 by [ADR 0029](0029-require-sign-in-and-network.md): Shortcut capture is removed in favor of SePay, and stored captures are deleted.
+
 Forwarded bank notifications contain real financial text, and ADR 0003 requires a decided file location, Data Protection class, backup behavior, and deletion path before the app handles real data. The probe is not a shipping surface and was deliberately set to fail closed on capture (commit fae3482), so the capture path moves into Tallylane itself.
 
 ## Decision

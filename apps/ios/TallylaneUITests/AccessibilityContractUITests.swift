@@ -4,16 +4,38 @@ import XCTest
 final class AccessibilityContractUITests: XCTestCase {
   func assertNavigationControls(_ app: XCUIApplication, hasSidebar: Bool) {
     let destinations = [
-      "navigation.inbox", "navigation.work", "navigation.transactions",
-      hasSidebar ? "navigation.search" : "navigation.more",
-      hasSidebar ? "chat.open" : "dock.add",
+      "navigation.overview", "navigation.transactions", "navigation.inbox", "navigation.work",
+      "navigation.search", "chat.open", "dock.add",
     ]
     for identifier in destinations + (hasSidebar ? ["navigation.chat"] : []) {
       let control = app.buttons[identifier]
       XCTAssertTrue(control.waitForExistence(timeout: 5), identifier)
       XCTAssertFalse(control.label.isEmpty, "\(identifier) needs a spoken label")
-      XCTAssertGreaterThanOrEqual(control.frame.height, 44, identifier)
       XCTAssertGreaterThanOrEqual(control.frame.width, 44, identifier)
+      if !hasSidebar, ["navigation.search", "chat.open"].contains(identifier) { continue }
+      XCTAssertGreaterThanOrEqual(control.frame.height, 44, identifier)
+    }
+    if !hasSidebar { assertTopBarTouchHeight(app) }
+  }
+
+  /// iOS reports 36 points for a button inside a top bar group, but takes touches around it.
+  ///
+  /// Tap at the edges of a 44 point target instead of trusting the reported frame.
+  func assertTopBarTouchHeight(_ app: XCUIApplication) {
+    for edge in [-21.0, 21.0] {
+      app.buttons["navigation.search"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        .withOffset(CGVector(dx: 0, dy: edge)).tap()
+      let exit = app.buttons["search.exit"]
+      XCTAssertTrue(exit.waitForExistence(timeout: 5), "navigation.search at \(edge)")
+      exit.tap()
+      XCTAssertTrue(exit.waitForNonExistence(timeout: 5))
+      app.buttons["chat.open"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        .withOffset(CGVector(dx: 0, dy: edge)).tap()
+      XCTAssertTrue(
+        app.descendants(matching: .any)["chat.composer"].waitForExistence(timeout: 5),
+        "chat.open at \(edge)")
+      app.closeAgent()
+      XCTAssertTrue(app.buttons["navigation.search"].waitForExistence(timeout: 5))
     }
   }
 
@@ -34,7 +56,7 @@ final class AccessibilityContractUITests: XCTestCase {
     } else {
       XCTAssertLessThanOrEqual(workRow.frame.maxY, work.frame.minY)
       let destinations = [
-        "navigation.inbox", "navigation.work", "navigation.transactions", "navigation.more",
+        "navigation.overview", "navigation.transactions", "navigation.inbox", "navigation.work",
         "dock.add",
       ]
       for (left, right) in zip(destinations, destinations.dropFirst()) {
@@ -97,13 +119,17 @@ final class AccessibilityContractUITests: XCTestCase {
     }
     XCTAssertEqual(field.value as? String, "thue")
     XCTAssertTrue(result.waitForExistence(timeout: 5))
-    openSecondary("settings", in: app)
+    app.openSettings()
     XCTAssertTrue(app.descendants(matching: .any)["settings.content"].waitForExistence(timeout: 8))
     let appearance = app.buttons["settings.appearance.menu"]
     XCTAssertTrue(appearance.isHittable)
     XCTAssertGreaterThanOrEqual(appearance.frame.height, 44)
-    XCTAssertTrue(app.descendants(matching: .any)["settings.sync"].exists)
-    XCTAssertFalse(app.buttons["settings.sync"].exists)
+    // Sync has no destination of its own: Settings is the way to it.
+    let sync = app.buttons["settings.sync"]
+    XCTAssertTrue(sync.exists)
+    XCTAssertFalse(sync.label.isEmpty)
+    XCTAssertGreaterThanOrEqual(sync.frame.height, 44)
+    XCTAssertFalse(app.buttons["navigation.sync"].exists)
     for identifier in ["settings.deletion.history", "settings.deletion.memory"] {
       let row = app.buttons[identifier]
       if row.exists {
@@ -114,17 +140,5 @@ final class AccessibilityContractUITests: XCTestCase {
     for name in ["system", "light", "dark"] {
       XCTAssertTrue(app.buttons["settings.appearance.\(name)"].exists)
     }
-  }
-
-  func openSecondary(_ name: String, in app: XCUIApplication) {
-    if app.buttons["navigation.\(name)"].waitForExistence(timeout: 2) {
-      app.buttons["navigation.\(name)"].tap()
-      return
-    }
-    if app.buttons["search.exit"].isHittable { app.buttons["search.exit"].tap() }
-    XCTAssertTrue(app.buttons["navigation.more"].waitForExistence(timeout: 5))
-    app.buttons["navigation.more"].tap()
-    XCTAssertTrue(app.buttons["menu.\(name)"].waitForExistence(timeout: 5))
-    app.buttons["menu.\(name)"].tap()
   }
 }

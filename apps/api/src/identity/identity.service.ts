@@ -111,6 +111,7 @@ export class IdentityService {
 
   async refresh(token: string): Promise<AppSessionResponse> {
     const now = this.clock();
+    const refreshHash = await credentialHash(token);
     const current = await this.database.orm.public.AppSession.select(...appSessionSelect.refresh)
       .where((s) =>
         and(
@@ -120,11 +121,13 @@ export class IdentityService {
           s.refreshExpiresAt.gt(now),
         ),
       )
-      .first({ refreshHash: await credentialHash(token) });
+      .first({ refreshHash });
     if (!current) throw new ApiError("UNAUTHORIZED");
     const credentials = await issueCredentials(this.config, now, current.refreshExpiresAt);
     const updated = await this.database.orm.public.AppSession.where({
       id: current.id,
+      // A concurrent refresh that already rotated this token must win.
+      refreshHash,
       revokedAt: null,
     })
       .where((s) => s.refreshExpiresAt.gt(this.clock()))

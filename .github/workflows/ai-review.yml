@@ -22,6 +22,7 @@ concurrency:
   group: ai-review-${{ github.event.pull_request.number || github.event.issue.number || inputs.pr || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+
 jobs:
   review:
     uses: The-Resonance-Team/.github/.github/workflows/ai-review.yml@v2

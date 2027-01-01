@@ -213,7 +213,7 @@ extension AutomationRuntimeTests {
     runtime.add(draft)
     runtime.add(try dailyDefinition(id: "active", nextRunAt: instant(2026, 12, 12, 9)))
 
-    XCTAssertEqual(runtime.nextDueAt(), instant(2026, 12, 12, 9))
+    XCTAssertEqual(runtime.nextDueAt(now: instant(2026, 12, 12, 7)), instant(2026, 12, 12, 9))
   }
 
   func testProcessingByTimeRunsOnlyDueActiveWork() throws {

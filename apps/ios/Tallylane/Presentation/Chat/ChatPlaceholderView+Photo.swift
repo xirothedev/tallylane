@@ -114,16 +114,24 @@ extension ChatPlaceholderView {
         .font(.footnote)
         .sensoryFeedback(.selection, trigger: retainedPreview)
       Button("chat.photo.save", systemImage: "doc.badge.plus") {
-        guard saveImageDraft(details) else {
-          photoSaveFailed = true
-          PrototypeHaptics.error()
-          return
+        savingImageDraft = true
+        Task {
+          defer { savingImageDraft = false }
+          do {
+            try await saveImageDraft(details)
+          } catch {
+            photoSaveFailureKey = ManualEntry.StorageError.messageKey(error)
+            photoSaveFailed = true
+            PrototypeHaptics.error()
+            return
+          }
+          PrototypeHaptics.success()
+          if !retainedPreview { clearPhoto() }
+          photoReview = nil
+          savedImageDraft = true
         }
-        PrototypeHaptics.success()
-        if !retainedPreview { clearPhoto() }
-        photoReview = nil
-        savedImageDraft = true
       }
+      .disabled(savingImageDraft)
       .font(.subheadline.weight(.medium))
       .frame(minHeight: 44)
       .accessibilityIdentifier("chat.photo.save")
@@ -266,7 +274,9 @@ extension ChatPlaceholderView {
             .font(.subheadline)
           Spacer(minLength: 0)
           Button {
-            if let automationID {
+            if let openThreadID {
+              store.removeAgentThreadAttachment(id: openThreadID)
+            } else if let automationID {
               store.removeAutomationAttachment(id: automationID)
             } else {
               store.removeChatAttachment()
@@ -334,12 +344,17 @@ extension ChatPlaceholderView {
   }
 
   func proposeAttachment(_ context: ChatContext) -> UnifiedChatSession.AttachmentProposal {
+    if let openThreadID {
+      return store.proposeAgentThreadAttachment(context, id: openThreadID)
+    }
     if let automationID { return store.proposeAutomationAttachment(context, id: automationID) }
     return store.proposeChatAttachment(context)
   }
 
   func resolveAttachment(accept: Bool) {
-    if let automationID {
+    if let openThreadID {
+      store.resolveAgentThreadAttachmentReplacement(accept: accept, id: openThreadID)
+    } else if let automationID {
       store.resolveAutomationAttachment(accept: accept, id: automationID)
     } else {
       store.resolveChatAttachmentReplacement(accept: accept)

@@ -3,10 +3,16 @@ import Foundation
 /// Locale-aware display text for amounts stored as integer minor units.
 ///
 /// The stored amount is never converted to `Double`.
-enum MinorUnitText {
+nonisolated enum MinorUnitText {
   /// Formats `minorUnits` with the currency's own fraction digits, the user's grouping and decimal
   /// separators, and an explicit ISO currency code.
+  ///
+  /// Dong uses its symbol, as elsewhere in the app.
   static func string(minorUnits: Int64, currencyCode: String, locale: Locale) -> String {
+    if currencyCode == "VND" {
+      return Decimal(minorUnits).formatted(
+        .currency(code: currencyCode).precision(.fractionLength(0)).locale(locale))
+    }
     let exponent = fractionDigits(for: currencyCode)
     let decimalText = exactDecimalText(minorUnits, exponent: exponent)
     let formatter = NumberFormatter()
@@ -19,6 +25,17 @@ enum MinorUnitText {
       let rendered = formatter.string(from: NSDecimalNumber(decimal: decimal))
     else { return "\(decimalText) \(currencyCode)" }
     return "\(rendered) \(currencyCode)"
+  }
+
+  /// Money in gets a plus and money out a minus.
+  ///
+  /// An unknown direction gets neither, so it is never read as income.
+  static func signed(
+    minorUnits: Int64, inflow: Bool?, currencyCode: String, locale: Locale
+  ) -> String {
+    let value = inflow == false ? -minorUnits : minorUnits
+    let text = string(minorUnits: value, currencyCode: currencyCode, locale: locale)
+    return inflow == true && minorUnits > 0 ? "+" + text : text
   }
 
   /// The ISO 4217 minor-unit count Foundation reports for a currency.

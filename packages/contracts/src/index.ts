@@ -3,10 +3,29 @@ import { z } from "zod";
 export const API_ROUTES = {
   cloudAutomationDraft: "/v1/me/cloud-ai/automation-draft",
   cloudAutomationProvider: "/v1/me/cloud-ai/provider",
+  connectors: "/v1/me/connectors",
+  connectorLink: "/v1/me/connectors/:id/link",
+  connectorAuthorization: "/v1/me/connectors/:id/authorization",
+  connectorRevoke: "/v1/me/connectors/:id/revoke",
+  connectorGoogleCallback: "/v1/me/connectors/google/callback",
+  skills: "/v1/me/skills",
   syncStatus: "/v1/me/sync",
   syncFeed: "/v1/me/sync/changes",
   syncRecord: "/v1/me/sync/records/:kind/:id",
   syncVersion: "/v1/me/sync/versions/:id",
+  sepayConnections: "/v1/me/sepay/connections",
+  sepayConnection: "/v1/me/sepay/connections/:id",
+  sepayConnectionRotate: "/v1/me/sepay/connections/:id/rotate",
+  sepayWebhook: "/v1/webhooks/sepay/:token",
+  transactionsFeed: "/v1/me/transactions",
+  transactionReview: "/v1/me/transactions/:id/review",
+  accountData: "/v1/me/account-data",
+  accountDataFeed: "/v1/me/account-data/changes",
+  accountDataRecord: "/v1/me/account-data/:kind/:id",
+  attachment: "/v1/me/attachments/:id",
+  manualTransactions: "/v1/me/manual-transactions",
+  manualTransaction: "/v1/me/manual-transactions/:id",
+  bankHubStatus: "/v1/me/bank-hub/status",
   adminAuditEvents: "/v1/admin/audit-events",
   adminServiceStatus: "/v1/admin/service-status",
   adminIncidents: "/v1/admin/incidents",
@@ -206,6 +225,7 @@ export const errorCodeSchema = z.enum([
   "RATE_LIMITED",
   "UNAVAILABLE",
   "INTERNAL_ERROR",
+  "QUOTA_EXCEEDED",
 ]);
 export const apiErrorSchema = z.strictObject({
   code: errorCodeSchema,
@@ -225,3 +245,9 @@ export * from "./diagnostics.js";
 export * from "./operations.js";
 export * from "./hosted-sync.js";
 export * from "./cloud-automation.js";
+export * from "./sepay.js";
+export * from "./account-data.js";
+export * from "./attachments.js";
+export * from "./manual-transactions.js";
+export * from "./bank-hub.js";
+export * from "./connectors.js";

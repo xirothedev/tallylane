@@ -2,6 +2,7 @@ import { Module, type DynamicModule } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { AccessGuard } from "./access.guard.js";
+import { clientAddress } from "../http/client-address.js";
 import { IdentityController } from "./identity.controller.js";
 import { IdentityService } from "./identity.service.js";
 import { ProviderProofVerifier } from "./provider-proof.js";
@@ -32,6 +33,10 @@ import { Operations } from "../operations/operations.js";
 import { DiagnosticsController } from "../diagnostics/diagnostics.controller.js";
 import { SupportRetention } from "../support/support-retention.js";
 import { CloudAutomationController } from "../automation/cloud-automation.controller.js";
+import { ConnectorLinks } from "../connectors/connector-links.js";
+import { createConnectorAuthorizer } from "../connectors/connector-authorizer.js";
+import { ConnectorsController } from "../connectors/connectors.controller.js";
+import type { ApiConfiguration } from "../configuration.js";
 import {
   SYNTHETIC_AUTOMATION_MODEL,
   type SyntheticAutomationModel,
@@ -40,7 +45,6 @@ import { SubqAutomationModel } from "../automation/llm-automation.provider.js";
 import type { LlmConfiguration } from "../llm-configuration.js";
 
 @Module({
-  imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 30 }])],
   controllers: [
     IdentityController,
     SignInLinksController,
@@ -53,6 +57,7 @@ import type { LlmConfiguration } from "../llm-configuration.js";
     MaintenanceController,
     HostedSyncController,
     CloudAutomationController,
+    ConnectorsController,
   ],
   providers: [
     IdentityService,
@@ -75,13 +80,26 @@ import type { LlmConfiguration } from "../llm-configuration.js";
 })
 export class IdentityModule {
   static configure(
-    cleanup?: SyntheticCleanup,
-    automationModel?: SyntheticAutomationModel,
-    llm?: LlmConfiguration,
+    behindVercel: boolean,
+    cleanup: SyntheticCleanup | undefined,
+    automationModel: SyntheticAutomationModel | undefined,
+    llm: LlmConfiguration | undefined,
+    config: ApiConfiguration,
   ): DynamicModule {
     return {
       module: IdentityModule,
+      imports: [
+        ThrottlerModule.forRoot({
+          throttlers: [{ ttl: 60_000, limit: 30 }],
+          getTracker: clientAddress(behindVercel),
+        }),
+      ],
       providers: [
+        {
+          provide: ConnectorLinks,
+          useFactory: () =>
+            new ConnectorLinks(createConnectorAuthorizer(config), config.CONNECTOR_LINK_STORE),
+        },
         ...(cleanup ? [{ provide: SYNTHETIC_CLEANUP, useValue: cleanup }] : []),
         ...(automationModel
           ? [{ provide: SYNTHETIC_AUTOMATION_MODEL, useValue: automationModel }]

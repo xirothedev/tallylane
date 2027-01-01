@@ -4,6 +4,8 @@ Transactions may be imported repeatedly, corrected by the user, or used as evide
 
 ## Deletion decision
 
+For manual transactions the server now keeps up to 50 earlier versions, and deleting one erases the row, its history and any link pointing at it. No tombstone remains ([ADR 0029](0029-require-sign-in-and-network.md)).
+
 The owner chose **delete all** when deleting a transaction and its history: remove its associated source-event snapshots, source identities, fingerprints or hashes, and possible-match links in the same atomic operation where possible. A previously deleted source event may therefore be imported again; do not promise replay prevention after its identifying information has been erased. Logical database deletion is not a guarantee of physical removal from SQLite pages or sidecars, device backups, or external copies.
 
 The current repository retains a random transaction UUID tombstone only to represent deleted citations; it must not retain source identity or recreate the deleted data. Committed source-event provenance and possible-match decision links do not yet exist, so the full delete-all decision still requires an atomic implementation and rollback/reimport tests before it can be claimed. If a retained tombstone proves incompatible with this decision or cannot truthfully represent citations, seek an owner decision before changing it.

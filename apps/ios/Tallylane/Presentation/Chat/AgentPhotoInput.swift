@@ -43,7 +43,7 @@ enum AgentPhotoReview: Equatable {
   }
 
   static func details(text: String) -> Details {
-    if NotificationInput.containsSensitiveCode(text) { return Details(review: .sensitive) }
+    if SensitiveText.containsSensitiveCode(text) { return Details(review: .sensitive) }
     let lines = normalizedReceiptLines(from: text)
     let detail = receiptDetailIndex(in: lines)
     let receipt = detail.map { Array(lines.dropFirst($0 + 1)) } ?? lines
@@ -56,7 +56,7 @@ enum AgentPhotoReview: Equatable {
 
   private static func normalizedReceiptLines(from text: String) -> [String] {
     text.split(whereSeparator: \.isNewline).map { line in
-      NotificationInput.normalize(String(line))
+      SensitiveText.normalize(String(line))
         .replacingOccurrences(of: "−", with: "-")
         .replacingOccurrences(of: "–", with: "-")
     }
@@ -185,7 +185,7 @@ enum AgentPhotoReview: Equatable {
       let following = lines.dropFirst(index + 1).prefix(6).prefix {
         !startsLabel($0, from: boundaries) && $0.firstMatch(of: /\d{2}\/\d{2}\/\d{2}/) == nil
       }
-      let value = NotificationInput.normalize(
+      let value = SensitiveText.normalize(
         inline.isEmpty ? following.joined(separator: " ") : inline)
       if !value.isEmpty { descriptions.insert(String(value.prefix(500))) }
     }
@@ -229,11 +229,11 @@ enum AgentPhotoReview: Equatable {
 }
 
 private struct SaveAgentImageDraftKey: EnvironmentKey {
-  static let defaultValue: ((AgentPhotoReview.Details) -> Bool)? = nil
+  static let defaultValue: ((AgentPhotoReview.Details) async throws -> Void)? = nil
 }
 
 extension EnvironmentValues {
-  var saveAgentImageDraft: ((AgentPhotoReview.Details) -> Bool)? {
+  var saveAgentImageDraft: ((AgentPhotoReview.Details) async throws -> Void)? {
     get { self[SaveAgentImageDraftKey.self] }
     set { self[SaveAgentImageDraftKey.self] = newValue }
   }

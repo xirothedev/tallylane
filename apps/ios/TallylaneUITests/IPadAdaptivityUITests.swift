@@ -93,6 +93,11 @@ final class IPadAdaptivityUITests: XCTestCase {
     }
     app.launchArguments = launchArguments
     app.launch()
+    if accessibilityTextSize {
+      tapVisibleSidebarItem("navigation.work", in: app, scrollingDown: true)
+    } else {
+      app.openWork()
+    }
     XCTAssertTrue(app.descendants(matching: .any)["work.content"].waitForExistence(timeout: 15))
 
     openChat(in: app, accessibilityTextSize: accessibilityTextSize)

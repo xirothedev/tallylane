@@ -25,7 +25,13 @@ export class NewmeanDetector implements PiiDetector {
   }
 
   private redactor(): Promise<Redactor> {
-    this.redactorPromise ??= createRedactor({ size: this.options.size ?? "medium" });
+    this.redactorPromise ??= createRedactor({ size: this.options.size ?? "medium" }).catch(
+      (error: unknown) => {
+        // Let the next request load the model again.
+        this.redactorPromise = undefined;
+        throw error;
+      },
+    );
     return this.redactorPromise;
   }
 }

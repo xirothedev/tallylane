@@ -18,6 +18,10 @@ _Avoid_: Spending account, source of funds
 A record of a money movement involving the user, with an amount, time, and financial meaning to establish.
 _Avoid_: Expense before the movement is identified as spending
 
+**Transaction review**:
+The owner's explicit statement of what a synced **Transaction** was: expense, income, own-account transfer, refund or duplicate. Until then an outflow is unconfirmed and not spending.
+_Avoid_: Classification suggestion, direction, automatic categorisation
+
 **Transaction draft**:
 An incomplete record or proposal of a money movement saved for later completion. A **Transaction draft** is excluded from **Actual spending** and forecasts until completed.
 _Avoid_: Completed Transaction, Automation draft
@@ -115,8 +119,8 @@ The flow of requesting an editable **Automation draft** from the Tallylane API w
 _Avoid_: Cloud Automation, Remote Automation (the result is still an Automation draft)
 
 **Automation run**:
-A specific execution of an **Automation**, with a result or a reason it has not completed.
-_Avoid_: Automation, treating successful dispatch as completion
+A specific execution of an **Automation**, with a result or a reason it has not completed; every run creates one **Agent thread** linked to its **Automation**.
+_Avoid_: Automation, Automation conversation, treating successful dispatch as completion
 
 **Missed run**:
 A scheduled occurrence of an **Automation** that did not execute at its scheduled time. Earlier occurrences are recorded, not replayed; at most the latest one is caught up.
@@ -124,7 +128,7 @@ _Avoid_: Late run, skipped Automation
 
 **Task**:
 A one-time piece of work the user wants to track until completion.
-_Avoid_: Automation, software development issue
+_Avoid_: Automation, Agent thread, software development issue
 
 **Task backlog**:
 The set of **Tasks** the user has set aside for later.
@@ -139,7 +143,7 @@ A reusable tag that helps the user identify and group related **Tasks**.
 _Avoid_: Transaction category
 
 **Personal Project**:
-A named group of **Tasks** and **Documents** owned by the user's local profile.
+A named group of **Tasks** and **Artifacts** owned by the user's local profile.
 _Avoid_: Spending account, team
 
 **Task assignee**:
@@ -150,57 +154,81 @@ _Avoid_: Agent, account switcher
 A proposal for a **Task** that the user has not yet accepted into their to-do list.
 _Avoid_: Accepted Task
 
+**Overview**:
+The first surface of the app, showing the current month's actual spending, the remaining estimate, upcoming expected expenses, and what needs review.
+_Avoid_: Dashboard, Home
+
+**Autonomy level**:
+How much the user must approve before the agent does something: runs freely, approve once, confirm every time, or never.
+_Avoid_: Standing rule, permission mode
+
 **Inbox**:
-A collection of **Inbox item** entries proactively sent by the agent for the user to review or act on.
+A collection of **Inbox item** entries proactively sent by the agent that await the user's review or decision. Accepted Tasks and Automations live in **Work**, not in the active Inbox list.
 _Avoid_: System notifications, chat
 
 **Inbox item**:
 Proactive information about a finding, proposal, or result, with supporting evidence and relevant actions.
 _Avoid_: Chat message, self-activating automation
 
-**Document**:
-An editable record for keeping notes and supporting material together. A **Document** can contain images and files and be linked to related work.
-_Avoid_: Document link, attachment
+**Artifact**:
+Content created, attached, or presented in Tallylane for inspection or editing, such as a Document, Sheet, Slide, Chart, or image; an Artifact can contain multiple tabs and be attached to a message or **Agent thread**.
+_Avoid_: Chat message, Automation approval, Attachment (for the Artifact itself)
 
-**Document attachment**:
-An image or file added to a **Document** as supporting material.
-_Avoid_: Link to another Document, Citation
+**Document artifact**:
+An **Artifact** kind for editable notes and supporting material; Documents are one small Artifact kind alongside sheets, slides, charts, and images.
+_Avoid_: Using Document to mean every Artifact
 
-**Document link**:
-A reference to an existing **Document** from related work or content.
-_Avoid_: Attachment, copy of a Document
+**Artifact attachment**:
+An image or file added to an **Artifact** as supporting material.
+_Avoid_: Link to another Artifact, Citation
+
+**Artifact link**:
+A reference to an existing **Artifact** from related work or content.
+_Avoid_: Attachment, copy of an Artifact
 
 **Citation**:
 A reference to data or documents that support an observation, proposal, or result.
 _Avoid_: Unverifiable source link
 
 **Chat conversation**:
-A continuous conversation between a user and an agent, either the **Main chat conversation** or an **Automation conversation**.
-_Avoid_: A separate thread for each topic or Inbox item
+A conversation between a user and an agent: the **Main chat conversation**, an **Automation conversation**, or an **Agent thread**.
+_Avoid_: Separate conversation for each topic, Inbox item, or Automation run unless it is an Agent thread
 
 **Main chat conversation**:
-The user's continuous conversation with the **Proactive agent** about general matters and specific **Task**, **Automation**, or **Inbox item** entries.
+The user's continuous conversation with the **Proactive agent** about general matters; it spawns **Agent threads** for multi-step work and receives their completion summaries.
 _Avoid_: Automation conversation, a new conversation for each topic
 
+**Agent thread**:
+A child **Chat conversation** that the main agent creates for multi-step work, with its own prompt, messages, plan and todo progress, components, draft, and **Artifacts**; it reports a summary back to its parent when complete.
+_Avoid_: Task, Conversation section, Automation run
+
 **Automation conversation**:
-The continuous conversation associated with one **Automation**, including its draft and subsequent runs.
-_Avoid_: A separate conversation for each Automation run, Main chat conversation
+The continuous conversation associated with one **Automation** across its draft; every **Automation run** creates an **Agent thread** linked to that Automation.
+_Avoid_: A separate Automation conversation for each run, Main chat conversation
 
 **Conversation section**:
-A related sequence of messages within a **Chat conversation** about a particular matter or piece of work.
-_Avoid_: A separate conversation, Task, Automation run
+A related sequence of messages within a **Chat conversation** about a particular matter or piece of work, without being a separate **Agent thread**.
+_Avoid_: Agent thread, a separate conversation, Task, Automation run
 
 **Ask User Question**:
-A request within a **Chat conversation** for the user to answer one or more questions by selecting proposed answers or providing their own.
-_Avoid_: Approval of an Automation, confirmation of a Transaction
+A request within a **Chat conversation** for the user to answer one or more questions by selecting proposed answers or providing their own; rendered as a user-side interaction component.
+_Avoid_: Agent action, Approval of an Automation, confirmation of a Transaction
+
+**Agent action**:
+A standalone assistant-authored **Conversation component** presented in a **Chat conversation** or **Agent thread**, such as an **Automation draft** review card, a context or connector card, a progress card, or a suggestion card.
+_Avoid_: User message, Automation action, Ask User Question
 
 **Conversation component**:
-A supported interactive item presented as a message in a **Chat conversation**.
-_Avoid_: An independently created application feature, an Artifact
+A supported interactive item presented independently in a **Chat conversation** or **Agent thread**, authored by the assistant as an **Agent action** or by the user as an **Ask User Question** interaction.
+_Avoid_: An ordinary user message, an independently created application feature, an Artifact
 
-**Artifact**:
-A document, image, chart, or other content presented within a **Chat conversation** for the user to inspect.
-_Avoid_: The source Transaction itself, an Automation approval
+**Thread binding**:
+A lookup association between an **Agent thread** and an external item such as a **Work** item or **Inbox item**, up to three items of each kind, giving access in both directions and supplying the thread's default context. Removing or replacing that context does not remove the lookup. If the bound item is deleted, the binding remains as an unavailable reference.
+_Avoid_: Context attachment, copy, ownership
+
+**Deep link**:
+A direct reference within a response to a Tallylane item, **Artifact**, source, or external page that opens that target.
+_Avoid_: Thread binding, Citation
 
 **Proactive agent**:
 The assistant that identifies potentially useful findings or work from information it is authorized to use, without waiting for the user to ask about each one.
@@ -242,9 +270,17 @@ _Avoid_: Sign-out, unlinking, deleting a Spending account
 A user's request for help with **App account deletion** after losing access to the **Original sign-in method**. The user opens it by proving control of a previously **Linked sign-in method**.
 _Avoid_: Deletion confirmation, account recovery
 
-**Tallylane-hosted sync**:
-An optional primary destination for synchronizing encrypted **App account** data through Tallylane infrastructure. The user explicitly enables it.
-_Avoid_: Sign-in method, backup, diagnostic telemetry
+**Server account data**:
+Account-scoped Work, Inbox, Chat, Automation, Memory, and Artifact records whose source of truth is the Tallylane server. The app requires network access to fetch and update them; a local **Server cache** is only a last-known, stale-marked view.
+_Avoid_: Offline account data, iCloud sync
+
+**Server cache**:
+A durable last-known local copy of Server account data and transaction data, cleared on invalidation and never treated as an offline source.
+_Avoid_: Offline mode, primary store
+
+**Tallylane-hosted sync** (historical):
+Earlier direction for optional client-encrypted sync through Tallylane infrastructure, superseded for account data by **Server account data**; not current product direction.
+_Avoid_: Current sync destination, backup, diagnostic telemetry
 
 ### Privacy and support
 
@@ -258,22 +294,30 @@ _Avoid_: Privacy policy, legal consent
 
 ### Connections to other apps
 
-**Shortcut setup test**:
-A user-initiated test of a Shortcuts-to-Tallylane connection whose result reports the observed test, not a guarantee of future execution.
-_Avoid_: Proof that an automation will always run
-
 **Payment handoff**:
 A user-initiated transfer of payment information to a supported financial app where the user reviews and authorizes any payment.
 _Avoid_: Tallylane payment, automatic money transfer
 
 **Bank connection**:
-A direct data link to a **Spending account** provided through an official bank API or a licensed aggregator.
-_Avoid_: Notification capture, Shortcuts import
+A direct data link to a **Spending account** provided through an official bank API or a licensed aggregator under a contract Tallylane controls.
+_Avoid_: Connector
 
-**Notification capture**:
-An **Import source** that receives another app's notification text through a user-configured Shortcuts automation.
-_Avoid_: Bank connection, reading notifications directly
+**Bank Hub**:
+A modeled SePay partner flow, incoming-only and feature-flagged, that stays disabled and unverified until contract terms/coverage and legal/security review are verified. No per-bank incoming-only coverage is verified yet. It does not imply direct bank credentials or an enabled provider.
+_Avoid_: Direct bank connection, enabled provider, SePay webhook ingest
 
-**Pending capture**:
-A forwarded notification kept as evidence while it awaits review or dismissal.
-_Avoid_: Transaction draft, confirmed Transaction
+**SePay webhook ingest**:
+An **Import source** where the user's own SePay account sends transaction webhooks to Tallylane server after the user configures SePay. Tallylane stores normalized evidence and never receives bank credentials.
+_Avoid_: Bank login, scraping, aggregator SDK
+
+**Bank reference**:
+The provider or bank's transaction reference identifier attached to a **Transaction** (for example SePay referenceCode/reference_number). It is used as the primary dedup key when normalized with bank/account context.
+_Avoid_: Description, memo, internal row id
+
+**Bank code alias**:
+A normalized mapping from a bank name, short name, BIN, or provider gateway label to one canonical bank identity used for dedup and display.
+_Avoid_: Free-form bank name match
+
+**Connector**:
+A user-authorized link between Tallylane and an external service or MCP server, used only within the scope the user approves.
+_Avoid_: Bank connection, Automation, Import source

@@ -20,9 +20,13 @@ final class QAScreenshotTests: XCTestCase {
   }
 
   func openSecondary(_ name: String, in app: XCUIApplication) {
-    if tapIdentifier("navigation.\(name)", in: app) { return }
-    _ = tapIdentifier("navigation.more", in: app)
-    _ = tapIdentifier("menu.\(name)", in: app)
+    switch name {
+    case "settings": app.openSettings()
+    case "sync":
+      app.openSettings()
+      XCTAssertTrue(tapIdentifier("settings.sync", in: app))
+    default: XCTAssertTrue(tapIdentifier("navigation.\(name)", in: app), name)
+    }
   }
 
   @discardableResult

@@ -7,6 +7,7 @@ final class PrototypeFlowTests: XCTestCase {
 
   func testUnifiedWorkListAndDetails() {
     let app = launch(appearance: "dark")
+    app.openWork()
     XCTAssertTrue(element("work.content", in: app).waitForExistence(timeout: 10))
     XCTAssertFalse(element("work.more.automations", in: app).exists)
     XCTAssertFalse(element("work.row.suggested.review-category", in: app).exists)
@@ -48,6 +49,7 @@ final class PrototypeFlowTests: XCTestCase {
 
   func testChatCreatesSampleDraftWithoutSeparateHistory() {
     let app = launch(appearance: "dark")
+    app.openWork()
     app.openMainAgent()
     XCTAssertTrue(element("chat.content", in: app).waitForExistence(timeout: 5))
     XCTAssertTrue(element("chat.prototype.notice", in: app).exists)
@@ -58,7 +60,7 @@ final class PrototypeFlowTests: XCTestCase {
     let composer = element("chat.composer", in: app)
     XCTAssertTrue(panel.waitForExistence(timeout: 5))
     assertDraftReviewChoices(in: panel)
-    XCTAssertFalse(composer.exists)
+    XCTAssertTrue(composer.exists)
     capture("chat-draft-dark", app: app)
     app.buttons["draft.review.close"].tap()
     XCTAssertFalse(panel.exists)
@@ -69,7 +71,7 @@ final class PrototypeFlowTests: XCTestCase {
     panel.buttons["draft.edit.chat-draft"].tap()
     let titleField = panel.buttons["draft.editor.field.title"]
     XCTAssertTrue(titleField.waitForExistence(timeout: 5))
-    XCTAssertFalse(composer.exists)
+    XCTAssertTrue(composer.exists)
     XCTAssertFalse(panel.descendants(matching: .any)["draft.revise.prompt"].exists)
     titleField.tap()
     let prompt = panel.staticTexts["draft.editor.prompt.title"]
@@ -83,7 +85,7 @@ final class PrototypeFlowTests: XCTestCase {
     panel.buttons["draft.editor.save"].tap()
     XCTAssertTrue(panel.buttons["draft.approve.chat-draft"].waitForExistence(timeout: 5))
     assertDraftReviewChoices(in: panel)
-    XCTAssertFalse(composer.exists)
+    XCTAssertTrue(composer.exists)
     XCTAssertFalse(panel.buttons["draft.editor.save"].exists)
     capture("chat-draft-review-after-save", app: app)
     XCTAssertFalse(app.buttons["chat.history"].exists)
@@ -108,6 +110,7 @@ final class PrototypeFlowTests: XCTestCase {
 
   func testEmptyAndSimulatedFailureRecoverThroughOrdinaryControls() {
     let app = launch(appearance: "light", scenario: "empty")
+    app.openWork()
     XCTAssertTrue(element("work.empty", in: app).waitForExistence(timeout: 10))
     XCTAssertTrue(app.staticTexts["Chưa có công việc"].exists)
     capture("empty-light", app: app)
@@ -143,6 +146,7 @@ final class PrototypeFlowTests: XCTestCase {
 
   func testMockRunAndEditingRequireRenewedApproval() {
     let app = launch(appearance: "dark")
+    app.openWork()
     element("work.row.automations.weekly-check", in: app).tap()
     let detail = element("work.detail.weekly-check", in: app)
     XCTAssertTrue(detail.waitForExistence(timeout: 5))
@@ -152,7 +156,11 @@ final class PrototypeFlowTests: XCTestCase {
     run.tap()
     let runFeedback = element("draft.actionFeedback.weekly-check", in: app)
     XCTAssertTrue(runFeedback.waitForExistence(timeout: 5))
-    XCTAssertTrue(runFeedback.label.contains("Hộp thư"))
+    XCTAssertTrue(runFeedback.label.contains("Kết quả gần đây"), runFeedback.label)
+    let result = app.buttons.matching(
+      NSPredicate(format: "identifier BEGINSWITH 'automation.result.'")
+    ).firstMatch
+    XCTAssertTrue(result.exists, "The run should be listed under the automation it belongs to")
     XCTAssertFalse(element("prototype.feedback", in: app).exists)
     let edit = app.buttons["draft.edit.weekly-check"]
     reveal(edit, scrolling: detail, above: dock.exists ? dock.frame.minY : .infinity)
@@ -173,6 +181,7 @@ final class PrototypeFlowTests: XCTestCase {
       throw XCTSkip("Three-column iPad layout is tested on the iPad destination.")
     }
     let app = launch(appearance: "dark", orientation: .landscapeLeft)
+    app.openWork()
     XCTAssertTrue(element("prototype.wideLayout", in: app).waitForExistence(timeout: 10))
     XCTAssertTrue(element("work.detail.rent-draft", in: app).exists)
     capture("ipad-wide-work-dark", app: app)

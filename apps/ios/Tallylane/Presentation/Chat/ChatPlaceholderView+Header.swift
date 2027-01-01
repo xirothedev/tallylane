@@ -14,10 +14,17 @@ extension ChatPlaceholderView {
       .foregroundStyle(PrototypeTheme.secondaryText)
       .accessibilityFocused($panelFocused)
       .accessibilityIdentifier("chat.prototype.notice")
-    if let automationID, let item = store.item(automationID) {
+    if openThreadID == nil, let automationID, let item = store.item(automationID) {
       WorkItemTitle(item: item)
         .font(.headline)
         .accessibilityAddTraits(.isHeader)
+    }
+    if openThreadID == nil {
+      Button("chat.threads.list") { showsThreadList = true }
+        .font(.subheadline.weight(.medium))
+        .frame(minHeight: 44)
+        .disabled(composerHasMarkedText)
+        .accessibilityIdentifier("chat.threads.open")
     }
     queuedTriggers
     #if DEBUG && targetEnvironment(simulator)
@@ -31,8 +38,37 @@ extension ChatPlaceholderView {
         .accessibilityIdentifier("chat.codeSample.run")
       }
     #endif
-    if !hasConversationContent {
+    if openThreadID == nil, !hasConversationContent {
       emptyConversation
+    }
+  }
+
+  @ViewBuilder var pinnedThreadHeader: some View {
+    if let openThreadID, let thread = store.agentThread(openThreadID) {
+      HStack(alignment: .top, spacing: 4) {
+        Button("chat.thread.back", systemImage: "chevron.left", action: closeThread)
+          .labelStyle(.iconOnly)
+          .frame(width: 44, height: 44)
+          .contentShape(Rectangle())
+          .disabled(composerHasMarkedText)
+          .accessibilityIdentifier("chat.thread.back")
+        VStack(alignment: .leading, spacing: 4) {
+          Text(verbatim: thread.title)
+            .font(.headline)
+            .accessibilityAddTraits(.isHeader)
+          Text(threadStatusKey(thread.status))
+            .font(.caption)
+            .foregroundStyle(PrototypeTheme.secondaryText)
+          boundItemChips(thread)
+        }
+        Spacer(minLength: 0)
+      }
+      .padding(.horizontal, 16)
+      .padding(.vertical, 8)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(PrototypeTheme.canvas)
+      .accessibilityElement(children: .contain)
+      .accessibilityIdentifier("chat.thread.header")
     }
   }
 
@@ -45,8 +81,8 @@ extension ChatPlaceholderView {
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
-      .padding(14)
-      .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: 16))
+      .padding(Metrics.margin)
+      .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: Metrics.radiusCard))
     }
   }
 
@@ -85,6 +121,9 @@ extension ChatPlaceholderView {
       )
       .foregroundStyle(PrototypeTheme.secondaryText)
       emptyConversationAction
+      if automationID == nil {
+        welcomeCard
+      }
     }
     .multilineTextAlignment(.center)
     .frame(maxWidth: .infinity)
@@ -95,16 +134,22 @@ extension ChatPlaceholderView {
 
   @ViewBuilder var emptyConversationAction: some View {
     if let automationID {
-      Button("chat.automation.samplePrompt") {
+      Button {
         _ = store.sendAutomation(
           locale.appString("chat.automation.samplePrompt"), id: automationID)
+      } label: {
+        Text("chat.automation.samplePrompt").frame(minHeight: 44)
       }
       .buttonStyle(.bordered)
       .disabled(composerHasMarkedText || !editingText.isEmpty || !attachmentIsReady)
       .accessibilityIdentifier("chat.automation.samplePrompt")
     } else {
-      Button("chat.sample.try") {
+      Button {
         _ = store.send(locale.appString("chat.samplePrompt"))
+      } label: {
+        Text("chat.sample.try")
+          .frame(minHeight: 44)
+          .contentShape(Rectangle())
       }
       .font(.footnote)
       .disabled(composerHasMarkedText || !editingText.isEmpty || !attachmentIsReady)

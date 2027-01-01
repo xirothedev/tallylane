@@ -99,6 +99,33 @@ extension AutomationRuntimeTests {
     XCTAssertEqual(runtime.liveRun(for: "once")?.id, manual?.id)
   }
 
+  func testConsecutiveSkipsWhileARunIsLiveShareOneRecordAndNoLimit() throws {
+    var runtime = AutomationRuntime(
+      calendar: calendar, limits: AutomationLimits(maxAutomations: 5, maxRunsPerDay: 1))
+    runtime.add(try dailyDefinition(nextRunAt: instant(2026, 12, 12, 9)))
+    XCTAssertEqual(runtime.processDue(now: instant(2026, 12, 12, 9, 1)).count, 1)
+
+    _ = runtime.processDue(now: instant(2026, 12, 13, 9, 1))
+    let extended = runtime.processDue(now: instant(2026, 12, 14, 9, 1))
+
+    XCTAssertEqual(runtime.runs(for: "rent").count, 2)
+    XCTAssertEqual(extended.first?.missedCount, 2)
+    XCTAssertEqual(extended.first?.missedUntil, instant(2026, 12, 14, 9))
+    XCTAssertEqual(runtime.runsCreated(today: instant(2026, 12, 13, 10)), 0)
+  }
+
+  func testDailyLimitPutsTheNextWakeOffUntilTomorrow() throws {
+    var runtime = AutomationRuntime(
+      calendar: calendar, limits: AutomationLimits(maxAutomations: 5, maxRunsPerDay: 1))
+    runtime.add(try dailyDefinition(id: "a", nextRunAt: instant(2026, 12, 12, 9)))
+    runtime.add(try dailyDefinition(id: "b", nextRunAt: instant(2026, 12, 12, 9)))
+    let now = instant(2026, 12, 12, 9, 1)
+    XCTAssertEqual(runtime.processDue(now: now).count, 1)
+
+    XCTAssertEqual(runtime.nextDueAt(now: now), instant(2026, 12, 13, 0))
+    XCTAssertEqual(runtime.processDue(now: instant(2026, 12, 13, 0)).count, 1)
+  }
+
   func testDeferredRunBlocksASecondRunUntilItResumes() throws {
     var runtime = AutomationRuntime(calendar: calendar)
     runtime.add(try dailyDefinition(nextRunAt: instant(2026, 12, 12, 9)))

@@ -28,6 +28,7 @@ final class SyntheticDraftFlowUITests: XCTestCase {
 
     // Leaving the form keeps the draft reachable from the shell.
     app.buttons["entry.cancel"].tap()
+    app.openWork()
     let draftWork = app.buttons["work.row.draftCompletion"]
     XCTAssertTrue(draftWork.waitForExistence(timeout: 10))
 
@@ -56,7 +57,8 @@ final class SyntheticDraftFlowUITests: XCTestCase {
     let app = XCUIApplication()
     app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
     app.launch()
-    XCTAssertTrue(app.buttons["navigation.work"].waitForExistence(timeout: 10))
+    app.openWork()
+    XCTAssertTrue(app.descendants(matching: .any)["work.content"].waitForExistence(timeout: 10))
     XCTAssertFalse(app.buttons["work.row.draftCompletion"].exists)
 
     app.buttons["navigation.inbox"].tap()
@@ -82,8 +84,9 @@ final class SyntheticDraftFlowUITests: XCTestCase {
     primary.tap()
 
     app.buttons["entry.cancel"].tap()
-    XCTAssertEqual(app.buttons.matching(identifier: "work.row.draftCompletion").count, 1)
+    app.openWork()
     XCTAssertTrue(app.buttons["work.row.draftCompletion"].waitForExistence(timeout: 10))
+    XCTAssertEqual(app.buttons.matching(identifier: "work.row.draftCompletion").count, 1)
     app.buttons["navigation.inbox"].tap()
     XCTAssertEqual(
       app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "inbox.row.draft."))

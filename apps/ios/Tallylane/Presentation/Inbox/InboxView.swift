@@ -7,60 +7,67 @@ struct InboxView: View {
   var draftEntries: [DraftInboxEntry] = []
   var onOpenDraft: ((UUID) -> Void)?
   @Environment(PrototypeStore.self) private var store
+  @Environment(SepayAccountModel.self) private var server
   @Environment(\.prototypeWide) private var wide
   @State private var showingDismissed = false
 
   var body: some View {
-    Group {
-      if store.inbox.isEmpty && draftEntries.isEmpty {
-        PrototypeStateView(scope: "inbox")
-      } else {
-        List {
-          if !draftEntries.isEmpty {
-            Section {
-              ForEach(draftEntries) { entry in
-                Button {
-                  onOpenDraft?(entry.id)
-                } label: {
-                  CompactRow(
-                    symbol: "doc.badge.clock", symbolColor: PrototypeTheme.accent,
-                    showsDisclosure: true
-                  ) {
-                    VStack(alignment: .leading, spacing: 3) {
-                      Text("entry.drafts.inbox.item")
-                        .font(.subheadline.weight(.semibold))
-                        .modifier(CompactRowText())
-                      Text(entry.summary)
-                        .font(.caption)
-                        .foregroundStyle(PrototypeTheme.secondaryText)
-                        .modifier(CompactRowText())
-                    }
-                  }
-                }
-                .buttonStyle(.plain)
-                .modifier(CollectionRowStyle())
-                .accessibilityIdentifier("inbox.row.draft.\(entry.id.uuidString)")
-              }
-            } header: {
-              CollectionSectionTitle(title: "entry.drafts.inbox.title")
-            }
-          }
-          ForEach(store.orderedInbox.filter { $0.outcome != .dismissed }) { itemRow($0) }
-          let dismissed = store.orderedInbox.filter { $0.outcome == .dismissed }
-          if !dismissed.isEmpty {
-            DisclosureGroup("inbox.dismissed", isExpanded: $showingDismissed) {
-              ForEach(dismissed) { itemRow($0) }
-            }
-            .accessibilityIdentifier("inbox.dismissed")
-          }
+    let pending = store.pendingInbox
+    let dismissed = store.dismissedInbox
+    List {
+      if !server.pendingReview.isEmpty {
+        NavigationLink(value: PrototypeRoute.transactionReview) {
+          PendingReviewRow(count: server.pendingReview.count)
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .navigationLinkIndicatorVisibility(.hidden)
-        .accessibilityIdentifier("inbox.content")
+        .modifier(CollectionRowStyle())
+        .accessibilityIdentifier("inbox.review")
+      }
+      if !draftEntries.isEmpty {
+        Section {
+          ForEach(draftEntries) { draftRow($0) }
+        } header: {
+          CollectionSectionTitle(title: "entry.drafts.inbox.title")
+        }
+      }
+      ForEach(pending) { itemRow($0) }
+      if pending.isEmpty && draftEntries.isEmpty && server.pendingReview.isEmpty {
+        PrototypeStateView(scope: "inbox")
+          .listRowSeparator(.hidden)
+          .listRowBackground(Color.clear)
+      }
+      if !dismissed.isEmpty {
+        DisclosureGroup("inbox.dismissed", isExpanded: $showingDismissed) {
+          ForEach(dismissed) { itemRow($0) }
+        }
+        .accessibilityIdentifier("inbox.dismissed")
       }
     }
+    .feedListStyle()
+    .accessibilityIdentifier("inbox.content")
     .modifier(MainPageStyle(title: "navigation.inbox"))
+  }
+
+  private func draftRow(_ entry: DraftInboxEntry) -> some View {
+    Button {
+      onOpenDraft?(entry.id)
+    } label: {
+      CompactRow(
+        symbol: "doc.badge.clock", symbolColor: PrototypeTheme.accent, showsDisclosure: true
+      ) {
+        VStack(alignment: .leading, spacing: Metrics.gapTight) {
+          Text("entry.drafts.inbox.item")
+            .font(.subheadline.weight(.semibold))
+            .modifier(CompactRowText())
+          Text(entry.summary)
+            .font(.footnote)
+            .foregroundStyle(PrototypeTheme.secondaryText)
+            .modifier(CompactRowText())
+        }
+      }
+    }
+    .buttonStyle(.plain)
+    .modifier(CollectionRowStyle())
+    .accessibilityIdentifier("inbox.row.draft.\(entry.id.uuidString)")
   }
 
   private func itemRow(_ item: PrototypeInboxItem) -> some View {
@@ -69,14 +76,12 @@ struct InboxView: View {
         Button {
           onSelect(item.id)
         } label: {
-          InboxRow(
-            item: item, taskBadge: store.taskBadge(for: item), showsDisclosure: !wide)
+          InboxRow(item: item, showsDisclosure: !wide)
         }
         .buttonStyle(.plain)
       } else {
         NavigationLink(value: PrototypeRoute.inbox(item.id)) {
-          InboxRow(
-            item: item, taskBadge: store.taskBadge(for: item), showsDisclosure: true)
+          InboxRow(item: item, showsDisclosure: true)
         }
       }
     }
@@ -120,66 +125,53 @@ private struct InboxStateActions: View {
 
 private struct InboxRow: View {
   let item: PrototypeInboxItem
-  let taskBadge: PrototypeTaskBadge?
   var showsDisclosure = false
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Environment(\.calendar) private var calendar
   @Environment(\.locale) private var locale
-  @ScaledMetric(relativeTo: .caption) private var unreadColumn: CGFloat = 12
-  @ScaledMetric(relativeTo: .subheadline) private var unreadDotBaseline: CGFloat = 4
 
   var body: some View {
     CompactRow(
       symbol: item.kind.symbol,
       symbolColor: item.isRead ? PrototypeTheme.secondaryText : PrototypeTheme.accent,
-      taskBadge: taskBadge,
       showsDisclosure: showsDisclosure
     ) {
-      VStack(alignment: .leading, spacing: 3) {
-        titleRow
-        Text(verbatim: listSummary)
-          .font(.caption)
-          .foregroundStyle(PrototypeTheme.secondaryText)
-          .modifier(CompactRowText(lines: 4))
-          .frame(maxWidth: .infinity, alignment: .leading)
+      VStack(alignment: .leading, spacing: Metrics.gapTight) {
+        Text(LocalizedStringKey(item.titleKey))
+          .font(.subheadline.weight(item.isRead ? .medium : .semibold))
+          .foregroundStyle(.primary)
+          .modifier(CompactRowText(lines: 2))
+        subtitle
       }
     }
-    .accessibilityValue(accessibilityStatus)
-  }
-
-  @ViewBuilder private var titleRow: some View {
-    if dynamicTypeSize.isAccessibilitySize {
-      VStack(alignment: .leading, spacing: 4) {
-        titleText
-        publicationAge
-      }
-    } else {
-      HStack(alignment: .firstTextBaseline, spacing: 8) {
-        titleText
-        Spacer(minLength: 8)
-        publicationAge
-          .layoutPriority(1)
+    .overlay(alignment: .leading) {
+      // The dot sits in the page margin so read and unread titles line up.
+      if !item.isRead {
+        Circle()
+          .fill(PrototypeTheme.accent)
+          .frame(width: 8, height: 8)
+          .offset(x: -12)
+          .accessibilityHidden(true)
       }
     }
+    .accessibilityValue(Text(LocalizedStringKey(item.isRead ? "inbox.read" : "inbox.unread")))
   }
 
-  private var titleText: some View {
-    let dotBaseline = unreadDotBaseline
-    return HStack(alignment: .firstTextBaseline, spacing: 5) {
-      Circle()
-        .fill(item.isRead ? Color.clear : PrototypeTheme.accent)
-        .frame(width: 7, height: 7)
-        .frame(width: unreadColumn, alignment: .center)
-        .alignmentGuide(.firstTextBaseline) { dimensions in
-          dimensions[VerticalAlignment.center] + dotBaseline
-        }
-        .accessibilityHidden(true)
-      Text(LocalizedStringKey(item.titleKey))
-        .font(.subheadline.weight(item.isRead ? .medium : .semibold))
-        .foregroundStyle(.primary)
-        .modifier(CompactRowText(lines: 2))
+  private var subtitle: some View {
+    let layout =
+      dynamicTypeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Metrics.gapTight))
+      : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Metrics.gap))
+    return layout {
+      Text(verbatim: listSummary)
+        .modifier(CompactRowText(accessibilityLines: 3))
+        // Without this the row gives a two-line summary one line and an ellipsis.
+        .fixedSize(horizontal: false, vertical: dynamicTypeSize.isAccessibilitySize)
         .frame(maxWidth: .infinity, alignment: .leading)
+      publicationAge.layoutPriority(1)
     }
+    .font(.footnote)
+    .foregroundStyle(PrototypeTheme.secondaryText)
   }
 
   private var publicationAge: some View {
@@ -188,8 +180,6 @@ private struct InboxRow: View {
         publishedAt: item.publishedAt, now: context.date, calendar: calendar
       ) {
         ageText(age)
-          .font(.caption)
-          .foregroundStyle(PrototypeTheme.secondaryText)
           .fixedSize()
           .accessibilityIdentifier("inbox.age.\(item.id)")
       }
@@ -203,13 +193,6 @@ private struct InboxRow: View {
       .map { $0.trimmingCharacters(in: .whitespaces) }
       .filter { !$0.isEmpty }
       .joined(separator: " ")
-  }
-
-  private var accessibilityStatus: Text {
-    let read = Text(LocalizedStringKey(item.isRead ? "inbox.read" : "inbox.unread"))
-    guard let taskBadge else { return read }
-    let task = Text(LocalizedStringKey(taskBadge.titleKey))
-    return Text("\(read), \(task)")
   }
 
   private func ageText(_ age: PublicationAge) -> Text {
@@ -235,7 +218,7 @@ struct InboxDetailView: View {
       if let item = store.inboxItem(itemID) {
         let draft = item.kind == .draft ? item.workID.flatMap { store.item($0) } : nil
         ScrollView {
-          VStack(alignment: .leading, spacing: 20) {
+          VStack(alignment: .leading, spacing: Metrics.gapSection) {
             VStack(alignment: .leading, spacing: 8) {
               if item.kind != .draft {
                 Label {
@@ -294,6 +277,7 @@ struct InboxDetailView: View {
             } else {
               contextActions(item)
             }
+            BoundThreadList(binding: .inbox(item.id))
             if let workID = item.workID, let work = store.item(workID), work.section != .suggested {
               NavigationLink("inbox.viewWork", value: PrototypeRoute.work(workID))
                 .frame(minHeight: 44, alignment: .leading)
@@ -301,7 +285,7 @@ struct InboxDetailView: View {
                 .accessibilityIdentifier("inbox.work.\(item.id)")
             }
           }
-          .padding(24)
+          .detailPagePadding()
           .frame(maxWidth: 680, alignment: .leading)
           .frame(maxWidth: .infinity)
         }
@@ -332,7 +316,7 @@ struct InboxDetailView: View {
           store.draftFromInbox(item.id)
           PrototypeHaptics.success()
         }
-        .buttonStyle(.borderedProminent)
+        .primaryActionStyle()
         .accessibilityIdentifier("inbox.createDraft.\(item.id)")
       }
       if let id = item.workID, store.item(id)?.section == .suggested {
@@ -340,11 +324,11 @@ struct InboxDetailView: View {
           store.acceptSuggestion(id)
           PrototypeHaptics.success()
         }
-        .buttonStyle(.borderedProminent)
+        .primaryActionStyle()
         .accessibilityIdentifier("task.accept.\(id)")
       } else if item.kind == .review, let id = item.workID, store.item(id) != nil {
         NavigationLink("inbox.review.action", value: PrototypeRoute.work(id))
-          .buttonStyle(.borderedProminent)
+          .primaryActionStyle()
       } else if item.kind != .task {
         Button("inbox.createTask", systemImage: "checklist") {
           store.taskFromInbox(item.id)

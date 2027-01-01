@@ -13,7 +13,9 @@ let repetitions = args.count > 1 ? Int(args[1]) ?? 0 : 1
 let greedy = args.count > 2 && args[2] == "greedy"
 do {
   let report = try await SyntheticFoundationModelExperiment.run(
-    client: SyntheticFoundationModelOnDeviceClient(), repetitions: repetitions, greedy: greedy)
+    client: SyntheticFoundationModelOnDeviceClient(
+      modelChoice: .general, instructionLanguage: .vietnamese),
+    repetitions: repetitions, greedy: greedy)
   let data = try JSONSerialization.data(
     withJSONObject: report.jsonObject(), options: [.prettyPrinted, .sortedKeys])
   FileHandle.standardOutput.write(data)

@@ -1,59 +1,30 @@
 import SwiftUI
 
-enum DockPanel: Equatable { case destinations, create }
-
+/// The iPhone bar: four labelled destinations, with Add beside them so it never covers content.
 struct CompactDock: View {
-  static let clearance: CGFloat = 84
+  static let clearance: CGFloat = 80
+  static let destinations: [AppDestination] = [.overview, .transactions, .inbox, .work]
 
   let selection: AppDestination
   let availableWidth: CGFloat
-  @Binding var chatPresented: Bool
-  @Binding var panel: DockPanel?
-  @Binding var searchQuery: String
-  let searchFocus: FocusState<Bool>.Binding
-  let searchActive: Bool
-  let closeSearch: () -> Void
+  @Binding var creating: Bool
   let select: (AppDestination) -> Void
   let createTask: () -> Void
   var createDocument: (() -> Void)?
   var createTransaction: (() -> Void)?
   var importTransaction: (() -> Void)?
   var createAutomation: (() -> Void)?
-  var startingAutomation: Binding<Bool> = .constant(false)
 
   @Environment(\.accessibilityReduceMotion) var reduceMotion
   @Namespace var indicator
-  @Namespace var chatTransition
   @Namespace var dockTransition
   @AccessibilityFocusState var panelFocused: Bool
 
-  var navigationWidth: CGFloat {
-    min(308, max(0, availableWidth - 32 - 62))
-  }
-
   var body: some View {
     dockSurface
-      .animation(reduceMotion ? nil : .snappy(duration: 0.30), value: searchActive)
-      .animation(reduceMotion ? nil : .snappy(duration: 0.30), value: panel)
-      .padding(.horizontal, 16)
-      .padding(.vertical, 8)
-      .sheet(
-        isPresented: $chatPresented,
-        onDismiss: { startingAutomation.wrappedValue = false },
-        content: {
-          let chat = ChatPlaceholderView(
-            context: .general, startAutomation: startingAutomation.wrappedValue,
-            onClose: { chatPresented = false }
-          )
-          .presentationDetents([.large])
-          .presentationDragIndicator(.visible)
-          if reduceMotion {
-            chat
-          } else {
-            chat.navigationTransition(.zoom(sourceID: AppDestination.chat, in: chatTransition))
-          }
-        }
-      )
+      .animation(reduceMotion ? nil : .snappy(duration: 0.30), value: creating)
+      .padding(.horizontal, Metrics.margin)
+      .padding(.vertical, Metrics.gap)
   }
 }
 
@@ -98,30 +69,25 @@ extension EnvironmentValues {
   @Entry var usesCompactDock = false
 }
 
-/// Keep each scrollable page above the compact dock so the first and last rows
-/// are not sliced by the floating controls.
+/// Lets content scroll under the dock while its last row can still be brought above it.
 struct CompactDockClearance: ViewModifier {
   @Environment(\.usesCompactDock) private var usesCompactDock
 
   func body(content: Content) -> some View {
-    content.padding(.bottom, usesCompactDock ? CompactDock.clearance : 0)
+    content.safeAreaPadding(.bottom, usesCompactDock ? CompactDock.clearance : 0)
   }
 }
 
-private struct DockPreview: View {
-  let searching: Bool
-  @FocusState private var focus: Bool
-  @State private var query = "tiền thuê"
-
-  var body: some View {
-    CompactDock(
-      selection: searching ? .search : .work, availableWidth: 402, chatPresented: .constant(false),
-      panel: .constant(nil),
-      searchQuery: $query, searchFocus: $focus, searchActive: searching,
-      closeSearch: {}, select: { _ in }, createTask: {})
-  }
+#Preview("Overview") {
+  CompactDock(
+    selection: .overview, availableWidth: 402, creating: .constant(false), select: { _ in },
+    createTask: {})
 }
 
-#Preview("Work") { DockPreview(searching: false) }
-
-#Preview("Search · Dark") { DockPreview(searching: true).preferredColorScheme(.dark) }
+#Preview("Add · Dark") {
+  CompactDock(
+    selection: .work, availableWidth: 402, creating: .constant(true), select: { _ in },
+    createTask: {}
+  )
+  .preferredColorScheme(.dark)
+}

@@ -7,9 +7,9 @@ final class SettingsDeletionUITests: XCTestCase {
     app.launchArguments = ["-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN"]
     app.launchEnvironment["TALLYLANE_TEST_LANGUAGE_SUITE"] = UUID().uuidString
     app.launch()
-    XCTAssertTrue(app.descendants(matching: .any)["work.content"].waitForExistence(timeout: 15))
+    XCTAssertTrue(app.descendants(matching: .any)["overview.content"].waitForExistence(timeout: 15))
 
-    openSettings(in: app)
+    app.openSettings()
     app.buttons["settings.language"].tap()
     XCTAssertTrue(app.navigationBars["Ngôn ngữ"].waitForExistence(timeout: 5))
     app.buttons["settings.language.en"].tap()
@@ -20,6 +20,7 @@ final class SettingsDeletionUITests: XCTestCase {
     app.launch()
     XCTAssertTrue(app.buttons["navigation.work"].waitForExistence(timeout: 15))
     XCTAssertEqual(app.buttons["navigation.work"].label, "Work")
+    app.openWork()
     let rent = app.buttons["work.row.automations.rent-draft"]
     XCTAssertTrue(rent.waitForExistence(timeout: 5))
     XCTAssertTrue(rent.label.contains("Track rent spending"))
@@ -27,10 +28,10 @@ final class SettingsDeletionUITests: XCTestCase {
     app.openMainAgent()
     let composer = app.descendants(matching: .any)["chat.composer"]
     XCTAssertTrue(composer.waitForExistence(timeout: 5))
-    XCTAssertEqual(composer.label, "Type a sample message…")
+    XCTAssertEqual(composer.label, "Type a message…")
     app.closeAgent()
 
-    openSettings(in: app)
+    app.openSettings()
     app.buttons["settings.language"].tap()
     app.buttons["settings.language.vi"].tap()
     XCTAssertTrue(app.navigationBars["Ngôn ngữ"].waitForExistence(timeout: 5))
@@ -44,9 +45,9 @@ final class SettingsDeletionUITests: XCTestCase {
       "-prototype-scenario", "samples",
     ]
     app.launch()
-    XCTAssertTrue(app.descendants(matching: .any)["work.content"].waitForExistence(timeout: 15))
+    XCTAssertTrue(app.descendants(matching: .any)["overview.content"].waitForExistence(timeout: 15))
 
-    openSettings(in: app)
+    app.openSettings()
     let settings = app.descendants(matching: .any)["settings.content"]
     XCTAssertTrue(settings.waitForExistence(timeout: 8))
     let notice = app.buttons["settings.privacy.notice"]
@@ -68,9 +69,9 @@ final class SettingsDeletionUITests: XCTestCase {
       "-prototype-scenario", "samples",
     ]
     app.launch()
-    XCTAssertTrue(app.descendants(matching: .any)["work.content"].waitForExistence(timeout: 15))
+    XCTAssertTrue(app.descendants(matching: .any)["overview.content"].waitForExistence(timeout: 15))
 
-    openSettings(in: app)
+    app.openSettings()
     XCTAssertTrue(app.descendants(matching: .any)["settings.content"].waitForExistence(timeout: 8))
 
     for identifier in ["settings.deletion.history", "settings.deletion.memory"] {
@@ -102,16 +103,5 @@ final class SettingsDeletionUITests: XCTestCase {
     XCTAssertTrue(app.descendants(matching: .any)["work.content"].waitForExistence(timeout: 8))
     XCTAssertGreaterThan(
       app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'work.row.'")).count, 0)
-  }
-
-  private func openSettings(in app: XCUIApplication) {
-    if app.buttons["navigation.settings"].waitForExistence(timeout: 2) {
-      app.buttons["navigation.settings"].tap()
-      return
-    }
-    XCTAssertTrue(app.buttons["navigation.more"].waitForExistence(timeout: 5))
-    app.buttons["navigation.more"].tap()
-    XCTAssertTrue(app.buttons["menu.settings"].waitForExistence(timeout: 5))
-    app.buttons["menu.settings"].tap()
   }
 }

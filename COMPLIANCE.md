@@ -1,58 +1,32 @@
 # Tallylane product and source boundaries
 
-> **Owner-requested change under review:** The owner now wants account-wide sync
-> by default across Apple/Google sign-in, replacing the earlier opt-in product
-> preference, and has reversed the earlier end-to-end-encryption and user-held
-> recovery-key requirement in favor of the selected provider's managed
-> protection and recovery. The opt-in and encryption entries below record former
-> boundaries, not approved legal conclusions for the new proposal. Provider
-> permissions, lawful basis, disclosures, data scope, and release gates remain
-> unresolved; no new transmission or encryption claim is authorized by this note
-> alone. See [PRODUCT.md](PRODUCT.md) and
-> [ADR 0004](docs/adr/0004-provider-managed-cloud-protection.md).
+> **Direction update (2026-12-30, [ADR 0026](docs/adr/0026-server-first-account-data-and-bank-hub.md)):** Account-scoped Work, Inbox, Chat, Automation, Memory, and Artifact records are **Server account data**; the app requires network access and keeps only a **Server cache** with a persisted stale marker and user invalidation. Earlier iCloud/Google Drive and client-encrypted hosted-sync directions (including [ADR 0016](docs/adr/0016-opt-in-tallylane-hosted-encrypted-sync.md)) are deprecated for account data. No end-to-end-encryption or provider-managed protection claim is made for Server account data. Server-side retention, deletion cascade, cross-border/data-residency, and legal gates require review before real user data.
 
-The provider-managed decision applies to iCloud and Google Drive. The owner separately selected opt-in, client-encrypted Tallylane-hosted sync for a synthetic-first prototype. Its data boundary and purge requirements require verification before real-data transport. [Hosted sync decision](docs/adr/0016-opt-in-tallylane-hosted-encrypted-sync.md)
+The earlier provider-managed and hosted-encrypted sync decisions below are retained as historical boundaries, not approved legal conclusions for the Server account data direction. Provider permissions, lawful basis, disclosures, data scope, and release gates remain unresolved.
 
 This document contains design requirements and a verification register, not legal conclusions. There has been no legal counsel review or App Review result. Sources are distinguished in [references](docs/research/references.md); the legal tables and original quotations remain unchanged in research prompt §3–§5 and §10.
 
 ## Data and connections
 
-| Approved scope | Requirement |
-| --- | --- |
-| Transaction data | Entered by the user, shared as screenshots, supplied in files, or deliberately passed through Shortcuts |
-| AI analysis | Prefer on-device SystemLanguageModel. Planned cloud paths are Apple PCC and optional third-party inference through the Tallylane API. Each requires its own provider and data review. |
-| Banking and money | No bank login/scraping, aggregator integration, payment execution, or custody of money; a documented, permitted, user-initiated payment handoff may be offered |
-| iCloud / Google Drive | Requested: sync by default with one user-selected primary provider. Not an approved transmission scope until provider permissions, privacy review, and security gates are satisfied; verify provider-managed protection and never claim end-to-end encryption without verification |
-| Tallylane-hosted sync | Separate opt-in primary destination. Start with synthetic Transactions and Spending accounts. Verify client-side encryption, key recovery, metadata minimization, access isolation, and the 30-calendar-day purge of Tallylane-controlled copies (the hosted storage cleanup step in the deletion worker) before enabling any real-data flow. [Hosted sync decision](docs/adr/0016-opt-in-tallylane-hosted-encrypted-sync.md) |
-| Public lookup | Only for approved requests/configuration, calling the endpoint directly; do not send transactions beyond the permitted scope |
-| Lookup secrets | User-provided if needed; store in Keychain, without embedding shared keys or putting them in logs/CloudKit |
-| Diagnostic telemetry | Opt-in local session counts use fixed event kinds. Remote ingestion remains gated. Future reporting uses aggregate data with no personal identifiers, financial content, or raw logs. [Telemetry decision](docs/adr/0014-aggregate-diagnostic-telemetry.md) |
-| Retained feedback | On device, viewable/editable/deletable; this does not imply consent to send data elsewhere |
+Tallylane does not log into banks, does not ask for or store bank passwords/OTP/session credentials, does not scrape bank apps, does not read SMS directly, and does not embed an aggregator SDK. Real bank/wallet samples for parser development must have sensitive data removed and must not be committed; synthetic fixtures live in the repository.
 
-Shared screenshots can contain highly sensitive financial information. Ask the user whether to retain the original locally or delete it after review; do not include originals or unredacted derived text in logs, fixtures, tickets, or QA captures. Synthetic data is required for shared development evidence. A deleted image cannot be shown as an available source. Verify the behavior of app-owned temporary files and any operating-system copies before making deletion guarantees. An interrupted review may resume from a protected local temporary original; this is a product requirement, not evidence that the file, its protection, or its deletion has been verified.
+The primary ingest path is a user-owned SePay webhook: the user links their own bank in their own SePay account and configures SePay to send transaction webhooks to a Tallylane server endpoint. Tallylane server verifies webhook authenticity, applies idempotency, stores normalized transaction evidence, and exposes it to the authenticated client. SePay account API tokens, bank credentials, and stored webhook secrets are server-side only; only SHA-256 digests are stored. Creating or rotating a connection returns the per-connection webhook URL and API key once so the user can copy them into their own SePay configuration; the iOS app does not write the URL or key to the Server cache, keeps the key in memory only while shown, and never stores SePay account credentials or bank passwords. [ADR 0025](docs/adr/0025-sepay-user-webhook-ingest.md)
 
-Choosing an image or file in the Document editor retains a local copy when the user saves the Document. Task links reference the Document instead of duplicating attachments. Document content and attachment bytes stay outside model inputs, diagnostics, and app sync in the personal scope. Local deletion removes content from the active store. System backups, temporary preview files, and file protection need independent verification. [Personal work and document storage](docs/adr/0020-local-personal-work-and-documents.md)
+Manual entry, imported files, and shared screenshots remain supported user-provided inputs. Shortcut capture was removed on 2027-01-01. Manually entered transactions and drafts, including notes and earlier versions, are stored on the Tallylane server until the user deletes them; deleting one erases its history. Captures an earlier build kept on the device are deleted without being uploaded. The app does not read the message store, email store, or notifications directly, and it does not scan the device without user setup. [V, Apple]
 
-The fixture Chat stores its latest greeting timestamp in its own UserDefaults
-domain, without storing Chat text or financial data there. The privacy manifest
-declares `NSPrivacyAccessedAPICategoryUserDefaults` with reason `CA92.1` for
-this app-owned use, per [Apple's required-reason API guidance](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitype).
-Backup, restore, and migration of that marker remain
-unverified; this is not approval for real financial-data storage or sync.
+The app requires network access to fetch account and transaction data from Tallylane services. AI processing remains on-device where the platform supports it; optional cloud AI routes through Tallylane-owned services with explicit disclosure/consent and minimum necessary data. No bank credentials are sent to SePay by Tallylane; SePay access is configured by the user in SePay.
 
-The owner's 2026-12-08 choice of Class C as the local financial-data protection direction is not a privacy or security approval for production. Verify the actual database, sidecars, temporary files, key lifecycle, backup behavior, and lock-state failure handling before accepting real financial data. This choice does not decide app-managed cloud encryption, recovery, or provider permissions, and does not justify claims of physical deletion or guaranteed background access. The owner does not want a separate in-app explanation of the protection-class tradeoff; applicable disclosures and system permission requirements remain in force.
+Tasks, Projects, Artifacts, and the files a user attaches to them are uploaded to and stored on the Tallylane server. Attached files can contain sensitive financial material; the database stores them without application-level encryption, and account deletion must remove them. The privacy disclosure has to say this before real user data is processed.
 
-### Apple PCC and future cloud models
+Account-scoped Work, Inbox, Chat, Automation, Memory, and Artifact records are stored on the Tallylane server with optimistic revisions, a change feed, and soft-delete tombstones; account deletion cascades to records and changes. The iOS client requires network access and keeps a durable GRDB **Server cache** whose rows are marked stale when a refresh fails and that can be invalidated by the user. No offline mode, hidden offline queue, or end-to-end encryption claim applies. Production storage, retention, deletion/backup behavior, data residency, and cache protection require review and device tests before real data. [ADR 0026](docs/adr/0026-server-first-account-data-and-bank-hub.md)
 
-PCC is server-side processing, not an on-device model. The owner intends to use it when more capability is needed or the on-device model is unavailable. The proposed automatic enablement with disclosure in terms and no in-app notice is conditional on sufficient protection and is not a final consent or release decision. Before transmitting financial data to PCC, verify Apple documentation applicable to third-party app requests, entitlement and device availability, data categories and minimization, retention and access, privacy labels and App Review requirements, and applicable legal and disclosure obligations. Obtain appropriate review where needed; do not treat Apple's general security claims as legal approval.
+SePay Bank Hub (partner flow) is modeled behind a default-off feature flag as an incoming-only adapter and remains unverified and disabled. It requires contract terms, pricing, per-bank coverage verification, retention, security/legal review, user consent, and a separate decision before support. The authenticated status route makes no bank or SePay provider calls. No bank is documented as verified for incoming-only coverage yet; bank-by-bank "incoming only" limits must be recorded and shown clearly before any bank is enabled. [I/H] [ADR 0026](docs/adr/0026-server-first-account-data-and-bank-hub.md)
 
-Apple describes PCC's security architecture and states that personal data is processed for the request and not retained ([Apple Security](https://security.apple.com/blog/private-cloud-compute/)); Apple also describes limited request metadata in its [privacy information](https://www.apple.com/legal/privacy/data/en/intelligence-engine/). These are Apple statements, not independent verification of this application's integration. Specific applicability to Foundation Models requests from third-party apps, training and retention details, and required disclosures remain [U]. No real financial data is authorized for PCC until these gates are resolved.
+Apple FinanceKit is not an alternative for Vietnam: Apple states that FinanceKit is currently available only in the US and UK, covers Apple Card, Savings, and linked US/UK bank accounts, and requires a FinanceKit entitlement and a business organization account [V, Apple][I]
 
-The owner selected the Tallylane API as the route for optional third-party inference when a device cannot run an approved local model. Before real-data use, review both Tallylane's handling and the model provider's processing terms, retention, data location and deletion. Apple requires disclosure and explicit permission before personal data is shared with a third-party AI provider. Where data crosses borders, assess the actual flow under applicable Vietnamese privacy requirements. Provider selection, approved fields and consent behavior remain open. [Cloud routing decision](docs/adr/0022-route-optional-cloud-ai-through-tallylane.md) · [App Review Guidelines §5.1.2(i)](https://developer.apple.com/app-store/review/guidelines/#data-use-and-sharing) · [Vietnam Decree 356/2025/NĐ-CP](https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/01/356-nd.signed.pdf)
+### PCC and local protection caveats
 
-UserNotifications and notification extensions handle the app's own notifications [V-original]. The path for receiving notifications from other apps is user-configured Shortcuts, with fields and conditions requiring device testing [S]/[U]. Do not use private APIs or Accessory Notifications to read bank notifications.
-
-Do not describe data as “never leaving the device” when users can enable iCloud or when an approved PCC path is in use. Sync passes data through provider infrastructure, and provider-managed protection differs from the owner's earlier end-to-end-encryption requirement. The original research notes that iCloud protection depends on the data type and Advanced Data Protection [V]/[I]; verify the actual configuration and never claim end-to-end encryption or provider access properties without verification.
+Apple PCC is a separate optional path; no real financial data is authorized for PCC until privacy, disclosure, App Review, and platform gates are resolved. The selected local-protection direction (Class C) does not authorize real-data storage until device, SQLite sidecar, first-unlock, backup/restore, migration, and key-management gates are independently met.
 
 ## AI-generated content and figures
 
@@ -108,12 +82,12 @@ the current primary rules and cross-checks the supplementary checklist.
 | --- | --- | --- |
 | App Store 2.5.1 / 2.5.2 / 2.5.19 | [V-doc] rules, [I] application | Public APIs, data-only automation, full disclosure, and removal of unsupported release paths |
 | App Store 3.2.1(viii), 5.1.1(ix) | [V-original]/[I] | Tracking/education positioning, publishing entity and account |
-| Privacy policy, Support URL and privacy label | [V-source] Internal privacy notice in the app and on the landing site. [U] Public policy, publisher, support contact, and App Store Connect declarations | Public live URLs and in-app links, actual transmitted data, SDKs, iCloud, lookup, support/export |
+| Privacy policy, Support URL and privacy label | [V-source] Internal privacy notice in the app and on the landing site. [U] Public policy, publisher, support contact, and App Store Connect declarations | Public live URLs and in-app links, Server account data, transaction data, Server cache, SDKs, lookup, support/export |
 | Privacy manifest | [V-source] App-owned UserDefaults reason is declared. [U] Final signed artifact and App Store Connect validation | Required-reason APIs, included SDK manifests/signatures, and merged archive privacy report |
 | AI classification in Vietnam | [U] no legal counsel opinion yet | Applicable law, classification before use and when functionality changes |
 | Personal and sensitive financial data | [S]/[U] for some original provisions | Grounds for processing, data deletion, impact assessment, cross-border transfers if any |
 | Educational content / advice | Product boundary approved; legal status [U] | Vietnamese wording, refusals, AI labels, sources, and markets |
-| Deletion and sync | [I] requirements | Local/iCloud and derived-data deletion; sync must not restore deleted records |
+| Deletion and sync | [I] requirements | Server account data deletion cascade, Server cache invalidation and derived-data deletion; cache refresh must not restore deleted records; earlier hosted encrypted sync is deprecated |
 | International release | Not the initial market | US/EU laws and conditions, languages, pricing, and source data |
 
 Legal quotations in the prompt are preserved research evidence, not legal validation by this context-building session. Verification work and owners are listed in [TODO.md](TODO.md).

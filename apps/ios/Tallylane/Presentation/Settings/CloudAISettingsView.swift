@@ -31,6 +31,7 @@ struct CloudAISettingsView: View {
       connectionSection
       weightsSection
     }
+    .groupedListStyle()
     .modifier(CompactDockClearance())
     .navigationTitle("settings.cloud.title")
     .fileImporter(

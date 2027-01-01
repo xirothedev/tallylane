@@ -234,8 +234,16 @@ public struct AutomationRuntime {
   }
 
   /// The earliest active schedule, used to arm the foreground timer or a BGTask request.
-  public func nextDueAt() -> Date? {
-    definitionsByID.values.filter { $0.state == .active }.map(\.nextRunAt).min()
+  ///
+  /// Once the daily run limit is reached nothing can start until tomorrow, so an occurrence that
+  /// is already due waits until then instead of waking the timer again and again.
+  public func nextDueAt(now: Date) -> Date? {
+    guard let next = definitionsByID.values.filter({ $0.state == .active }).map(\.nextRunAt).min()
+    else { return nil }
+    guard runsCreated(today: now) >= limits.maxRunsPerDay,
+      let tomorrow = calendar.dateInterval(of: .day, for: now)?.end
+    else { return next }
+    return max(next, tomorrow)
   }
 
   /// A manual request joins the live run instead of starting a second one.

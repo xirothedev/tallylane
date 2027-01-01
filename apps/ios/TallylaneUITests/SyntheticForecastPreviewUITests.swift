@@ -30,7 +30,7 @@ final class SyntheticForecastPreviewUITests: XCTestCase {
     let app = XCUIApplication()
     app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
     app.launch()
-    XCTAssertTrue(app.navigationBars["Work"].waitForExistence(timeout: 10))
+    XCTAssertTrue(app.navigationBars["Overview"].waitForExistence(timeout: 10))
     XCTAssertFalse(app.buttons["forecast.synthetic.toggle"].exists)
     XCTAssertFalse(app.navigationBars["Test forecast"].exists)
   }

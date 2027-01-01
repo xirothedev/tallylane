@@ -53,6 +53,7 @@ extension DraftEditor {
   }
 
   func hideKeyboard() {
+    resignKeyboard()
     titleFocused = false
     instructionsFocused = false
   }
@@ -136,9 +137,9 @@ extension DraftEditor {
           fieldControl(field)
             .font(.subheadline)
         }
-        .padding(10)
+        .padding(Metrics.margin)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(PrototypeTheme.raised.opacity(0.7), in: .rect(cornerRadius: 10))
+        .background(PrototypeTheme.raised.opacity(0.7), in: .rect(cornerRadius: Metrics.radiusCard))
         .padding(.bottom, 6)
       }
       if field != .actions { Divider() }

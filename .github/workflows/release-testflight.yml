@@ -13,6 +13,7 @@ concurrency:
   group: testflight-release-${{ github.ref }}
   cancel-in-progress: false
 
+
 jobs:
   validate-tag:
     name: Validate TestFlight tag
@@ -68,7 +69,7 @@ jobs:
     # The runner must already have the authorized distribution identity and profile.
     if: needs.ci.result == 'success' && vars.TESTFLIGHT_ENABLED == 'true'
     environment: ios-internal-testflight
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - name: Checkout
@@ -79,15 +80,21 @@ jobs:
 
 
       - name: Select Xcode (latest)
-        uses: maxim-lobanov/setup-xcode@v1
+        uses: maxim-lobanov/setup-xcode@v1.7.0
         with:
           xcode-version: latest-stable
       - name: Archive for iOS with Release settings
         shell: bash
         env:
           BUILD_NUMBER: ${{ needs.validate-tag.outputs.build_number }}
+          API_BASE_URL: ${{ vars.TALLYLANE_API_BASE_URL }}
         run: |
           set -euo pipefail
+          # A build without the API address cannot sign anyone in.
+          if [[ "$API_BASE_URL" != https://* ]]; then
+            echo 'Set the TALLYLANE_API_BASE_URL variable to the HTTPS address of the API.'
+            exit 1
+          fi
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
           temp_dir=$(mktemp -d "$RUNNER_TEMP/tallylane-testflight.XXXXXX")
@@ -111,7 +118,8 @@ jobs:
             "${build_args[@]}" \
             -configuration Release -destination 'generic/platform=iOS' \
             -archivePath "$temp_dir/Tallylane.xcarchive" \
-            -jobs 1 "CURRENT_PROJECT_VERSION=$BUILD_NUMBER" archive
+            -jobs 1 "CURRENT_PROJECT_VERSION=$BUILD_NUMBER" \
+            "TALLYLANE_API_BASE_URL=$API_BASE_URL" archive
           app="$temp_dir/Tallylane.xcarchive/Products/Applications/Tallylane.app"
           packaged_manifest="$app/GRDB_GRDB.bundle/PrivacyInfo.xcprivacy"
           plutil -lint "$app/PrivacyInfo.xcprivacy" "$packaged_manifest"

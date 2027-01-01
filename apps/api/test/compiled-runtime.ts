@@ -105,7 +105,19 @@ export async function verifyCompiledRuntime(
         .trim()
         .split("\n")
         .map((line) => JSON.parse(line) as unknown),
-    ).toEqual([{ event: "api_listening", port: listening.port }, { event: "api_draining" }]);
+    ).toEqual([
+      { event: "api_listening", port: listening.port },
+      { event: "api_draining" },
+      {
+        event: "api_error",
+        requestId: expect.any(String),
+        status: 503,
+        method: "POST",
+        route: "/v1/auth/challenges",
+        error: "ApiError",
+        sqlState: null,
+      },
+    ]);
   } finally {
     if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
     lines.close();

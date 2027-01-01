@@ -9,6 +9,7 @@ extension AccessibilityContractUITests {
       "-prototype-scenario", "samples",
     ]
     app.launch()
+    app.openWork()
     XCTAssertTrue(app.descendants(matching: .any)["work.content"].waitForExistence(timeout: 15))
     let hasSidebar = app.buttons["navigation.chat"].exists
     assertNavigationControls(app, hasSidebar: hasSidebar)

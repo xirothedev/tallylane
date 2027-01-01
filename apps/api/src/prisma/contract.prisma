@@ -11,12 +11,20 @@ namespace public {
     id                      Uuid                     @id(map: "AppAccount_pkey") @onCreate(uuid())
     createdAt               DateTime                 @default(now()) @onCreate(now())
     deletionConfirmedAt     DateTime?
+    accountAttachments      AccountAttachment[]
+    accountDataChanges      AccountDataChange[]
+    accountRecords          AccountRecord[]
     appSessions             AppSession[]
     deletionSupportRequests DeletionSupportRequest[]
     hostedSync              HostedSync?
+    ledgerTransactions      LedgerTransaction[]
+    manualTransactions      ManualTransaction[]
     pendingSignInLinks      PendingSignInLink[]
     protectedChallenges     ProtectedChallenge[]
+    sepayConnections        SepayConnection[]
     signInIdentities        SignInIdentity[]
+    transactionEvidences    TransactionEvidence[]
+    transactionReviews      TransactionReview[]
   }
 
   model SignInIdentity {
@@ -202,6 +210,7 @@ namespace public {
 
     @@index([accountId, provider, status], map: "PendingSignInLink_accountId_provider_status_idx")
     @@index([candidateKey, status], map: "PendingSignInLink_candidateKey_status_idx")
+    @@index([expiresAt], map: "PendingSignInLink_expiresAt_idx")
     @@index([accountId, provider], map: "PendingSignInLink_one_pending", where: sql`(status = 'pending'::"LinkStatus")`, unique: true)
   @@check(expression: sql`"candidateKey" <> ''`, name: "pending_sign_in_link_candidate")
   }
@@ -221,6 +230,159 @@ namespace public {
     @@index([accountId], map: "ProtectedChallenge_accountId_idx")
     @@index([expiresAt], map: "ProtectedChallenge_expiresAt_idx")
   @@check(expression: sql`nonce <> '' AND "expiresAt" >= "createdAt"`, name: "protected_challenge_valid")
+  }
+
+  model AccountAttachment {
+    id           Uuid       @id(map: "AccountAttachment_pkey") @onCreate(uuid())
+    accountId    Uuid
+    attachmentId Uuid
+    contents     String
+    createdAt    DateTime   @default(now()) @onCreate(now())
+    account      AppAccount @relation(fields: [accountId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "AccountAttachment_accountId_fkey")
+
+    @@index([accountId, attachmentId], map: "AccountAttachment_accountId_attachmentId_key", unique: true)
+    @@index([accountId], map: "AccountAttachment_accountId_idx")
+  }
+
+  model ManualTransaction {
+    id            Uuid       @id(map: "ManualTransaction_pkey") @onCreate(uuid())
+    accountId     Uuid
+    transactionId Uuid
+    revision      Int
+    entry         Json(storage: jsonb)
+    history       Json(storage: jsonb)
+    createdAt     DateTime
+    updatedAt     DateTime
+    account       AppAccount @relation(fields: [accountId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "ManualTransaction_accountId_fkey")
+
+    @@index([accountId, transactionId], map: "ManualTransaction_accountId_transactionId_key", unique: true)
+    @@index([accountId], map: "ManualTransaction_accountId_idx")
+    @@check(expression: sql`revision > 0`, name: "manual_transaction_revision_positive")
+  }
+
+  model AccountRecord {
+    id        Uuid                   @id(map: "AccountRecord_pkey") @onCreate(uuid())
+    accountId Uuid
+    kind      pg.enum(AccountDataType)
+    revision  Int
+    payload   Json(storage: jsonb)
+    createdAt DateTime               @default(now()) @onCreate(now())
+    updatedAt DateTime
+    deletedAt DateTime?
+    account   AppAccount             @relation(fields: [accountId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "AccountRecord_accountId_fkey", index: "AccountRecord_accountId_kind_updatedAt_id_idx")
+
+    @@index([accountId, kind, updatedAt, id], map: "AccountRecord_accountId_kind_updatedAt_id_idx")
+  @@check(expression: sql`revision > 0`, name: "account_record_revision_positive")
+  }
+
+  model AccountDataChange {
+    seq       BigInt                   @id(map: "AccountDataChange_pkey") @default(autoincrement())
+    accountId Uuid
+    recordId  Uuid
+    kind      pg.enum(AccountDataType)
+    revision  Int
+    payload   Json(storage: jsonb)
+    createdAt DateTime
+    changedAt DateTime
+    deletedAt DateTime?
+    account   AppAccount               @relation(fields: [accountId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "AccountDataChange_accountId_fkey", index: "AccountDataChange_accountId_seq_idx")
+
+    @@index([accountId, seq], map: "AccountDataChange_accountId_seq_idx")
+    @@index([accountId, kind, seq], map: "AccountDataChange_accountId_kind_seq_idx")
+    @@index([accountId, recordId], map: "AccountDataChange_accountId_recordId_idx")
+  @@check(expression: sql`revision > 0`, name: "account_data_change_revision_positive")
+  }
+
+  model LedgerTransaction {
+    id                      Uuid                         @id(map: "LedgerTransaction_pkey") @onCreate(uuid())
+    seq                     BigInt                       @default(autoincrement())
+    accountId               Uuid
+    provider                String(storage: varchar, length: 32)
+    providerTransactionId   String(storage: varchar, length: 255)
+    bankCode                String(storage: varchar, length: 128)?
+    accountNumber           String(storage: varchar, length: 64)?
+    subAccount              String(storage: varchar, length: 64)?
+    referenceCode           String(storage: varchar, length: 128)?
+    content                 String?
+    description             String?
+    direction               pg.enum(TransactionDirection)?
+    amountMinorUnits        BigInt?
+    accumulatedMinorUnits   BigInt?
+    currency                String(storage: varchar, length: 3)?
+    occurredAt              String(storage: varchar, length: 64)?
+    bankReferenceKey        String(storage: varchar, length: 512)?
+    possibleDuplicateOfId   Uuid?
+    possibleDuplicateReason String(storage: varchar, length: 32)?
+    receivedAt              DateTime
+    account                 AppAccount                   @relation(fields: [accountId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "LedgerTransaction_accountId_fkey", index: "LedgerTransaction_accountId_seq_idx")
+    evidences               TransactionEvidence[]
+    reviews                 TransactionReview[]
+
+    @@index([accountId, seq], map: "LedgerTransaction_accountId_seq_idx")
+    @@index([accountId, referenceCode], name: "LedgerTransaction_accountId_referenceCode_idx", where: sql`"referenceCode" IS NOT NULL`)
+    @@index([accountId, provider, providerTransactionId], map: "LedgerTransaction_accountId_provider_providerTransactionId_key", unique: true)
+    @@index([accountId, bankReferenceKey], name: "LedgerTransaction_accountId_bankReferenceKey_key", unique: true, where: sql`"bankReferenceKey" IS NOT NULL`)
+    @@index([accountId, direction, amountMinorUnits], map: "LedgerTransaction_duplicate_candidates_idx")
+    @@index([seq], map: "LedgerTransaction_seq_key", unique: true)
+  @@check(expression: sql`provider <> '' AND (("possibleDuplicateOfId" IS NULL) = ("possibleDuplicateReason" IS NULL))`, name: "ledger_transaction_duplicate_flag")
+  @@check(expression: sql`"amountMinorUnits" IS NULL OR "amountMinorUnits" >= 0`, name: "ledger_transaction_amount_non_negative")
+  @@check(expression: sql`"bankReferenceKey" IS NULL OR "bankReferenceKey" <> ''`, name: "ledger_transaction_bank_key_non_empty")
+  }
+
+  model TransactionReview {
+    id            Uuid              @id(map: "TransactionReview_pkey") @onCreate(uuid())
+    accountId     Uuid
+    transactionId Uuid
+    revision      Int
+    decision      String(storage: varchar, length: 32)?
+    createdAt     DateTime
+    account       AppAccount        @relation(fields: [accountId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "TransactionReview_accountId_fkey")
+    transaction   LedgerTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "TransactionReview_transactionId_fkey", index: "TransactionReview_transactionId_revision_key")
+
+    @@index([transactionId, revision], map: "TransactionReview_transactionId_revision_key", unique: true)
+    @@index([accountId], map: "TransactionReview_accountId_idx")
+  @@check(expression: sql`revision > 0`, name: "transaction_review_revision_positive")
+  @@check(expression: sql`decision IS NULL OR decision IN ('expense', 'income', 'internal_transfer', 'refund', 'duplicate')`, name: "transaction_review_decision")
+  }
+
+  model SepayConnection {
+    id               Uuid                  @id(map: "SepayConnection_pkey") @onCreate(uuid())
+    accountId        Uuid
+    label            String(storage: varchar, length: 80)
+    webhookTokenHash String(storage: char, length: 64)
+    apiKeyHash       String(storage: char, length: 64)
+    createdAt        DateTime                @default(now()) @onCreate(now())
+    rotatedAt        DateTime?
+    revokedAt        DateTime?
+    lastWebhookAt    DateTime?
+    account          AppAccount              @relation(fields: [accountId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "SepayConnection_accountId_fkey", index: "SepayConnection_accountId_createdAt_idx")
+    evidences        TransactionEvidence[]
+
+    @@index([accountId, createdAt], map: "SepayConnection_accountId_createdAt_idx")
+    @@index([apiKeyHash], map: "SepayConnection_apiKeyHash_key", unique: true)
+    @@index([webhookTokenHash], map: "SepayConnection_webhookTokenHash_key", unique: true)
+  @@check(expression: sql`label <> '' AND "webhookTokenHash" <> '' AND "apiKeyHash" <> ''`, name: "sepay_connection_credentials")
+  @@check(expression: sql`"revokedAt" IS NULL OR "revokedAt" >= "createdAt"`, name: "sepay_connection_revocation_order")
+  }
+
+  model TransactionEvidence {
+    id                    Uuid              @id(map: "TransactionEvidence_pkey") @onCreate(uuid())
+    accountId             Uuid
+    transactionId         Uuid
+    connectionId          Uuid?
+    provider              String(storage: varchar, length: 32)
+    providerTransactionId String(storage: varchar, length: 255)
+    matchReason           String(storage: varchar, length: 32)
+    rawPayload            Json(storage: jsonb)
+    receivedAt            DateTime
+    account               AppAccount        @relation(fields: [accountId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "TransactionEvidence_accountId_fkey", index: "TransactionEvidence_accountId_provider_tx_key")
+    connection            SepayConnection?  @relation(fields: [connectionId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "TransactionEvidence_connectionId_fkey", index: "TransactionEvidence_connectionId_providerTransactionId_idx")
+    transaction           LedgerTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "TransactionEvidence_transactionId_fkey")
+
+    @@index([accountId, provider, providerTransactionId], map: "TransactionEvidence_accountId_provider_tx_key", unique: true)
+    @@index([connectionId, providerTransactionId], map: "TransactionEvidence_connectionId_providerTransactionId_idx")
+    @@index([transactionId], map: "TransactionEvidence_transactionId_idx")
+  @@check(expression: sql`provider <> '' AND "matchReason" <> ''`, name: "transaction_evidence_non_empty")
   }
 
   model RolloutRevision {
@@ -297,6 +459,15 @@ namespace public {
   @@check(expression: sql`"accessHash" <> ''`, name: "staff_session_access_hash_non_empty")
   }
 
+  native_enum AccountDataType {
+    work = "work"
+    inbox = "inbox"
+    chat = "chat"
+    automation = "automation"
+    memory = "memory"
+    artifact = "artifact"
+  }
+
   native_enum AuthIntent {
     sign_in = "sign_in"
     register = "register"
@@ -370,5 +541,10 @@ namespace public {
     canceled = "canceled"
     expired = "expired"
     denied = "denied"
+  }
+
+  native_enum TransactionDirection {
+    inbound = "in"
+    outbound = "out"
   }
 }

@@ -104,6 +104,48 @@ final class InboxLifecycleTests: XCTestCase {
     XCTAssertEqual(store.inboxItem("rent-proposal")?.outcome, .accepted)
   }
 
+  func testInboxShowsOnlyPendingDecisions() {
+    let store = PrototypeStore()
+
+    XCTAssertEqual(
+      store.pendingInbox.map(\.id),
+      [
+        "suggestion-cash", "suggestion-recurring", "rent-proposal", "suggestion-coverage",
+        "spending-finding", "review-item",
+      ])
+    XCTAssertTrue(store.dismissedInbox.isEmpty)
+  }
+
+  func testDecidingAnItemTakesItOutOfTheInbox() {
+    let store = PrototypeStore()
+
+    store.approve("rent-draft")
+    store.acceptSuggestion("review-category")
+    XCTAssertNotNil(store.taskFromInbox("spending-finding"))
+    store.dismissSuggestion("review-cash")
+
+    XCTAssertEqual(store.inboxItem("rent-proposal")?.outcome, .accepted)
+    XCTAssertEqual(store.inboxItem("review-item")?.outcome, .accepted)
+    XCTAssertEqual(store.inboxItem("spending-finding")?.outcome, .accepted)
+    XCTAssertEqual(store.inboxItem("suggestion-cash")?.outcome, .dismissed)
+    XCTAssertEqual(
+      store.pendingInbox.map(\.id), ["suggestion-recurring", "suggestion-coverage"])
+    XCTAssertEqual(store.dismissedInbox.map(\.id), ["suggestion-cash"])
+  }
+
+  func testRunResultsAreListedUnderTheirAutomationNewestFirst() {
+    let store = PrototypeStore()
+    XCTAssertEqual(store.results(forAutomation: "weekly-check").map(\.id), ["sample-result"])
+
+    XCTAssertTrue(store.mockRun("weekly-check"))
+
+    let results = store.results(forAutomation: "weekly-check")
+    XCTAssertEqual(results.count, 2)
+    XCTAssertEqual(results.last?.id, "sample-result")
+    XCTAssertFalse(store.pendingInbox.contains { $0.kind == .result })
+    XCTAssertTrue(store.results(forAutomation: "rent-draft").isEmpty)
+  }
+
   func testUpdatedFindingKeepsItsIdentityAndReadState() {
     let store = PrototypeStore()
     store.markRead("rent-proposal")
