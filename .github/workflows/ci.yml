@@ -242,7 +242,7 @@ jobs:
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.draft != true) &&
       (inputs.testflight || github.event_name == 'workflow_dispatch' || needs.changes.outputs.swift == 'true')
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 20
     permissions:
       contents: read
@@ -285,7 +285,7 @@ jobs:
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.draft != true) &&
       (inputs.testflight || github.event_name == 'workflow_dispatch' || needs.changes.outputs.xcode == 'true')
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     permissions:
       contents: read
@@ -364,7 +364,7 @@ jobs:
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.draft != true) &&
       (inputs.testflight || github.event_name == 'workflow_dispatch' || needs.changes.outputs.xcode == 'true')
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 40
     permissions:
       contents: read
