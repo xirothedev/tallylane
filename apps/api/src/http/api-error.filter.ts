@@ -2,6 +2,7 @@ import { Catch, HttpException, type ArgumentsHost, type ExceptionFilter } from "
 import type { NodeRequest, NodeResponse } from "@nestjs/platform-node";
 import type { ApiErrorCode } from "@tallylane/contracts";
 import { randomUUID } from "node:crypto";
+import { sqlState } from "../database-errors.js";
 
 const safeErrors = {
   INVALID_REQUEST: [400, "The request is invalid."],
@@ -39,13 +40,7 @@ function databaseIsUnavailable(error: unknown) {
       "57P01",
       "57P02",
       "57P03",
-    ].some(
-      (state) =>
-        typeof error === "object" &&
-        error !== null &&
-        "sqlState" in error &&
-        error.sqlState === state,
-    ) ||
+    ].includes(sqlState(error) ?? "") ||
     (error instanceof Error &&
       ["DRIVER.CONNECTION_FAILED", "DRIVER.CLOSED", "RUNTIME.ABORTED"].some((code) =>
         error.message.includes(code),

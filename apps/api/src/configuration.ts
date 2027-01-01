@@ -5,6 +5,7 @@ import {
   llmEnvironmentSchema,
   readLlmConfiguration,
 } from "./llm-configuration.js";
+import { hasOriginAuthority, isLoopbackHostname, isOriginUrl } from "./http/origin.js";
 
 const environmentSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).optional(),
@@ -44,6 +45,8 @@ const environmentSchema = z.object({
       /^(?:(?:google_sign_in|remote_diagnostics|hosted_sync)(?:,(?:google_sign_in|remote_diagnostics|hosted_sync))*)?$/,
     )
     .default(""),
+  API_PUBLIC_URL: z.url().optional(),
+  BANK_HUB_ENABLED: z.enum(["true", "false"]).default("false"),
   DATABASE_CA_PEM: z.string().min(1).max(16_384).optional(),
   DATABASE_URL: z.url({ protocol: /^postgres(?:ql)?$/ }),
   DELETION_RECOVERY_MODE: z.enum(["restore"]).optional(),
@@ -128,6 +131,16 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
   const local =
     config.NODE_ENV !== "production" &&
     (config.API_ENV === "development" || config.API_ENV === "test");
+  if (config.API_PUBLIC_URL) {
+    const publicUrl = new URL(config.API_PUBLIC_URL);
+    const loopback = isLoopbackHostname(publicUrl.hostname);
+    if (
+      !isOriginUrl(publicUrl) ||
+      (publicUrl.protocol !== "https:" && !(local && loopback && publicUrl.protocol === "http:"))
+    ) {
+      throw new Error("API_PUBLIC_URL must be an HTTPS origin, or loopback HTTP locally");
+    }
+  }
   if (
     (config.DELETION_RECOVERY_MODE || config.DELETION_RECOVERY_DIGEST) &&
     !config.SYNTHETIC_PROOF_SECRET
@@ -142,10 +155,7 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
   if (!local && syntheticAuth) {
     throw new Error("Synthetic authentication requires a local environment");
   }
-  if (
-    syntheticAuth &&
-    !["127.0.0.1", "localhost", "[::1]"].includes(new URL(config.DATABASE_URL).hostname)
-  ) {
+  if (syntheticAuth && !isLoopbackHostname(new URL(config.DATABASE_URL).hostname)) {
     throw new Error("Synthetic authentication requires loopback PostgreSQL");
   }
   if (
@@ -195,18 +205,13 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
     const validOrigin =
       callback &&
       (callback.protocol === "https:" ||
-        (local &&
-          callback.protocol === "http:" &&
-          ["127.0.0.1", "localhost", "[::1]"].includes(callback.hostname)));
+        (local && callback.protocol === "http:" && isLoopbackHostname(callback.hostname)));
     if (
       !config.STAFF_GOOGLE_CLIENT_ID ||
       !config.STAFF_GOOGLE_CLIENT_SECRET ||
       !callback ||
       !validOrigin ||
-      callback.username ||
-      callback.password ||
-      callback.search ||
-      callback.hash ||
+      !hasOriginAuthority(callback) ||
       callback.pathname !== "/v1/admin/auth/google/callback" ||
       config.GOOGLE_CLIENT_ID === config.STAFF_GOOGLE_CLIENT_ID ||
       config.SYNTHETIC_STAFF_PROOF_SECRET
@@ -246,11 +251,7 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
     if (
       !url ||
       !config.DIAGNOSTICS_SERVICE_SECRET ||
-      url.username ||
-      url.password ||
-      url.search ||
-      url.hash ||
-      url.pathname !== "/" ||
+      !isOriginUrl(url) ||
       (url.protocol !== "https:" && !loopbackTestUrl(url.href))
     ) {
       throw new Error("Diagnostics requires a dedicated HTTPS Worker origin and service secret");
@@ -270,6 +271,9 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
   }
   if (config.ACCESS_TTL_SECONDS > config.REFRESH_TTL_SECONDS) {
     throw new Error("Invalid session lifetimes");
+  }
+  if (!config.API_PUBLIC_URL && !local) {
+    throw new Error("API_PUBLIC_URL is required outside local environments");
   }
   return { ...config, local, llm };
 }

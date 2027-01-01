@@ -6,6 +6,9 @@ import { RedactionModule } from "./redaction/redaction.module.js";
 import type { ApiClock, ApiConfiguration } from "./configuration.js";
 import { InfrastructureModule } from "./infrastructure.module.js";
 import { IdentityModule } from "./identity/identity.module.js";
+import { AccountDataModule } from "./account-data/account-data.module.js";
+import { BankHubModule } from "./bank-hub/bank-hub.module.js";
+import { SepayModule } from "./sepay/sepay.module.js";
 
 import type { SyntheticCleanup } from "./deletion/deletion-worker.js";
 import type { SyntheticAutomationModel } from "./automation/automation-model.js";
@@ -38,6 +41,9 @@ export class AppModule {
         InfrastructureModule.configure(config, clock),
         RedactionModule,
         IdentityModule.configure(cleanup, automationModel, config.llm),
+        AccountDataModule,
+        BankHubModule,
+        SepayModule,
       ],
       controllers: [AppController],
       providers: [AppService],

@@ -1,0 +1,445 @@
+[
+  {
+    "id": "createNativeEnumType.AccountDataType",
+    "label": "Create enum type \"AccountDataType\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "type",
+        "name": "AccountDataType"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create enum type \"AccountDataType\"",
+        "sql": "CREATE TYPE \"public\".\"AccountDataType\" AS ENUM ('work', 'inbox', 'chat', 'automation', 'memory', 'artifact')",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "table.AccountDataChange",
+    "label": "Create table \"AccountDataChange\"",
+    "summary": "Creates table \"AccountDataChange\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "AccountDataChange"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"AccountDataChange\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"AccountDataChange\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"AccountDataChange\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"AccountDataChange\"",
+        "sql": "CREATE TABLE \"public\".\"AccountDataChange\" (\n  \"accountId\" uuid NOT NULL,\n  \"changedAt\" timestamptz(3) NOT NULL,\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"deletedAt\" timestamptz(3),\n  \"kind\" \"AccountDataType\" NOT NULL,\n  \"payload\" jsonb NOT NULL,\n  \"recordId\" uuid NOT NULL,\n  \"revision\" int4 NOT NULL,\n  \"seq\" BIGSERIAL NOT NULL,\n  CONSTRAINT \"AccountDataChange_pkey\" PRIMARY KEY (\"seq\"),\n  CONSTRAINT \"account_data_change_revision_positive_011293d4\" CHECK (revision > 0)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"AccountDataChange\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": ["\"public\".\"AccountDataChange\"", "r", "p"],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"AccountDataChange\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.AccountRecord",
+    "label": "Create table \"AccountRecord\"",
+    "summary": "Creates table \"AccountRecord\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "AccountRecord"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"AccountRecord\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"AccountRecord\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"AccountRecord\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"AccountRecord\"",
+        "sql": "CREATE TABLE \"public\".\"AccountRecord\" (\n  \"accountId\" uuid NOT NULL,\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"deletedAt\" timestamptz(3),\n  \"id\" uuid NOT NULL,\n  \"kind\" \"AccountDataType\" NOT NULL,\n  \"payload\" jsonb NOT NULL,\n  \"revision\" int4 NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  CONSTRAINT \"AccountRecord_pkey\" PRIMARY KEY (\"id\"),\n  CONSTRAINT \"account_record_revision_positive_011293d4\" CHECK (revision > 0)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"AccountRecord\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": ["\"public\".\"AccountRecord\"", "r", "p"],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"AccountRecord\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "index.AccountDataChange.AccountDataChange_accountId_idx",
+    "label": "Create index \"AccountDataChange_accountId_idx\" on \"AccountDataChange\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "AccountDataChange_accountId_idx",
+        "table": "AccountDataChange"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"AccountDataChange_accountId_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"AccountDataChange_accountId_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"AccountDataChange_accountId_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"AccountDataChange_accountId_idx\"",
+        "sql": "CREATE INDEX \"AccountDataChange_accountId_idx\" ON \"public\".\"AccountDataChange\" (\"accountId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"AccountDataChange_accountId_idx\" exists on \"AccountDataChange\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"AccountDataChange_accountId_idx\"",
+          "i",
+          "I",
+          "\"public\".\"AccountDataChange\"",
+          "btree",
+          "[\"accountId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.AccountDataChange.AccountDataChange_accountId_kind_seq_idx",
+    "label": "Create index \"AccountDataChange_accountId_kind_seq_idx\" on \"AccountDataChange\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "AccountDataChange_accountId_kind_seq_idx",
+        "table": "AccountDataChange"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"AccountDataChange_accountId_kind_seq_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"AccountDataChange_accountId_kind_seq_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"AccountDataChange_accountId_kind_seq_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"AccountDataChange_accountId_kind_seq_idx\"",
+        "sql": "CREATE INDEX \"AccountDataChange_accountId_kind_seq_idx\" ON \"public\".\"AccountDataChange\" (\"accountId\", \"kind\", \"seq\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"AccountDataChange_accountId_kind_seq_idx\" exists on \"AccountDataChange\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"AccountDataChange_accountId_kind_seq_idx\"",
+          "i",
+          "I",
+          "\"public\".\"AccountDataChange\"",
+          "btree",
+          "[\"accountId\",\"kind\",\"seq\"]",
+          "[0,0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.AccountDataChange.AccountDataChange_accountId_seq_idx",
+    "label": "Create index \"AccountDataChange_accountId_seq_idx\" on \"AccountDataChange\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "AccountDataChange_accountId_seq_idx",
+        "table": "AccountDataChange"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"AccountDataChange_accountId_seq_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"AccountDataChange_accountId_seq_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"AccountDataChange_accountId_seq_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"AccountDataChange_accountId_seq_idx\"",
+        "sql": "CREATE INDEX \"AccountDataChange_accountId_seq_idx\" ON \"public\".\"AccountDataChange\" (\"accountId\", \"seq\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"AccountDataChange_accountId_seq_idx\" exists on \"AccountDataChange\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"AccountDataChange_accountId_seq_idx\"",
+          "i",
+          "I",
+          "\"public\".\"AccountDataChange\"",
+          "btree",
+          "[\"accountId\",\"seq\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.AccountRecord.AccountRecord_accountId_idx",
+    "label": "Create index \"AccountRecord_accountId_idx\" on \"AccountRecord\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "AccountRecord_accountId_idx",
+        "table": "AccountRecord"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"AccountRecord_accountId_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"AccountRecord_accountId_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"AccountRecord_accountId_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"AccountRecord_accountId_idx\"",
+        "sql": "CREATE INDEX \"AccountRecord_accountId_idx\" ON \"public\".\"AccountRecord\" (\"accountId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"AccountRecord_accountId_idx\" exists on \"AccountRecord\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"AccountRecord_accountId_idx\"",
+          "i",
+          "I",
+          "\"public\".\"AccountRecord\"",
+          "btree",
+          "[\"accountId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.AccountRecord.AccountRecord_accountId_kind_updatedAt_id_idx",
+    "label": "Create index \"AccountRecord_accountId_kind_updatedAt_id_idx\" on \"AccountRecord\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "AccountRecord_accountId_kind_updatedAt_id_idx",
+        "table": "AccountRecord"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"AccountRecord_accountId_kind_updatedAt_id_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"AccountRecord_accountId_kind_updatedAt_id_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"AccountRecord_accountId_kind_updatedAt_id_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"AccountRecord_accountId_kind_updatedAt_id_idx\"",
+        "sql": "CREATE INDEX \"AccountRecord_accountId_kind_updatedAt_id_idx\" ON \"public\".\"AccountRecord\" (\"accountId\", \"kind\", \"updatedAt\", \"id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"AccountRecord_accountId_kind_updatedAt_id_idx\" exists on \"AccountRecord\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"AccountRecord_accountId_kind_updatedAt_id_idx\"",
+          "i",
+          "I",
+          "\"public\".\"AccountRecord\"",
+          "btree",
+          "[\"accountId\",\"kind\",\"updatedAt\",\"id\"]",
+          "[0,0,0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.AccountDataChange.AccountDataChange_accountId_fkey",
+    "label": "Add foreign key \"AccountDataChange_accountId_fkey\" on \"AccountDataChange\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "AccountDataChange_accountId_fkey",
+        "table": "AccountDataChange"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"AccountDataChange_accountId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "AccountDataChange_accountId_fkey",
+          "public",
+          "\"public\".\"AccountDataChange\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"AccountDataChange_accountId_fkey\" on \"AccountDataChange\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"AccountDataChange_accountId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"AccountDataChange\"\nADD CONSTRAINT \"AccountDataChange_accountId_fkey\"\nFOREIGN KEY (\"accountId\")\nREFERENCES \"public\".\"AppAccount\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"AccountDataChange_accountId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "AccountDataChange_accountId_fkey",
+          "public",
+          "\"public\".\"AccountDataChange\"",
+          "f",
+          "[\"accountId\"]",
+          "\"public\".\"AppAccount\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.AccountRecord.AccountRecord_accountId_fkey",
+    "label": "Add foreign key \"AccountRecord_accountId_fkey\" on \"AccountRecord\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "AccountRecord_accountId_fkey",
+        "table": "AccountRecord"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"AccountRecord_accountId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": ["AccountRecord_accountId_fkey", "public", "\"public\".\"AccountRecord\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"AccountRecord_accountId_fkey\" on \"AccountRecord\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"AccountRecord_accountId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"AccountRecord\"\nADD CONSTRAINT \"AccountRecord_accountId_fkey\"\nFOREIGN KEY (\"accountId\")\nREFERENCES \"public\".\"AppAccount\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"AccountRecord_accountId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "AccountRecord_accountId_fkey",
+          "public",
+          "\"public\".\"AccountRecord\"",
+          "f",
+          "[\"accountId\"]",
+          "\"public\".\"AppAccount\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  }
+]

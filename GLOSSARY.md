@@ -258,9 +258,17 @@ _Avoid_: Sign-out, unlinking, deleting a Spending account
 A user's request for help with **App account deletion** after losing access to the **Original sign-in method**. The user opens it by proving control of a previously **Linked sign-in method**.
 _Avoid_: Deletion confirmation, account recovery
 
-**Tallylane-hosted sync**:
-An optional primary destination for synchronizing encrypted **App account** data through Tallylane infrastructure. The user explicitly enables it.
-_Avoid_: Sign-in method, backup, diagnostic telemetry
+**Server account data**:
+Account-scoped Work, Inbox, Chat, Automation, Memory, and Artifact records whose source of truth is the Tallylane server. The app requires network access to fetch and update them; a local **Server cache** is only a last-known, stale-marked view.
+_Avoid_: Offline account data, iCloud sync
+
+**Server cache**:
+A durable last-known local copy of Server account data and transaction data, cleared on invalidation and never treated as an offline source.
+_Avoid_: Offline mode, primary store
+
+**Tallylane-hosted sync** (historical):
+Earlier direction for optional client-encrypted sync through Tallylane infrastructure, superseded for account data by **Server account data**; not current product direction.
+_Avoid_: Current sync destination, backup, diagnostic telemetry
 
 ### Privacy and support
 
@@ -283,8 +291,24 @@ A user-initiated transfer of payment information to a supported financial app wh
 _Avoid_: Tallylane payment, automatic money transfer
 
 **Bank connection**:
-A direct data link to a **Spending account** provided through an official bank API or a licensed aggregator.
+A direct data link to a **Spending account** provided through an official bank API or a licensed aggregator under a contract Tallylane controls.
 _Avoid_: Notification capture, Shortcuts import, Connector
+
+**Bank Hub**:
+A modeled SePay partner flow, incoming-only and feature-flagged, that stays disabled and unverified until contract terms/coverage and legal/security review are verified. No per-bank incoming-only coverage is verified yet. It does not imply direct bank credentials or an enabled provider.
+_Avoid_: Direct bank connection, enabled provider, SePay webhook ingest
+
+**SePay webhook ingest**:
+An **Import source** where the user's own SePay account sends transaction webhooks to Tallylane server after the user configures SePay. Tallylane stores normalized evidence and never receives bank credentials.
+_Avoid_: Bank login, scraping, aggregator SDK
+
+**Bank reference**:
+The provider or bank's transaction reference identifier attached to a **Transaction** (for example SePay referenceCode/reference_number). It is used as the primary dedup key when normalized with bank/account context.
+_Avoid_: Description, memo, internal row id
+
+**Bank code alias**:
+A normalized mapping from a bank name, short name, BIN, or provider gateway label to one canonical bank identity used for dedup and display.
+_Avoid_: Free-form bank name match
 
 **Connector**:
 A user-authorized link between Tallylane and an external service or MCP server, used only within the scope the user approves.

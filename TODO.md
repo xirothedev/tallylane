@@ -14,6 +14,28 @@ For the release sequence, current iOS gates, and handoffs for NestJS, Admin, and
 
 The iPhone/iPad UI approval gate does not by itself validate Foundation Models, Shortcuts triggers, iCloud, or background runtime on real hardware.
 
+## 0. SePay ingest (ADR 0025)
+
+- [x] Record ADR 0025 and align COMPLIANCE/PRODUCT/README/GLOSSARY for user-owned SePay webhook ingest.
+- [x] Add server-side SePay webhook normalize/dedup seam (bank alias + reference dedup) with tests.
+- [x] Persist SePay webhook events in Postgres (idempotent by provider transaction id / bank reference).
+- [x] Add authenticated client endpoint/feed for normalized transactions.
+- [x] Verify SePay Test Mode setup and simulated incoming transaction delivery to the local API (sandbox only, 2026-12-31); no Live/bank calls or real transfers.
+- [ ] Verify SePay webhook signature/secret scheme in production config (server-side only); Test Mode API-key delivery is verified locally, production deployment verification remains.
+- [x] Build iOS authenticated server client, durable GRDB Server cache, SePay connection UI (one-time URL + API key copy), server-sourced transaction list by source with possible-duplicate review, and Server account data sync status UI; simulator tests cover client/cache/model seams.
+- [ ] Complete owner UI review and real-device verification of SePay/transactions/sync screens; production SePay webhook secret/signature verification remains deployment-specific.
+- [x] Model Bank Hub behind default-off `BANK_HUB_ENABLED` with authenticated status route returning incoming-only/unverified state and no provider calls.
+- [ ] Verify Bank Hub "incoming only" banks (none verified yet; public documentation candidates are listed in [docs/bank-verification/README.md](docs/bank-verification/README.md), but not contract/coverage verification), partner terms, contract/pricing, retention, and legal/security review before support; keep disabled until then.
+
+## 0b. Server account data (ADR 0026)
+
+- [x] Add server-scoped Work/Inbox/Chat/Automation/Memory/Artifact records with optimistic revisions, tombstones, replayable change feed, account lock, and account-deletion cascade.
+- [x] Add contracts, Prisma migration, authenticated routes (`/v1/me/account-data`, `/v1/me/account-data/changes`, `/v1/me/account-data/:kind/:id`), and HTTP integration tests.
+- [x] Add iOS account-data API client, durable GRDB Server cache with persisted stale marking, revision/tombstone handling, and invalidation, feed replay model, and Sync UI.
+- [x] Supersede/deprecate earlier iCloud/hosted-encrypted sync direction (ADR 0016) and update PRODUCT/ARCHITECTURE/COMPLIANCE/GLOSSARY/README/plan docs.
+- [ ] Wire remaining Work/Inbox/Chat/Automation/Memory/Artifact prototype surfaces to Server account data and verify end-to-end UI with real sign-in auth.
+- [ ] Verify production auth/session transport, cache/DB protection, deletion/backup/retention, and legal/privacy gates before real user data; keep AI on-device.
+
 ## 1. Platform verification and scaffolding
 
 - [ ] Record Xcode, Swift, SDK and device versions. The scaffold uses iOS/iPadOS 27. Verify the owner's updated iPhone target of iOS 18 or later and capture with MB Bank SMS alerts disabled. [Compatibility plan](docs/plans/ios-18-compatibility.md)
@@ -58,9 +80,9 @@ Deferred by the owner until Apple Developer Program registration is complete. Ev
 
 ## 4. Sync, privacy, and beta
 
-- [ ] Evaluate Apple/Google identity linking, an owner-selected primary storage provider, a default-sync design, and a separate opt-in backup; do not select a backend or transmit data before required approvals.
-- [ ] Design and test synced Automation definitions with one designated execution device, no automatic failover, and review of uncertain outcomes.
-- [ ] Define Chat and memory sync, local-only original images, account switching, consent, deletion and conflict handling; do not claim pending changes were delivered before confirmation.
+- [ ] Evaluate Apple/Google identity linking for the Tallylane account; earlier iCloud/Google Drive/hosted-encrypted sync provider selection is deprecated (ADR 0026). Do not enable production transmission before required approvals.
+- [ ] Design and test server-owned Automation definitions with one designated execution device, no automatic failover, and review of uncertain outcomes.
+- [ ] Define full Chat and memory Server account data surfaces, local-only original images, account switching, consent, deletion, and conflict handling; do not claim offline operation or pending delivery before confirmation.
 - [ ] Test local/provider/backup and derived-data deletion; check encryption and key-recovery wording against the actual configuration.
 - [ ] Complete the manifest, privacy label worksheet, and usage descriptions from actual code.
 - [ ] Review Vietnamese legal requirements, AI labels, advice boundaries, the publishing entity, and App Review before beta.

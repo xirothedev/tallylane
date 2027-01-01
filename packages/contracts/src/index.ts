@@ -10,6 +10,15 @@ export const API_ROUTES = {
   syncFeed: "/v1/me/sync/changes",
   syncRecord: "/v1/me/sync/records/:kind/:id",
   syncVersion: "/v1/me/sync/versions/:id",
+  sepayConnections: "/v1/me/sepay/connections",
+  sepayConnection: "/v1/me/sepay/connections/:id",
+  sepayConnectionRotate: "/v1/me/sepay/connections/:id/rotate",
+  sepayWebhook: "/v1/webhooks/sepay/:token",
+  transactionsFeed: "/v1/me/transactions",
+  accountData: "/v1/me/account-data",
+  accountDataFeed: "/v1/me/account-data/changes",
+  accountDataRecord: "/v1/me/account-data/:kind/:id",
+  bankHubStatus: "/v1/me/bank-hub/status",
   adminAuditEvents: "/v1/admin/audit-events",
   adminServiceStatus: "/v1/admin/service-status",
   adminIncidents: "/v1/admin/incidents",
@@ -228,4 +237,7 @@ export * from "./diagnostics.js";
 export * from "./operations.js";
 export * from "./hosted-sync.js";
 export * from "./cloud-automation.js";
+export * from "./sepay.js";
+export * from "./account-data.js";
+export * from "./bank-hub.js";
 export * from "./connectors.js";

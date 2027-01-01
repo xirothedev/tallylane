@@ -1,5 +1,7 @@
 # Store personal work and documents locally
 
+> **Status update (2026-12-30, [ADR 0026](0026-server-first-account-data-and-bank-hub.md)):** account-scoped Work, Inbox, Chat, Automation, Memory, and Artifact records now follow **Server account data** (network required, **Server cache** only). The local-only persistence scope below is historical for synced account data; deliberately kept local attachment copies and the synthetic local ledger remain separate.
+
 Accepted 2026-12-14. Keep Tasks, Projects, Documents, links, and deliberately imported attachments in an app-owned local store. Reuse the app's pinned GRDB dependency for transactional writes and migrations. Store attachment bytes beside document metadata in the same database transaction. A failed import or delete rolls back both sides. Keep this database separate from the synthetic financial ledger. Documents may contain sensitive material even when the rest of the app displays sample data.
 
 A Task can belong to one personal Project and can be assigned to the profile owner or left unassigned. A Document belongs to My Documents or one Project. Links use the Document's stable identity. Unlinking preserves the Document. Deleting a Document removes its content and attachment bytes from the active store, and surviving references show that the Document is unavailable. Deleting a Project moves Documents to My Documents and keeps its Tasks. The app exposes explicit local deletion of personal work and documents.

@@ -52,7 +52,7 @@ struct SettingsView: View {
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: offline)
         .modifier(SettingsRowInsets())
         settingsRow("navigation.sync", symbol: AppDestination.sync.symbol) {
-          Text("settings.sync.local").modifier(CompactRowText())
+          Text("settings.sync.server").modifier(CompactRowText())
         }
         .accessibilityIdentifier("settings.sync")
         .modifier(SettingsRowInsets())
@@ -103,6 +103,15 @@ struct SettingsView: View {
           }
         }
         .accessibilityIdentifier("settings.cloud")
+        .modifier(SettingsRowInsets())
+        NavigationLink {
+          SepaySettingsView()
+        } label: {
+          settingsRow("settings.sepay.title", symbol: "building.columns", showsDisclosure: true) {
+            EmptyView()
+          }
+        }
+        .accessibilityIdentifier("settings.sepay")
         .modifier(SettingsRowInsets())
         NavigationLink {
           ConnectorLibraryView(mode: .connectors, showsClose: false)
