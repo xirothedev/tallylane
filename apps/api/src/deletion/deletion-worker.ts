@@ -152,12 +152,19 @@ export class DeletionWorker implements OnApplicationBootstrap, BeforeApplication
         ]);
       }
       if (step.kind !== "account_data") {
+        const deadline = AbortSignal.timeout(cleanupDeadline);
         const request = await this.database.orm.public.DeletionRequest.select("accountId")
           .where({ id: step.requestId })
           .first();
         if (request === null) throw new Error("Record not found");
-        if (step.kind === "provider_access") await this.connectors.forget(request.accountId);
-        else await this.hostedSync.purge(request.accountId, AbortSignal.timeout(cleanupDeadline));
+        if (step.kind === "provider_access") {
+          await Promise.race([
+            this.connectors.forget(request.accountId),
+            new Promise<never>((_resolve, reject) => {
+              deadline.addEventListener("abort", () => reject(deadline.reason), { once: true });
+            }),
+          ]);
+        } else await this.hostedSync.purge(request.accountId, deadline);
       }
       await this.finish(step, leaseToken);
     } catch {

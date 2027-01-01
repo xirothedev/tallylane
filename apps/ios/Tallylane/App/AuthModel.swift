@@ -48,6 +48,8 @@ import UIKit
     isSigningIn = true
     failure = nil
     defer { isSigningIn = false }
+    // A deleted account's leftovers must be gone before another account starts.
+    await resumeDeletion()
     let api = IdentityAPI(baseURL: baseURL)
     do {
       let challenge = try await api.googleChallenge()
