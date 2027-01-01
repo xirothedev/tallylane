@@ -1,5 +1,11 @@
 import Foundation
 
+/// What to do once storage has answered a write.
+struct PersonalWriteEffects {
+  var stored: (@MainActor () -> Void)?
+  var refused: (@MainActor () -> Void)?
+}
+
 extension PrototypeStore {
   /// Projects.
   public var projects: [PersonalProject] { personalWork.projects }
@@ -161,8 +167,19 @@ extension PrototypeStore {
   /// Clear Personal Work.
   @discardableResult
   public func clearPersonalWork() async -> Bool {
+    // What survives is read after the queued writes, or a write finishing now would be undone.
+    while let queued = personalCommit {
+      await queued.value
+      if queued == personalCommit { break }
+    }
     let attachmentIDs = personalWork.documents.flatMap(\.attachments).map(\.id)
-    guard await updatePersonalFiles(.init(), removing: Set(attachmentIDs)) else { return false }
+    // This clears what the confirmation names; Automations are deleted on their own pages.
+    var cleared = PersonalWorkSnapshot()
+    cleared.savedAutomations = personalWork.savedAutomations
+    cleared.removedFixtureTaskIDs = personalWork.removedFixtureTaskIDs.filter { id in
+      PrototypeFixtures.work.contains { $0.id == id && $0.section == .automations }
+    }
+    guard await updatePersonalFiles(cleared, removing: Set(attachmentIDs)) else { return false }
     let fixtureTasks = PrototypeFixtures.work.filter { $0.section == .tasks }
     work.removeAll { $0.section == .tasks }
     if scenario == .samples { work.append(contentsOf: fixtureTasks) }
@@ -202,19 +219,20 @@ extension PrototypeStore {
   @discardableResult
   func updatePersonalWork(
     _ snapshot: PersonalWorkSnapshot, importing attachments: [DocumentAttachmentInput] = [],
-    removing attachmentIDs: Set<UUID> = []
+    removing attachmentIDs: Set<UUID> = [], effects: PersonalWriteEffects = .init()
   ) -> Bool {
     guard !personalWorkUnavailable, !personalWorkLoading, !personalWritePending else {
       return personalWorkFailure()
     }
     var next = snapshot
     next.revision = UUID()
-    if let personalPersistence {
+    if personalPersistence != nil {
       // Show the change at once; a failed write restores what storage holds.
       enqueue(
         next, replacing: personalWork, importing: attachments, removing: attachmentIDs,
-        in: personalPersistence)
+        effects: effects)
     } else {
+      effects.stored?()
       for attachment in attachments {
         transientAttachments[attachment.metadata.id] = attachment.bytes
       }
@@ -227,18 +245,26 @@ extension PrototypeStore {
   private func enqueue(
     _ next: PersonalWorkSnapshot, replacing previous: PersonalWorkSnapshot,
     importing attachments: [DocumentAttachmentInput], removing attachmentIDs: Set<UUID>,
-    in persistence: any PersonalWorkPersistence
+    effects: PersonalWriteEffects
   ) {
+    guard let persistence = personalPersistence else { return }
     let earlier = personalCommit
     let generation = personalGeneration
     personalCommit = Task {
       await earlier?.value
-      guard generation == personalGeneration else { return }
+      // A write queued behind a refused one is dropped, so its side effects are undone too.
+      guard generation == personalGeneration else {
+        effects.refused?()
+        return
+      }
       do {
         try await persistence.commit(
           next, replacing: previous, importing: attachments, removing: attachmentIDs)
+        effects.stored?()
       } catch {
+        effects.refused?()
         await restorePersonalWork(after: error)
+        refusedWrites += 1
       }
     }
   }
@@ -293,27 +319,27 @@ extension PrototypeStore {
     for index in latest.documents.indices {
       latest.documents[index].normalizeArtifactContent()
     }
-    let replacedTaskIDs = Set(personalWork.tasks.map(\.id) + latest.tasks.map(\.id))
+    let previous = personalWork.tasks + personalWork.automations
+    let stored = latest.tasks + latest.automations
+    let replacedIDs = Set((previous + stored).map(\.id))
     work.removeAll {
-      replacedTaskIDs.contains($0.id) || latest.removedFixtureTaskIDs.contains($0.id)
+      replacedIDs.contains($0.id) || latest.removedFixtureTaskIDs.contains($0.id)
     }
     if scenario == .samples {
       let restoredFixtures = PrototypeFixtures.work.filter { fixture in
-        fixture.section == .tasks && !latest.removedFixtureTaskIDs.contains(fixture.id)
-          && !latest.tasks.contains { $0.id == fixture.id }
+        [.tasks, .automations].contains(fixture.section)
+          && !latest.removedFixtureTaskIDs.contains(fixture.id)
+          && !stored.contains { $0.id == fixture.id }
           && !work.contains { $0.id == fixture.id }
       }
       work.append(contentsOf: restoredFixtures)
     }
-    work.insert(contentsOf: latest.tasks, at: 0)
+    work.insert(contentsOf: stored, at: 0)
     personalWork = latest
     for index in inbox.indices {
-      if let task = latest.tasks.first(where: { $0.originInboxID == inbox[index].id }) {
-        inbox[index].workID = task.id
-      } else if let workID = inbox[index].workID, item(workID) == nil {
-        inbox[index].workID = nil
-      }
+      if let workID = inbox[index].workID, item(workID) == nil { inbox[index].workID = nil }
     }
+    linkInboxToStoredWork()
   }
 
   @discardableResult

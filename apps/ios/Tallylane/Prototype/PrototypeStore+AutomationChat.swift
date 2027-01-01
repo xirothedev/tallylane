@@ -53,12 +53,19 @@ extension PrototypeStore {
       work[index].section == .automations
     else { return false }
     let item = work[index]
+    // The conversation goes only once the server has accepted the deletion.
+    let discardConversation: @MainActor () -> Void = {
+      self.automationChats[id] = nil
+      self.automationThreadCompletions[id] = nil
+      self.removeThreads(ownedBy: .automation(id))
+    }
+    guard
+      removeAutomation(
+        id, onStored: discardConversation, onRefused: { self.deletedAutomations[id] = nil })
+    else { return false }
     deletedAutomations[id] = AutomationReference(
       id: id, titleKey: item.titleKey, customTitle: item.customTitle, deletedAt: time)
     work.remove(at: index)
-    automationChats[id] = nil
-    automationThreadCompletions[id] = nil
-    removeThreads(ownedBy: .automation(id))
     return true
   }
 

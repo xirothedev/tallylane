@@ -256,6 +256,11 @@ extension DraftEditor {
         item.id, title: title, configuration: configuration, sourceIDs: sources.sorted()
       )
     else {
+      if store.feedbackKey?.hasPrefix("personal.error.") == true {
+        storageFailure = store.personalWorkFailureMessage
+        PrototypeHaptics.error()
+        return
+      }
       invalid = true
       validationFocused = true
       PrototypeHaptics.error()

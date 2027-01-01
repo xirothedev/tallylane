@@ -89,6 +89,8 @@ public final class PrototypeStore {
   @ObservationIgnored var personalGeneration = 0
   /// True while storage has not answered yet; writes are refused so nothing is overwritten.
   public private(set) var personalWorkLoading = false
+  /// Counts queued writes that storage refused after the screen had already changed.
+  public internal(set) var refusedWrites = 0
   /// True when personal-work storage could not be opened or written.
   public internal(set) var personalWorkUnavailable = false
 
@@ -253,15 +255,12 @@ public final class PrototypeStore {
     work.removeAll { fixture in
       personalWork.removedFixtureTaskIDs.contains(fixture.id)
         || personalWork.tasks.contains { $0.id == fixture.id }
+        || personalWork.automations.contains { $0.id == fixture.id }
     }
-    work.insert(contentsOf: personalWork.tasks, at: 0)
+    work.insert(contentsOf: personalWork.tasks + personalWork.automations, at: 0)
     inbox = scenario == .samples ? PrototypeFixtures.inbox(now: Date()) : []
     for index in inbox.indices {
-      if let task = personalWork.tasks.first(where: { $0.originInboxID == inbox[index].id }) {
-        inbox[index].workID = task.id
-      } else if let workID = inbox[index].workID,
-        personalWork.removedFixtureTaskIDs.contains(workID)
-      {
+      if let workID = inbox[index].workID, personalWork.removedFixtureTaskIDs.contains(workID) {
         inbox[index].workID = nil
       }
     }
@@ -284,6 +283,7 @@ public final class PrototypeStore {
     visits.clearUnfinished()
     deletedAutomations = [:]
     feedbackKey = nil
+    linkInboxToStoredWork()
   }
 
 }

@@ -80,6 +80,128 @@
       }
     }
 
+    func testAutomationsAreReadBackFromTheServer() async throws {
+      let server = FakeAccountServer()
+      let store = makeStore(server)
+      await store.loadPersonalWork()
+      let id = try XCTUnwrap(
+        store.appendAutomationDraft(title: "Weekly look", instructions: "Summarize the week"))
+      let proposal = try XCTUnwrap(store.draftFromInbox("spending-finding"))
+      XCTAssertTrue(store.deleteAutomation(id: "subscriptions"))
+      await store.flushPersonalWork()
+
+      let other = makeStore(server)
+      await other.loadPersonalWork()
+
+      XCTAssertEqual(other.item(id)?.customTitle, "Weekly look")
+      XCTAssertEqual(other.item(id)?.status, .draft)
+      XCTAssertEqual(other.item(proposal)?.originInboxID, "spending-finding")
+      XCTAssertEqual(other.inboxItem("spending-finding")?.workID, proposal)
+      XCTAssertEqual(other.inboxItem("spending-finding")?.outcome, .accepted)
+      XCTAssertNil(other.item("subscriptions"))
+
+      XCTAssertTrue(other.deleteAutomation(id: id))
+      await other.flushPersonalWork()
+      let third = makeStore(server)
+      await third.loadPersonalWork()
+      XCTAssertNil(third.item(id))
+    }
+
+    func testApprovalAndPauseAreReadBackFromTheServer() async throws {
+      let server = FakeAccountServer()
+      let store = makeStore(server)
+      await store.loadPersonalWork()
+      store.approve("rent-draft")
+      store.togglePause("weekly-check")
+      await store.flushPersonalWork()
+
+      let other = makeStore(server)
+      await other.loadPersonalWork()
+
+      XCTAssertEqual(other.item("rent-draft")?.status, .approvedDemo)
+      XCTAssertEqual(other.item("weekly-check")?.status, .paused)
+      XCTAssertEqual(other.inboxItem("rent-proposal")?.outcome, .accepted)
+    }
+
+    func testRefusedWritesLeaveInboxChatAndSamplesAsTheyWere() async throws {
+      let server = FakeAccountServer()
+      let store = makeStore(server)
+      await store.loadPersonalWork()
+      server.rejectWrites = true
+
+      XCTAssertTrue(store.deleteAutomation(id: "subscriptions"))
+      await store.flushPersonalWork()
+      XCTAssertNotNil(store.item("subscriptions"))
+      XCTAssertNil(store.automationReference(id: "subscriptions"))
+      XCTAssertEqual(store.refusedWrites, 1)
+
+      XCTAssertNotNil(store.draftFromInbox("spending-finding"))
+      await store.flushPersonalWork()
+      XCTAssertEqual(store.inboxItem("spending-finding")?.outcome, .pending)
+
+      store.approve("rent-draft")
+      await store.flushPersonalWork()
+      XCTAssertEqual(store.inboxItem("rent-proposal")?.outcome, .pending)
+
+      let id = try XCTUnwrap(store.appendAutomationDraft(title: "Refused", instructions: "Never"))
+      await store.flushPersonalWork()
+      XCTAssertNil(store.item(id))
+      XCTAssertFalse(
+        store.messages.contains {
+          if case .automationDraft(id) = $0.content { true } else { false }
+        })
+    }
+
+    func testDeleteAllKeepsAutomationsStillBeingWritten() async throws {
+      let server = FakeAccountServer()
+      let store = makeStore(server)
+      await store.loadPersonalWork()
+      XCTAssertTrue(store.saveProject(PersonalProject(title: "Goes")))
+      let id = try XCTUnwrap(store.appendAutomationDraft(title: "Stays", instructions: "Keep"))
+      XCTAssertTrue(store.deleteAutomation(id: "subscriptions"))
+
+      let cleared = await store.clearPersonalWork()
+      XCTAssertTrue(cleared)
+
+      let other = makeStore(server)
+      await other.loadPersonalWork()
+      XCTAssertEqual(other.item(id)?.customTitle, "Stays")
+      XCTAssertNil(other.item("subscriptions"))
+      XCTAssertTrue(other.projects.isEmpty)
+    }
+
+    /// The app empties the workspace when a server is configured, so no sample reaches an account.
+    func testConnectedWorkspaceStoresOnlyWhatTheUserCreated() async throws {
+      let server = FakeAccountServer()
+      let store = makeStore(server)
+      store.load(.empty)
+      await store.loadPersonalWork()
+      XCTAssertTrue(store.work.isEmpty)
+      let id = try XCTUnwrap(
+        store.appendAutomationDraft(title: "Weekly look", instructions: "Summarize the week"))
+      await store.flushPersonalWork()
+
+      let other = makeStore(server)
+      other.load(.empty)
+      await other.loadPersonalWork()
+
+      XCTAssertEqual(other.work.map(\.id), [id])
+      XCTAssertEqual(server.records.count, 1)
+    }
+
+    func testRejectedAutomationWriteRestoresTheSample() async throws {
+      let server = FakeAccountServer()
+      let store = makeStore(server)
+      await store.loadPersonalWork()
+      let before = try XCTUnwrap(store.item("rent-draft"))
+      server.rejectWrites = true
+
+      XCTAssertTrue(store.editDraft("rent-draft", title: "Changed", schedule: "Monday"))
+      await store.flushPersonalWork()
+
+      XCTAssertEqual(store.item("rent-draft"), before)
+    }
+
     func testRejectedWriteRestoresWhatTheServerHolds() async throws {
       let server = FakeAccountServer()
       let store = makeStore(server)

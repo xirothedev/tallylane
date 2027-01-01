@@ -45,6 +45,11 @@ extension View {
     }
   }
 
+  /// Reports a write refused after its view had already shown success.
+  func refusedWriteAlert(_ store: PrototypeStore) -> some View {
+    modifier(RefusedWriteAlert(store: store))
+  }
+
   func composerSheetPresentation() -> some View {
     modifier(ComposerSheetPresentation())
   }
@@ -214,5 +219,16 @@ private struct SheetDismissObserver: UIViewControllerRepresentable {
     func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
       upstream?.presentationControllerDidDismiss?(presentationController)
     }
+  }
+}
+
+private struct RefusedWriteAlert: ViewModifier {
+  let store: PrototypeStore
+  @State private var message: String?
+
+  func body(content: Content) -> some View {
+    content
+      .onChange(of: store.refusedWrites) { _, _ in message = store.personalWorkFailureMessage }
+      .personalWorkFailureAlert($message)
   }
 }
