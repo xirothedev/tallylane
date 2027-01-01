@@ -21,7 +21,7 @@ struct BoundThreadList: View {
             if width == .compact {
               presentedThreadID = thread.id
             } else {
-              detailChat.wrappedValue = .thread(thread.id)
+              detailChat?.wrappedValue = .thread(thread.id)
             }
           } label: {
             HStack(spacing: 8) {

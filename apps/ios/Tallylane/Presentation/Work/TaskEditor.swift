@@ -125,7 +125,7 @@ struct TaskEditor: View {
         if field == .title || field == .note {
           ComposerToolStrip {
             Button("composer.keyboard.hide", systemImage: "keyboard.chevron.compact.down") {
-              field = nil
+              resignKeyboard()
             }
             .labelStyle(.iconOnly)
             Menu {

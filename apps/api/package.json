@@ -10,6 +10,7 @@
     "openapi": "bun dist/openapi.js",
     "lint": "eslint .",
     "eval:automation": "bun eval/run-automation.ts",
+    "seed:dev": "bun scripts/seed-dev.ts",
     "typecheck": "tsc --noEmit",
     "test": "bun --bun vitest run",
     "db:emit": "bunx --bun prisma contract emit",

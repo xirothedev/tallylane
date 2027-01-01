@@ -17,6 +17,20 @@ import { ServingState } from "../http/serving-state.js";
 import { IdentityService, type SessionPrincipal } from "./identity.service.js";
 import { StaffSessions, type StaffPrincipal } from "../staff/staff-sessions.js";
 
+const QUERY_ALLOWED_ROUTES = new Set<string>([
+  API_ROUTES.staffGoogleCallback,
+  API_ROUTES.connectorGoogleCallback,
+  API_ROUTES.diagnosticsAggregates,
+  API_ROUTES.staffSupportQueue,
+  API_ROUTES.adminIncidents,
+  API_ROUTES.adminAuditEvents,
+  API_ROUTES.syncFeed,
+  API_ROUTES.transactionsFeed,
+  API_ROUTES.accountData,
+  API_ROUTES.accountDataFeed,
+  API_ROUTES.manualTransactions,
+]);
+
 const anonymous = Symbol("anonymous");
 export const Anonymous = () => SetMetadata(anonymous, true);
 const staffOnly = Symbol("staffOnly");
@@ -68,16 +82,7 @@ export class AccessGuard implements CanActivate {
       const mime = request.headers["content-type"]?.split(";", 1)[0]?.trim().toLowerCase();
       if (mime !== "application/json") throw new ApiError("UNSUPPORTED_MEDIA_TYPE");
     }
-    if (
-      path !== API_ROUTES.staffGoogleCallback &&
-      path !== API_ROUTES.connectorGoogleCallback &&
-      path !== API_ROUTES.diagnosticsAggregates &&
-      path !== API_ROUTES.staffSupportQueue &&
-      path !== API_ROUTES.adminIncidents &&
-      path !== API_ROUTES.adminAuditEvents &&
-      path !== API_ROUTES.syncFeed &&
-      new URLSearchParams(query).size > 0
-    ) {
+    if (!QUERY_ALLOWED_ROUTES.has(path ?? "") && new URLSearchParams(query).size > 0) {
       throw new ApiError("INVALID_REQUEST");
     }
     const staff = this.reflector.getAllAndOverride<{ permission?: StaffPermission }>(staffOnly, [

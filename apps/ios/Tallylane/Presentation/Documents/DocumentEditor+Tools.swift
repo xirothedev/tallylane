@@ -34,14 +34,14 @@ extension DocumentEditor {
         showingPreview ? "document.edit" : "document.preview",
         systemImage: showingPreview ? "pencil" : "eye"
       ) {
-        editingBody = false
+        resignKeyboard()
         showingPreview.toggle()
         PrototypeHaptics.selection()
       }
       .accessibilityIdentifier("document.editor.preview")
       if editingBody {
         Button("composer.keyboard.hide", systemImage: "keyboard.chevron.compact.down") {
-          editingBody = false
+          resignKeyboard()
         }
       }
     }
@@ -107,6 +107,7 @@ extension DocumentEditor {
 
   func commit() {
     guard !saving && !openingFiles else { return }
+    resignKeyboard()
     editingBody = false
     saving = true
     var content = draft

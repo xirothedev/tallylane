@@ -32,6 +32,7 @@ struct DocumentsView: View {
                     .modifier(CompactRowText())
                 }
               }
+              .modifier(GroupedRowInsets())
               .accessibilityIdentifier("project.row.\(project.id)")
             }
           }
@@ -54,6 +55,7 @@ struct DocumentsView: View {
                     .foregroundStyle(PrototypeTheme.secondaryText)
                 }
               }
+              .modifier(GroupedRowInsets())
               .accessibilityIdentifier("document.row.\(document.id)")
             }
           }
@@ -65,10 +67,9 @@ struct DocumentsView: View {
         }
       }
     }
-    .listStyle(.insetGrouped)
-    .scrollContentBackground(.hidden)
+    .groupedListStyle()
     .navigationLinkIndicatorVisibility(.hidden)
-    .modifier(MainPageStyle(title: "navigation.documents"))
+    .modifier(MainPageStyle(title: "navigation.documents", opensFromPage: true))
     .searchable(
       text: $query, placement: .navigationBarDrawer(displayMode: .always),
       prompt: "document.search"
@@ -192,6 +193,7 @@ struct ProjectDetail: View {
             } label: {
               WorkRow(item: item, showsDisclosure: true)
             }
+            .modifier(GroupedRowInsets())
           }
           Button("dock.task.create", systemImage: "plus") { creatingTask = true }
         }
@@ -209,11 +211,13 @@ struct ProjectDetail: View {
                   .modifier(CompactRowText(lines: 2))
               }
             }
+            .modifier(GroupedRowInsets())
           }
           Button("document.create", systemImage: "plus") { editor = .init(projectID: id) }
             .accessibilityIdentifier("project.document.create")
         }
       }
+      .groupedListStyle()
       .navigationLinkIndicatorVisibility(.hidden)
       .modifier(CompactDockClearance())
       .navigationTitle(project.title)

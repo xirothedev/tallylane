@@ -142,9 +142,11 @@ extension AutomationRuntime {
     definitionsByID[definition.id] = definition
   }
 
+  /// Occurrences that never ran do not use up the daily limit.
   func runsCreated(today now: Date) -> Int {
     runs.filter {
-      $0.status != .missed && calendar.isDate($0.createdAt, inSameDayAs: now)
+      ![.missed, .skipped].contains($0.status)
+        && calendar.isDate($0.createdAt, inSameDayAs: now)
     }.count
   }
 
@@ -203,12 +205,13 @@ extension AutomationRuntime {
     now: Date
   ) -> AutomationRun? {
     if let index = runs.lastIndex(where: { $0.automationID == definition.id }),
-      runs[index].status == .missed,
+      [.missed, .skipped].contains(runs[index].status),
       runs[index].reason == reason,
       let previousEnd = runs[index].missedUntil ?? Optional(runs[index].scheduledFor),
       (try? definition.schedule.nextOccurrence(after: previousEnd)) == range.first
     {
-      runs[index].missedCount += range.count
+      // A single skipped run carries no count of its own.
+      runs[index].missedCount = max(runs[index].missedCount, 1) + range.count
       runs[index].missedUntil = range.until
       runs[index].missedCountTruncated = runs[index].missedCountTruncated || range.truncated
       return runs[index]

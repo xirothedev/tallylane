@@ -101,15 +101,25 @@ export class DeterministicDetector {
     return sum % 10 === 0;
   }
 
+  /**
+   * Joins overlapping spans into one that covers them all, so no part of either stays visible.
+   * The label comes from a pattern over the model, then from the higher priority.
+   */
   static resolveOverlaps(spans: DetectedSpan[]): DetectedSpan[] {
-    const sorted = [...spans].sort((a, b) =>
-      a.start !== b.start ? a.start - b.start : PRIORITY[b.label] - PRIORITY[a.label],
-    );
+    const rank = (span: DetectedSpan) =>
+      PRIORITY[span.label] + (span.source === "deterministic" ? 1_000 : 0);
+    const sorted = [...spans].sort((a, b) => a.start - b.start || rank(b) - rank(a));
     const accepted: DetectedSpan[] = [];
     for (const span of sorted) {
       const last = accepted.at(-1);
       if (last && span.start < last.end) {
-        if (PRIORITY[span.label] > PRIORITY[last.label]) accepted[accepted.length - 1] = span;
+        const { label, source } = rank(span) > rank(last) ? span : last;
+        accepted[accepted.length - 1] = {
+          start: last.start,
+          end: Math.max(last.end, span.end),
+          label,
+          source,
+        };
       } else {
         accepted.push(span);
       }

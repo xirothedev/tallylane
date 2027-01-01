@@ -174,7 +174,7 @@
           amountConfirmed: true, directionConfirmed: true, meaningConfirmed: true,
           category: nil, categoryConfirmed: false, accountID: nil, accountConfirmed: false,
           sourceID: nil, sourceConfirmed: false, occurredAt: period.asOf)
-        let snapshot = LedgerRepository.SyntheticForecastLedgerSnapshot(
+        let snapshot = SyntheticForecast.LedgerSnapshot(
           states: [payment: .current], currentValues: [payment: record])
         let actual = SyntheticForecast.Actual(
           id: payment.id,
@@ -183,7 +183,7 @@
             direction: .outflow, meaning: .expense, amountConfirmed: true,
             directionConfirmed: true, meaningConfirmed: true),
           settledOccurrence: nil, sources: [payment])
-        let inputs = LedgerRepository.SyntheticForecastLedgerInputs(
+        let inputs = SyntheticForecast.LedgerInputs(
           period: period, snapshot: snapshot, actual: [actual], unavailableSources: [],
           futureDatedSources: [])
         let occurrence = UUID()

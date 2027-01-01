@@ -11,10 +11,10 @@ extension Issue16AcceptanceTests {
     XCUIDevice.shared.orientation = .portrait
     let app = launch()
     app.buttons["navigation.inbox"].tap()
-    let row = element("inbox.row.task-check", in: app)
+    let row = element("inbox.row.suggestion-cash", in: app)
     XCTAssertTrue(row.waitForExistence(timeout: 10))
     row.tap()
-    let detail = element("inbox.detail.task-check", in: app)
+    let detail = element("inbox.detail.suggestion-cash", in: app)
     XCTAssertTrue(detail.waitForExistence(timeout: 5))
     app.buttons["navigation.chat"].tap()
     XCTAssertTrue(element("chat.content", in: app).waitForExistence(timeout: 5))
@@ -30,6 +30,7 @@ extension Issue16AcceptanceTests {
     }
     XCUIDevice.shared.orientation = .portrait
     let app = launch()
+    app.openWork()
     let row = element("work.row.automations.rent-draft", in: app)
     XCTAssertTrue(row.waitForExistence(timeout: 10))
     row.tap()
@@ -50,10 +51,10 @@ extension Issue16AcceptanceTests {
     XCUIDevice.shared.orientation = .portrait
     let app = launch()
     app.buttons["navigation.inbox"].tap()
-    let row = element("inbox.row.task-check", in: app)
+    let row = element("inbox.row.suggestion-cash", in: app)
     XCTAssertTrue(row.waitForExistence(timeout: 10))
     row.tap()
-    let detail = element("inbox.detail.task-check", in: app)
+    let detail = element("inbox.detail.suggestion-cash", in: app)
     XCTAssertTrue(detail.waitForExistence(timeout: 5))
     let context = app.buttons["chat.context.inbox"]
     for _ in 0..<5 where !context.isHittable { detail.swipeUp() }
@@ -77,6 +78,7 @@ extension Issue16AcceptanceTests {
       "-prototype-appearance", "light",
     ]
     app.launch()
+    app.openWork()
     XCTAssertTrue(element("prototype.wideLayout", in: app).waitForExistence(timeout: 10))
     let chat = app.buttons["chat.open"]
     XCTAssertTrue(chat.waitForExistence(timeout: 5))
@@ -98,13 +100,13 @@ extension Issue16AcceptanceTests {
     app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
     app.launch()
     app.buttons["navigation.inbox"].tap()
-    let one = element("inbox.row.task-period", in: app)
-    let plural = element("inbox.row.task-draft", in: app)
+    let one = element("inbox.row.suggestion-cash", in: app)
+    let plural = element("inbox.row.suggestion-recurring", in: app)
     XCTAssertTrue(one.waitForExistence(timeout: 10))
     XCTAssertTrue(one.label.contains("1 day ago"), one.label)
     reveal(plural, in: app)
-    XCTAssertTrue(plural.label.contains("3 days ago"), plural.label)
-    XCTAssertTrue((one.value as? String ?? "").contains("Task in progress"))
+    XCTAssertTrue(plural.label.contains("4 days ago"), plural.label)
+    XCTAssertTrue((one.value as? String ?? "").contains("Unread"))
   }
 
   func testPhoneOwnerRefinementScreenshots() throws {
@@ -117,10 +119,13 @@ extension Issue16AcceptanceTests {
         "-prototype-appearance", appearance,
       ]
       app.launch()
+      XCTAssertTrue(element("overview.content", in: app).waitForExistence(timeout: 10))
+      capture(app, name: "phone-overview-\(appearance)")
+      app.openWork()
       XCTAssertTrue(element("work.content", in: app).waitForExistence(timeout: 10))
       capture(app, name: "phone-work-\(appearance)")
       app.buttons["navigation.inbox"].tap()
-      XCTAssertTrue(element("inbox.row.task-check", in: app).waitForExistence(timeout: 5))
+      XCTAssertTrue(element("inbox.row.suggestion-cash", in: app).waitForExistence(timeout: 5))
       capture(app, name: "phone-inbox-\(appearance)")
       app.openSearch()
       XCTAssertTrue(app.textFields["search.field"].waitForExistence(timeout: 5))

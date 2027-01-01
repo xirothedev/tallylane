@@ -2,11 +2,11 @@
 
 A personal finance assistant for iPhone and iPad: combines spending from multiple sources, analyzes it on device, and suggests tasks or automations supported by evidence. A Mac app is planned for a later milestone.
 
-**Status:** a SwiftUI scaffold builds and has navigation/localization smoke tests on iPhone and iPad simulators. The screens are placeholders, not the fixture prototype or complete financial features; no real-device tests have been run.
+**Status:** a SwiftUI scaffold builds and has navigation/localization smoke tests on iPhone and iPad simulators. The API and iOS domain seams include Server account data, SePay connection/transaction fetch, a durable GRDB Server cache, and modeled Bank Hub flag states with local API/simulator tests; most screens remain prototype placeholders and no real-device tests or real SePay/bank calls have been run.
 
 ## Direction
 
-Tallylane serves people who do not use MoMo, whose banks lack suitable analysis tools, or whose spending spans multiple accounts and sources. Users provide data manually, through shared screenshots, files, or Shortcuts. Chat handles requests and conversations; Inbox receives proactive information with sources; the Work (Công việc) view brings Tasks and Automations together.
+Tallylane serves people who do not use MoMo, whose banks lack suitable analysis tools, or whose spending spans multiple accounts and sources. The primary automated path is a user-owned SePay webhook (configured by the user in SePay) received by Tallylane server; users can also provide data manually, through shared screenshots, or files. Chat handles requests and conversations; Inbox receives proactive information with sources; the Work (Công việc) view brings Tasks and Automations together.
 
 Electricity bills, rent, and fee reminders are examples of automation content. The model can identify a need or receive a request through chat, create a draft, and send it to Inbox for user approval before activation.
 
@@ -33,7 +33,7 @@ Electricity bills, rent, and fee reminders are examples of automation content. T
 - Initial deployment target: iOS and iPadOS 27. macOS follows in a later milestone; its deployment target is not yet chosen.
 - Repository and issue tracker: [xirothedev/tallylane](https://github.com/xirothedev/tallylane), private.
 
-Financial processing and AI run on device. iCloud sync is opt-in and follows the core flow. V1 does not connect directly to banks, move money, use cloud LLMs, recommend financial products, or run remotely downloaded code. A verified, user-initiated handoff to a financial app may be offered without Tallylane performing the payment.
+Financial processing and AI run on device. The Tallylane server is the source of truth for account/transaction data; the app requires network access and keeps only a durable GRDB Server cache (no offline mode). The earlier iCloud sync direction is superseded ([ADR 0026](docs/adr/0026-server-first-account-data-and-bank-hub.md)); Bank Hub is modeled behind a default-off unverified flag. V1 does not connect directly to banks, move money, use cloud LLMs, recommend financial products, or run remotely downloaded code. A verified, user-initiated handoff to a financial app may be offered without Tallylane performing the payment.
 
 ## Sources and evidence levels
 
@@ -61,7 +61,7 @@ xcodebuild -project apps/ios/Tallylane.xcodeproj -scheme Tallylane \
   -jobs 1 -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO build
 ```
 
-Run tests sequentially on one installed simulator at a time; reuse the corresponding `DerivedData` when possible. Simulator builds do not require a signing team with the override shown. A physical device requires an appropriate signing configuration and remains unverified. See [device findings](docs/DEVICE-FINDINGS.md) for the observed scaffold results and [TODO.md](TODO.md) for remaining milestones.
+Run tests sequentially on one installed simulator at a time; reuse the corresponding `DerivedData` when possible. Simulator builds do not require a signing team with the override shown. A physical device requires an appropriate signing configuration and remains unverified. Debug builds configure authenticated Server calls with `TALLYLANE_SERVER_API_BASE_URL` (or `UserDefaults` key `serverAPI.baseURL`) and `TALLYLANE_SERVER_TEST_ACCESS_TOKEN`; legacy `TALLYLANE_API_BASE_URL`, `cloudAutomation.baseURL`, and `TALLYLANE_TEST_ACCESS_TOKEN` remain compatibility fallbacks. Release builds stay unconfigured until App sign-in ships. See [device findings](docs/DEVICE-FINDINGS.md) for the observed scaffold results and [TODO.md](TODO.md) for remaining milestones.
 
 ### Git hooks
 

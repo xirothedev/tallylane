@@ -4,36 +4,59 @@ import TallylanePrototype
 struct SearchView<Detail: View>: View {
   @Environment(\.locale) private var locale
   @Environment(PrototypeStore.self) private var store
-  @Environment(\.horizontalSizeClass) private var width
+  @Environment(SepayAccountModel.self) private var server
+  @State private var openedTransaction: SepayTransaction?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Binding var query: String
   @Binding var path: [PrototypeRoute]
   let focus: FocusState<Bool>.Binding
+  /// Leaves Search; nil where the sidebar does that.
+  var onExit: (() -> Void)?
+  /// Opens the Agent; nil where the sidebar does that.
+  var onOpenAgent: (() -> Void)?
   @ViewBuilder let detail: (PrototypeRoute) -> Detail
-  #if DEBUG
-    var recorded: [SyntheticManualEntry.Record] = []
-    var drafts: [SyntheticManualEntry.DraftRecord] = []
-    var editorStore: SyntheticManualEntry.MemoryStore?
-    var onChange: (() -> Void)?
-    var onOpenDraft: ((UUID) -> Void)?
-  #endif
+  var recorded: [ManualEntry.Record] = []
+  var drafts: [ManualEntry.DraftRecord] = []
+  var editorStore: ManualEntry.Store?
+  var onChange: (() -> Void)?
+  var onOpenDraft: ((UUID) -> Void)?
 
   var body: some View {
     NavigationStack(path: $path) {
       VStack(spacing: 0) {
-        if width == .regular {
-          SearchField(query: $query, focus: focus)
-            .frame(maxWidth: 560)
-            .padding(.horizontal, 20)
-            .padding(.vertical, 10)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
+        SearchField(query: $query, focus: focus)
+          .frame(maxWidth: 560)
+          .padding(.horizontal, Metrics.margin)
+          .padding(.vertical, Metrics.gap)
+          .frame(maxWidth: .infinity, alignment: .leading)
         resultPane
           .accessibilityElement(children: .contain)
           .accessibilityIdentifier("search.content")
       }
-      .modifier(MainPageStyle(title: "navigation.search"))
+      .modifier(MainPageStyle(title: "navigation.search", opensFromPage: true))
+      .toolbar {
+        if let onExit {
+          ToolbarItem(placement: .topBarLeading) {
+            Button("search.exit", systemImage: "chevron.backward", action: onExit)
+              .tint(.primary)
+              .accessibilityIdentifier("search.exit")
+          }
+        }
+        if let onOpenAgent {
+          ToolbarItem(placement: .topBarTrailing) {
+            Button(action: onOpenAgent) {
+              ToolbarGlyphLabel(title: "navigation.chat", symbol: AppDestination.chat.symbol)
+            }
+            .accessibilityIdentifier("chat.open")
+          }
+        }
+      }
       .navigationDestination(for: PrototypeRoute.self) { route in detail(route) }
+    }
+    .task { if server.isConfigured { await server.refreshIfNeeded() } else { server.loadCache() } }
+    .sheet(item: $openedTransaction) { transaction in
+      ServerTransactionDetailSheet(transaction: transaction, model: server)
+        .presentationDetents([.medium, .large])
     }
   }
 
@@ -42,7 +65,7 @@ struct SearchView<Detail: View>: View {
     return ZStack(alignment: .topLeading) {
       if hits.isEmpty {
         let emptyQuery = query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: Metrics.gapTight) {
           Text(emptyQuery ? "search.prompt" : "search.empty")
             .font(.headline)
             .accessibilityAddTraits(.isHeader)
@@ -50,8 +73,8 @@ struct SearchView<Detail: View>: View {
             .font(.subheadline)
             .foregroundStyle(PrototypeTheme.secondaryText)
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 24)
+        .padding(.horizontal, Metrics.margin)
+        .padding(.top, Metrics.gapSection)
         .accessibilityIdentifier(emptyQuery ? "search.ready" : "search.no-results")
         .transition(.opacity)
       } else {
@@ -66,9 +89,7 @@ struct SearchView<Detail: View>: View {
             CollectionSectionTitle(title: "search.results")
           }
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .navigationLinkIndicatorVisibility(.hidden)
+        .feedListStyle()
         .scrollDismissesKeyboard(.interactively)
         .transition(.opacity)
       }
@@ -86,18 +107,24 @@ struct SearchView<Detail: View>: View {
         resultLabel(hit)
       }
       .buttonStyle(.plain)
+    } else if case .synced(let transaction) = hit.kind {
+      Button {
+        focus.wrappedValue = false
+        openedTransaction = transaction
+      } label: {
+        resultLabel(hit)
+      }
+      .buttonStyle(.plain)
     } else {
-      #if DEBUG
-        if case .draft(let id) = hit.kind {
-          Button {
-            focus.wrappedValue = false
-            onOpenDraft?(id)
-          } label: {
-            resultLabel(hit)
-          }
-          .buttonStyle(.plain)
+      if case .draft(let id) = hit.kind {
+        Button {
+          focus.wrappedValue = false
+          onOpenDraft?(id)
+        } label: {
+          resultLabel(hit)
         }
-      #endif
+        .buttonStyle(.plain)
+      }
     }
   }
 
@@ -106,7 +133,7 @@ struct SearchView<Detail: View>: View {
       symbol: hit.symbol, symbolColor: hit.symbolColor ?? PrototypeTheme.secondaryText,
       showsDisclosure: true
     ) {
-      VStack(alignment: .leading, spacing: 3) {
+      VStack(alignment: .leading, spacing: Metrics.gapTight) {
         Group {
           if let title = hit.customTitle {
             Text(verbatim: title)
@@ -114,10 +141,10 @@ struct SearchView<Detail: View>: View {
             Text(hit.title)
           }
         }
-        .font(.subheadline.weight(.medium))
+        .font(.subheadline.weight(.semibold))
         .modifier(CompactRowText(lines: 2))
         Text(hit.kind.titleKey)
-          .font(.caption)
+          .font(.footnote)
           .foregroundStyle(PrototypeTheme.secondaryText)
           .modifier(CompactRowText())
       }
@@ -160,32 +187,38 @@ struct SearchView<Detail: View>: View {
           kind: .transaction(source.id), titleKey: source.titleKey,
           symbol: AppDestination.transactions.symbol))
     }
-    #if DEBUG
-      for record in recorded {
-        let fields = [
-          record.displayTitle, record.value.category, record.value.accountID, record.value.sourceID,
-        ]
-        if fields.compactMap({ $0 }).contains(where: { $0.localizedStandardContains(needle) }) {
-          hits.append(
-            SearchHit(
-              kind: .recorded(record), titleKey: "",
-              symbol: AppDestination.transactions.symbol, customTitle: record.displayTitle))
-        }
+    for transaction in server.newestFirst where transaction.matches(needle) {
+      hits.append(
+        SearchHit(
+          kind: .synced(transaction), titleKey: "",
+          symbol: AppDestination.transactions.symbol, customTitle: transaction.displayTitle))
+    }
+    for record in recorded {
+      let fields = [
+        record.displayTitle(locale: locale), record.value.category, record.value.accountID,
+        record.value.sourceID,
+      ]
+      if fields.compactMap({ $0 }).contains(where: { $0.localizedStandardContains(needle) }) {
+        hits.append(
+          SearchHit(
+            kind: .recorded(record), titleKey: "",
+            symbol: AppDestination.transactions.symbol,
+            customTitle: record.displayTitle(locale: locale)))
       }
-      for draft in drafts {
-        let fields = [
-          draft.draft.note, draft.draft.amountText, draft.draft.category,
-          draft.draft.account, draft.draft.source,
-        ]
-        if fields.contains(where: { $0.localizedStandardContains(needle) }) {
-          hits.append(
-            .init(
-              kind: .draft(draft.id), titleKey: "entry.drafts.inbox.item",
-              symbol: "doc.badge.clock",
-              customTitle: draft.draft.note.isEmpty ? nil : draft.draft.note))
-        }
+    }
+    for draft in drafts {
+      let fields = [
+        draft.draft.note, draft.draft.amountText, draft.draft.category,
+        draft.draft.account, draft.draft.source,
+      ]
+      if fields.contains(where: { $0.localizedStandardContains(needle) }) {
+        hits.append(
+          .init(
+            kind: .draft(draft.id), titleKey: "entry.drafts.inbox.item",
+            symbol: "doc.badge.clock",
+            customTitle: draft.draft.note.isEmpty ? nil : draft.draft.note))
       }
-    #endif
+    }
     return hits
   }
 
@@ -247,24 +280,21 @@ private struct SearchHit: Identifiable {
     case work(String)
     case inbox(String)
     case transaction(String)
+    case synced(SepayTransaction)
     case document(UUID)
     case project(UUID)
-    #if DEBUG
-      case recorded(SyntheticManualEntry.Record)
-      case draft(UUID)
-    #endif
+    case recorded(ManualEntry.Record)
+    case draft(UUID)
 
     var titleKey: LocalizedStringKey {
       switch self {
       case .work: "search.kind.work"
       case .inbox: "search.kind.inbox"
-      case .transaction: "search.kind.transaction"
+      case .transaction, .synced: "search.kind.transaction"
       case .document: "document.singular"
       case .project: "task.project"
-      #if DEBUG
-        case .recorded: "search.kind.transaction"
-        case .draft: "entry.drafts.inbox.item"
-      #endif
+      case .recorded: "search.kind.transaction"
+      case .draft: "entry.drafts.inbox.item"
       }
     }
 
@@ -273,12 +303,11 @@ private struct SearchHit: Identifiable {
       case .work(let id): .work(id)
       case .inbox(let id): .inbox(id)
       case .transaction(let id): .source(id)
+      case .synced: nil
       case .document(let id): .document(id)
       case .project(let id): .project(id)
-      #if DEBUG
-        case .recorded(let record): .recordedTransaction(record.id)
-        case .draft: nil
-      #endif
+      case .recorded(let record): .recordedTransaction(record.id)
+      case .draft: nil
       }
     }
 
@@ -287,12 +316,11 @@ private struct SearchHit: Identifiable {
       case .work(let id): "work.\(id)"
       case .inbox(let id): "inbox.\(id)"
       case .transaction(let id): "transaction.\(id)"
+      case .synced(let transaction): "synced.\(transaction.id)"
       case .document(let id): "document.\(id)"
       case .project(let id): "project.\(id)"
-      #if DEBUG
-        case .recorded(let record): "recorded.\(record.id)"
-        case .draft(let id): "draft.\(id)"
-      #endif
+      case .recorded(let record): "recorded.\(record.id)"
+      case .draft(let id): "draft.\(id)"
       }
     }
   }

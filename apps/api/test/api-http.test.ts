@@ -197,6 +197,67 @@ it("rejects malformed database CA overrides and conflicting connection TLS argum
   ).rejects.toThrow("Database CA configuration cannot be combined with URL TLS options");
 });
 
+it("validates API_PUBLIC_URL as an origin for webhook delivery", () => {
+  expect(() =>
+    readConfiguration({
+      API_ENV: "test",
+      DATABASE_URL,
+      API_PUBLIC_URL: "http://127.0.0.1:3000",
+    }),
+  ).not.toThrow();
+  expect(() =>
+    readConfiguration({
+      API_ENV: "test",
+      DATABASE_URL,
+      API_PUBLIC_URL: "https://api.tallylane.test",
+    }),
+  ).not.toThrow();
+  for (const invalid of [
+    "http://example.com",
+    "https://user:pass@example.com",
+    "https://example.com/path",
+    "https://example.com/?query=1",
+    "ftp://example.com",
+  ]) {
+    expect(() =>
+      readConfiguration({ API_ENV: "test", DATABASE_URL, API_PUBLIC_URL: invalid }),
+    ).toThrow("API_PUBLIC_URL must be an HTTPS origin, or loopback HTTP locally");
+  }
+});
+
+// A production API also needs every Google sign-in setting.
+const googleSignIn = {
+  GOOGLE_CLIENT_ID: "app-audience.apps.googleusercontent.com",
+  GOOGLE_IOS_CLIENT_ID: "ios-presenter.apps.googleusercontent.com",
+  STAFF_GOOGLE_CLIENT_ID: "staff.apps.googleusercontent.com",
+  STAFF_GOOGLE_CLIENT_SECRET: "synthetic-staff-secret",
+  STAFF_GOOGLE_CALLBACK_URL: "https://api.tallylane.test/v1/admin/auth/google/callback",
+};
+
+it("requires API_PUBLIC_URL outside local environments", () => {
+  for (const environment of ["staging", "production"] as const) {
+    const deployed = { API_ENV: environment, DATABASE_URL, ...googleSignIn };
+    expect(() => readConfiguration(deployed)).toThrow(
+      "API_PUBLIC_URL is required outside local environments",
+    );
+    expect(() =>
+      readConfiguration({ ...deployed, API_PUBLIC_URL: "https://api.tallylane.test" }),
+    ).not.toThrow();
+  }
+});
+
+it.each(Object.keys(googleSignIn))("does not start a production API without %s", (name) => {
+  expect(() =>
+    readConfiguration({
+      API_ENV: "production",
+      DATABASE_URL,
+      API_PUBLIC_URL: "https://api.tallylane.test",
+      ...googleSignIn,
+      [name]: undefined,
+    }),
+  ).toThrow();
+});
+
 it("protects Swagger UI, assets, and both raw document formats", async () => {
   const secret = "swagger-local-secret-for-the-http-contract-test-only";
   const app = await createApi({ API_ENV: "test", DATABASE_URL, SWAGGER_ACCESS_SECRET: secret });

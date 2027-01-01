@@ -3,7 +3,7 @@ import Observation
 
 /// Session-only conversations and Automation fixtures.
 ///
-/// Personal work has its own local store.
+/// Personal work is stored by the persistence the app supplies.
 @MainActor @Observable
 public final class PrototypeStore {
   /// How a main-screen trigger should be presented.
@@ -83,8 +83,14 @@ public final class PrototypeStore {
   var personalWork = PersonalWorkSnapshot()
   @ObservationIgnored var transientAttachments: [UUID: Data] = [:]
   @ObservationIgnored var personalWritePending = false
+  /// The last queued write; later writes wait for it so they reach storage in order.
+  @ObservationIgnored var personalCommit: Task<Void, Never>?
+  /// Raised when a write fails, so writes queued behind it are dropped.
+  @ObservationIgnored var personalGeneration = 0
+  /// True while storage has not answered yet; writes are refused so nothing is overwritten.
+  public private(set) var personalWorkLoading = false
   /// True when personal-work storage could not be opened or written.
-  public private(set) var personalWorkUnavailable = false
+  public internal(set) var personalWorkUnavailable = false
 
   #if DEBUG
     /// Draft Timeline Event.
@@ -148,15 +154,7 @@ public final class PrototypeStore {
     personalPersistence: (any PersonalWorkPersistence)? = nil
   ) {
     self.personalPersistence = personalPersistence
-    do {
-      var loaded = try personalPersistence?.load() ?? PersonalWorkSnapshot()
-      for index in loaded.documents.indices {
-        loaded.documents[index].normalizeArtifactContent()
-      }
-      personalWork = loaded
-    } catch {
-      personalWorkUnavailable = true
-    }
+    personalWorkLoading = personalPersistence != nil
     self.preferences = preferences
     self.preferencesDomain = preferencesDomain
     let stored: Date?
@@ -179,6 +177,30 @@ public final class PrototypeStore {
     #if DEBUG
       applyDebugLaunchDemos(arguments)
     #endif
+  }
+
+  /// Reads personal work from storage, after any queued write has finished.
+  public func loadPersonalWork() async {
+    guard personalPersistence != nil else { return }
+    await personalCommit?.value
+    guard !personalWritePending else { return }
+    let generation = personalGeneration
+    let revision = personalWork.revision
+    do {
+      let latest = try await personalPersistence?.load() ?? PersonalWorkSnapshot()
+      // A write made while loading is newer than what was read.
+      guard generation == personalGeneration, revision == personalWork.revision else { return }
+      adoptPersonalWork(latest)
+      personalWorkUnavailable = false
+    } catch {
+      personalWorkUnavailable = true
+    }
+    personalWorkLoading = false
+  }
+
+  /// Waits for queued writes; used before the app is suspended and in tests.
+  public func flushPersonalWork() async {
+    await personalCommit?.value
   }
 
   private func applyLaunchArguments(_ arguments: [String]) {

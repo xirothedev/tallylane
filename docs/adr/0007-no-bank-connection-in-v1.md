@@ -1,5 +1,7 @@
 # Capture through Shortcuts; no bank connection in V1
 
+> **Superseded by [ADR 0025](0025-sepay-user-webhook-ingest.md)** (2026-12-28): V1 capture direction changed to user-owned SePay webhook ingest through the Tallylane server. The no-credentials/no-scraping constraints remain.
+
 Tallylane receives financial data only from the user: manual entry, files, shared screenshots, and user-configured Shortcuts automations (Notification, Message, and Wallet Transaction triggers). It does not log into banks, scrape bank apps, or embed an aggregator, because V1 stays out of account access and money movement and keeps analysis on device. Apple's FinanceKit is not an alternative in Vietnam: it covers only the US and UK. A possible later expansion to an official provider API keeps only an import-source seam; no provider is supported or promised. The project owner approved this decision on 2026-12-08.
 
 ## Considered options

@@ -19,6 +19,14 @@ import { closedCaseRetention } from "./deletion-support-requests.js";
 const auditRetention = 30 * 24 * 60 * 60 * 1_000;
 const batchSize = 100;
 
+async function purgeBatch(
+  expired: PromiseLike<{ id: string }[]>,
+  remove: (ids: string[]) => PromiseLike<unknown>,
+) {
+  const ids = (await expired).map(({ id }) => id);
+  if (ids.length > 0) await remove(ids);
+}
+
 @Injectable()
 export class SupportRetention implements OnApplicationBootstrap, BeforeApplicationShutdown {
   private timer?: ReturnType<typeof setInterval>;
@@ -63,78 +71,104 @@ export class SupportRetention implements OnApplicationBootstrap, BeforeApplicati
     const now = this.clock();
     const caseCutoff = new Date(now.getTime() - closedCaseRetention);
     const auditCutoff = new Date(now.getTime() - auditRetention);
-    const expiredCases = await this.database.orm.public.DeletionSupportRequest.where((r) =>
-      or(r.closedAt.lte(caseCutoff), and(r.status.eq("open"), r.expiresAt.lte(caseCutoff))),
-    )
-      .select("id")
-      .limit(batchSize)
-      .all();
-    const expiredAudits = await this.database.orm.public.StaffReadAudit.where((a) =>
-      a.occurredAt.lte(auditCutoff),
-    )
-      .select("id")
-      .limit(batchSize)
-      .all();
-    const expiredRollouts = await this.database.orm.public.RolloutRevision.where((r) =>
-      and(r.changedAt.lte(auditCutoff), r.staffId.isNotNull()),
-    )
-      .select("id")
-      .limit(batchSize)
-      .all();
-    const expiredStaffChallenges = await this.database.orm.public.StaffChallenge.where((c) =>
-      c.expiresAt.lte(now),
-    )
-      .select("id")
-      .limit(batchSize)
-      .all();
-    const expiredStaffSessions = await this.database.orm.public.StaffSession.where((s) =>
-      s.expiresAt.lte(now),
-    )
-      .select("id")
-      .limit(batchSize)
-      .all();
+    const { public: tables } = this.database.orm;
     const results = await Promise.allSettled([
-      ...(expiredCases.length
-        ? [
-            this.database.orm.public.DeletionSupportRequest.where((r) =>
-              r.id.in(expiredCases.map((r) => r.id)),
-            ).deleteAll(),
-          ]
-        : []),
-      ...(expiredAudits.length
-        ? [
-            this.database.orm.public.StaffReadAudit.where((a) =>
-              a.id.in(expiredAudits.map((r) => r.id)),
-            ).deleteAll(),
-          ]
-        : []),
-      ...(expiredRollouts.length
-        ? [
-            this.database.orm.public.RolloutRevision.where((r) =>
-              r.id.in(expiredRollouts.map((r) => r.id)),
-            ).updateAndCount({
-              staffId: null,
-              requestKey: null,
-              requestDigest: null,
-              reason: null,
-            }),
-          ]
-        : []),
+      purgeBatch(
+        tables.DeletionSupportRequest.where((r) =>
+          or(r.closedAt.lte(caseCutoff), and(r.status.eq("open"), r.expiresAt.lte(caseCutoff))),
+        )
+          .select("id")
+          .limit(batchSize)
+          .all(),
+        (ids) => tables.DeletionSupportRequest.where((r) => r.id.in(ids)).deleteAll(),
+      ),
+      purgeBatch(
+        tables.StaffReadAudit.where((a) => a.occurredAt.lte(auditCutoff))
+          .select("id")
+          .limit(batchSize)
+          .all(),
+        (ids) => tables.StaffReadAudit.where((r) => r.id.in(ids)).deleteAll(),
+      ),
+      purgeBatch(
+        tables.RolloutRevision.where((r) =>
+          and(r.changedAt.lte(auditCutoff), r.staffId.isNotNull()),
+        )
+          .select("id")
+          .limit(batchSize)
+          .all(),
+        (ids) =>
+          tables.RolloutRevision.where((r) => r.id.in(ids)).updateAndCount({
+            staffId: null,
+            requestKey: null,
+            requestDigest: null,
+            reason: null,
+          }),
+      ),
       this.hostedSync.purgeInactiveVersions(),
-      ...(expiredStaffChallenges.length
-        ? [
-            this.database.orm.public.StaffChallenge.where((c) =>
-              c.id.in(expiredStaffChallenges.map((r) => r.id)),
-            ).deleteAll(),
-          ]
-        : []),
-      ...(expiredStaffSessions.length
-        ? [
-            this.database.orm.public.StaffSession.where((s) =>
-              s.id.in(expiredStaffSessions.map((r) => r.id)),
-            ).deleteAll(),
-          ]
-        : []),
+      purgeBatch(
+        tables.StaffChallenge.where((c) => c.expiresAt.lte(now))
+          .select("id")
+          .limit(batchSize)
+          .all(),
+        (ids) => tables.StaffChallenge.where((r) => r.id.in(ids)).deleteAll(),
+      ),
+      purgeBatch(
+        tables.StaffSession.where((s) => s.expiresAt.lte(now))
+          .select("id")
+          .limit(batchSize)
+          .all(),
+        (ids) => tables.StaffSession.where((r) => r.id.in(ids)).deleteAll(),
+      ),
+      purgeBatch(
+        tables.AuthChallenge.where((c) => c.expiresAt.lte(now))
+          .select("id")
+          .limit(batchSize)
+          .all(),
+        (ids) => tables.AuthChallenge.where((r) => r.id.in(ids)).deleteAll(),
+      ),
+      purgeBatch(
+        tables.ProtectedChallenge.where((c) => c.expiresAt.lte(now))
+          .select("id")
+          .limit(batchSize)
+          .all(),
+        (ids) => tables.ProtectedChallenge.where((r) => r.id.in(ids)).deleteAll(),
+      ),
+      purgeBatch(
+        tables.AppSession.where((s) => s.refreshExpiresAt.lte(now))
+          .select("id")
+          .limit(batchSize)
+          .all(),
+        (ids) => tables.AppSession.where((r) => r.id.in(ids)).deleteAll(),
+      ),
+      // The provider identity goes at expiry; the bare outcome stays readable a little longer.
+      purgeBatch(
+        tables.PendingSignInLink.where((l) => and(l.status.eq("pending"), l.expiresAt.lte(now)))
+          .select("id")
+          .limit(batchSize)
+          .all(),
+        (ids) =>
+          tables.PendingSignInLink.where((l) =>
+            and(l.id.in(ids), l.status.eq("pending")),
+          ).updateAndCount({ status: "expired", issuer: null, subject: null }),
+      ),
+      purgeBatch(
+        tables.PendingSignInLink.where((l) => l.expiresAt.lte(caseCutoff))
+          .select("id")
+          .limit(batchSize)
+          .all(),
+        (ids) => tables.PendingSignInLink.where((r) => r.id.in(ids)).deleteAll(),
+      ),
+      // Confirmed requests are the evidence a restored database is reconciled against.
+      purgeBatch(
+        tables.DeletionRequest.where((r) => and(r.confirmedAt.isNull(), r.expiresAt.lte(now)))
+          .select("id")
+          .limit(batchSize)
+          .all(),
+        (ids) =>
+          tables.DeletionRequest.where((r) =>
+            and(r.id.in(ids), r.confirmedAt.isNull()),
+          ).deleteAll(),
+      ),
     ]);
     if (results.some(({ status }) => status === "rejected")) {
       throw new Error("Retention batch was incomplete");

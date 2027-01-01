@@ -109,7 +109,7 @@ struct PersonalDocumentDetail: View {
     changeRequest = ""
     presentedChangeThreadID = thread.id
     if width != .compact {
-      detailChat.wrappedValue = .thread(thread.id)
+      detailChat?.wrappedValue = .thread(thread.id)
     }
   }
 

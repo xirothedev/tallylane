@@ -9,61 +9,6 @@ import XCTest
 
 @MainActor
 final class EditorLifecycleTests: XCTestCase {
-  #if canImport(Tallylane)
-    func testDurableDraftCompletionCorrectionAndDeleteAll() throws {
-      #if DEBUG
-        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: root) }
-        #if targetEnvironment(simulator)
-          func open() throws -> LedgerRepository {
-            try LedgerRepository(url: root.appending(path: "ledger.sqlite"))
-          }
-        #else
-          func open() throws -> LedgerRepository { try LedgerStorage.openSynthetic(in: root) }
-        #endif
-        let ledger = try open()
-        let store = try SyntheticManualEntry.MemoryStore(repository: ledger)
-        var draft = SyntheticManualEntry.Draft()
-        draft.amountText = "120000"
-        draft.note = "Synthetic test note"
-        let pending = try store.writeDraft(draft, id: nil)
-
-        let reopened = try SyntheticManualEntry.MemoryStore(repository: open())
-        XCTAssertEqual(reopened.drafts, [pending])
-        draft.selectDirection(.outflow)
-        draft.selectMeaning(.expense)
-        let preview = try reopened.makePreview(draft, completingDraftID: pending.id)
-        _ = try reopened.accept(preview, currentDraft: draft, completingDraftID: pending.id)
-        XCTAssertThrowsError(
-          try reopened.accept(preview, currentDraft: draft, completingDraftID: pending.id))
-        XCTAssertThrowsError(try store.deleteDraft(pending))
-        XCTAssertEqual(try ledger.totals()["VND"], 120_000)
-
-        let afterCompletion = try SyntheticManualEntry.MemoryStore(repository: open())
-        XCTAssertTrue(afterCompletion.drafts.isEmpty)
-        let record = try XCTUnwrap(afterCompletion.records.first)
-        draft.note = "Synthetic correction"
-        _ = try afterCompletion.editRecord(record, with: draft)
-        XCTAssertThrowsError(try afterCompletion.editRecord(record, with: draft))
-        XCTAssertEqual(try ledger.citationStatus(id: record.id, version: 1), .staleRetained)
-
-        let afterCorrection = try SyntheticManualEntry.MemoryStore(repository: open())
-        let correction = try XCTUnwrap(afterCorrection.records.first)
-        XCTAssertEqual(correction.id, record.id)
-        XCTAssertEqual(correction.draft.note, "Synthetic correction")
-        XCTAssertEqual(correction.revisions.first?.beforeDraft.note, "Synthetic test note")
-        try afterCorrection.deleteRecord(correction)
-        let afterDelete = try SyntheticManualEntry.MemoryStore(repository: open())
-        XCTAssertTrue(afterDelete.records.isEmpty)
-        XCTAssertTrue(try ledger.history(id: record.id).isEmpty)
-        XCTAssertEqual(try ledger.citationStatus(id: record.id, version: 1), .deletedUnavailable)
-      #else
-        throw XCTSkip("The ledger editor is a Debug feature.")
-      #endif
-    }
-  #endif
-
   func testTaskEditsPreserveOriginAndDeletionRetainsFinding() throws {
     let store = PrototypeStore()
     let id = try XCTUnwrap(store.taskFromInbox("rent-proposal"))

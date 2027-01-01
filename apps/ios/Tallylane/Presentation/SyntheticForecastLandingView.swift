@@ -29,9 +29,9 @@
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             }
-            .padding(14)
+            .padding(Metrics.margin)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: 16))
+            .background(PrototypeTheme.raised, in: .rect(cornerRadius: Metrics.radiusCard))
             DisclosureGroup("forecast.landing.sources") {
               VStack(alignment: .leading, spacing: 12) {
                 ForEach(expenses) { expense in
@@ -46,7 +46,7 @@
             }
           }
           .frame(maxWidth: 480, alignment: .leading)
-          .padding(.horizontal, 24)
+          .padding(.horizontal, Metrics.margin)
           .padding(.vertical, 12)
           .frame(maxWidth: .infinity)
         }
@@ -75,9 +75,9 @@
           .font(.footnote)
           .foregroundStyle(.secondary)
       }
-      .padding(18)
+      .padding(Metrics.margin)
       .frame(maxWidth: .infinity, alignment: .leading)
-      .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: 20))
+      .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: Metrics.radiusCard))
     }
 
     private func expenseRow(_ expense: Expense) -> some View {
@@ -98,7 +98,7 @@
             .frame(width: 17, height: 17)
             .foregroundStyle(PrototypeTheme.success)
             .frame(width: 32, height: 32)
-            .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: 9))
+            .background(PrototypeTheme.raised, in: .rect(cornerRadius: Metrics.radiusTile))
         }
       }
       .padding(.vertical, 9)

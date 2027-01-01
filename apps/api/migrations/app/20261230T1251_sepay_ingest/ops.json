@@ -1,0 +1,1114 @@
+[
+  {
+    "id": "createNativeEnumType.TransactionDirection",
+    "label": "Create enum type \"TransactionDirection\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "type",
+        "name": "TransactionDirection"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create enum type \"TransactionDirection\"",
+        "sql": "CREATE TYPE \"public\".\"TransactionDirection\" AS ENUM ('in', 'out')",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "table.LedgerTransaction",
+    "label": "Create table \"LedgerTransaction\"",
+    "summary": "Creates table \"LedgerTransaction\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "LedgerTransaction"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"LedgerTransaction\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"LedgerTransaction\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"LedgerTransaction\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"LedgerTransaction\"",
+        "sql": "CREATE TABLE \"public\".\"LedgerTransaction\" (\n  \"accountId\" uuid NOT NULL,\n  \"accountNumber\" character varying(64),\n  \"accumulatedMinorUnits\" int8,\n  \"amountMinorUnits\" int8,\n  \"bankCode\" character varying(128),\n  \"bankReferenceKey\" character varying(512),\n  \"content\" text,\n  \"currency\" character varying(3),\n  \"description\" text,\n  \"direction\" \"TransactionDirection\",\n  \"id\" uuid NOT NULL,\n  \"occurredAt\" character varying(64),\n  \"possibleDuplicateOfId\" uuid,\n  \"possibleDuplicateReason\" character varying(32),\n  \"provider\" character varying(32) NOT NULL,\n  \"providerTransactionId\" character varying(255) NOT NULL,\n  \"receivedAt\" timestamptz(3) NOT NULL,\n  \"referenceCode\" character varying(128),\n  \"seq\" BIGSERIAL NOT NULL,\n  \"subAccount\" character varying(64),\n  CONSTRAINT \"LedgerTransaction_pkey\" PRIMARY KEY (\"id\"),\n  CONSTRAINT \"ledger_transaction_amount_non_negative_01dc83a5\" CHECK (\"amountMinorUnits\" IS NULL OR \"amountMinorUnits\" >= 0),\n  CONSTRAINT \"ledger_transaction_bank_key_non_empty_12c38bad\" CHECK (\"bankReferenceKey\" IS NULL OR \"bankReferenceKey\" <> ''),\n  CONSTRAINT \"ledger_transaction_duplicate_flag_833e5f87\" CHECK (provider <> '' AND ((\"possibleDuplicateOfId\" IS NULL) = (\"possibleDuplicateReason\" IS NULL)))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"LedgerTransaction\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": ["\"public\".\"LedgerTransaction\"", "r", "p"],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"LedgerTransaction\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.SepayConnection",
+    "label": "Create table \"SepayConnection\"",
+    "summary": "Creates table \"SepayConnection\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "SepayConnection"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"SepayConnection\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"SepayConnection\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"SepayConnection\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"SepayConnection\"",
+        "sql": "CREATE TABLE \"public\".\"SepayConnection\" (\n  \"accountId\" uuid NOT NULL,\n  \"apiKeyHash\" character(64) NOT NULL,\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"label\" character varying(80) NOT NULL,\n  \"lastWebhookAt\" timestamptz(3),\n  \"revokedAt\" timestamptz(3),\n  \"rotatedAt\" timestamptz(3),\n  \"webhookTokenHash\" character(64) NOT NULL,\n  CONSTRAINT \"SepayConnection_pkey\" PRIMARY KEY (\"id\"),\n  CONSTRAINT \"sepay_connection_credentials_886086ea\" CHECK (label <> '' AND \"webhookTokenHash\" <> '' AND \"apiKeyHash\" <> ''),\n  CONSTRAINT \"sepay_connection_revocation_order_2a5746b4\" CHECK (\"revokedAt\" IS NULL OR \"revokedAt\" >= \"createdAt\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"SepayConnection\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": ["\"public\".\"SepayConnection\"", "r", "p"],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"SepayConnection\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.TransactionEvidence",
+    "label": "Create table \"TransactionEvidence\"",
+    "summary": "Creates table \"TransactionEvidence\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "TransactionEvidence"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"TransactionEvidence\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"TransactionEvidence\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"TransactionEvidence\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"TransactionEvidence\"",
+        "sql": "CREATE TABLE \"public\".\"TransactionEvidence\" (\n  \"accountId\" uuid NOT NULL,\n  \"connectionId\" uuid,\n  \"id\" uuid NOT NULL,\n  \"matchReason\" character varying(32) NOT NULL,\n  \"provider\" character varying(32) NOT NULL,\n  \"providerTransactionId\" character varying(255) NOT NULL,\n  \"rawPayload\" jsonb NOT NULL,\n  \"receivedAt\" timestamptz(3) NOT NULL,\n  \"transactionId\" uuid NOT NULL,\n  CONSTRAINT \"TransactionEvidence_pkey\" PRIMARY KEY (\"id\"),\n  CONSTRAINT \"transaction_evidence_non_empty_3bdeed3c\" CHECK (provider <> '' AND \"matchReason\" <> '')\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"TransactionEvidence\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": ["\"public\".\"TransactionEvidence\"", "r", "p"],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"TransactionEvidence\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "index.LedgerTransaction.LedgerTransaction_accountId_bankReferenceKey_key_2aa87d21",
+    "label": "Create index \"LedgerTransaction_accountId_bankReferenceKey_key_2aa87d21\" on \"LedgerTransaction\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "LedgerTransaction_accountId_bankReferenceKey_key_2aa87d21",
+        "table": "LedgerTransaction"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"LedgerTransaction_accountId_bankReferenceKey_key_2aa87d21\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"LedgerTransaction_accountId_bankReferenceKey_key_2aa87d21\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"LedgerTransaction_accountId_bankReferenceKey_key_2aa87d21\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"LedgerTransaction_accountId_bankReferenceKey_key_2aa87d21\"",
+        "sql": "CREATE UNIQUE INDEX \"LedgerTransaction_accountId_bankReferenceKey_key_2aa87d21\" ON \"public\".\"LedgerTransaction\" (\"accountId\", \"bankReferenceKey\") WHERE (\"bankReferenceKey\" IS NOT NULL)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"LedgerTransaction_accountId_bankReferenceKey_key_2aa87d21\" exists on \"LedgerTransaction\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NOT NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"LedgerTransaction_accountId_bankReferenceKey_key_2aa87d21\"",
+          "i",
+          "I",
+          "\"public\".\"LedgerTransaction\"",
+          "btree",
+          "[\"accountId\",\"bankReferenceKey\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.LedgerTransaction.LedgerTransaction_accountId_idx_cbfb3085",
+    "label": "Create index \"LedgerTransaction_accountId_idx_cbfb3085\" on \"LedgerTransaction\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "LedgerTransaction_accountId_idx_cbfb3085",
+        "table": "LedgerTransaction"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"LedgerTransaction_accountId_idx_cbfb3085\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"LedgerTransaction_accountId_idx_cbfb3085\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"LedgerTransaction_accountId_idx_cbfb3085\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"LedgerTransaction_accountId_idx_cbfb3085\"",
+        "sql": "CREATE INDEX \"LedgerTransaction_accountId_idx_cbfb3085\" ON \"public\".\"LedgerTransaction\" (\"accountId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"LedgerTransaction_accountId_idx_cbfb3085\" exists on \"LedgerTransaction\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"LedgerTransaction_accountId_idx_cbfb3085\"",
+          "i",
+          "I",
+          "\"public\".\"LedgerTransaction\"",
+          "btree",
+          "[\"accountId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.LedgerTransaction.LedgerTransaction_accountId_provider_providerTransactionId_key",
+    "label": "Create index \"LedgerTransaction_accountId_provider_providerTransactionId_key\" on \"LedgerTransaction\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "LedgerTransaction_accountId_provider_providerTransactionId_key",
+        "table": "LedgerTransaction"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"LedgerTransaction_accountId_provider_providerTransactionId_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"LedgerTransaction_accountId_provider_providerTransactionId_key\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"LedgerTransaction_accountId_provider_providerTransactionId_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"LedgerTransaction_accountId_provider_providerTransactionId_key\"",
+        "sql": "CREATE UNIQUE INDEX \"LedgerTransaction_accountId_provider_providerTransactionId_key\" ON \"public\".\"LedgerTransaction\" (\"accountId\", \"provider\", \"providerTransactionId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"LedgerTransaction_accountId_provider_providerTransactionId_key\" exists on \"LedgerTransaction\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"LedgerTransaction_accountId_provider_providerTransactionId_key\"",
+          "i",
+          "I",
+          "\"public\".\"LedgerTransaction\"",
+          "btree",
+          "[\"accountId\",\"provider\",\"providerTransactionId\"]",
+          "[0,0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.LedgerTransaction.LedgerTransaction_accountId_receivedAt_id_idx",
+    "label": "Create index \"LedgerTransaction_accountId_receivedAt_id_idx\" on \"LedgerTransaction\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "LedgerTransaction_accountId_receivedAt_id_idx",
+        "table": "LedgerTransaction"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"LedgerTransaction_accountId_receivedAt_id_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"LedgerTransaction_accountId_receivedAt_id_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"LedgerTransaction_accountId_receivedAt_id_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"LedgerTransaction_accountId_receivedAt_id_idx\"",
+        "sql": "CREATE INDEX \"LedgerTransaction_accountId_receivedAt_id_idx\" ON \"public\".\"LedgerTransaction\" (\"accountId\", \"receivedAt\", \"id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"LedgerTransaction_accountId_receivedAt_id_idx\" exists on \"LedgerTransaction\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"LedgerTransaction_accountId_receivedAt_id_idx\"",
+          "i",
+          "I",
+          "\"public\".\"LedgerTransaction\"",
+          "btree",
+          "[\"accountId\",\"receivedAt\",\"id\"]",
+          "[0,0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.LedgerTransaction.LedgerTransaction_duplicate_candidates_idx",
+    "label": "Create index \"LedgerTransaction_duplicate_candidates_idx\" on \"LedgerTransaction\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "LedgerTransaction_duplicate_candidates_idx",
+        "table": "LedgerTransaction"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"LedgerTransaction_duplicate_candidates_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"LedgerTransaction_duplicate_candidates_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"LedgerTransaction_duplicate_candidates_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"LedgerTransaction_duplicate_candidates_idx\"",
+        "sql": "CREATE INDEX \"LedgerTransaction_duplicate_candidates_idx\" ON \"public\".\"LedgerTransaction\" (\"accountId\", \"direction\", \"amountMinorUnits\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"LedgerTransaction_duplicate_candidates_idx\" exists on \"LedgerTransaction\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"LedgerTransaction_duplicate_candidates_idx\"",
+          "i",
+          "I",
+          "\"public\".\"LedgerTransaction\"",
+          "btree",
+          "[\"accountId\",\"direction\",\"amountMinorUnits\"]",
+          "[0,0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.LedgerTransaction.LedgerTransaction_seq_key",
+    "label": "Create index \"LedgerTransaction_seq_key\" on \"LedgerTransaction\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "LedgerTransaction_seq_key",
+        "table": "LedgerTransaction"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"LedgerTransaction_seq_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"LedgerTransaction_seq_key\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"LedgerTransaction_seq_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"LedgerTransaction_seq_key\"",
+        "sql": "CREATE UNIQUE INDEX \"LedgerTransaction_seq_key\" ON \"public\".\"LedgerTransaction\" (\"seq\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"LedgerTransaction_seq_key\" exists on \"LedgerTransaction\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"LedgerTransaction_seq_key\"",
+          "i",
+          "I",
+          "\"public\".\"LedgerTransaction\"",
+          "btree",
+          "[\"seq\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.SepayConnection.SepayConnection_accountId_createdAt_idx",
+    "label": "Create index \"SepayConnection_accountId_createdAt_idx\" on \"SepayConnection\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "SepayConnection_accountId_createdAt_idx",
+        "table": "SepayConnection"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"SepayConnection_accountId_createdAt_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"SepayConnection_accountId_createdAt_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"SepayConnection_accountId_createdAt_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"SepayConnection_accountId_createdAt_idx\"",
+        "sql": "CREATE INDEX \"SepayConnection_accountId_createdAt_idx\" ON \"public\".\"SepayConnection\" (\"accountId\", \"createdAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"SepayConnection_accountId_createdAt_idx\" exists on \"SepayConnection\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"SepayConnection_accountId_createdAt_idx\"",
+          "i",
+          "I",
+          "\"public\".\"SepayConnection\"",
+          "btree",
+          "[\"accountId\",\"createdAt\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.SepayConnection.SepayConnection_accountId_idx_cbfb3085",
+    "label": "Create index \"SepayConnection_accountId_idx_cbfb3085\" on \"SepayConnection\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "SepayConnection_accountId_idx_cbfb3085",
+        "table": "SepayConnection"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"SepayConnection_accountId_idx_cbfb3085\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"SepayConnection_accountId_idx_cbfb3085\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"SepayConnection_accountId_idx_cbfb3085\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"SepayConnection_accountId_idx_cbfb3085\"",
+        "sql": "CREATE INDEX \"SepayConnection_accountId_idx_cbfb3085\" ON \"public\".\"SepayConnection\" (\"accountId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"SepayConnection_accountId_idx_cbfb3085\" exists on \"SepayConnection\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"SepayConnection_accountId_idx_cbfb3085\"",
+          "i",
+          "I",
+          "\"public\".\"SepayConnection\"",
+          "btree",
+          "[\"accountId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.SepayConnection.SepayConnection_apiKeyHash_key",
+    "label": "Create index \"SepayConnection_apiKeyHash_key\" on \"SepayConnection\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "SepayConnection_apiKeyHash_key",
+        "table": "SepayConnection"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"SepayConnection_apiKeyHash_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"SepayConnection_apiKeyHash_key\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"SepayConnection_apiKeyHash_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"SepayConnection_apiKeyHash_key\"",
+        "sql": "CREATE UNIQUE INDEX \"SepayConnection_apiKeyHash_key\" ON \"public\".\"SepayConnection\" (\"apiKeyHash\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"SepayConnection_apiKeyHash_key\" exists on \"SepayConnection\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"SepayConnection_apiKeyHash_key\"",
+          "i",
+          "I",
+          "\"public\".\"SepayConnection\"",
+          "btree",
+          "[\"apiKeyHash\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.SepayConnection.SepayConnection_webhookTokenHash_key",
+    "label": "Create index \"SepayConnection_webhookTokenHash_key\" on \"SepayConnection\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "SepayConnection_webhookTokenHash_key",
+        "table": "SepayConnection"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"SepayConnection_webhookTokenHash_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"SepayConnection_webhookTokenHash_key\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"SepayConnection_webhookTokenHash_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"SepayConnection_webhookTokenHash_key\"",
+        "sql": "CREATE UNIQUE INDEX \"SepayConnection_webhookTokenHash_key\" ON \"public\".\"SepayConnection\" (\"webhookTokenHash\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"SepayConnection_webhookTokenHash_key\" exists on \"SepayConnection\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"SepayConnection_webhookTokenHash_key\"",
+          "i",
+          "I",
+          "\"public\".\"SepayConnection\"",
+          "btree",
+          "[\"webhookTokenHash\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.TransactionEvidence.TransactionEvidence_accountId_idx_cbfb3085",
+    "label": "Create index \"TransactionEvidence_accountId_idx_cbfb3085\" on \"TransactionEvidence\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "TransactionEvidence_accountId_idx_cbfb3085",
+        "table": "TransactionEvidence"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"TransactionEvidence_accountId_idx_cbfb3085\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"TransactionEvidence_accountId_idx_cbfb3085\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"TransactionEvidence_accountId_idx_cbfb3085\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"TransactionEvidence_accountId_idx_cbfb3085\"",
+        "sql": "CREATE INDEX \"TransactionEvidence_accountId_idx_cbfb3085\" ON \"public\".\"TransactionEvidence\" (\"accountId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"TransactionEvidence_accountId_idx_cbfb3085\" exists on \"TransactionEvidence\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"TransactionEvidence_accountId_idx_cbfb3085\"",
+          "i",
+          "I",
+          "\"public\".\"TransactionEvidence\"",
+          "btree",
+          "[\"accountId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.TransactionEvidence.TransactionEvidence_accountId_provider_tx_key",
+    "label": "Create index \"TransactionEvidence_accountId_provider_tx_key\" on \"TransactionEvidence\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "TransactionEvidence_accountId_provider_tx_key",
+        "table": "TransactionEvidence"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"TransactionEvidence_accountId_provider_tx_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"TransactionEvidence_accountId_provider_tx_key\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"TransactionEvidence_accountId_provider_tx_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"TransactionEvidence_accountId_provider_tx_key\"",
+        "sql": "CREATE UNIQUE INDEX \"TransactionEvidence_accountId_provider_tx_key\" ON \"public\".\"TransactionEvidence\" (\"accountId\", \"provider\", \"providerTransactionId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"TransactionEvidence_accountId_provider_tx_key\" exists on \"TransactionEvidence\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"TransactionEvidence_accountId_provider_tx_key\"",
+          "i",
+          "I",
+          "\"public\".\"TransactionEvidence\"",
+          "btree",
+          "[\"accountId\",\"provider\",\"providerTransactionId\"]",
+          "[0,0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.TransactionEvidence.TransactionEvidence_connectionId_idx_b3eeb6ac",
+    "label": "Create index \"TransactionEvidence_connectionId_idx_b3eeb6ac\" on \"TransactionEvidence\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "TransactionEvidence_connectionId_idx_b3eeb6ac",
+        "table": "TransactionEvidence"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"TransactionEvidence_connectionId_idx_b3eeb6ac\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"TransactionEvidence_connectionId_idx_b3eeb6ac\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"TransactionEvidence_connectionId_idx_b3eeb6ac\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"TransactionEvidence_connectionId_idx_b3eeb6ac\"",
+        "sql": "CREATE INDEX \"TransactionEvidence_connectionId_idx_b3eeb6ac\" ON \"public\".\"TransactionEvidence\" (\"connectionId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"TransactionEvidence_connectionId_idx_b3eeb6ac\" exists on \"TransactionEvidence\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"TransactionEvidence_connectionId_idx_b3eeb6ac\"",
+          "i",
+          "I",
+          "\"public\".\"TransactionEvidence\"",
+          "btree",
+          "[\"connectionId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.TransactionEvidence.TransactionEvidence_connectionId_providerTransactionId_idx",
+    "label": "Create index \"TransactionEvidence_connectionId_providerTransactionId_idx\" on \"TransactionEvidence\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "TransactionEvidence_connectionId_providerTransactionId_idx",
+        "table": "TransactionEvidence"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"TransactionEvidence_connectionId_providerTransactionId_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"TransactionEvidence_connectionId_providerTransactionId_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"TransactionEvidence_connectionId_providerTransactionId_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"TransactionEvidence_connectionId_providerTransactionId_idx\"",
+        "sql": "CREATE INDEX \"TransactionEvidence_connectionId_providerTransactionId_idx\" ON \"public\".\"TransactionEvidence\" (\"connectionId\", \"providerTransactionId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"TransactionEvidence_connectionId_providerTransactionId_idx\" exists on \"TransactionEvidence\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"TransactionEvidence_connectionId_providerTransactionId_idx\"",
+          "i",
+          "I",
+          "\"public\".\"TransactionEvidence\"",
+          "btree",
+          "[\"connectionId\",\"providerTransactionId\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.TransactionEvidence.TransactionEvidence_transactionId_idx",
+    "label": "Create index \"TransactionEvidence_transactionId_idx\" on \"TransactionEvidence\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "TransactionEvidence_transactionId_idx",
+        "table": "TransactionEvidence"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"TransactionEvidence_transactionId_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": ["\"public\".\"TransactionEvidence_transactionId_idx\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"TransactionEvidence_transactionId_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"TransactionEvidence_transactionId_idx\"",
+        "sql": "CREATE INDEX \"TransactionEvidence_transactionId_idx\" ON \"public\".\"TransactionEvidence\" (\"transactionId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"TransactionEvidence_transactionId_idx\" exists on \"TransactionEvidence\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"TransactionEvidence_transactionId_idx\"",
+          "i",
+          "I",
+          "\"public\".\"TransactionEvidence\"",
+          "btree",
+          "[\"transactionId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.LedgerTransaction.LedgerTransaction_accountId_fkey",
+    "label": "Add foreign key \"LedgerTransaction_accountId_fkey\" on \"LedgerTransaction\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "LedgerTransaction_accountId_fkey",
+        "table": "LedgerTransaction"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"LedgerTransaction_accountId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "LedgerTransaction_accountId_fkey",
+          "public",
+          "\"public\".\"LedgerTransaction\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"LedgerTransaction_accountId_fkey\" on \"LedgerTransaction\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"LedgerTransaction_accountId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"LedgerTransaction\"\nADD CONSTRAINT \"LedgerTransaction_accountId_fkey\"\nFOREIGN KEY (\"accountId\")\nREFERENCES \"public\".\"AppAccount\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"LedgerTransaction_accountId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "LedgerTransaction_accountId_fkey",
+          "public",
+          "\"public\".\"LedgerTransaction\"",
+          "f",
+          "[\"accountId\"]",
+          "\"public\".\"AppAccount\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.SepayConnection.SepayConnection_accountId_fkey",
+    "label": "Add foreign key \"SepayConnection_accountId_fkey\" on \"SepayConnection\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "SepayConnection_accountId_fkey",
+        "table": "SepayConnection"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"SepayConnection_accountId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": ["SepayConnection_accountId_fkey", "public", "\"public\".\"SepayConnection\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"SepayConnection_accountId_fkey\" on \"SepayConnection\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"SepayConnection_accountId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"SepayConnection\"\nADD CONSTRAINT \"SepayConnection_accountId_fkey\"\nFOREIGN KEY (\"accountId\")\nREFERENCES \"public\".\"AppAccount\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"SepayConnection_accountId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "SepayConnection_accountId_fkey",
+          "public",
+          "\"public\".\"SepayConnection\"",
+          "f",
+          "[\"accountId\"]",
+          "\"public\".\"AppAccount\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.TransactionEvidence.TransactionEvidence_accountId_fkey",
+    "label": "Add foreign key \"TransactionEvidence_accountId_fkey\" on \"TransactionEvidence\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "TransactionEvidence_accountId_fkey",
+        "table": "TransactionEvidence"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"TransactionEvidence_accountId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "TransactionEvidence_accountId_fkey",
+          "public",
+          "\"public\".\"TransactionEvidence\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"TransactionEvidence_accountId_fkey\" on \"TransactionEvidence\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"TransactionEvidence_accountId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"TransactionEvidence\"\nADD CONSTRAINT \"TransactionEvidence_accountId_fkey\"\nFOREIGN KEY (\"accountId\")\nREFERENCES \"public\".\"AppAccount\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"TransactionEvidence_accountId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "TransactionEvidence_accountId_fkey",
+          "public",
+          "\"public\".\"TransactionEvidence\"",
+          "f",
+          "[\"accountId\"]",
+          "\"public\".\"AppAccount\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.TransactionEvidence.TransactionEvidence_connectionId_fkey",
+    "label": "Add foreign key \"TransactionEvidence_connectionId_fkey\" on \"TransactionEvidence\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "TransactionEvidence_connectionId_fkey",
+        "table": "TransactionEvidence"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"TransactionEvidence_connectionId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "TransactionEvidence_connectionId_fkey",
+          "public",
+          "\"public\".\"TransactionEvidence\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"TransactionEvidence_connectionId_fkey\" on \"TransactionEvidence\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"TransactionEvidence_connectionId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"TransactionEvidence\"\nADD CONSTRAINT \"TransactionEvidence_connectionId_fkey\"\nFOREIGN KEY (\"connectionId\")\nREFERENCES \"public\".\"SepayConnection\" (\"id\")\nON DELETE SET NULL\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"TransactionEvidence_connectionId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "TransactionEvidence_connectionId_fkey",
+          "public",
+          "\"public\".\"TransactionEvidence\"",
+          "f",
+          "[\"connectionId\"]",
+          "\"public\".\"SepayConnection\"",
+          "[\"id\"]",
+          "n",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.TransactionEvidence.TransactionEvidence_transactionId_fkey",
+    "label": "Add foreign key \"TransactionEvidence_transactionId_fkey\" on \"TransactionEvidence\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "TransactionEvidence_transactionId_fkey",
+        "table": "TransactionEvidence"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"TransactionEvidence_transactionId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "TransactionEvidence_transactionId_fkey",
+          "public",
+          "\"public\".\"TransactionEvidence\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"TransactionEvidence_transactionId_fkey\" on \"TransactionEvidence\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"TransactionEvidence_transactionId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"TransactionEvidence\"\nADD CONSTRAINT \"TransactionEvidence_transactionId_fkey\"\nFOREIGN KEY (\"transactionId\")\nREFERENCES \"public\".\"LedgerTransaction\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"TransactionEvidence_transactionId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "TransactionEvidence_transactionId_fkey",
+          "public",
+          "\"public\".\"TransactionEvidence\"",
+          "f",
+          "[\"transactionId\"]",
+          "\"public\".\"LedgerTransaction\"",
+          "[\"id\"]",
+          "c",
+          "c"
+        ]
+      }
+    ]
+  }
+]

@@ -18,7 +18,7 @@ extension ChatPlaceholderView {
       InboxDetailView(itemID: id)
     case .document(let id):
       PersonalDocumentDetail(id: id)
-    case .source, .project, .recordedTransaction, .section:
+    case .documents, .source, .project, .recordedTransaction, .section, .transactionReview:
       Text("chat.deeplink.unavailable")
     }
   }

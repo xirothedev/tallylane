@@ -185,7 +185,22 @@ extension ChatPlaceholderView {
     )
   }
 
+  /// Shows what was sent, as the on-device path does, and empties the composer it came from.
+  ///
+  /// A request that fell back from the on-device model is already in the conversation.
+  private func recordCloudRequest(_ instruction: String, isRevision: Bool) {
+    if case .user(let sent)? = store.messages.last?.content, sent == instruction {
+      // Already shown.
+    } else {
+      store.submitAutomationMessage(instruction)
+    }
+    guard !isRevision else { return }
+    input.wrappedValue = ""
+    composerResetToken = UUID()
+  }
+
   func acceptCloudQuestion(_ question: String, instruction: String) {
+    recordCloudRequest(instruction, isRevision: false)
     let question = question.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !question.isEmpty else {
       automationError = "automation.intakeError"
@@ -203,6 +218,7 @@ extension ChatPlaceholderView {
     _ title: String, instructions: String, revisionID: String?, instruction: String
   ) {
     cloudAutomationMode = false
+    recordCloudRequest(instruction, isRevision: revisionID != nil)
     if let id = revisionID {
       guard let item = store.item(id), [.draft, .awaitingApproval].contains(item.status),
         let previousTitle = item.customTitle,
@@ -364,37 +380,5 @@ extension ChatPlaceholderView {
     revisingAutomationID = nil
     presentDraftReview(id)
     diagnostics.record(.automationIntakeDraft)
-  }
-
-  func presentSampleQuestions() {
-    let frequencyPrompt =
-      automationID == nil
-      ? locale.appString("chat.questions.prompt.frequency")
-      : locale.appString("chat.questions.prompt.automation")
-    guard !composerHasMarkedText,
-      let frequency = ChatQuestion(
-        id: "frequency", prompt: frequencyPrompt,
-        mode: .single,
-        options: [
-          .init(
-            id: "weekly", label: locale.appString("chat.questions.frequency.weekly"),
-            note: locale.appString("chat.questions.frequency.weekly.note")),
-          .init(
-            id: "monthly", label: locale.appString("chat.questions.frequency.monthly"),
-            note: locale.appString("chat.questions.frequency.monthly.note")),
-        ]),
-      let detail = ChatQuestion(
-        id: "detail", prompt: locale.appString("chat.questions.prompt.detail"),
-        mode: .multiple,
-        options: [
-          .init(
-            id: "amount", label: locale.appString("chat.questions.detail.amount"),
-            note: locale.appString("chat.questions.detail.amount.note")),
-          .init(
-            id: "sources", label: locale.appString("chat.questions.detail.sources"),
-            note: locale.appString("chat.questions.detail.sources.note")),
-        ])
-    else { return }
-    _ = store.startQuestions([frequency, detail], automationID: automationID)
   }
 }

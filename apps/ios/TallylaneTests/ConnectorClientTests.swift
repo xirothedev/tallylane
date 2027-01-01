@@ -3,6 +3,8 @@ import Testing
 
 @testable import Tallylane
 
+// The stub protocol keeps its response in a static, so these tests cannot overlap.
+@Suite(.serialized)
 struct ConnectorClientTests {
   @Test func decodesUnavailableConnectorsAndEmptySkills() throws {
     let connectors = try JSONDecoder().decode(

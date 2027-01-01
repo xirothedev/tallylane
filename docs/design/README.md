@@ -8,6 +8,10 @@ The project owner approved these UX decisions on 2026-12-04. Product behavior fo
 
 > **2026-12-25 update:** the owner approved Agent threads, standalone Agent actions, the compact composer, Artifact expansion, and basic connectors/skills/file. See [Agent threads, actions, and Artifacts](agent-threads-and-artifacts.md), [ADR 0023](../adr/0023-agent-threads-and-conversation-components.md), and [ADR 0024](../adr/0024-artifacts-and-basic-connectors.md). The 2026-12-25 Claude Duet reference images and manifest are in [claude/duet](claude/duet/README.md); the earlier Claude iOS references moved to [claude/mobile](claude/mobile/). Where older sections below require one continuous conversation only, the composer to expand for Ask User Question/Automation review, or Documents as the only content kind, the newer decision and design document take precedence.
 
+> **2026-12-30 update:** Server account data, SePay connections, and Bank Hub flag states use [ADR 0026](../adr/0026-server-first-account-data-and-bank-hub.md). Transactions shows server-sourced transaction groups by source with Server cache/error states and a "Có thể trùng" badge opening a possible-duplicate review sheet; Settings links to SePay connections where the one-time webhook URL and API key can be copied; Sync, opened from Settings, shows Server account data refresh/invalidate and Server cache record counts. Network is required and cached views are marked stale; owner UI review and device verification remain pending.
+
+> **2026-12-31 update:** [ADR 0027](../adr/0027-overview-first-navigation.md) makes Overview the first surface, gives the iPhone dock four labelled destinations plus Add, removes More, and limits Inbox to pending decisions. The real app shell now follows it, and the Navigation, Work, and Inbox sections below describe the result. The owner approved shared sizes and gaps, 60-point rows, and one-line Inbox summaries; see [Layout tokens](#layout-tokens). Owner review of the new shell on a device is pending.
+
 ## Visual references
 
 | Image supplied by the project owner | What to learn from it |
@@ -40,23 +44,25 @@ component from a fixed synthetic Code Mode example. The label says that the
 data is a sample, and the example does not claim to call a model. The Mac
 Foundation Models experiment is separate from this UI.
 
-On iPhone, the dock presents Inbox, Work, Transactions, More, and Add in that order. The More control uses a gear symbol. More opens Search, Documents, Settings, and the informational sync destination in a panel as wide as the four-control navigation group. Add presents Agent first, manual and photo transaction entry in Debug builds, New task, and Create document. Agent overlays the selected page and returns to it on dismissal. The iPad sidebar keeps app destinations beside the primary pane, with creation grouped in the sidebar. The **App account** is stable across destinations.
+On iPhone, the dock shows four labelled destinations in this order: Overview, Transactions, Inbox, and Work. A separate Add button sits on the same row, so it never covers content. The app opens on Overview. There is no More menu. Search and Agent are in the top bar of every destination (a Work or Inbox detail shows only the chat button about that item, because two identical buttons were easy to confuse), the profile button at the top of Overview opens Settings, Sync opens from Settings, and Documents is the first row of Work. Tapping the current destination again returns to its first page. Add lists recording a transaction first, then a transaction from a photo, New task, Create document, and New automation; builds without manual entry leave out the first two. Agent overlays the selected page and returns to it on dismissal. The iPad sidebar lists Overview, Transactions, Inbox, Work, Documents, and Agent beside the primary pane, with creation grouped in the sidebar. The **App account** is stable across destinations.
 
-The dock uses native Liquid Glass and opaque control surfaces on iOS 18. Each docked page keeps its visible rows and actions above the dock, including the first screen and the end of the list. The Add panel opens from the trailing control. Main and contextual Agent, citations, and draft editors use their corresponding sources on compact screens. Reduce Motion uses standard presentations, and Reduce Transparency uses opaque control surfaces. [Linear's design notes](https://linear.app/now/linear-liquid-glass)
+Overview leads with what was spent this month, then what still has to be paid and the expected total. It counts only confirmed expenses, says how many transactions are still unconfirmed, and links that line to the review list. Pending decisions, upcoming expenses, and recent transactions follow. Without data it offers recording a transaction first and connecting SePay second. Built-in samples appear only when no server is configured, under a sample label. [ADR 0028](../adr/0028-owner-review-of-synced-transactions.md)
 
-Settings groups account, preferences, and privacy. The account detail lists display name, email, and verified sign-in methods when available. Cached registration fields are device-local and protected. While offline, the account row blurs, displays an offline status, and cannot be opened. Sync is a read-only state. Notification settings expose iOS authorization, quiet hours, and categories for draft reminders, urgent Inbox items, and Automation failures. The prototype stores the preferences and can suppress its in-app urgent notice. Delivery of scheduled or remote notifications needs producers and runtime verification.
+The dock uses native Liquid Glass and opaque control surfaces on iOS 18. Content scrolls under the dock, and the last row of every page can be scrolled clear of it. The dock labels keep their size at large text sizes, as a system tab bar does; touching and holding an item shows it enlarged. The Add panel opens from the Add button and replaces the dock while it is open. Main and contextual Agent, citations, and draft editors use their corresponding sources on compact screens. Reduce Motion uses standard presentations, and Reduce Transparency uses opaque control surfaces. [Linear's design notes](https://linear.app/now/linear-liquid-glass)
+
+Settings groups account, preferences, and privacy. The account detail lists display name, email, and verified sign-in methods when available. Cached registration fields are device-local and protected. While offline, the account row blurs, displays an offline status, and cannot be opened. Sync shows general Server account data state, last refresh, Server cache record counts, refresh, and cache invalidation; destination selection and authorization remain separate. Notification settings expose iOS authorization, quiet hours, and categories for draft reminders, urgent Inbox items, and Automation failures. The prototype stores the preferences and can suppress its in-app urgent notice. Delivery of scheduled or remote notifications needs producers and runtime verification.
 
 The Transactions page shows dates beneath titles and aligns amounts for scanning. At accessibility text sizes, the amounts stack below the titles and dates. Rejected, duplicate, or failed conflict items are kept in history until the user deletes them; the user enters history to change their status. Deleting one retained item shows only a confirmation dialog with no additional information, and the separate transaction-with-history deletion disclosure still applies. Statuses, transitions, whether an item can become a completed transaction, and whether a transition needs fresh confirmation remain open; do not assume retained items are completed transactions or count them toward totals; treatment after a status change remains open.
 
-Use an adaptive sidebar on iPad. Keep Search directly above Settings in a group pinned to the bottom. Wide Work and Inbox views show their list and selected detail together. Search, Transactions, Documents, Sync, and Settings use the primary pane beside the sidebar. Item Chat uses a side panel where there is enough space. Preserve page position, conversation identity, and unfinished input across layouts. The owner's App Store images are provisional iPad visual references. A completed Agent answer offers copy, lightweight helpful and unhelpful feedback, and Tallylane’s generated-content label.
+Use an adaptive sidebar on iPad. Keep Search directly above Settings in a group pinned to the bottom. Wide Work and Inbox views show their list and selected detail together. Overview, Search, Transactions, Documents, and Settings use the primary pane beside the sidebar. Item Chat uses a side panel where there is enough space. Preserve page position, conversation identity, and unfinished input across layouts. The owner's App Store images are provisional iPad visual references. A completed Agent answer offers copy, lightweight helpful and unhelpful feedback, and Tallylane’s generated-content label.
 
-Search matches Work, Inbox, and sample transaction titles, as well as Project titles and Document titles and bodies. The Debug editor also searches saved transaction and draft notes, categories, accounts, and import sources, plus recorded entry titles and draft amounts. On iPhone, opening Search from More expands the dock into a focused query field with a return control and Add. Clearing the query restores the ready state, and closing Search returns to the prior destination. On iPad, the query sits above results in the main pane. Read-only results open their details in the current stack with the native back gesture. Transaction drafts open the editor. Returning from a detail or Chat restores the query. [Search reference](linear/searching-linear-03.webp)
+Search matches Work, Inbox, and sample transaction titles, as well as Project titles and Document titles and bodies. The Debug editor also searches saved transaction and draft notes, categories, accounts, and import sources, plus recorded entry titles and draft amounts. On iPhone, Search opens from the top bar as its own screen with a focused query field at the top, and the dock makes room for the keyboard. Clearing the query restores the ready state, and the back control returns to the prior destination. On iPad, the query sits above results in the main pane. Read-only results open their details in the current stack with the native back gesture. Transaction drafts open the editor. Returning from a detail or Chat restores the query. [Search reference](linear/searching-linear-03.webp)
 
 Inbox offers read and unread state from a row swipe, context menu, or the detail menu. Opening a row marks it read. Dismissed items remain available in a collapsed section with Restore. The item body and citations are read-only.
 
-Show routine action feedback at the control or content it affects. Completing a Task updates its status and offers Reopen. Approving, pausing, or resuming an Automation updates its status. Sample run feedback below the controls names the result destination. Inbox ratings highlight the selected button and expose the selected state to VoiceOver. Announce meaningful changes to assistive technologies and respect Reduce Motion. Selection changes, completed actions, and confirmed deletions also play a light system haptic; navigation taps stay silent.
+Show routine action feedback at the control or content it affects. Completing a Task updates its status and offers Reopen. Approving, pausing, or resuming an Automation updates its status. Sample run feedback below the controls names Recent results, the list of runs in the Automation detail. Inbox ratings highlight the selected button and expose the selected state to VoiceOver. Announce meaningful changes to assistive technologies and respect Reduce Motion. Selection changes, completed actions, and confirmed deletions also play a light system haptic; navigation taps stay silent.
 
-Use shared row spacing and alignment across Work, Inbox, Transactions, Search, and Settings. Each row starts with the same bordered icon well. Product icons use Phosphor, with the fill weight for the selected dock destination. System controls such as close, back, and the keyboard keep SF Symbols. Navigable rows hide the faint system chevron and draw a higher-contrast caret. Unread items reserve a leading column for the dot so titles stay aligned, and Task progress uses a separate symbol on the icon well. At standard text sizes, the Inbox publication age sits on the title row at the trailing edge, and the summary uses the full row width. Amounts align on the trailing edge at standard text sizes. Existing sections use quiet headers. Standard-size titles use one line and tail truncation, except Inbox and Transactions titles may use two lines so the distinguishing month, amount, or finding stays visible. Inbox summaries collapse paragraph breaks and may use four lines so the action in the finding stays readable. Details show the full title. At accessibility text sizes, rows expand to wrap text and stack trailing information. [Inbox reference](linear/inbox-02.webp) · [Sectioned issues reference](linear/issues-03.webp)
+Use shared row spacing and alignment across Work, Inbox, Transactions, Search, and Settings. Each row starts with the same bordered icon well. Product icons use Phosphor, with the fill weight for the selected dock destination. System controls such as close, back, and the keyboard keep SF Symbols. Navigable rows hide the faint system chevron and draw a higher-contrast caret. The unread dot sits in the page margin so read and unread titles stay aligned. At standard text sizes, the Inbox publication age sits at the trailing edge of the summary line, so the title keeps the full row width. Amounts align on the trailing edge at standard text sizes. Existing sections use quiet headers. Standard-size titles use one line and tail truncation, except Inbox and Transactions titles may use two lines so the distinguishing month, amount, or finding stays visible. Inbox summaries collapse paragraph breaks and use one line; the title carries the decision and the detail carries the rest. Details show the full title. At accessibility text sizes, rows expand to wrap text and stack trailing information. [Inbox reference](linear/inbox-02.webp) · [Sectioned issues reference](linear/issues-03.webp)
 
 On 2026-12-05, the owner approved the shared compact Work and Inbox row direction shown in the prototype. The later unified Work list replaces the three-section layout; retain meaningful status and schedule information. This approval does not close outstanding accessibility, device, or Chat-input verification.
 
@@ -66,17 +72,43 @@ The Agent composer has a single attachment control and uses the keyboard’s Sen
 
 In Debug builds, **Ghi giao dịch từ ảnh** starts with the system photo picker and opens the same manual-entry review as typed transactions. The preview is removable and lives in the entry sheet. The reviewed transaction can be saved through the existing confirmation and duplicate checks and appears in Transactions for the current session. Ambiguous images can be completed manually or saved as incomplete drafts.
 
+### Layout tokens
+
+`Shared/Metrics.swift` holds the sizes and gaps every screen uses. Add a value there only when no existing one fits.
+
+| Token | Points | Use |
+| --- | --- | --- |
+| `margin` | 16 | Page edges and card padding |
+| `groupedInset` | 20 | Row content inside a grouped card, as system rows are inset |
+| `gapTight` | 4 | Title to subtitle |
+| `gap` | 8 | Related controls |
+| `gapRow` | 12 | Icon to text, and text to amount |
+| `gapSection` | 20 | Blocks in a detail page |
+| `rowMin` + 2 × `rowPadding` | 44 + 2 × 8 = 60 | Height of a one or two line row |
+| `tile` / `tileGlyph` | 32 / 18 | Icon well and its symbol; the well grows with text up to 44 |
+| `inlineGlyph` / `dockGlyph` | 16 / 22 | Symbol beside text, and symbol in the dock and top bar |
+| `radiusTile` / `radiusCard` / `radiusPanel` | 8 / 16 / 24 | Icon well, card, and floating panel; round controls use a circle or capsule |
+
+Lists use one of two styles. `feedListStyle()` is for long lists people scan: Transactions, Inbox, Work, and Search. `groupedListStyle()` is for figures, settings, forms, and details. Scrolling detail pages use `detailPagePadding()`.
+
+The four destinations show a large title beside their actions; a page opened from another page uses the small centered title. Filled buttons use `primaryActionStyle()`, which keeps their text readable on the pale dark-theme accent.
+
+Titles use `.body` in grouped lists and semibold `.subheadline` in feeds. Subtitles use `.footnote` with the secondary text color, which keeps its contrast on every surface. Money in uses a plus sign and money out a minus sign everywhere. Warnings use the `Warning` color, which meets text contrast in both appearances; orange system text does not.
+
 ## Work (Công việc)
 
 Use one compact list rather than separate Automation, Suggested task, and Task sections.
 
 - Open item details and return to the previous list position.
 - An Automation shows its name and status, with relevant schedule or run information.
+- On iPhone, Documents is the first row. The iPad sidebar lists it instead.
 - Suggestions arrive in Inbox and can be accepted or dismissed without requiring a separate Suggested task section.
 - A Task shows its completion state; accepting a Task does not implicitly activate an Automation.
 - A single actionable Work item, **Bổ sung giao dịch** (Complete transaction), opens Transactions filtered to drafts. It appears while any drafts exist, disappears when none exist, and reappears when later drafts exist. It is not one Task per draft and is a derived item distinct from a Suggested task and from an Automation until clarified; do not invent Task status or historical semantics for it.
 
 Automation details show instructions, data sources, the schedule or condition, approved actions, and run results. When the scope is edited, show the changes before confirmation.
+
+Run results appear under **Kết quả gần đây** (Recent results) in the Automation they belong to, not in Inbox.
 
 ## Forms and Documents
 
@@ -88,7 +120,7 @@ Documents shows personal Documents and Projects, with search. Its Create Documen
 
 ## Inbox
 
-Inbox receives proactive information from the agent; each item has:
+Inbox lists only items waiting for a decision: drafts to approve, findings and suggestions to accept or dismiss, saved transaction drafts, and synced transactions to confirm. A decided item leaves the list. Accepted tasks are in Work, and run results are in their Automation. Each item has:
 
 1. A title describing a finding or a decision to make.
 2. A detailed body, analysis time, and relevant data scope.
@@ -99,7 +131,7 @@ Inbox receives proactive information from the agent; each item has:
 | --- | --- |
 | Spending finding | Hữu ích / Không hữu ích (Helpful / Not helpful); Xem dữ liệu (View data); Tạo automation (Create automation); Chuyển thành Task (Turn into Task) |
 | Automation draft | Duyệt (Approve); Sửa (Edit); Bỏ qua (Dismiss); Xem nguồn (View sources) |
-| Automation run result | Xem kết quả (View result); Xem dữ liệu (View data); Tạo Task (Create Task); Đánh giá (Rate) |
+| Automation run result (opened from the Automation) | Xem kết quả (View result); Xem dữ liệu (View data); Tạo Task (Create Task); Đánh giá (Rate) |
 | Data requiring confirmation | View and edit the relevant field |
 | Suspected duplicate (automatic, ambiguous) | Review in Inbox and decide; do not auto-record or auto-declare unique |
 | Suspected duplicate (manual save) | On Save: review and overwrite with history, add separately with warning and link, or cancel/back. If cancelled from a draft, preserve the draft and return to editing with no overwrite and no new transaction. If multiple candidates exist, user explicitly selects one and previews changes before confirming overwrite |
@@ -110,7 +142,7 @@ The detail header shows the kind of Inbox item as text. The list conveys read st
 
 Read, rated, and completed have different meanings. Accepting a Task or approving an Automation preserves the link to the original Inbox item. Delivery frequency and coalescing need evaluation to avoid repeated items.
 
-In compact Inbox rows, show a small, symbol-distinguished badge on the leading visual only when the item is linked to an actual Task; Task progress and Inbox read state remain separate and are both accessible. A compact publication-age label is based only on the Inbox publication timestamp, not a Task or transaction date: show just now or today for the current local calendar day and otherwise the number of elapsed local calendar days, including across months and years. Missing or future publication times do not receive an elapsed label. Prototype Inbox timestamps are synthetic. Tasks created or accepted from Inbox and their links to the original item persist locally.
+Task progress and Inbox read state remain separate: Work rows show progress, Inbox rows show read state, and both are accessible. A compact publication-age label is based only on the Inbox publication timestamp, not a Task or transaction date: show just now or today for the current local calendar day and otherwise the number of elapsed local calendar days, including across months and years. Missing or future publication times do not receive an elapsed label. Prototype Inbox timestamps are synthetic. Tasks created or accepted from Inbox and their links to the original item persist locally.
 
 On wide iPad layouts, separate the sidebar and main list/detail areas with restrained adaptive surface tones in light and dark appearances while preserving legibility, selected states, and reduced-transparency support.
 

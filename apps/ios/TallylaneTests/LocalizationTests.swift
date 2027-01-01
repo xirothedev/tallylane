@@ -55,7 +55,7 @@ final class LocalizationTests: XCTestCase {
     XCTAssertEqual(english["inbox.task.inProgress"], "Task in progress")
     XCTAssertEqual(vietnamese["entry.direction.inflow"], "Tiền vào")
     XCTAssertEqual(english["entry.direction.inflow"], "Inflow")
-    XCTAssertEqual(english["entry.save.synthetic"], "Accept test entry")
+    XCTAssertEqual(english["entry.save.synthetic"], "Accept")
     XCTAssertEqual(vietnamese["entry.note"], "Ghi chú")
     XCTAssertEqual(english["entry.note"], "Note")
     XCTAssertEqual(english["entry.amount.required"], "Amount, required")
@@ -67,14 +67,6 @@ final class LocalizationTests: XCTestCase {
     XCTAssertEqual(english["entry.toolbar.edit"], "Edit")
     XCTAssertEqual(vietnamese["entry.toolbar.accept"], "Chấp nhận")
     XCTAssertEqual(english["entry.toolbar.accept"], "Accept")
-  }
-
-  func testAppShortcutPhrasesHaveEnglishAndVietnameseResources() throws {
-    let pattern = "Kiểm tra thông báo mẫu trong ${applicationName}"
-    XCTAssertEqual(try catalog(for: "vi", named: "AppShortcuts")[pattern], pattern)
-    XCTAssertEqual(
-      try catalog(for: "en", named: "AppShortcuts")[pattern],
-      "Test a sample alert in ${applicationName}")
   }
 
   private func catalog(for language: String, named name: String = "Localizable") throws

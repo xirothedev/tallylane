@@ -48,7 +48,7 @@
     }
 
     static func calculate(
-      inputs: LedgerRepository.SyntheticForecastLedgerInputs,
+      inputs: SyntheticForecast.LedgerInputs,
       remaining: [SyntheticForecast.Remaining], payments: [ConfirmedPayment],
       otherSourceStates: [SyntheticForecast.Source: SyntheticForecast.SourceState],
       completeness: Completeness
@@ -122,7 +122,7 @@
     }
 
     private static func mergedStates(
-      inputs: LedgerRepository.SyntheticForecastLedgerInputs,
+      inputs: SyntheticForecast.LedgerInputs,
       otherSourceStates: [SyntheticForecast.Source: SyntheticForecast.SourceState]
     ) throws -> [SyntheticForecast.Source: SyntheticForecast.SourceState] {
       var states = inputs.snapshot.states
@@ -134,7 +134,7 @@
     }
 
     private static func incomplete(
-      inputs: LedgerRepository.SyntheticForecastLedgerInputs,
+      inputs: SyntheticForecast.LedgerInputs,
       remaining: [SyntheticForecast.Remaining]
     ) throws -> Result {
       try Result(
@@ -165,7 +165,7 @@
     }
 
     private static func reconcilePayments(
-      _ payments: [ConfirmedPayment], inputs: LedgerRepository.SyntheticForecastLedgerInputs,
+      _ payments: [ConfirmedPayment], inputs: SyntheticForecast.LedgerInputs,
       states: [SyntheticForecast.Source: SyntheticForecast.SourceState],
       selected: [UUID: SyntheticForecast.Candidate]
     ) throws -> PaymentOutcome {
@@ -200,7 +200,7 @@
 
     private static func decisionMatches(
       _ decision: AllocationDecision, payment: ConfirmedPayment,
-      inputs: LedgerRepository.SyntheticForecastLedgerInputs,
+      inputs: SyntheticForecast.LedgerInputs,
       states: [SyntheticForecast.Source: SyntheticForecast.SourceState],
       selected: [UUID: SyntheticForecast.Candidate]
     ) -> Bool {
@@ -250,7 +250,7 @@
     }
 
     private struct FinishInput {
-      let inputs: LedgerRepository.SyntheticForecastLedgerInputs
+      let inputs: SyntheticForecast.LedgerInputs
       let states: [SyntheticForecast.Source: SyntheticForecast.SourceState]
       let completeness: Completeness
       let adjusted: [SyntheticForecast.Remaining]

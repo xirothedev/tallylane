@@ -209,6 +209,8 @@ final class AppShellTests: XCTestCase {
     app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", language]
     app.launch()
 
+    XCTAssertTrue(element("overview.content", in: app).waitForExistence(timeout: 10))
+    app.openWork()
     XCTAssertTrue(app.navigationBars[workTitle].waitForExistence(timeout: 10))
     XCTAssertTrue(element("work.content", in: app).exists)
 

@@ -78,7 +78,7 @@ extension ChatPlaceholderView {
       conversationComponents
       conversationFooter
     }
-    .padding(20)
+    .padding(Metrics.margin)
     .frame(maxWidth: 660)
     .frame(maxWidth: .infinity)
   }

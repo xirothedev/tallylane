@@ -7,6 +7,7 @@ struct WorkView: View {
   var draftCount = 0
   var onOpenDrafts: (() -> Void)?
   @Environment(PrototypeStore.self) private var store
+  @Environment(\.horizontalSizeClass) private var width
   @State private var filterStatus: PrototypeStatus?
   @State private var filterPriority: TaskProperties.Priority?
   @State private var filterAssignee: TaskProperties.Assignee?
@@ -15,44 +16,60 @@ struct WorkView: View {
   @State private var dueOnly = false
 
   var body: some View {
-    Group {
-      if filtering && visibleWork.isEmpty && draftCount == 0 {
-        ContentUnavailableView("task.filter.empty", systemImage: "line.3.horizontal.decrease")
-      } else if store.visibleWork.isEmpty && draftCount == 0 {
-        PrototypeStateView(scope: "work")
-      } else {
-        List {
-          if draftCount > 0, let onOpenDrafts {
-            Button(action: onOpenDrafts) {
-              CompactRow(
-                symbol: "tray.full", symbolColor: PrototypeTheme.accent, showsDisclosure: true
-              ) {
-                HStack(spacing: 8) {
-                  Text("entry.drafts.work.item")
-                    .font(.subheadline.weight(.semibold))
-                    .modifier(CompactRowText())
-                  Spacer(minLength: 0)
-                  Text(draftCount, format: .number)
-                    .font(.subheadline)
-                    .monospacedDigit()
-                    .foregroundStyle(PrototypeTheme.secondaryText)
-                }
-              }
-            }
-            .buttonStyle(.plain)
-            .modifier(CollectionRowStyle())
-            .accessibilityIdentifier("work.row.draftCompletion")
-          }
-          ForEach(visibleWork) { item in
-            WorkItemLink(item: item, onSelect: onSelect, selectedID: selectedID)
+    List {
+      if width == .compact {
+        // The iPad sidebar lists documents itself.
+        NavigationLink(value: PrototypeRoute.documents) {
+          CompactRow(
+            symbol: AppDestination.documents.symbol, symbolColor: PrototypeTheme.secondaryText,
+            showsDisclosure: true
+          ) {
+            Text("navigation.documents")
+              .font(.subheadline.weight(.semibold))
+              .modifier(CompactRowText())
           }
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .navigationLinkIndicatorVisibility(.hidden)
-        .accessibilityIdentifier("work.content")
+        .modifier(CollectionRowStyle())
+        .accessibilityIdentifier("navigation.documents")
+      }
+      if draftCount > 0, let onOpenDrafts {
+        Button(action: onOpenDrafts) {
+          CompactRow(
+            symbol: "tray.full", symbolColor: PrototypeTheme.accent, showsDisclosure: true
+          ) {
+            HStack(spacing: Metrics.gap) {
+              Text("entry.drafts.work.item")
+                .font(.subheadline.weight(.semibold))
+                .modifier(CompactRowText())
+              Spacer(minLength: 0)
+              Text(draftCount, format: .number)
+                .font(.subheadline)
+                .monospacedDigit()
+                .foregroundStyle(PrototypeTheme.secondaryText)
+            }
+          }
+        }
+        .buttonStyle(.plain)
+        .modifier(CollectionRowStyle())
+        .accessibilityIdentifier("work.row.draftCompletion")
+      }
+      ForEach(visibleWork) { item in
+        WorkItemLink(item: item, onSelect: onSelect, selectedID: selectedID)
+      }
+      if visibleWork.isEmpty && draftCount == 0 {
+        Group {
+          if filtering {
+            ContentUnavailableView("task.filter.empty", systemImage: "line.3.horizontal.decrease")
+          } else {
+            PrototypeStateView(scope: "work")
+          }
+        }
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
       }
     }
+    .feedListStyle()
+    .accessibilityIdentifier("work.content")
     .modifier(MainPageStyle(title: "navigation.work"))
     .toolbar {
       ToolbarItem(placement: .primaryAction) {
@@ -202,9 +219,7 @@ struct WorkSectionView: View {
     .overlay {
       if store.items(in: section).isEmpty { PrototypeStateView(scope: "work") }
     }
-    .listStyle(.plain)
-    .scrollContentBackground(.hidden)
-    .navigationLinkIndicatorVisibility(.hidden)
+    .feedListStyle()
     .modifier(CompactDockClearance())
     .background(wide ? PrototypeTheme.page : PrototypeTheme.canvas)
     .navigationTitle(LocalizedStringKey(section.titleKey))
@@ -227,16 +242,12 @@ struct WorkDetailView: View {
     Group {
       if let item = store.item(itemID) {
         ScrollView {
-          VStack(alignment: .leading, spacing: 20) {
+          VStack(alignment: .leading, spacing: Metrics.gapSection) {
             DetailHeading {
               WorkItemTitle(item: item)
             } actions: {
               DetailChatButton(
                 route: .context(.work(item.id)), accessibilityID: "chat.context.work")
-              if item.section == .automations {
-                DetailChatButton(
-                  route: .automation(item.id), accessibilityID: "chat.automation.open")
-              }
               if item.section == .tasks {
                 TaskActions(item: item, onFailure: reportPersonalWorkFailure) {
                   if let onDelete { onDelete() } else { dismiss() }
@@ -245,6 +256,9 @@ struct WorkDetailView: View {
             }
             if item.section == .automations {
               DraftProperties(item: item)
+              DetailChatButton(
+                route: .automation(item.id), accessibilityID: "chat.automation.open",
+                title: "chat.automation.open")
             } else {
               Label(LocalizedStringKey(item.status.titleKey), systemImage: item.status.symbol)
                 .font(.subheadline.weight(.medium))
@@ -295,6 +309,7 @@ struct WorkDetailView: View {
             }
             if item.section == .automations {
               DraftSummary(item: item, showsProperties: false)
+              AutomationHistory(automationID: item.id)
             } else {
               if item.section == .suggested {
                 ViewThatFits(in: .horizontal) {
@@ -322,7 +337,7 @@ struct WorkDetailView: View {
                   }
                 }
                 .contentTransition(.opacity)
-                .buttonStyle(.borderedProminent)
+                .primaryActionStyle()
                 .accessibilityIdentifier("task.toggle.\(item.id)")
               }
             }
@@ -335,7 +350,7 @@ struct WorkDetailView: View {
               .font(.subheadline)
             }
           }
-          .padding(24)
+          .detailPagePadding()
           .frame(maxWidth: 680, alignment: .leading)
           .frame(maxWidth: .infinity)
         }
@@ -363,7 +378,7 @@ struct WorkDetailView: View {
       store.acceptSuggestion(item.id)
       PrototypeHaptics.success()
     }
-    .buttonStyle(.borderedProminent)
+    .primaryActionStyle()
     .accessibilityIdentifier("task.accept.\(item.id)")
     Button("action.dismiss", role: .destructive) {
       store.dismissSuggestion(item.id)
