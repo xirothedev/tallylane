@@ -49,7 +49,67 @@
     "refreshExpiresAt":"2099-01-01T00:00:00.000Z"}
     """
 
+  /// Answers the three deletion calls; `confirmStatus` stands in for the server's verdict.
+  private final class DeletionTransport: ServerAPITransport, @unchecked Sendable {
+    private let lock = NSLock()
+    private var recorded: [URLRequest] = []
+    let confirmStatus: Int
+    var requests: [URLRequest] { lock.withLock { recorded } }
+
+    init(confirmStatus: Int) { self.confirmStatus = confirmStatus }
+
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+      lock.withLock { recorded.append(request) }
+      guard let url = request.url else { throw ServerAPIError.invalidResponse }
+      let confirming = url.path.hasSuffix("/confirm")
+      let body =
+        url.path.hasSuffix("/challenges")
+        ? #"{"challengeId":"challenge","nonce":"nonce"}"# : #"{"id":"request"}"#
+      guard
+        let response = HTTPURLResponse(
+          url: url, statusCode: confirming ? confirmStatus : 201, httpVersion: nil,
+          headerFields: nil)
+      else { throw ServerAPIError.invalidResponse }
+      return (Data(body.utf8), response)
+    }
+  }
+
   final class AppSessionTests: XCTestCase {
+    func testDeletingTheAccountSignsTheNonceAndApprovesThePreparedRequest() async throws {
+      let transport = DeletionTransport(confirmStatus: 202)
+      let api = IdentityAPI(baseURL: testAPIURL, transport: transport)
+
+      try await api.deleteAccount(accessToken: "access") { nonce in "proof-for-\(nonce)" }
+
+      XCTAssertEqual(
+        transport.requests.compactMap(\.url?.path),
+        [
+          "/v1/me/deletion-requests", "/v1/me/auth/challenges",
+          "/v1/me/deletion-requests/request/confirm",
+        ])
+      XCTAssertTrue(
+        transport.requests.allSatisfy {
+          $0.value(forHTTPHeaderField: "Authorization") == "Bearer access"
+        })
+      let approval = try XCTUnwrap(transport.requests.last?.httpBody)
+      let fields = try XCTUnwrap(
+        JSONSerialization.jsonObject(with: approval) as? [String: Any])
+      XCTAssertEqual(fields["proof"] as? String, "proof-for-nonce")
+      XCTAssertEqual(fields["approved"] as? Bool, true)
+    }
+
+    func testAnotherGoogleAccountCannotConfirmTheDeletion() async {
+      let api = IdentityAPI(
+        baseURL: testAPIURL, transport: DeletionTransport(confirmStatus: 401))
+
+      do {
+        try await api.deleteAccount(accessToken: "access") { _ in "proof" }
+        XCTFail("Expected the server's refusal")
+      } catch {
+        XCTAssertEqual(error as? ServerAPIError, .unauthorized)
+      }
+    }
+
     private func access(_ store: MemorySessionStore, _ transport: RecordingTransport)
       -> SessionAccess
     {

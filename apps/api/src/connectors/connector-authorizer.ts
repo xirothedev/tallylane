@@ -30,6 +30,8 @@ export interface ConnectorAuthorizer {
   configured(id: ConnectorId): boolean;
   authorize(accountId: string, id: ConnectorId): Promise<void>;
   revoke?(accountId: string, id: ConnectorId): Promise<void>;
+  /** Drops the stored credential even when the provider cannot be told to revoke it. */
+  forget?(accountId: string, id: ConnectorId): Promise<void>;
   hasCredential?(accountId: string, id: ConnectorId): boolean;
   beginAuthorization?(accountId: string, id: ConnectorId): Promise<ConnectorAuthorization>;
   completeAuthorization?(
@@ -255,6 +257,11 @@ export class GoogleConnectorAuthorizer implements ConnectorAuthorizer {
     this.tokenStore.delete(accountId, id);
   }
 
+  async forget(accountId: string, id: ConnectorId): Promise<void> {
+    await this.revoke(accountId, id).catch(() => {});
+    if (isGoogleConnectorId(id)) this.tokenStore.delete(accountId, id);
+  }
+
   private async revokeToken(token: string) {
     const response = await this.request(this.revokeEndpoint, {
       method: "POST",
@@ -405,6 +412,12 @@ export class ConfiguredConnectorAuthorizer implements ConnectorAuthorizer {
   async revoke(accountId: string, id: ConnectorId): Promise<void> {
     const delegate = this.delegates.get(id);
     if (delegate?.revoke) await delegate.revoke(accountId, id);
+  }
+
+  async forget(accountId: string, id: ConnectorId): Promise<void> {
+    const delegate = this.delegates.get(id);
+    if (delegate?.forget) await delegate.forget(accountId, id);
+    else if (delegate?.revoke) await delegate.revoke(accountId, id);
   }
 
   hasCredential(accountId: string, id: ConnectorId): boolean {

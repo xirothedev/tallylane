@@ -48,12 +48,39 @@ nonisolated struct IdentityAPI: Sendable {
     _ = try await send(request)
   }
 
-  private func post<Response: Decodable>(_ path: String, body: [String: String]) async throws
-    -> Response
-  {
+  /// Deletes the App account. `proof` must return a fresh Google ID token for the given nonce.
+  func deleteAccount(
+    accessToken: String, proof: @MainActor (String) async throws -> String
+  ) async throws {
+    struct Preparation: Decodable { let id: String }
+    struct Approval: Encodable {
+      let challengeId: String
+      let proof: String
+      let approved = true
+    }
+    struct Status: Decodable { let id: String }
+    let prepared: Preparation = try await post(
+      "/v1/me/deletion-requests", body: ["replace": true], accessToken: accessToken)
+    let challenge: SignInChallenge = try await post(
+      "/v1/me/auth/challenges",
+      body: ["provider": "google", "intent": "deletion_confirm", "targetId": prepared.id],
+      accessToken: accessToken)
+    let token = try await proof(challenge.nonce)
+    let _: Status = try await post(
+      "/v1/me/deletion-requests/\(prepared.id)/confirm",
+      body: Approval(challengeId: challenge.challengeId, proof: token),
+      accessToken: accessToken)
+  }
+
+  private func post<Response: Decodable>(
+    _ path: String, body: some Encodable, accessToken: String? = nil
+  ) async throws -> Response {
     var request = URLRequest(url: baseURL.appending(path: path))
     request.httpMethod = "POST"
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    if let accessToken {
+      request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+    }
     request.httpBody = try JSONEncoder().encode(body)
     let data = try await send(request)
     do {

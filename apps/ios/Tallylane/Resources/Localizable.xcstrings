@@ -7622,6 +7622,108 @@
         }
       }
     },
+    "account.delete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete account"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa tài khoản"
+          }
+        }
+      }
+    },
+    "account.delete.confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete permanently"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa vĩnh viễn"
+          }
+        }
+      }
+    },
+    "account.delete.details" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your account and everything stored for it on the Tallylane server will be deleted, including work, documents, attachments and transactions. This cannot be undone. You will sign in with Google again to confirm."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tài khoản và mọi dữ liệu của tài khoản trên máy chủ Tallylane sẽ bị xóa, gồm công việc, tài liệu, tệp đính kèm và giao dịch. Không thể hoàn tác. Bạn sẽ đăng nhập Google lại để xác nhận."
+          }
+        }
+      }
+    },
+    "account.delete.failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The account was not deleted. Check your connection and try again."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa xóa được tài khoản. Hãy kiểm tra kết nối rồi thử lại."
+          }
+        }
+      }
+    },
+    "account.delete.failed.account" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The account was not deleted. Sign in with the same Google account you use in Tallylane."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa xóa được tài khoản. Hãy đăng nhập đúng tài khoản Google bạn đang dùng trong Tallylane."
+          }
+        }
+      }
+    },
+    "account.delete.failed.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account not deleted"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa xóa tài khoản"
+          }
+        }
+      }
+    },
     "auth.signOut" : {
       "extractionState" : "manual",
       "localizations" : {

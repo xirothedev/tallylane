@@ -10,7 +10,14 @@ import UIKit
     case failed
   }
 
+  enum DeletionFailure: Equatable {
+    case wrongAccount
+    case failed
+  }
+
   private(set) var isSignedIn: Bool
+  private(set) var isDeletingAccount = false
+  var deletionFailure: DeletionFailure?
   private(set) var isOnline = true
   private(set) var isSigningIn = false
   private(set) var failure: Failure?
@@ -64,6 +71,39 @@ import UIKit
       try? await IdentityAPI(baseURL: baseURL).logout(accessToken: session.accessToken)
     }
     sessionEnded()
+  }
+
+  /// Deletes the App account after the person signs in with Google once more.
+  func deleteAccount() async {
+    guard !isDeletingAccount else { return }
+    guard let baseURL = ServerAPIConfiguration.baseURL, let presenter = Self.presenter() else {
+      deletionFailure = .failed
+      return
+    }
+    isDeletingAccount = true
+    deletionFailure = nil
+    defer { isDeletingAccount = false }
+    do {
+      let accessToken = try await ServerAPIConfiguration.session.accessToken()
+      try await IdentityAPI(baseURL: baseURL).deleteAccount(accessToken: accessToken) { nonce in
+        let result = try await GIDSignIn.sharedInstance.signIn(
+          withPresenting: presenter, hint: nil, additionalScopes: nil, nonce: nonce)
+        guard let proof = result.user.idToken?.tokenString else {
+          throw ServerAPIError.invalidResponse
+        }
+        return proof
+      }
+      // Withdraws the Google grant; the account is already gone if this fails.
+      try? await GIDSignIn.sharedInstance.disconnect()
+      LegacyPersonalWork.forApp.discard()
+      sessionEnded()
+    } catch let error as GIDSignInError where error.code == .canceled {
+    } catch ServerAPIError.unauthorized {
+      deletionFailure = .wrongAccount
+    } catch {
+      deletionFailure = .failed
+    }
+    GIDSignIn.sharedInstance.signOut()
   }
 
   /// Forgets the session and everything cached for that account.

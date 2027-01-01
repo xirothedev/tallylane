@@ -91,6 +91,16 @@ export class ConnectorLinks {
     return this.require(accountId, id);
   }
 
+  /** Removes every link and stored credential of an account that is being deleted. */
+  async forget(accountId: string) {
+    for (const id of connectorIds) {
+      const connector = id as ConnectorId;
+      if (this.authorizer.forget) await this.authorizer.forget(accountId, connector);
+      else await this.authorizer.revoke?.(accountId, connector);
+    }
+    if (this.linked.delete(accountId)) this.save();
+  }
+
   skills(accountId: string): SkillList {
     const linked = this.hasLink(accountId, "context7");
     const skills = linked ? [...skillsByConnector.context7] : [];

@@ -19,6 +19,7 @@ import { Database } from "../database.js";
 import { HostedSyncService } from "../sync/hosted-sync.js";
 import { ServingState } from "../http/serving-state.js";
 import { retrySerializableTransaction } from "../identity/identity-transaction.js";
+import { ConnectorLinks } from "../connectors/connector-links.js";
 
 export const SYNTHETIC_CLEANUP = Symbol("SYNTHETIC_CLEANUP");
 export type SyntheticCleanup = (
@@ -30,6 +31,7 @@ export type SyntheticCleanup = (
 const leaseDuration = 30_000;
 const maximumAttempts = 5;
 const cleanupDeadline = 5_000;
+const drainLimit = 12;
 
 @Injectable()
 export class DeletionWorker implements OnApplicationBootstrap, BeforeApplicationShutdown {
@@ -40,6 +42,7 @@ export class DeletionWorker implements OnApplicationBootstrap, BeforeApplication
     private readonly database: Database,
     private readonly serving: ServingState,
     private readonly hostedSync: HostedSyncService,
+    private readonly connectors: ConnectorLinks,
     @Inject(API_CONFIGURATION) private readonly config: ApiConfiguration,
     @Inject(API_CLOCK) private readonly clock: ApiClock,
     @Optional() @Inject(SYNTHETIC_CLEANUP) private readonly cleanup?: SyntheticCleanup,
@@ -50,6 +53,7 @@ export class DeletionWorker implements OnApplicationBootstrap, BeforeApplication
     this.timer = setInterval(() => {
       if (this.active || !this.serving.acceptingRequests) return;
       this.active = this.runOne()
+        .then(() => {})
         .catch(() => {
           console.error(JSON.stringify({ event: "deletion_worker_unavailable" }));
         })
@@ -65,8 +69,16 @@ export class DeletionWorker implements OnApplicationBootstrap, BeforeApplication
     await this.active;
   }
 
-  async runOne(): Promise<void> {
-    if (!(await this.serving.readyForRequests())) return;
+  /** Runs the steps that are due now; serverless deployments have no background timer. */
+  async drain(): Promise<void> {
+    for (let count = 0; count < drainLimit; count += 1) {
+      if (!(await this.runOne())) return;
+    }
+  }
+
+  /** Runs one due step and reports whether there was one. */
+  async runOne(): Promise<boolean> {
+    if (!(await this.serving.readyForRequests())) return false;
     const now = this.clock();
     const leaseToken = crypto.randomUUID();
     const step = await retrySerializableTransaction(this.database, async (tx) => {
@@ -114,7 +126,7 @@ export class DeletionWorker implements OnApplicationBootstrap, BeforeApplication
       if (required4 === null) throw new Error("Record not found");
       return required4;
     });
-    if (!step) return;
+    if (!step) return false;
 
     try {
       if (step.kind !== "account_data" && this.cleanup) {
@@ -126,12 +138,13 @@ export class DeletionWorker implements OnApplicationBootstrap, BeforeApplication
           }),
         ]);
       }
-      if (step.kind === "hosted_storage") {
+      if (step.kind !== "account_data") {
         const request = await this.database.orm.public.DeletionRequest.select("accountId")
           .where({ id: step.requestId })
           .first();
         if (request === null) throw new Error("Record not found");
-        await this.hostedSync.purge(request.accountId, AbortSignal.timeout(cleanupDeadline));
+        if (step.kind === "provider_access") await this.connectors.forget(request.accountId);
+        else await this.hostedSync.purge(request.accountId, AbortSignal.timeout(cleanupDeadline));
       }
       await this.finish(step, leaseToken);
     } catch {
@@ -146,6 +159,7 @@ export class DeletionWorker implements OnApplicationBootstrap, BeforeApplication
         nextAttemptAt: new Date(this.clock().getTime() + 1_000 * 2 ** (step.attempts - 1)),
       });
     }
+    return true;
   }
 
   private async finish(step: DeletionStep, leaseToken: string) {

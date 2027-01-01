@@ -23,6 +23,7 @@ import {
 import type { SessionPrincipal } from "../identity/identity.service.js";
 import { requireVerifiedSupport } from "../support/verified-support.js";
 import { ProtectedProofs, requireCurrentSession } from "../identity/protected-proofs.js";
+import { DeletionWorker } from "./deletion-worker.js";
 
 const preparationDuration = 15 * 60_000;
 export const receiptDuration = 30 * 86_400_000;
@@ -111,10 +112,10 @@ export class AccountDeletions {
     private readonly proofs: ProtectedProofs,
     @Inject(API_CLOCK) private readonly clock: ApiClock,
     @Inject(API_CONFIGURATION) private readonly config: ApiConfiguration,
+    private readonly worker: DeletionWorker,
   ) {}
 
   async prepare(session: SessionPrincipal, input: PrepareDeletionRequest) {
-    this.requireCleanupAvailability();
     const receipt = newCredential();
     const receiptHash = await credentialHash(receipt);
     return retrySerializableTransaction(this.database, async (tx) => {
@@ -165,13 +166,12 @@ export class AccountDeletions {
   }
 
   async confirm(session: SessionPrincipal, id: string, input: ApprovalRequest) {
-    this.requireCleanupAvailability();
     const prepared = await this.database.orm.public.DeletionRequest.select("supportCaseId")
       .where({ id, accountId: session.accountId })
       .first();
     const intent = prepared?.supportCaseId ? "support_deletion_confirm" : "deletion_confirm";
     const proof = await this.proofs.verify(session, input, intent, id);
-    return retrySerializableTransaction(this.database, async (tx) => {
+    const confirmed = await retrySerializableTransaction(this.database, async (tx) => {
       const now = this.clock();
       await this.proofs.consume(tx, session, proof, now);
       const request = await tx.orm.public.DeletionRequest.where({
@@ -196,10 +196,16 @@ export class AccountDeletions {
         steps: cleanupKinds.map((kind) => ({ kind, status: "pending" as const })),
       };
     });
-  }
-
-  private requireCleanupAvailability() {
-    if (!this.config.SYNTHETIC_PROOF_SECRET) throw new ApiError("UNAVAILABLE");
+    // Local synthetic fixtures step the worker themselves.
+    if (this.config.SYNTHETIC_PROOF_SECRET) return confirmed;
+    // The confirmation is committed: a failed cleanup is retried later, not reported as refused.
+    await this.worker.drain().catch(() => {
+      console.error(JSON.stringify({ event: "deletion_worker_unavailable" }));
+    });
+    const request = await this.database.orm.public.DeletionRequest.where({ id })
+      .include("deletionSteps", (s) => s.orderBy((s) => s.kind.asc()))
+      .first();
+    return request ? deletionStatus(request) : confirmed;
   }
 
   async status(id: string, receipt: string) {
