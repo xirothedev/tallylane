@@ -341,7 +341,7 @@ struct WorkDetailView: View {
                 .accessibilityIdentifier("task.toggle.\(item.id)")
               }
             }
-            CitationList(sourceIDs: item.sourceIDs, contextID: item.id)
+            AutomationSources(item: item)
             BoundThreadList(binding: .work(item.id))
             if let origin = item.originInboxID, store.inboxItem(origin) != nil {
               NavigationLink("inbox.viewOriginal") {

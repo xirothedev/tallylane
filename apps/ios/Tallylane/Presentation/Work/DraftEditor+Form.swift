@@ -198,16 +198,21 @@ extension DraftEditor {
     }
   }
 
-  var sourceToggles: some View {
-    ForEach(store.sources) { source in
-      Toggle(
-        LocalizedStringKey(source.titleKey),
-        isOn: Binding(
-          get: { sources.contains(source.id) },
-          set: { if $0 { sources.insert(source.id) } else { sources.remove(source.id) } }
+  @ViewBuilder var sourceToggles: some View {
+    // Without sample sources, the Automation reads real transactions.
+    if store.sources.isEmpty {
+      AutomationDataScopePicker(selection: $configuration.dataScope)
+    } else {
+      ForEach(store.sources) { source in
+        Toggle(
+          LocalizedStringKey(source.titleKey),
+          isOn: Binding(
+            get: { sources.contains(source.id) },
+            set: { if $0 { sources.insert(source.id) } else { sources.remove(source.id) } }
+          )
         )
-      )
-      .sensoryFeedback(.selection, trigger: sources.contains(source.id))
+        .sensoryFeedback(.selection, trigger: sources.contains(source.id))
+      }
     }
   }
 

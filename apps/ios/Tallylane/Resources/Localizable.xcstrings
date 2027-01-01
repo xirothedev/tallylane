@@ -1,6 +1,10 @@
 {
   "sourceLanguage" : "vi",
   "strings" : {
+    "automation.scope.unknownBank": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Ngân hàng chưa rõ"}}, "en": {"stringUnit": {"state": "translated", "value": "Unknown bank"}}}},
+    "automation.scope.all": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Tất cả giao dịch"}}, "en": {"stringUnit": {"state": "translated", "value": "All transactions"}}}},
+    "automation.scope.choose": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Chưa chọn"}}, "en": {"stringUnit": {"state": "translated", "value": "Not chosen"}}}},
+    "automation.scope.note": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Gồm cả giao dịch phát sinh sau khi duyệt, không hỏi lại."}}, "en": {"stringUnit": {"state": "translated", "value": "Includes transactions added after approval, without asking again."}}}},
     "document.body.placeholder": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Viết nội dung…"}}, "en": {"stringUnit": {"state": "translated", "value": "Write something…"}}}},
     "document.save.progress" : {
       "extractionState" : "manual",
@@ -463,17 +467,17 @@
     "automation.field.title.prompt": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Nhập tên mới cho tự động hóa."}}, "en": {"stringUnit": {"state": "translated", "value": "Enter a new name for the automation."}}}},
     "automation.field.instructions.prompt": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Mô tả việc Agent cần thực hiện."}}, "en": {"stringUnit": {"state": "translated", "value": "Describe what Agent should do."}}}},
     "automation.field.schedule.prompt": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Chọn khi nào tự động hóa sẽ chạy."}}, "en": {"stringUnit": {"state": "translated", "value": "Choose when the automation should run."}}}},
-    "automation.field.sources.prompt": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Chọn nguồn mà tự động hóa được phép đọc."}}, "en": {"stringUnit": {"state": "translated", "value": "Choose which sources the automation can read."}}}},
+    "automation.field.sources.prompt": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Chọn dữ liệu mà tự động hóa được phép đọc."}}, "en": {"stringUnit": {"state": "translated", "value": "Choose what data the automation can read."}}}},
     "automation.field.actions.prompt": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Chọn hành động mà tự động hóa được phép thực hiện."}}, "en": {"stringUnit": {"state": "translated", "value": "Choose which actions the automation can perform."}}}},
     "automation.review.open": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Xem lại bản nháp"}}, "en": {"stringUnit": {"state": "translated", "value": "Review draft"}}}},
     "automation.review.revisionFailed": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Agent chưa thể chỉnh bản nháp. Bạn có thể thử lại."}}, "en": {"stringUnit": {"state": "translated", "value": "Agent could not revise the draft. You can try again."}}}},
     "automation.review.changed": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Không thể áp dụng chỉnh sửa. Hãy xem lại bản nháp hiện tại."}}, "en": {"stringUnit": {"state": "translated", "value": "The revision could not be applied. Review the current draft."}}}},
-    "automation.review.fieldsNote": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Đổi hướng dẫn, lịch chạy, nguồn dữ liệu hoặc hành động."}}, "en": {"stringUnit": {"state": "translated", "value": "Change instructions, schedule, sources, or actions."}}}},
+    "automation.review.fieldsNote": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Đổi hướng dẫn, lịch chạy, dữ liệu được xem hoặc hành động."}}, "en": {"stringUnit": {"state": "translated", "value": "Change instructions, schedule, data, or actions."}}}},
     "automation.review.fields": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Chỉnh các trường"}}, "en": {"stringUnit": {"state": "translated", "value": "Edit fields"}}}},
     "automation.review.sendChange": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Gửi yêu cầu chỉnh sửa"}}, "en": {"stringUnit": {"state": "translated", "value": "Send change request"}}}},
     "automation.review.changePrompt": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Nhập chỉnh sửa"}}, "en": {"stringUnit": {"state": "translated", "value": "Enter a change request"}}}},
     "automation.review.sampleRevisionUnavailable": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Chọn Chỉnh các trường để sửa bản nháp mẫu."}}, "en": {"stringUnit": {"state": "translated", "value": "Choose Edit fields to update this sample draft."}}}},
-    "automation.review.approveNote": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Xác nhận sau khi xem hướng dẫn, nguồn và lịch chạy."}}, "en": {"stringUnit": {"state": "translated", "value": "Confirm after reviewing the instructions, sources, and schedule."}}}},
+    "automation.review.approveNote": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Xác nhận sau khi xem hướng dẫn, dữ liệu được xem và lịch chạy."}}, "en": {"stringUnit": {"state": "translated", "value": "Confirm after reviewing the instructions, data, and schedule."}}}},
     "automation.review.question": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Bạn muốn làm gì với bản nháp này?"}}, "en": {"stringUnit": {"state": "translated", "value": "What would you like to do with this draft?"}}}},
     "automation.composer.prompt": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Mô tả việc bạn muốn tự động hóa…"}}, "en": {"stringUnit": {"state": "translated", "value": "Describe what you want to automate…"}}}},
     "automation.progress.reading": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Đang phân tích yêu cầu…"}}, "en": {"stringUnit": {"state": "translated", "value": "Thinking through your request…"}}}},
@@ -2375,13 +2379,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This draft is missing sources or a schedule. Add them before approving."
+            "value" : "This draft is missing data to read or a schedule. Add them before approving."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bản nháp còn thiếu nguồn hoặc lịch. Hãy bổ sung trước khi duyệt."
+            "value" : "Bản nháp còn thiếu dữ liệu được xem hoặc lịch. Hãy bổ sung trước khi duyệt."
           }
         }
       }
@@ -2392,13 +2396,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Approval applies only to this session."
+            "value" : "Runs are simulated for now; no transaction is analyzed."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Thao tác duyệt chỉ áp dụng trong phiên này."
+            "value" : "Lần chạy hiện chỉ là mô phỏng, chưa phân tích giao dịch nào."
           }
         }
       }
@@ -5673,13 +5677,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This is the result from the latest draft run, with source references."
+            "value" : "This is a simulated result from the latest run. No transaction was analyzed."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đây là kết quả từ lần chạy gần nhất của bản nháp, kèm nguồn tham chiếu."
+            "value" : "Đây là kết quả mô phỏng của lần chạy gần nhất, chưa phân tích giao dịch nào."
           }
         }
       }

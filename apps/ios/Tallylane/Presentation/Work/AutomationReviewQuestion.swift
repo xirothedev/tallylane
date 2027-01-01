@@ -143,6 +143,11 @@ struct AutomationReviewQuestion: View {
     }
   }
 
+  /// Without sample sources, the review is about a data scope.
+  private var readsRealData: Bool {
+    item.automation != nil && (item.automation?.dataScope != nil || store.sources.isEmpty)
+  }
+
   private var reviewFields: some View {
     VStack(alignment: .leading, spacing: 10) {
       reviewField("automation.review.name") { WorkItemTitle(item: item) }
@@ -162,8 +167,12 @@ struct AutomationReviewQuestion: View {
           Text("draft.instructions.body")
         }
       }
-      reviewField("automation.review.sources") {
-        CitationList(sourceIDs: item.sourceIDs, contextID: item.id)
+      reviewField(readsRealData ? "draft.scope.title" : "automation.review.sources") {
+        if readsRealData, item.automation?.dataScope == nil {
+          Text("automation.scope.choose")
+        } else {
+          AutomationSources(item: item)
+        }
       }
       reviewField("automation.review.actions") {
         if let configuration = item.automation {
@@ -177,7 +186,9 @@ struct AutomationReviewQuestion: View {
           Text("draft.actions.body")
         }
       }
-      reviewField("draft.scope.title") { Text("automation.scope.review") }
+      if !readsRealData {
+        reviewField("draft.scope.title") { Text("automation.scope.review") }
+      }
     }
     .padding(12)
     .frame(maxWidth: .infinity, alignment: .leading)

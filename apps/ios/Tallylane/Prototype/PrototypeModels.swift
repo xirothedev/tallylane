@@ -80,6 +80,51 @@ public struct PrototypeWorkItem: Identifiable, Codable, Equatable, Sendable {
   public var documentIDs: [UUID] { savedDocumentIDs ?? [] }
 }
 
+/// The real transactions an approved Automation may read.
+///
+/// A scope covers transactions recorded after the approval too.
+public enum AutomationDataScope: Codable, Equatable, Hashable, Sendable {
+  case allTransactions
+  case bankAccount(bankCode: String?, accountNumber: String)
+
+  /// The server's rule, so one account written two ways stays one choice.
+  public static func normalizedAccount(_ number: String) -> String? {
+    let digits = number.filter { $0.isASCII && $0.isNumber }
+    if digits.count >= 4 { return digits }
+    let token = number.folding(options: .diacriticInsensitive, locale: nil).uppercased()
+      .split { !($0.isASCII && ($0.isLetter || $0.isNumber)) }
+      .joined(separator: "_")
+    return token.isEmpty ? nil : token
+  }
+
+  /// A bank account scope needs an account number that can match a transaction.
+  public var isValid: Bool {
+    guard case .bankAccount(_, let number) = self else { return true }
+    return Self.normalizedAccount(number) != nil
+  }
+
+  /// The masked account number, or nil for all transactions.
+  ///
+  /// Shows the last four characters, or as many more as it takes to differ from every other
+  /// account at the same bank.
+  public func maskedAccount(among others: [AutomationDataScope]) -> String? {
+    guard case .bankAccount(let bankCode, let number) = self else { return nil }
+    let rivals = others.compactMap { other -> String? in
+      guard case .bankAccount(let otherBank, let otherNumber) = other,
+        otherBank == bankCode, otherNumber != number
+      else { return nil }
+      return otherNumber
+    }
+    var length = 4
+    while length < number.count,
+      rivals.contains(where: { $0.suffix(length) == number.suffix(length) })
+    {
+      length += 1
+    }
+    return length < number.count ? "••\(number.suffix(length))" : number
+  }
+}
+
 /// Automation Configuration.
 public struct AutomationConfiguration: Equatable, Codable, Sendable {
   /// Timing.
@@ -106,17 +151,21 @@ public struct AutomationConfiguration: Equatable, Codable, Sendable {
   public let timeZoneID: String
   /// Actions.
   public var actions: Set<Action>
+  /// Nil until the user picks one; sample data uses source references instead.
+  public var dataScope: AutomationDataScope?
 
   /// Creates a value.
   public init(
     instructions: String, timing: Timing = .manual, date: Date = Date(),
-    timeZoneID: String = "Asia/Ho_Chi_Minh", actions: Set<Action> = [.showInAgent]
+    timeZoneID: String = "Asia/Ho_Chi_Minh", actions: Set<Action> = [.showInAgent],
+    dataScope: AutomationDataScope? = nil
   ) {
     self.instructions = instructions
     self.timing = timing
     self.date = date
     self.timeZoneID = timeZoneID
     self.actions = actions
+    self.dataScope = dataScope
   }
 
   /// Schedule.

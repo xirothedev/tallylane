@@ -17,7 +17,10 @@ struct DraftSummary: View {
       if showsProperties { DraftProperties(item: item) }
       if let configuration = item.automation {
         field("draft.instructions.title", Text(verbatim: configuration.instructions))
-        field("draft.scope.title", Text("automation.scope.review"))
+        // A data scope is shown below, with what it covers.
+        if configuration.dataScope == nil {
+          field("draft.scope.title", Text("automation.scope.review"))
+        }
         ForEach(
           AutomationConfiguration.Action.allCases.filter { configuration.actions.contains($0) },
           id: \.self
@@ -30,7 +33,7 @@ struct DraftSummary: View {
         field("draft.scope.title", Text("draft.scope.body"))
         field("draft.actions.title", Text("draft.actions.body"))
       }
-      if showsCitations { CitationList(sourceIDs: item.sourceIDs, contextID: item.id) }
+      if showsCitations || item.automation?.dataScope != nil { AutomationSources(item: item) }
       if [.draft, .awaitingApproval].contains(item.status) {
         if showsReview {
           AutomationReviewQuestion(item: item)

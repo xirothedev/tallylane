@@ -21,10 +21,14 @@ extension PrototypeStore {
     feedbackKey = nil
   }
 
+  /// An Automation needs something to read: a valid data scope, or sample sources that still exist.
+  private func hasDataToRead(_ item: PrototypeWorkItem) -> Bool {
+    if let scope = item.automation?.dataScope { return scope.isValid }
+    return !item.sourceIDs.isEmpty && item.sourceIDs.allSatisfy { source($0) != nil }
+  }
+
   func canReviewAutomation(_ item: PrototypeWorkItem) -> Bool {
-    guard !item.sourceIDs.isEmpty, item.sourceIDs.allSatisfy({ source($0) != nil }) else {
-      return false
-    }
+    guard hasDataToRead(item) else { return false }
     guard let configuration = item.automation else {
       return item.customSchedule != nil || item.scheduleKey != "draft.schedule.missing"
     }
@@ -56,7 +60,8 @@ extension PrototypeStore {
       in: .whitespacesAndNewlines)
     guard (1...160).contains(title.count),
       (1...2_000).contains(configuration.instructions.count),
-      Set(sourceIDs).count == sourceIDs.count, sourceIDs.allSatisfy({ source($0) != nil })
+      Set(sourceIDs).count == sourceIDs.count, sourceIDs.allSatisfy({ source($0) != nil }),
+      configuration.dataScope?.isValid != false
     else { return false }
     if configuration.timing == .existing, work[index].scheduleKey == "draft.schedule.missing",
       work[index].customSchedule == nil
@@ -176,7 +181,7 @@ extension PrototypeStore {
       if feedbackKey != "draft.missing" { feedbackKey = "feedback.approvalRequired" }
       return false
     }
-    guard !item.sourceIDs.isEmpty, item.sourceIDs.allSatisfy({ source($0) != nil }) else {
+    guard hasDataToRead(item) else {
       feedbackKey = "draft.missing"
       return false
     }
