@@ -16,9 +16,7 @@
       {
         "description": "ensure table \"ManualTransaction\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"ManualTransaction\""
-        ],
+        "params": ["\"public\".\"ManualTransaction\""],
         "expectation": {
           "expects": "absent",
           "object": "table \"ManualTransaction\""
@@ -36,11 +34,7 @@
       {
         "description": "verify table \"ManualTransaction\" exists",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
-        "params": [
-          "\"public\".\"ManualTransaction\"",
-          "r",
-          "p"
-        ],
+        "params": ["\"public\".\"ManualTransaction\"", "r", "p"],
         "expectation": {
           "expects": "present",
           "object": "table \"ManualTransaction\""
@@ -65,9 +59,7 @@
       {
         "description": "ensure index \"ManualTransaction_accountId_idx\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"ManualTransaction_accountId_idx\""
-        ],
+        "params": ["\"public\".\"ManualTransaction_accountId_idx\""],
         "expectation": {
           "expects": "absent",
           "object": "index \"ManualTransaction_accountId_idx\""
@@ -114,9 +106,7 @@
       {
         "description": "ensure index \"ManualTransaction_accountId_transactionId_key\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"ManualTransaction_accountId_transactionId_key\""
-        ],
+        "params": ["\"public\".\"ManualTransaction_accountId_transactionId_key\""],
         "expectation": {
           "expects": "absent",
           "object": "index \"ManualTransaction_accountId_transactionId_key\""

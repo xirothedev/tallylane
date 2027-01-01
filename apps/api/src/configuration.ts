@@ -41,9 +41,7 @@ const environmentSchema = z.object({
     .default("development"),
   ROLLOUT_ALLOWED: z
     .string()
-    .regex(
-      /^(?:(?:google_sign_in|remote_diagnostics|hosted_sync)(?:,(?:google_sign_in|remote_diagnostics|hosted_sync))*)?$/,
-    )
+    .regex(/^(?:(?:remote_diagnostics|hosted_sync)(?:,(?:remote_diagnostics|hosted_sync))*)?$/)
     .default(""),
   API_PUBLIC_URL: z.url().optional(),
   BANK_HUB_ENABLED: z.enum(["true", "false"]).default("false"),
@@ -54,7 +52,6 @@ const environmentSchema = z.object({
     .string()
     .regex(/^[a-f0-9]{64}$/)
     .optional(),
-  GOOGLE_SIGN_IN_ACCEPTED: z.enum(["true", "false"]).default("false"),
   GOOGLE_CLIENT_ID: z
     .string()
     .max(255)
@@ -113,7 +110,9 @@ export type ApiConfiguration = ReturnType<typeof readConfiguration>;
 export function readConfiguration(environment: NodeJS.ProcessEnv) {
   const parsed = environmentSchema.safeParse(environment);
   if (!parsed.success) {
-    throw new Error("Invalid API configuration");
+    // Names only: the values may be secrets.
+    const fields = [...new Set(parsed.error.issues.map((issue) => issue.path.join(".")))];
+    throw new Error(`Invalid API configuration: ${fields.join(", ")}`);
   }
   const { VERCEL_ENV: vercelEnvironment, ...values } = parsed.data;
   const deployedEnvironment =
@@ -322,16 +321,22 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
       throw new Error("Diagnostics requires a dedicated HTTPS Worker origin and service secret");
     }
   }
-  if (config.API_ENV === "production" && config.STAFF_GOOGLE_CLIENT_ID) {
-    throw new Error("Google staff authentication awaits production acceptance");
-  }
-  // The owner accepts customer sign-in per deployment by setting the flag.
-  if (
-    config.API_ENV === "production" &&
-    config.GOOGLE_CLIENT_ID &&
-    config.GOOGLE_SIGN_IN_ACCEPTED !== "true"
-  ) {
-    throw new Error("Google provider authentication awaits production acceptance");
+  // Sign-in is required to use Tallylane, so a production API never starts without it.
+  if (config.API_ENV === "production") {
+    const missing = (
+      [
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_IOS_CLIENT_ID",
+        "STAFF_GOOGLE_CLIENT_ID",
+        "STAFF_GOOGLE_CLIENT_SECRET",
+        "STAFF_GOOGLE_CALLBACK_URL",
+      ] as const
+    ).filter((name) => !config[name]);
+    if (missing.length) {
+      throw new Error(
+        `Google sign-in configuration is required in production: ${missing.join(", ")}`,
+      );
+    }
   }
   if (config.SWAGGER_ACCESS_SECRET && config.API_ENV === "production") {
     throw new Error("Interactive Swagger requires a non-production environment");

@@ -105,9 +105,9 @@ describe.skipIf(!databaseUrl)("Account data HTTP contract", () => {
     expect((await request(path, { headers: auth(other.token) })).status).toBe(404);
     const read = await request(path, { headers: auth(owner.token) });
     expect(await read.json()).toMatchObject({ contentsBase64: contents });
-    expect(
-      (await request(path, { method: "DELETE", headers: auth(owner.token) })).status,
-    ).toBe(204);
+    expect((await request(path, { method: "DELETE", headers: auth(owner.token) })).status).toBe(
+      204,
+    );
     expect((await request(path, { headers: auth(owner.token) })).status).toBe(404);
   });
 

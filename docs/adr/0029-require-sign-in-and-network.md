@@ -42,7 +42,7 @@ Not stored at all:
 
 Before a release build can sign anyone in:
 
-- The hosted API needs `GOOGLE_CLIENT_ID`, `GOOGLE_IOS_CLIENT_ID`, and `GOOGLE_SIGN_IN_ACCEPTED=true`. The last one is the owner's production acceptance: without it a production API refuses to start with Google sign-in configured. It also opens the `google_sign_in` rollout until staff record a revision. Staff Google sign-in is still refused in production, so there is no staff pause there yet; removing the flag closes sign-in.
+- A production API does not start without `GOOGLE_CLIENT_ID`, `GOOGLE_IOS_CLIENT_ID`, `STAFF_GOOGLE_CLIENT_ID`, `STAFF_GOOGLE_CLIENT_SECRET`, and `STAFF_GOOGLE_CALLBACK_URL`. Customer sign-in has no rollout switch and no flag that turns it off, because the app cannot be used without it.
 - The app build needs `TALLYLANE_API_BASE_URL`. The TestFlight workflow reads it from the repository variable of the same name.
 - The Vercel account must be unblocked.
 

@@ -38,9 +38,7 @@
       {
         "description": "ensure table \"AccountDataChange\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"AccountDataChange\""
-        ],
+        "params": ["\"public\".\"AccountDataChange\""],
         "expectation": {
           "expects": "absent",
           "object": "table \"AccountDataChange\""
@@ -58,11 +56,7 @@
       {
         "description": "verify table \"AccountDataChange\" exists",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
-        "params": [
-          "\"public\".\"AccountDataChange\"",
-          "r",
-          "p"
-        ],
+        "params": ["\"public\".\"AccountDataChange\"", "r", "p"],
         "expectation": {
           "expects": "present",
           "object": "table \"AccountDataChange\""
@@ -87,9 +81,7 @@
       {
         "description": "ensure table \"AccountRecord\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"AccountRecord\""
-        ],
+        "params": ["\"public\".\"AccountRecord\""],
         "expectation": {
           "expects": "absent",
           "object": "table \"AccountRecord\""
@@ -107,11 +99,7 @@
       {
         "description": "verify table \"AccountRecord\" exists",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
-        "params": [
-          "\"public\".\"AccountRecord\"",
-          "r",
-          "p"
-        ],
+        "params": ["\"public\".\"AccountRecord\"", "r", "p"],
         "expectation": {
           "expects": "present",
           "object": "table \"AccountRecord\""
@@ -136,9 +124,7 @@
       {
         "description": "ensure index \"AccountDataChange_accountId_idx\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"AccountDataChange_accountId_idx\""
-        ],
+        "params": ["\"public\".\"AccountDataChange_accountId_idx\""],
         "expectation": {
           "expects": "absent",
           "object": "index \"AccountDataChange_accountId_idx\""
@@ -185,9 +171,7 @@
       {
         "description": "ensure index \"AccountDataChange_accountId_kind_seq_idx\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"AccountDataChange_accountId_kind_seq_idx\""
-        ],
+        "params": ["\"public\".\"AccountDataChange_accountId_kind_seq_idx\""],
         "expectation": {
           "expects": "absent",
           "object": "index \"AccountDataChange_accountId_kind_seq_idx\""
@@ -234,9 +218,7 @@
       {
         "description": "ensure index \"AccountDataChange_accountId_seq_idx\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"AccountDataChange_accountId_seq_idx\""
-        ],
+        "params": ["\"public\".\"AccountDataChange_accountId_seq_idx\""],
         "expectation": {
           "expects": "absent",
           "object": "index \"AccountDataChange_accountId_seq_idx\""
@@ -283,9 +265,7 @@
       {
         "description": "ensure index \"AccountRecord_accountId_idx\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"AccountRecord_accountId_idx\""
-        ],
+        "params": ["\"public\".\"AccountRecord_accountId_idx\""],
         "expectation": {
           "expects": "absent",
           "object": "index \"AccountRecord_accountId_idx\""
@@ -332,9 +312,7 @@
       {
         "description": "ensure index \"AccountRecord_accountId_kind_updatedAt_id_idx\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"AccountRecord_accountId_kind_updatedAt_id_idx\""
-        ],
+        "params": ["\"public\".\"AccountRecord_accountId_kind_updatedAt_id_idx\""],
         "expectation": {
           "expects": "absent",
           "object": "index \"AccountRecord_accountId_kind_updatedAt_id_idx\""
@@ -433,11 +411,7 @@
       {
         "description": "ensure FK \"AccountRecord_accountId_fkey\" does not exist",
         "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
-        "params": [
-          "AccountRecord_accountId_fkey",
-          "public",
-          "\"public\".\"AccountRecord\""
-        ],
+        "params": ["AccountRecord_accountId_fkey", "public", "\"public\".\"AccountRecord\""],
         "expectation": {
           "expects": "absent",
           "object": "FK \"AccountRecord_accountId_fkey\" on \"AccountRecord\""

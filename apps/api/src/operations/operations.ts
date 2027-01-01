@@ -133,18 +133,7 @@ export class Operations {
     const row = await this.database.orm.public.RolloutRevision.where({ capability })
       .orderBy((r) => r.revision.desc())
       .first();
-    const enabled = row ? this.state(row, this.clock()).enabled : this.enabledByDefault(capability);
-    if (!enabled) throw new ApiError("UNAVAILABLE");
-  }
-
-  // Applies until staff record a revision, which then decides, including when it expires.
-  private enabledByDefault(capability: string) {
-    if (capability === "hosted_sync") return !!this.config.SYNC_S3_ENDPOINT;
-    return (
-      capability === "google_sign_in" &&
-      this.config.GOOGLE_SIGN_IN_ACCEPTED === "true" &&
-      !!this.config.GOOGLE_CLIENT_ID
-    );
+    if (!row || !this.state(row, this.clock()).enabled) throw new ApiError("UNAVAILABLE");
   }
 
   async clientCapabilities() {
@@ -166,7 +155,7 @@ export class Operations {
           : {
               capability,
               revision: 0,
-              enabled: this.enabledByDefault(capability),
+              enabled: capability === "hosted_sync" && !!this.config.SYNC_S3_ENDPOINT,
               expiresAt: null,
             };
       }),
@@ -247,11 +236,7 @@ export class Operations {
 
   private allowed(capability: string) {
     if (!this.config.ROLLOUT_ALLOWED.split(",").includes(capability)) return false;
-    return capability === "google_sign_in"
-      ? !!this.config.GOOGLE_CLIENT_ID
-      : capability === "remote_diagnostics"
-        ? !!this.config.DIAGNOSTICS_WORKER_URL
-        : false;
+    return capability === "remote_diagnostics" && !!this.config.DIAGNOSTICS_WORKER_URL;
   }
 
   private incidentDto(item: {

@@ -10615,7 +10615,6 @@
                       "capability": {
                         "type": "string",
                         "enum": [
-                          "google_sign_in",
                           "remote_diagnostics",
                           "hosted_sync"
                         ]
@@ -10811,7 +10810,6 @@
                   "capability": {
                     "type": "string",
                     "enum": [
-                      "google_sign_in",
                       "remote_diagnostics",
                       "hosted_sync"
                     ]
@@ -10936,7 +10934,6 @@
                     "capability": {
                       "type": "string",
                       "enum": [
-                        "google_sign_in",
                         "remote_diagnostics",
                         "hosted_sync"
                       ]
@@ -11312,7 +11309,6 @@
                           "capability": {
                             "type": "string",
                             "enum": [
-                              "google_sign_in",
                               "remote_diagnostics",
                               "hosted_sync"
                             ]

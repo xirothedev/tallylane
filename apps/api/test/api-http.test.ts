@@ -225,40 +225,37 @@ it("validates API_PUBLIC_URL as an origin for webhook delivery", () => {
   }
 });
 
+// A production API also needs every Google sign-in setting.
+const googleSignIn = {
+  GOOGLE_CLIENT_ID: "app-audience.apps.googleusercontent.com",
+  GOOGLE_IOS_CLIENT_ID: "ios-presenter.apps.googleusercontent.com",
+  STAFF_GOOGLE_CLIENT_ID: "staff.apps.googleusercontent.com",
+  STAFF_GOOGLE_CLIENT_SECRET: "synthetic-staff-secret",
+  STAFF_GOOGLE_CALLBACK_URL: "https://api.tallylane.test/v1/admin/auth/google/callback",
+};
+
 it("requires API_PUBLIC_URL outside local environments", () => {
   for (const environment of ["staging", "production"] as const) {
-    expect(() => readConfiguration({ API_ENV: environment, DATABASE_URL })).toThrow(
+    const deployed = { API_ENV: environment, DATABASE_URL, ...googleSignIn };
+    expect(() => readConfiguration(deployed)).toThrow(
       "API_PUBLIC_URL is required outside local environments",
     );
     expect(() =>
-      readConfiguration({
-        API_ENV: environment,
-        DATABASE_URL,
-        API_PUBLIC_URL: "https://api.tallylane.test",
-      }),
+      readConfiguration({ ...deployed, API_PUBLIC_URL: "https://api.tallylane.test" }),
     ).not.toThrow();
   }
 });
 
-it("allows Google sign-in in production only when the owner accepts it", () => {
-  const production = {
-    API_ENV: "production",
-    DATABASE_URL,
-    API_PUBLIC_URL: "https://api.tallylane.test",
-    GOOGLE_CLIENT_ID: "app-audience.apps.googleusercontent.com",
-    GOOGLE_IOS_CLIENT_ID: "ios-presenter.apps.googleusercontent.com",
-  };
-  expect(() => readConfiguration(production)).toThrow("awaits production acceptance");
-  expect(() => readConfiguration({ ...production, GOOGLE_SIGN_IN_ACCEPTED: "true" })).not.toThrow();
+it.each(Object.keys(googleSignIn))("does not start a production API without %s", (name) => {
   expect(() =>
     readConfiguration({
-      ...production,
-      GOOGLE_SIGN_IN_ACCEPTED: "true",
-      STAFF_GOOGLE_CLIENT_ID: "staff.apps.googleusercontent.com",
-      STAFF_GOOGLE_CLIENT_SECRET: "synthetic-staff-secret",
-      STAFF_GOOGLE_CALLBACK_URL: "https://api.tallylane.test/v1/admin/auth/google/callback",
+      API_ENV: "production",
+      DATABASE_URL,
+      API_PUBLIC_URL: "https://api.tallylane.test",
+      ...googleSignIn,
+      [name]: undefined,
     }),
-  ).toThrow("Google staff authentication awaits production acceptance");
+  ).toThrow();
 });
 
 it("protects Swagger UI, assets, and both raw document formats", async () => {
