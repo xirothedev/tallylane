@@ -240,6 +240,27 @@ it("requires API_PUBLIC_URL outside local environments", () => {
   }
 });
 
+it("allows Google sign-in in production only when the owner accepts it", () => {
+  const production = {
+    API_ENV: "production",
+    DATABASE_URL,
+    API_PUBLIC_URL: "https://api.tallylane.test",
+    GOOGLE_CLIENT_ID: "app-audience.apps.googleusercontent.com",
+    GOOGLE_IOS_CLIENT_ID: "ios-presenter.apps.googleusercontent.com",
+  };
+  expect(() => readConfiguration(production)).toThrow("awaits production acceptance");
+  expect(() => readConfiguration({ ...production, GOOGLE_SIGN_IN_ACCEPTED: "true" })).not.toThrow();
+  expect(() =>
+    readConfiguration({
+      ...production,
+      GOOGLE_SIGN_IN_ACCEPTED: "true",
+      STAFF_GOOGLE_CLIENT_ID: "staff.apps.googleusercontent.com",
+      STAFF_GOOGLE_CLIENT_SECRET: "synthetic-staff-secret",
+      STAFF_GOOGLE_CALLBACK_URL: "https://api.tallylane.test/v1/admin/auth/google/callback",
+    }),
+  ).toThrow("Google staff authentication awaits production acceptance");
+});
+
 it("protects Swagger UI, assets, and both raw document formats", async () => {
   const secret = "swagger-local-secret-for-the-http-contract-test-only";
   const app = await createApi({ API_ENV: "test", DATABASE_URL, SWAGGER_ACCESS_SECRET: secret });

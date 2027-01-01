@@ -54,6 +54,7 @@ const environmentSchema = z.object({
     .string()
     .regex(/^[a-f0-9]{64}$/)
     .optional(),
+  GOOGLE_SIGN_IN_ACCEPTED: z.enum(["true", "false"]).default("false"),
   GOOGLE_CLIENT_ID: z
     .string()
     .max(255)
@@ -321,9 +322,14 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
       throw new Error("Diagnostics requires a dedicated HTTPS Worker origin and service secret");
     }
   }
+  if (config.API_ENV === "production" && config.STAFF_GOOGLE_CLIENT_ID) {
+    throw new Error("Google staff authentication awaits production acceptance");
+  }
+  // The owner accepts customer sign-in per deployment by setting the flag.
   if (
     config.API_ENV === "production" &&
-    (config.GOOGLE_CLIENT_ID || config.STAFF_GOOGLE_CLIENT_ID)
+    config.GOOGLE_CLIENT_ID &&
+    config.GOOGLE_SIGN_IN_ACCEPTED !== "true"
   ) {
     throw new Error("Google provider authentication awaits production acceptance");
   }
