@@ -5,7 +5,6 @@
   "globalDependencies": ["bun.lock", "eslint.config.mjs", ".oxlintrc.json"],
   "futureFlags": {
     "errorsOnlyShowHash": true,
-    "githubActionsRemoteBaseRefFallback": true,
     "pruneIncludesGlobalFiles": true,
     "affectedUsingTaskInputs": true,
     "watchUsingTaskInputs": true,

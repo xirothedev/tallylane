@@ -12,6 +12,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
+
 jobs:
   build-release-artifact:
     name: Build unsigned simulator archive
