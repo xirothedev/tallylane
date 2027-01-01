@@ -13,6 +13,7 @@ import UIKit
   enum DeletionFailure: Equatable {
     case wrongAccount
     case failed
+    case unknown
   }
 
   private(set) var isSignedIn: Bool
@@ -23,6 +24,7 @@ import UIKit
   private(set) var failure: Failure?
 
   @ObservationIgnored private let store: any SessionStoring
+  @ObservationIgnored private let pendingDeletion = KeychainDeletionStore()
   @ObservationIgnored private let monitor = NWPathMonitor()
 
   init(store: any SessionStoring = KeychainSessionStore()) {
@@ -85,7 +87,9 @@ import UIKit
     defer { isDeletingAccount = false }
     do {
       let accessToken = try await ServerAPIConfiguration.session.accessToken()
-      try await IdentityAPI(baseURL: baseURL).deleteAccount(accessToken: accessToken) { nonce in
+      try await IdentityAPI(baseURL: baseURL).deleteAccount(
+        accessToken: accessToken, pending: pendingDeletion
+      ) { nonce in
         let result = try await GIDSignIn.sharedInstance.signIn(
           withPresenting: presenter, hint: nil, additionalScopes: nil, nonce: nonce)
         guard let proof = result.user.idToken?.tokenString else {
@@ -95,15 +99,30 @@ import UIKit
       }
       // Withdraws the Google grant; the account is already gone if this fails.
       try? await GIDSignIn.sharedInstance.disconnect()
-      LegacyPersonalWork.forApp.discard()
-      sessionEnded()
+      accountDeleted()
     } catch let error as GIDSignInError where error.code == .canceled {
-    } catch ServerAPIError.unauthorized {
+    } catch AccountDeletionError.proofRejected {
       deletionFailure = .wrongAccount
+    } catch AccountDeletionError.outcomeUnknown {
+      deletionFailure = .unknown
     } catch {
       deletionFailure = .failed
     }
     GIDSignIn.sharedInstance.signOut()
+  }
+
+  /// Finishes a deletion whose confirmation reply never arrived, even after a restart.
+  func resumeDeletion() async {
+    guard let deletion = pendingDeletion.load(), let baseURL = ServerAPIConfiguration.baseURL,
+      let confirmed = await IdentityAPI(baseURL: baseURL).isDeletionConfirmed(deletion)
+    else { return }
+    pendingDeletion.clear()
+    if confirmed { accountDeleted() }
+  }
+
+  private func accountDeleted() {
+    LegacyPersonalWork.forApp.discard()
+    sessionEnded()
   }
 
   /// Forgets the session and everything cached for that account.

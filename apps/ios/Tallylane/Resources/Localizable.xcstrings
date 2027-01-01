@@ -7707,19 +7707,36 @@
         }
       }
     },
+    "account.delete.failed.unknown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app could not tell whether the account was deleted. It will check again when it is connected."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa rõ tài khoản đã được xóa hay chưa. Ứng dụng sẽ kiểm tra lại khi có kết nối."
+          }
+        }
+      }
+    },
     "account.delete.failed.title" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Account not deleted"
+            "value" : "Account deletion"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chưa xóa tài khoản"
+            "value" : "Xóa tài khoản"
           }
         }
       }

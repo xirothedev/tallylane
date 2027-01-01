@@ -19,6 +19,7 @@ struct AccessGate<Content: View>: View {
       }
     }
     .environment(auth)
+    .task(id: auth.isOnline) { await auth.resumeDeletion() }
     .onOpenURL { _ = GIDSignIn.sharedInstance.handle($0) }
     .onReceive(NotificationCenter.default.publisher(for: .appSessionEnded)) { _ in
       auth.sessionEnded()

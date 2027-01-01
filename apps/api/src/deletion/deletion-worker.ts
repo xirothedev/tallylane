@@ -79,6 +79,15 @@ export class DeletionWorker implements OnApplicationBootstrap, BeforeApplication
     }
   }
 
+  /** Gives steps that used up their attempts another round; the daily schedule calls this. */
+  async requeueFailed() {
+    await this.database.orm.public.DeletionStep.where({ state: "failed" }).updateAndCount({
+      state: "queued",
+      attempts: 0,
+      nextAttemptAt: this.clock(),
+    });
+  }
+
   /** Runs one due step and reports whether there was one. */
   async runOne(requestId?: string): Promise<boolean> {
     if (!(await this.serving.readyForRequests())) return false;

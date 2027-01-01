@@ -49,6 +49,14 @@
     "refreshExpiresAt":"2099-01-01T00:00:00.000Z"}
     """
 
+  private final class MemoryDeletionStore: PendingDeletionStoring, @unchecked Sendable {
+    private let lock = NSLock()
+    private var deletion: PendingDeletion?
+    func load() -> PendingDeletion? { lock.withLock { deletion } }
+    func save(_ deletion: PendingDeletion) throws { lock.withLock { self.deletion = deletion } }
+    func clear() { lock.withLock { deletion = nil } }
+  }
+
   /// Answers the three deletion calls; `confirmStatus` stands in for the server's verdict.
   private final class DeletionTransport: ServerAPITransport, @unchecked Sendable {
     private let lock = NSLock()
@@ -58,7 +66,12 @@
 
     let deletionState: String
 
-    init(confirmStatus: Int, deletionState: String = "awaiting_confirmation") {
+    let readStatus: Int
+
+    init(
+      confirmStatus: Int, deletionState: String = "awaiting_confirmation", readStatus: Int = 200
+    ) {
+      self.readStatus = readStatus
       self.confirmStatus = confirmStatus
       self.deletionState = deletionState
     }
@@ -76,7 +89,8 @@
           : #"{"id":"request","receipt":"receipt"}"#
       guard
         let response = HTTPURLResponse(
-          url: url, statusCode: confirming ? confirmStatus : reading ? 200 : 201, httpVersion: nil,
+          url: url, statusCode: confirming ? confirmStatus : reading ? readStatus : 201,
+          httpVersion: nil,
           headerFields: nil)
       else { throw ServerAPIError.invalidResponse }
       return (Data(body.utf8), response)
@@ -85,10 +99,13 @@
 
   final class AppSessionTests: XCTestCase {
     func testDeletingTheAccountSignsTheNonceAndApprovesThePreparedRequest() async throws {
+      let pending = MemoryDeletionStore()
       let transport = DeletionTransport(confirmStatus: 202)
       let api = IdentityAPI(baseURL: testAPIURL, transport: transport)
 
-      try await api.deleteAccount(accessToken: "access") { nonce in "proof-for-\(nonce)" }
+      try await api.deleteAccount(accessToken: "access", pending: pending) { nonce in
+        "proof-for-\(nonce)"
+      }
 
       XCTAssertEqual(
         transport.requests.compactMap(\.url?.path),
@@ -105,27 +122,45 @@
         JSONSerialization.jsonObject(with: approval) as? [String: Any])
       XCTAssertEqual(fields["proof"] as? String, "proof-for-nonce")
       XCTAssertEqual(fields["approved"] as? Bool, true)
+      XCTAssertNil(pending.load())
     }
 
     func testALostConfirmationReplyIsRecoveredWithTheReceipt() async throws {
+      let pending = MemoryDeletionStore()
       let transport = DeletionTransport(confirmStatus: 500, deletionState: "completed")
       let api = IdentityAPI(baseURL: testAPIURL, transport: transport)
 
-      try await api.deleteAccount(accessToken: "access") { _ in "proof" }
+      try await api.deleteAccount(accessToken: "access", pending: pending) { _ in "proof" }
 
       XCTAssertEqual(
         transport.requests.last?.value(forHTTPHeaderField: "Authorization"), "Bearer receipt")
     }
 
+    func testAnUnreadableOutcomeKeepsTheReceipt() async {
+      let pending = MemoryDeletionStore()
+      let api = IdentityAPI(
+        baseURL: testAPIURL,
+        transport: DeletionTransport(confirmStatus: 500, readStatus: 503))
+
+      do {
+        try await api.deleteAccount(accessToken: "access", pending: pending) { _ in "proof" }
+        XCTFail("Expected an unknown outcome")
+      } catch {
+        XCTAssertEqual(error as? AccountDeletionError, .outcomeUnknown)
+      }
+      XCTAssertEqual(pending.load(), PendingDeletion(id: "request", receipt: "receipt"))
+    }
+
     func testAnotherGoogleAccountCannotConfirmTheDeletion() async {
+      let pending = MemoryDeletionStore()
       let api = IdentityAPI(
         baseURL: testAPIURL, transport: DeletionTransport(confirmStatus: 401))
 
       do {
-        try await api.deleteAccount(accessToken: "access") { _ in "proof" }
+        try await api.deleteAccount(accessToken: "access", pending: pending) { _ in "proof" }
         XCTFail("Expected the server's refusal")
       } catch {
-        XCTAssertEqual(error as? ServerAPIError, .unauthorized)
+        XCTAssertEqual(error as? AccountDeletionError, .proofRejected)
       }
     }
 

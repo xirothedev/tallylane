@@ -324,10 +324,37 @@ it.skipIf(!databaseUrl)(
         .first();
       expect(renewed!.accountId).not.toBe(accountId);
 
+      // A step that used up its attempts must not strand the account: the schedule retries it.
+      const stranded = await signIn();
+      const strandedBinding = await database.orm.public.SignInIdentity.where({ subject })
+        .select("accountId")
+        .first();
+      const request = await send("/v1/me/deletion-requests", {}, stranded);
+      const requestId = ((await request.json()) as { id: string }).id;
+      const now = new Date();
+      await database.orm.public.DeletionRequest.where({ id: requestId }).updateAndCount({
+        confirmedAt: now,
+      });
+      await database.orm.public.AppAccount.where({
+        id: strandedBinding!.accountId,
+      }).updateAndCount({ deletionConfirmedAt: now });
+      await database.orm.public.DeletionStep.createAll(
+        (["provider_access", "hosted_storage", "account_data"] as const).map((kind) => ({
+          requestId,
+          kind,
+          nextAttemptAt: now,
+          state: kind === "account_data" ? ("queued" as const) : ("failed" as const),
+          attempts: kind === "account_data" ? 0 : 5,
+        })),
+      );
+
       const scheduled = (authorization: string) =>
         fetch(new URL("/internal/maintenance", origin), { headers: { authorization } });
       expect((await scheduled("Bearer wrong")).status).toBe(401);
       expect((await scheduled("Bearer local-cron-secret-that-is-never-deployed")).status).toBe(204);
+      expect(
+        await database.orm.public.AppAccount.where({ id: strandedBinding!.accountId }).first(),
+      ).toBeNull();
     } finally {
       await deletionApi.close();
     }

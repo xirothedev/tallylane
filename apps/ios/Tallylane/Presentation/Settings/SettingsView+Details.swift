@@ -164,9 +164,7 @@ struct AppAccountDetails: View {
     ) {
       Button("action.close", role: .cancel) {}
     } message: {
-      Text(
-        auth?.deletionFailure == .wrongAccount
-          ? "account.delete.failed.account" : "account.delete.failed")
+      Text(deletionFailureMessage)
     }
     .groupedListStyle()
     .modifier(CompactDockClearance())
@@ -174,6 +172,14 @@ struct AppAccountDetails: View {
     .toolbarTitleDisplayMode(.inline)
     .accessibilityIdentifier("settings.account.details")
     .task { await load() }
+  }
+
+  private var deletionFailureMessage: LocalizedStringKey {
+    switch auth?.deletionFailure {
+    case .wrongAccount: "account.delete.failed.account"
+    case .unknown: "account.delete.failed.unknown"
+    default: "account.delete.failed"
+    }
   }
 
   private func load() async {
