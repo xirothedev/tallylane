@@ -48,12 +48,74 @@ nonisolated struct IdentityAPI: Sendable {
     _ = try await send(request)
   }
 
-  private func post<Response: Decodable>(_ path: String, body: [String: String]) async throws
-    -> Response
-  {
+  /// Deletes the App account.
+  ///
+  /// `proof` must return a fresh Google ID token for the given nonce. The receipt is kept in
+  /// `pending` until the outcome is known.
+  func deleteAccount(
+    accessToken: String, pending: any PendingDeletionStoring,
+    proof: @MainActor (String) async throws -> String
+  ) async throws {
+    struct Approval: Encodable {
+      let challengeId: String
+      let proof: String
+      let approved = true
+    }
+    struct Status: Decodable { let id: String }
+    let prepared: PendingDeletion = try await post(
+      "/v1/me/deletion-requests", body: ["replace": true], accessToken: accessToken)
+    let challenge: SignInChallenge = try await post(
+      "/v1/me/auth/challenges",
+      body: ["provider": "google", "intent": "deletion_confirm", "targetId": prepared.id],
+      accessToken: accessToken)
+    let token = try await proof(challenge.nonce)
+    try pending.save(prepared)
+    do {
+      let _: Status = try await post(
+        "/v1/me/deletion-requests/\(prepared.id)/confirm",
+        body: Approval(challengeId: challenge.challengeId, proof: token),
+        accessToken: accessToken)
+    } catch {
+      // The server may have committed and the reply been lost; the receipt still reads the status.
+      switch await isDeletionConfirmed(prepared) {
+      case true?: break
+      case false?:
+        pending.clear()
+        if error as? ServerAPIError == .unauthorized { throw AccountDeletionError.proofRejected }
+        throw error
+      case nil:
+        throw AccountDeletionError.outcomeUnknown
+      }
+    }
+    pending.clear()
+  }
+
+  /// Nil when the server cannot be asked.
+  func isDeletionConfirmed(_ deletion: PendingDeletion) async -> Bool? {
+    struct Status: Decodable { let status: String }
+    var request = URLRequest(
+      url: baseURL.appending(path: "/v1/deletion-requests/\(deletion.id)"))
+    request.setValue("Bearer \(deletion.receipt)", forHTTPHeaderField: "Authorization")
+    do {
+      let found = try JSONDecoder().decode(Status.self, from: await send(request))
+      return found.status != "awaiting_confirmation"
+    } catch ServerAPIError.unauthorized {
+      // The receipt expired or its request was replaced; waiting longer cannot answer.
+      return false
+    } catch {
+      return nil
+    }
+  }
+
+  private func post<Response: Decodable>(
+    _ path: String, body: some Encodable, accessToken: String? = nil
+  ) async throws -> Response {
     var request = URLRequest(url: baseURL.appending(path: path))
     request.httpMethod = "POST"
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    if let accessToken {
+      request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+    }
     request.httpBody = try JSONEncoder().encode(body)
     let data = try await send(request)
     do {
@@ -74,34 +136,60 @@ nonisolated struct IdentityAPI: Sendable {
   }
 }
 
+/// A deletion whose outcome the App has not learned yet.
+nonisolated struct PendingDeletion: Codable, Equatable, Sendable {
+  let id: String
+  let receipt: String
+}
+
+nonisolated enum AccountDeletionError: Error, Equatable {
+  case proofRejected
+  case outcomeUnknown
+}
+
+nonisolated protocol PendingDeletionStoring: Sendable {
+  func load() -> PendingDeletion?
+  func save(_ deletion: PendingDeletion) throws
+  func clear()
+}
+
+/// The receipt reads the deletion status without a session, so it stays in the Keychain.
+nonisolated struct KeychainDeletionStore: PendingDeletionStoring {
+  private let item = KeychainItem(service: "dev.xirothedev.tallylane.deletion")
+
+  func load() -> PendingDeletion? { item.load() }
+  func save(_ deletion: PendingDeletion) throws { try item.save(deletion) }
+  func clear() { item.clear() }
+}
+
 nonisolated protocol SessionStoring: Sendable {
   func load() -> AppSession?
   func save(_ session: AppSession) throws
   func clear()
 }
 
-/// Keeps the session in the device Keychain, never in preferences or files.
-nonisolated struct KeychainSessionStore: SessionStoring {
-  var service = "dev.xirothedev.tallylane.session"
+/// One JSON value in the device Keychain, never in preferences or files.
+nonisolated struct KeychainItem: Sendable {
+  let service: String
 
   private var query: [String: Any] {
     [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service]
   }
 
-  func load() -> AppSession? {
+  func load<Value: Decodable>() -> Value? {
     var request = query
     request[kSecReturnData as String] = true
     var item: CFTypeRef?
     guard SecItemCopyMatching(request as CFDictionary, &item) == errSecSuccess,
       let data = item as? Data
     else { return nil }
-    return try? JSONDecoder().decode(AppSession.self, from: data)
+    return try? JSONDecoder().decode(Value.self, from: data)
   }
 
-  func save(_ session: AppSession) throws {
+  func save(_ value: some Encodable) throws {
     clear()
     var item = query
-    item[kSecValueData as String] = try JSONEncoder().encode(session)
+    item[kSecValueData as String] = try JSONEncoder().encode(value)
     item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
     let status = SecItemAdd(item as CFDictionary, nil)
     guard status == errSecSuccess else {
@@ -112,6 +200,17 @@ nonisolated struct KeychainSessionStore: SessionStoring {
   func clear() {
     SecItemDelete(query as CFDictionary)
   }
+}
+
+/// Keeps the session in the device Keychain.
+nonisolated struct KeychainSessionStore: SessionStoring {
+  var service = "dev.xirothedev.tallylane.session"
+
+  private var item: KeychainItem { KeychainItem(service: service) }
+
+  func load() -> AppSession? { item.load() }
+  func save(_ session: AppSession) throws { try item.save(session) }
+  func clear() { item.clear() }
 }
 
 extension Notification.Name {

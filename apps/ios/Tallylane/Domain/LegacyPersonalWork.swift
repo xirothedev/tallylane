@@ -35,6 +35,11 @@ nonisolated struct LegacyPersonalWork: Sendable {
     }
   }
 
+  /// Removes everything an earlier build left, including what was set aside.
+  func discard() {
+    try? FileManager.default.removeItem(at: directory)
+  }
+
   /// Deletes the database, or sets it aside when part of it could not be moved.
   func finish(keeping: Bool) throws {
     if keeping {

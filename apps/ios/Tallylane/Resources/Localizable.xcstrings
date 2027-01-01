@@ -71,13 +71,13 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Xóa các Task, dự án, Artifact, liên kết và tệp đã lưu trong kho cá nhân trên thiết bị này."
+            "value" : "Xóa các Task, dự án, Artifact, liên kết và tệp trong kho cá nhân, cả trên máy chủ Tallylane."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Delete saved tasks, projects, artifacts, links, and files from personal storage on this device."
+            "value" : "Delete saved tasks, projects, artifacts, links, and files from personal storage, including on the Tallylane server."
           }
         }
       }
@@ -611,8 +611,8 @@
     "settings.privacy.debug.body": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Bản phát triển có thể lưu giao dịch thử và thông báo chuyển tiếp qua Phím tắt trên thiết bị. Hãy dùng dữ liệu mẫu khi kiểm thử."}}, "en": {"stringUnit": {"state": "translated", "value": "The development build can store test transactions and alerts forwarded by Shortcuts on this device. Use sample data when testing."}}}},
     "settings.privacy.diagnostics.title": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Chẩn đoán tùy chọn"}}, "en": {"stringUnit": {"state": "translated", "value": "Optional diagnostics"}}}},
     "settings.privacy.deletion.title": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Xóa dữ liệu"}}, "en": {"stringUnit": {"state": "translated", "value": "Deleting data"}}}},
-    "settings.privacy.deletion.body": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Trong Cài đặt, bạn có thể xóa công việc và tài liệu cá nhân, lịch sử Agent chính và dữ liệu Phím tắt đã lưu."}}, "en": {"stringUnit": {"state": "translated", "value": "In Settings, you can delete personal work and documents, main Agent history, and saved Shortcuts captures."}}}},
-    "settings.privacy.backups.body": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Các thao tác xóa trong Tallylane áp dụng cho dữ liệu của ứng dụng trên thiết bị. Tệp gốc và bản sao lưu đã có được quản lý ở nơi bạn lưu chúng."}}, "en": {"stringUnit": {"state": "translated", "value": "Deletion in Tallylane applies to the app’s data on this device. Original files and existing backups are managed where you store them."}}}},
+    "settings.privacy.deletion.body": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Trong Cài đặt, bạn có thể xóa công việc và tài liệu cá nhân cùng lịch sử Agent chính. Trong mục Tài khoản, bạn có thể xóa tài khoản và dữ liệu của tài khoản trên máy chủ Tallylane."}}, "en": {"stringUnit": {"state": "translated", "value": "In Settings, you can delete personal work and documents and the main Agent history. Under Account, you can delete your account and its data on the Tallylane server."}}}},
+    "settings.privacy.backups.body": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Xóa công việc và tài liệu cũng xóa chúng trên máy chủ Tallylane. Tệp gốc và bản sao lưu đã có được quản lý ở nơi bạn lưu chúng."}}, "en": {"stringUnit": {"state": "translated", "value": "Deleting work and documents also removes them from the Tallylane server. Original files and existing backups are managed where you store them."}}}},
     "settings.language": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Ngôn ngữ"}}, "en": {"stringUnit": {"state": "translated", "value": "Language"}}}},
     "settings.language.system": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Theo hệ thống"}}, "en": {"stringUnit": {"state": "translated", "value": "System"}}}},
     "settings.language.vi": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Tiếng Việt"}}, "en": {"stringUnit": {"state": "translated", "value": "Tiếng Việt"}}}},
@@ -7618,6 +7618,125 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Không có kết nối mạng"
+          }
+        }
+      }
+    },
+    "account.delete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete account"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa tài khoản"
+          }
+        }
+      }
+    },
+    "account.delete.confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete permanently"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa vĩnh viễn"
+          }
+        }
+      }
+    },
+    "account.delete.details" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your account and everything stored for it on the Tallylane server will be deleted, including work, documents, attachments and transactions. This cannot be undone. You will sign in with Google again to confirm."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tài khoản và mọi dữ liệu của tài khoản trên máy chủ Tallylane sẽ bị xóa, gồm công việc, tài liệu, tệp đính kèm và giao dịch. Không thể hoàn tác. Bạn sẽ đăng nhập Google lại để xác nhận."
+          }
+        }
+      }
+    },
+    "account.delete.failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The account was not deleted. Check your connection and try again."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa xóa được tài khoản. Hãy kiểm tra kết nối rồi thử lại."
+          }
+        }
+      }
+    },
+    "account.delete.failed.account" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The account was not deleted because Google sign-in could not be confirmed. Try again with the same Google account you use in Tallylane."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa xóa được tài khoản vì chưa xác nhận được đăng nhập Google. Hãy thử lại và chọn đúng tài khoản Google bạn đang dùng trong Tallylane."
+          }
+        }
+      }
+    },
+    "account.delete.failed.unknown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app could not tell whether the account was deleted. It will check again when it is connected."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa rõ tài khoản đã được xóa hay chưa. Ứng dụng sẽ kiểm tra lại khi có kết nối."
+          }
+        }
+      }
+    },
+    "account.delete.failed.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account deletion"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa tài khoản"
           }
         }
       }

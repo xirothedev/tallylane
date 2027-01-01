@@ -28,6 +28,12 @@ const environmentSchema = z.object({
     .max(256)
     .regex(/^[!-~]+$/)
     .optional(),
+  CRON_SECRET: z
+    .string()
+    .min(32)
+    .max(256)
+    .regex(/^[!-~]+$/)
+    .optional(),
   DIAGNOSTICS_WORKER_URL: z.url().optional(),
   DIAGNOSTICS_SERVICE_SECRET: z
     .string()

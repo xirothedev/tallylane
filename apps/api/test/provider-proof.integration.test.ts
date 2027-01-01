@@ -227,3 +227,136 @@ it.skipIf(!databaseUrl)(
     }
   },
 );
+
+it.skipIf(!databaseUrl)(
+  "deletes the account and its data after a fresh Google proof from the same person",
+  async () => {
+    const address = keys.address();
+    if (!address || typeof address === "string") throw new Error("Expected TCP listener");
+    // Its own instance: the shared one has spent part of its rate limit.
+    const deletionApi = await createApi({
+      API_ENV: "test",
+      DATABASE_URL: databaseUrl,
+      GOOGLE_CLIENT_ID: audience,
+      GOOGLE_TEST_JWKS_URL: `http://127.0.0.1:${address.port}/keys`,
+      CRON_SECRET: "local-cron-secret-that-is-never-deployed",
+    });
+    try {
+      await deletionApi.listen(0, "127.0.0.1");
+      const origin = await deletionApi.getUrl();
+      const send = (path: string, body: object, token?: string) =>
+        fetch(new URL(path, origin), {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify(body),
+        });
+      const proofFor = (subject: string, nonce: string) =>
+        new SignJWT({ nonce })
+          .setProtectedHeader({ alg: "RS256", kid: "fixture" })
+          .setIssuer(issuer)
+          .setAudience(audience)
+          .setSubject(subject)
+          .setIssuedAt()
+          .setExpirationTime("2m")
+          .sign(signingKeys.privateKey);
+      const subject = crypto.randomUUID();
+      const signIn = async () => {
+        const issued = await send("/v1/auth/challenges", {
+          provider: "google",
+          intent: "register",
+        });
+        const { challengeId, nonce } = challengeResponseSchema.parse(await issued.json());
+        const proof = await proofFor(subject, nonce);
+        const session = await send("/v1/auth/exchange", { challengeId, proof });
+        return ((await session.json()) as { accessToken: string }).accessToken;
+      };
+      const accessToken = await signIn();
+      const database = deletionApi.get(Database);
+      const binding = await database.orm.public.SignInIdentity.where({ subject })
+        .select("accountId")
+        .first();
+      const accountId = binding!.accountId;
+      await database.orm.public.AccountRecord.create({
+        accountId,
+        id: crypto.randomUUID(),
+        kind: "work",
+        payload: { title: "private" },
+        revision: 1,
+        updatedAt: new Date(),
+      });
+
+      const prepared = await send("/v1/me/deletion-requests", { replace: true }, accessToken);
+      expect(prepared.status).toBe(201);
+      const { id } = (await prepared.json()) as { id: string };
+      const confirm = async (claimedSubject: string) => {
+        const issued = await send(
+          "/v1/me/auth/challenges",
+          { provider: "google", intent: "deletion_confirm", targetId: id },
+          accessToken,
+        );
+        const { challengeId, nonce } = challengeResponseSchema.parse(await issued.json());
+        const proof = await proofFor(claimedSubject, nonce);
+        return send(
+          `/v1/me/deletion-requests/${id}/confirm`,
+          { challengeId, proof, approved: true },
+          accessToken,
+        );
+      };
+
+      const someoneElse = await confirm(crypto.randomUUID());
+      expect(someoneElse.status).toBe(401);
+      await someoneElse.body?.cancel();
+      expect(await database.orm.public.AppAccount.where({ id: accountId }).first()).not.toBeNull();
+
+      const confirmed = await confirm(subject);
+      expect(confirmed.status).toBe(202);
+      expect(await confirmed.json()).toMatchObject({ status: "completed" });
+      expect(await database.orm.public.AppAccount.where({ id: accountId }).first()).toBeNull();
+      expect(await database.orm.public.AccountRecord.where({ accountId }).first()).toBeNull();
+
+      // The same Google account can start again, with a new App account.
+      await signIn();
+      const renewed = await database.orm.public.SignInIdentity.where({ subject })
+        .select("accountId")
+        .first();
+      expect(renewed!.accountId).not.toBe(accountId);
+
+      // A step that used up its attempts must not strand the account: the schedule retries it.
+      const stranded = await signIn();
+      const strandedBinding = await database.orm.public.SignInIdentity.where({ subject })
+        .select("accountId")
+        .first();
+      const request = await send("/v1/me/deletion-requests", {}, stranded);
+      const requestId = ((await request.json()) as { id: string }).id;
+      const now = new Date();
+      await database.orm.public.DeletionRequest.where({ id: requestId }).updateAndCount({
+        confirmedAt: now,
+      });
+      await database.orm.public.AppAccount.where({
+        id: strandedBinding!.accountId,
+      }).updateAndCount({ deletionConfirmedAt: now });
+      await database.orm.public.DeletionStep.createAll(
+        (["provider_access", "hosted_storage", "account_data"] as const).map((kind) => ({
+          requestId,
+          kind,
+          nextAttemptAt: now,
+          state: kind === "account_data" ? ("queued" as const) : ("failed" as const),
+          attempts: kind === "account_data" ? 0 : 5,
+        })),
+      );
+
+      const scheduled = (authorization: string) =>
+        fetch(new URL("/internal/maintenance", origin), { headers: { authorization } });
+      expect((await scheduled("Bearer wrong")).status).toBe(401);
+      expect((await scheduled("Bearer local-cron-secret-that-is-never-deployed")).status).toBe(204);
+      expect(
+        await database.orm.public.AppAccount.where({ id: strandedBinding!.accountId }).first(),
+      ).toBeNull();
+    } finally {
+      await deletionApi.close();
+    }
+  },
+);

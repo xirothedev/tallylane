@@ -10,12 +10,21 @@ import UIKit
     case failed
   }
 
+  enum DeletionFailure: Equatable {
+    case wrongAccount
+    case failed
+    case unknown
+  }
+
   private(set) var isSignedIn: Bool
+  private(set) var isDeletingAccount = false
+  var deletionFailure: DeletionFailure?
   private(set) var isOnline = true
   private(set) var isSigningIn = false
   private(set) var failure: Failure?
 
   @ObservationIgnored private let store: any SessionStoring
+  @ObservationIgnored private let pendingDeletion = KeychainDeletionStore()
   @ObservationIgnored private let monitor = NWPathMonitor()
 
   init(store: any SessionStoring = KeychainSessionStore()) {
@@ -39,6 +48,8 @@ import UIKit
     isSigningIn = true
     failure = nil
     defer { isSigningIn = false }
+    // A deleted account's leftovers must be gone before another account starts.
+    await resumeDeletion()
     let api = IdentityAPI(baseURL: baseURL)
     do {
       let challenge = try await api.googleChallenge()
@@ -63,6 +74,63 @@ import UIKit
     if let baseURL = ServerAPIConfiguration.baseURL, let session = store.load() {
       try? await IdentityAPI(baseURL: baseURL).logout(accessToken: session.accessToken)
     }
+    sessionEnded()
+  }
+
+  /// Deletes the App account after the person signs in with Google once more.
+  func deleteAccount() async {
+    guard !isDeletingAccount else { return }
+    guard let baseURL = ServerAPIConfiguration.baseURL, let presenter = Self.presenter() else {
+      deletionFailure = .failed
+      return
+    }
+    isDeletingAccount = true
+    deletionFailure = nil
+    defer { isDeletingAccount = false }
+    // An earlier receipt must be resolved first; a new request would overwrite it.
+    await resumeDeletion()
+    guard isSignedIn else { return }
+    guard pendingDeletion.load() == nil else {
+      deletionFailure = .unknown
+      return
+    }
+    do {
+      let accessToken = try await ServerAPIConfiguration.session.accessToken()
+      try await IdentityAPI(baseURL: baseURL).deleteAccount(
+        accessToken: accessToken, pending: pendingDeletion
+      ) { nonce in
+        let result = try await GIDSignIn.sharedInstance.signIn(
+          withPresenting: presenter, hint: nil, additionalScopes: nil, nonce: nonce)
+        guard let proof = result.user.idToken?.tokenString else {
+          throw ServerAPIError.invalidResponse
+        }
+        return proof
+      }
+      // Withdraws the Google grant; the account is already gone if this fails.
+      try? await GIDSignIn.sharedInstance.disconnect()
+      accountDeleted()
+    } catch let error as GIDSignInError where error.code == .canceled {
+    } catch AccountDeletionError.proofRejected {
+      deletionFailure = .wrongAccount
+    } catch AccountDeletionError.outcomeUnknown {
+      deletionFailure = .unknown
+    } catch {
+      deletionFailure = .failed
+    }
+    GIDSignIn.sharedInstance.signOut()
+  }
+
+  /// Finishes a deletion whose confirmation reply never arrived, even after a restart.
+  func resumeDeletion() async {
+    guard let deletion = pendingDeletion.load(), let baseURL = ServerAPIConfiguration.baseURL,
+      let confirmed = await IdentityAPI(baseURL: baseURL).isDeletionConfirmed(deletion)
+    else { return }
+    pendingDeletion.clear()
+    if confirmed { accountDeleted() }
+  }
+
+  private func accountDeleted() {
+    LegacyPersonalWork.forApp.discard()
     sessionEnded()
   }
 

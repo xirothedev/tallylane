@@ -1,4 +1,4 @@
-import { Body, Controller, Headers, HttpCode, Inject, Post } from "@nestjs/common";
+import { Body, Controller, Get, Headers, HttpCode, Inject, Post } from "@nestjs/common";
 import { ApiExcludeController } from "@nestjs/swagger";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
@@ -27,7 +27,22 @@ export class MaintenanceController {
     @Headers("authorization") authorization: string | undefined,
     @Body() body: unknown,
   ) {
-    const secret = this.config.MAINTENANCE_SERVICE_SECRET;
+    this.authorize(authorization, this.config.MAINTENANCE_SERVICE_SECRET);
+    if (!empty.safeParse(body).success) throw new ApiError("INVALID_REQUEST");
+    await this.retention.purge();
+    if (this.config.SYNTHETIC_PROOF_SECRET) await this.deletion.runOne();
+  }
+
+  /** Vercel Cron calls with GET and the project's `CRON_SECRET`. */
+  @Anonymous()
+  @Get("/internal/maintenance")
+  @HttpCode(204)
+  async scheduled(@Headers("authorization") authorization: string | undefined) {
+    this.authorize(authorization, this.config.CRON_SECRET);
+    await this.run();
+  }
+
+  private authorize(authorization: string | undefined, secret: string | undefined) {
     if (
       !secret ||
       !authorization ||
@@ -35,8 +50,15 @@ export class MaintenanceController {
     ) {
       throw new ApiError("UNAUTHORIZED");
     }
-    if (!empty.safeParse(body).success) throw new ApiError("INVALID_REQUEST");
-    await this.retention.purge();
-    if (this.config.SYNTHETIC_PROOF_SECRET) await this.deletion.runOne();
+  }
+
+  private async run() {
+    // Independent, so a failing retention batch cannot postpone account deletion.
+    const results = await Promise.allSettled([
+      this.deletion.requeueFailed().then(() => this.deletion.drain()),
+      this.retention.purge(),
+    ]);
+    const failed = results.find((result) => result.status === "rejected");
+    if (failed) throw failed.reason;
   }
 }
