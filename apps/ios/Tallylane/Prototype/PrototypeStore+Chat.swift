@@ -5,6 +5,9 @@ extension PrototypeStore {
   /// Clear Main Chat History.
   public func clearMainChatHistory() {
     messages.removeAll()
+    mainChatComponents.removeAll()
+    mainChatThreadCompletions.removeAll()
+    removeThreads(ownedBy: .mainChat)
     chatSession.clearHistory()
     mainSections = ConversationSections()
     questionFlow = nil
@@ -95,6 +98,42 @@ extension PrototypeStore {
   public func notifyChatCompositionBlocksNavigation() {
     feedbackKey = "chat.composition.pendingContextSwitch"
   }
+  /// Send a main-chat request, spawning an Agent thread when the request needs three or more steps.
+  public func sendMainChatRequest(_ text: String, at time: Date = Date()) -> Bool {
+    let assessment = ComplexityClassifier.assess(prompt: text)
+    guard assessment.shouldCreateThread else { return send(text, at: time) }
+    let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty else { return false }
+    guard trimmed.count <= 2_000 else {
+      feedbackKey = "chat.tooLong"
+      return false
+    }
+    guard scenario != .failure else {
+      feedbackKey = "chat.failed"
+      return false
+    }
+    guard chatAttachmentAvailable else {
+      feedbackKey = "chat.attachment.unavailable"
+      return false
+    }
+    let priorDraft = chatSession.draft
+    chatSession.draft = text
+    guard chatSession.send(), let turn = chatSession.turns.last else {
+      chatSession.draft = priorDraft
+      return false
+    }
+    if priorDraft != text { chatSession.draft = priorDraft }
+    if let recap = mainSections.recordExchange(turn.text, at: time) {
+      messages.append(.init(content: .sectionRecap(recap), attachment: nil))
+    }
+    messages.append(.init(content: .user(turn.text), attachment: turn.attachment))
+    let outcome = AgentThreadRunner.handleMainChatRequest(
+      turn.text, store: self, assessment: assessment, at: time)
+    feedbackKey = nil
+    if case .failed = outcome { return false }
+    return true
+  }
+
   /// Send.
   public func send(_ text: String, at time: Date = Date()) -> Bool {
     let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)

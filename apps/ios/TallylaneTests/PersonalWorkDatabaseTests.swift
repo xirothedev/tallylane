@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import TallylanePrototype
 import Testing
 
@@ -122,6 +123,51 @@ import Testing
     let reopened = try open(folder)
     let task = try #require(reopened.item(id))
     #expect(task.customSummary?.isEmpty == true)
+  }
+
+  @Test func legacyDocumentSnapshotLoadsAsArtifactAndKeepsTaskLinks() async throws {
+    let folder = temporaryDirectory()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    _ = try PersonalWorkDatabase(in: folder)
+    let documentID = UUID()
+    let revision = UUID()
+    let updated = Date(timeIntervalSinceReferenceDate: 200)
+    let snapshot: [String: Any] = [
+      "revision": revision.uuidString,
+      "tasks": [],
+      "removedFixtureTaskIDs": [],
+      "projects": [],
+      "documents": [
+        [
+          "id": documentID.uuidString,
+          "title": "Legacy checklist",
+          "body": "Posted amount",
+          "updatedAt": updated,
+          "attachments": [],
+          "linkedDocumentIDs": [],
+        ]
+      ],
+    ]
+    let bytes = try PropertyListSerialization.data(
+      fromPropertyList: snapshot, format: .binary, options: 0)
+    let queue = try DatabaseQueue(
+      path: folder.appendingPathComponent("workspace.sqlite").path)
+    try await queue.write { connection in
+      try connection.execute(
+        sql: "INSERT INTO workspace (id, revision, snapshot) VALUES (1, ?, ?)",
+        arguments: [revision.uuidString, bytes])
+    }
+    let store = try open(folder)
+    let artifact = try #require(store.document(documentID))
+    #expect(artifact.kind == .document)
+    #expect(artifact.body == "Posted amount")
+    #expect(artifact.tabs.count == 1)
+    #expect(artifact.tabs[0].body == "Posted amount")
+    let taskID = try #require(store.createTask(.init(title: "Review", note: "")))
+    #expect(store.setDocumentLink(documentID, onTask: taskID, linked: true))
+    let reopened = try open(folder)
+    #expect(reopened.document(documentID)?.title == "Legacy checklist")
+    #expect(reopened.item(taskID)?.documentIDs == [documentID])
   }
 
   @Test func legacyProjectUsesDefaultAppearanceAndPersistsNewAppearance() throws {

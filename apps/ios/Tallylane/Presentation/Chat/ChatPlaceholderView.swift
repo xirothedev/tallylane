@@ -11,6 +11,8 @@ import TallylanePrototype
 struct ChatPlaceholderView: View {
   var context: ChatContext = .general
   var automationID: String?
+  var threadID: String?
+  var embedded = false
   var focusOnOpen: Bool = false
   var startAutomation = false
   var onClose: (() -> Void)?
@@ -21,6 +23,7 @@ struct ChatPlaceholderView: View {
   @Environment(\.dismiss) var dismiss
   @Environment(\.scenePhase) var scenePhase
   @Environment(\.accessibilityReduceMotion) var reduceMotion
+  @Environment(\.horizontalSizeClass) var horizontalSizeClass
   @Environment(\.locale) var locale
   @State var activeContext: ChatContext
   @State var editingText = ""
@@ -60,20 +63,35 @@ struct ChatPlaceholderView: View {
     localModel == "apple" && AutomationIntake.isAvailable(in: locale)
   }
   @State var automationError: LocalizedStringKey?
+  @State var showsThreadList = false
+  @State var openThreadID: String?
+  @State var presentedThreadID: String?
+  @State var boundRoute: PrototypeRoute?
+  @State var showsPlusMenu = false
+  @State var showsConnectors = false
+  @State var showsSkills = false
+  @State var selectingFile = false
+  @State var attachedFile: ChatFileAttachment?
+  @State var fileFailure = false
   @AccessibilityFocusState var panelFocused: Bool
 
   init(
     context: ChatContext = .general,
     automationID: String? = nil,
+    threadID: String? = nil,
+    embedded: Bool = false,
     focusOnOpen: Bool = false,
     startAutomation: Bool = false,
     onClose: (() -> Void)? = nil
   ) {
     self.context = context
     self.automationID = automationID
+    self.threadID = threadID
+    self.embedded = embedded
     self.focusOnOpen = focusOnOpen
     self.startAutomation = startAutomation
     self.onClose = onClose
+    _openThreadID = State(initialValue: threadID)
     _activeContext = State(initialValue: context)
   }
 
@@ -86,7 +104,9 @@ struct ChatPlaceholderView: View {
           store.recordDraftEvent(
             "binding.set", context: String(describing: activeContext), value: $0)
         #endif
-        if let automationID {
+        if let openThreadID {
+          store.setAgentThreadDraft($0, id: openThreadID)
+        } else if let automationID {
           store.setAutomationDraft($0, id: automationID)
         } else {
           store.setDraft($0, for: activeContext)
@@ -95,6 +115,7 @@ struct ChatPlaceholderView: View {
     )
   }
   var messages: [PrototypeMessage] {
+    if let openThreadID { return store.agentThreadMessages(id: openThreadID) }
     if let automationID { return store.automationMessages(id: automationID) }
     return store.messages(for: activeContext)
   }
@@ -111,13 +132,13 @@ struct ChatPlaceholderView: View {
   }
 
   var hasComposerExtension: Bool {
-    questionFlow != nil || (!composerHasMarkedText && showsAttachmentPicker)
-      || activeMention != nil || pendingIntakeQuestion != nil || reviewDraft != nil
+    (!composerHasMarkedText && showsAttachmentPicker) || activeMention != nil
   }
 
   var composerPrompt: String.LocalizationValue {
     if pendingIntakeQuestion != nil { return "automation.intake.answer" }
     if automationMode { return "automation.composer.prompt" }
+    if openThreadID != nil { return "chat.thread.reply" }
     return "chat.prompt"
   }
   var pendingIntakeQuestion: PrototypeMessage? {
@@ -133,11 +154,13 @@ struct ChatPlaceholderView: View {
     }
   }
   var visibleSession: UnifiedChatSession? {
+    if let openThreadID { return store.agentThreadSession(id: openThreadID) }
     if let automationID { return store.automationSession(id: automationID) }
     return store.chatSession
   }
   var attachmentIsReady: Bool {
     guard let visibleSession, visibleSession.pendingReplacement == nil else { return false }
+    if let openThreadID { return store.agentThreadAttachmentAvailable(id: openThreadID) }
     if let automationID { return store.automationAttachmentAvailable(id: automationID) }
     return store.chatAttachmentAvailable
   }

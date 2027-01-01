@@ -14,10 +14,17 @@ extension ChatPlaceholderView {
       .foregroundStyle(PrototypeTheme.secondaryText)
       .accessibilityFocused($panelFocused)
       .accessibilityIdentifier("chat.prototype.notice")
-    if let automationID, let item = store.item(automationID) {
+    if openThreadID == nil, let automationID, let item = store.item(automationID) {
       WorkItemTitle(item: item)
         .font(.headline)
         .accessibilityAddTraits(.isHeader)
+    }
+    if openThreadID == nil {
+      Button("chat.threads.list") { showsThreadList = true }
+        .font(.subheadline.weight(.medium))
+        .frame(minHeight: 44)
+        .disabled(composerHasMarkedText)
+        .accessibilityIdentifier("chat.threads.open")
     }
     queuedTriggers
     #if DEBUG && targetEnvironment(simulator)
@@ -31,8 +38,37 @@ extension ChatPlaceholderView {
         .accessibilityIdentifier("chat.codeSample.run")
       }
     #endif
-    if !hasConversationContent {
+    if openThreadID == nil, !hasConversationContent {
       emptyConversation
+    }
+  }
+
+  @ViewBuilder var pinnedThreadHeader: some View {
+    if let openThreadID, let thread = store.agentThread(openThreadID) {
+      HStack(alignment: .top, spacing: 4) {
+        Button("chat.thread.back", systemImage: "chevron.left", action: closeThread)
+          .labelStyle(.iconOnly)
+          .frame(width: 44, height: 44)
+          .contentShape(Rectangle())
+          .disabled(composerHasMarkedText)
+          .accessibilityIdentifier("chat.thread.back")
+        VStack(alignment: .leading, spacing: 4) {
+          Text(verbatim: thread.title)
+            .font(.headline)
+            .accessibilityAddTraits(.isHeader)
+          Text(threadStatusKey(thread.status))
+            .font(.caption)
+            .foregroundStyle(PrototypeTheme.secondaryText)
+          boundItemChips(thread)
+        }
+        Spacer(minLength: 0)
+      }
+      .padding(.horizontal, 16)
+      .padding(.vertical, 8)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(PrototypeTheme.canvas)
+      .accessibilityElement(children: .contain)
+      .accessibilityIdentifier("chat.thread.header")
     }
   }
 
@@ -85,6 +121,9 @@ extension ChatPlaceholderView {
       )
       .foregroundStyle(PrototypeTheme.secondaryText)
       emptyConversationAction
+      if automationID == nil {
+        welcomeCard
+      }
     }
     .multilineTextAlignment(.center)
     .frame(maxWidth: .infinity)

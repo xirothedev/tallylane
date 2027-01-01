@@ -32,6 +32,8 @@ import { Operations } from "../operations/operations.js";
 import { DiagnosticsController } from "../diagnostics/diagnostics.controller.js";
 import { SupportRetention } from "../support/support-retention.js";
 import { CloudAutomationController } from "../automation/cloud-automation.controller.js";
+import { ConnectorLinks } from "../connectors/connector-links.js";
+import { ConnectorsController } from "../connectors/connectors.controller.js";
 import {
   SYNTHETIC_AUTOMATION_MODEL,
   type SyntheticAutomationModel,
@@ -53,6 +55,7 @@ import type { LlmConfiguration } from "../llm-configuration.js";
     MaintenanceController,
     HostedSyncController,
     CloudAutomationController,
+    ConnectorsController,
   ],
   providers: [
     IdentityService,
@@ -67,6 +70,7 @@ import type { LlmConfiguration } from "../llm-configuration.js";
     StaffSupport,
     SupportRetention,
     SignInLinks,
+    ConnectorLinks,
     SyntheticProofVerifier,
     ProviderProofVerifier,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
