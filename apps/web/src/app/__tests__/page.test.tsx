@@ -4,6 +4,7 @@ import { afterEach, expect, test } from "vitest";
 import { forecastExpenses, formatVnd, summarizeForecast } from "../../landing/forecast-example";
 import Home from "../(vi)/page";
 import PrivacyPage from "../(vi)/privacy/page";
+import { PrivacyPage as LocalizedPrivacyPage } from "../../landing/privacy-page";
 
 afterEach(cleanup);
 
@@ -46,4 +47,11 @@ test("the privacy route names the build scope and the deletion controls", () => 
   expect(
     screen.getByText(/Hiện chưa thể xóa giao dịch nhận từ SePay hay xóa tài khoản/),
   ).toBeTruthy();
+});
+
+test("the English privacy route makes the same disclosures", () => {
+  render(<LocalizedPrivacyPage locale="en" />);
+  expect(screen.getByRole("heading", { name: "Data stored on the server" })).toBeTruthy();
+  expect(screen.getByText(/your account cannot be deleted yet/)).toBeTruthy();
+  expect(screen.getByText(/The release server does not run it/)).toBeTruthy();
 });

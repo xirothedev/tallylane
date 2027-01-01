@@ -201,7 +201,7 @@ export const en: Dictionary = {
     sections: [
       {
         title: "Signing in with Google",
-        body: "The app requires sign-in. Google sends the server an identity token, which may include your name and email address. For user accounts, Tallylane stores only your Google account identifier, not your name, email or picture. A sign-in session expires after at most 30 days.",
+        body: "The app requires sign-in. Google sends the server an identity token, which may include your name and email address. For user accounts, Tallylane stores only your Google account identifier, not your name, email or picture. By default, a sign-in session expires after 30 days.",
       },
       {
         title: "Data stored on the server",
@@ -217,7 +217,7 @@ export const en: Dictionary = {
       },
       {
         title: "AI models",
-        body: "When the device and language support it, Apple's on-device model processes what you enter to draft Automations and assist chat. The release version does not send content to a cloud AI model. Agent chat and Automations are kept only for the current session.",
+        body: "When the device and language support it, Apple's on-device model processes what you enter to draft Automations and assist chat. The app has a Cloud AI option that is off by default. The release server does not run it, so content is not sent to a cloud AI model. Agent chat and Automations are kept only for the current session.",
       },
       {
         title: "Connected services",

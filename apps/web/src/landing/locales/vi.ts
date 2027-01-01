@@ -199,7 +199,7 @@ export const vi = {
     sections: [
       {
         title: "Đăng nhập bằng Google",
-        body: "Ứng dụng yêu cầu đăng nhập. Google gửi cho máy chủ một mã xác minh danh tính, có thể kèm tên và địa chỉ email. Với tài khoản người dùng, Tallylane chỉ lưu mã định danh Google, không lưu tên, email hay ảnh. Phiên đăng nhập hết hạn sau tối đa 30 ngày.",
+        body: "Ứng dụng yêu cầu đăng nhập. Google gửi cho máy chủ một mã xác minh danh tính, có thể kèm tên và địa chỉ email. Với tài khoản người dùng, Tallylane chỉ lưu mã định danh Google, không lưu tên, email hay ảnh. Theo cấu hình mặc định, phiên đăng nhập hết hạn sau 30 ngày.",
       },
       {
         title: "Dữ liệu lưu trên máy chủ",
@@ -215,7 +215,7 @@ export const vi = {
       },
       {
         title: "Mô hình AI",
-        body: "Khi thiết bị và ngôn ngữ hỗ trợ, mô hình Apple trên thiết bị xử lý nội dung bạn nhập để soạn Automation và hỗ trợ trò chuyện. Phiên bản phát hành không gửi nội dung đến mô hình AI đám mây. Trò chuyện với Agent và Automation chỉ được giữ trong phiên sử dụng.",
+        body: "Khi thiết bị và ngôn ngữ hỗ trợ, mô hình Apple trên thiết bị xử lý nội dung bạn nhập để soạn Automation và hỗ trợ trò chuyện. Ứng dụng có tùy chọn AI đám mây, mặc định tắt. Máy chủ phát hành hiện không chạy tính năng này nên nội dung không được gửi đến mô hình AI đám mây. Trò chuyện với Agent và Automation chỉ được giữ trong phiên sử dụng.",
       },
       {
         title: "Kết nối dịch vụ khác",

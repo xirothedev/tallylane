@@ -36,7 +36,7 @@ The rewritten `/privacy` notice states these as they are. Fix them, then update 
 - Account deletion returns `UNAVAILABLE` outside local environments and the iOS app has no control for it (App Store guideline 5.1.1(v)).
 - No published privacy or support contact.
 - Bank transactions and raw SePay webhooks cannot be deleted, and no retention job runs in production.
-- In-app privacy text in `Localizable.xcstrings` still says data stays on the device.
+- In-app privacy text in `Localizable.xcstrings` still says data stays on the device and offers Cloud AI, which the release server does not run.
 - `PrivacyInfo.xcprivacy` declares no collected data types.
 - #112 stores Automations on the server; the notice says they last one session and must change with it.
 
