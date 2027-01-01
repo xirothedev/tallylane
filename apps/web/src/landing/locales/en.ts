@@ -171,7 +171,7 @@ export const en: Dictionary = {
       {
         question: "How do I get my data into Tallylane?",
         answer:
-          "You can type it in, share a screenshot or receipt photo, import CSV, or use a configured Shortcut. Anything not recognized stays blank for you to complete.",
+          "You can type it in, share a screenshot or receipt photo, import CSV, or receive bank transactions through your own SePay account. Anything not recognized stays blank for you to complete.",
       },
     ],
   },

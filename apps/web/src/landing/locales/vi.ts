@@ -169,7 +169,7 @@ export const vi = {
       {
         question: "Tôi nhập dữ liệu vào Tallylane bằng cách nào?",
         answer:
-          "Bạn có thể nhập tay, chia sẻ ảnh chụp màn hình hoặc ảnh biên lai, nhập CSV, hoặc dùng Phím tắt đã cấu hình. Trường nào chưa nhận ra sẽ để trống để bạn bổ sung.",
+          "Bạn có thể nhập tay, chia sẻ ảnh chụp màn hình hoặc ảnh biên lai, nhập CSV, hoặc nhận giao dịch ngân hàng qua tài khoản SePay của bạn. Trường nào chưa nhận ra sẽ để trống để bạn bổ sung.",
       },
     ],
   },
