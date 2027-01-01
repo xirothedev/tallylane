@@ -115,8 +115,8 @@ The flow of requesting an editable **Automation draft** from the Tallylane API w
 _Avoid_: Cloud Automation, Remote Automation (the result is still an Automation draft)
 
 **Automation run**:
-A specific execution of an **Automation**, with a result or a reason it has not completed.
-_Avoid_: Automation, treating successful dispatch as completion
+A specific execution of an **Automation**, with a result or a reason it has not completed; every run creates one **Agent thread** linked to its **Automation**.
+_Avoid_: Automation, Automation conversation, treating successful dispatch as completion
 
 **Missed run**:
 A scheduled occurrence of an **Automation** that did not execute at its scheduled time. Earlier occurrences are recorded, not replayed; at most the latest one is caught up.
@@ -124,7 +124,7 @@ _Avoid_: Late run, skipped Automation
 
 **Task**:
 A one-time piece of work the user wants to track until completion.
-_Avoid_: Automation, software development issue
+_Avoid_: Automation, Agent thread, software development issue
 
 **Task backlog**:
 The set of **Tasks** the user has set aside for later.
@@ -139,7 +139,7 @@ A reusable tag that helps the user identify and group related **Tasks**.
 _Avoid_: Transaction category
 
 **Personal Project**:
-A named group of **Tasks** and **Documents** owned by the user's local profile.
+A named group of **Tasks** and **Artifacts** owned by the user's local profile.
 _Avoid_: Spending account, team
 
 **Task assignee**:
@@ -158,49 +158,65 @@ _Avoid_: System notifications, chat
 Proactive information about a finding, proposal, or result, with supporting evidence and relevant actions.
 _Avoid_: Chat message, self-activating automation
 
-**Document**:
-An editable record for keeping notes and supporting material together. A **Document** can contain images and files and be linked to related work.
-_Avoid_: Document link, attachment
+**Artifact**:
+Content created, attached, or presented in Tallylane for inspection or editing, such as a Document, Sheet, Slide, Chart, or image; an Artifact can contain multiple tabs and be attached to a message or **Agent thread**.
+_Avoid_: Chat message, Automation approval, Attachment (for the Artifact itself)
 
-**Document attachment**:
-An image or file added to a **Document** as supporting material.
-_Avoid_: Link to another Document, Citation
+**Document artifact**:
+An **Artifact** kind for editable notes and supporting material; Documents are one small Artifact kind alongside sheets, slides, charts, and images.
+_Avoid_: Using Document to mean every Artifact
 
-**Document link**:
-A reference to an existing **Document** from related work or content.
-_Avoid_: Attachment, copy of a Document
+**Artifact attachment**:
+An image or file added to an **Artifact** as supporting material.
+_Avoid_: Link to another Artifact, Citation
+
+**Artifact link**:
+A reference to an existing **Artifact** from related work or content.
+_Avoid_: Attachment, copy of an Artifact
 
 **Citation**:
 A reference to data or documents that support an observation, proposal, or result.
 _Avoid_: Unverifiable source link
 
 **Chat conversation**:
-A continuous conversation between a user and an agent, either the **Main chat conversation** or an **Automation conversation**.
-_Avoid_: A separate thread for each topic or Inbox item
+A conversation between a user and an agent: the **Main chat conversation**, an **Automation conversation**, or an **Agent thread**.
+_Avoid_: Separate conversation for each topic, Inbox item, or Automation run unless it is an Agent thread
 
 **Main chat conversation**:
-The user's continuous conversation with the **Proactive agent** about general matters and specific **Task**, **Automation**, or **Inbox item** entries.
+The user's continuous conversation with the **Proactive agent** about general matters; it spawns **Agent threads** for multi-step work and receives their completion summaries.
 _Avoid_: Automation conversation, a new conversation for each topic
 
+**Agent thread**:
+A child **Chat conversation** that the main agent creates for multi-step work, with its own prompt, messages, plan and todo progress, components, draft, and **Artifacts**; it reports a summary back to its parent when complete.
+_Avoid_: Task, Conversation section, Automation run
+
 **Automation conversation**:
-The continuous conversation associated with one **Automation**, including its draft and subsequent runs.
-_Avoid_: A separate conversation for each Automation run, Main chat conversation
+The continuous conversation associated with one **Automation** across its draft; every **Automation run** creates an **Agent thread** linked to that Automation.
+_Avoid_: A separate Automation conversation for each run, Main chat conversation
 
 **Conversation section**:
-A related sequence of messages within a **Chat conversation** about a particular matter or piece of work.
-_Avoid_: A separate conversation, Task, Automation run
+A related sequence of messages within a **Chat conversation** about a particular matter or piece of work, without being a separate **Agent thread**.
+_Avoid_: Agent thread, a separate conversation, Task, Automation run
 
 **Ask User Question**:
-A request within a **Chat conversation** for the user to answer one or more questions by selecting proposed answers or providing their own.
-_Avoid_: Approval of an Automation, confirmation of a Transaction
+A request within a **Chat conversation** for the user to answer one or more questions by selecting proposed answers or providing their own; rendered as a user-side interaction component.
+_Avoid_: Agent action, Approval of an Automation, confirmation of a Transaction
+
+**Agent action**:
+A standalone assistant-authored **Conversation component** presented in a **Chat conversation** or **Agent thread**, such as an **Automation draft** review card, a context or connector card, a progress card, or a suggestion card.
+_Avoid_: User message, Automation action, Ask User Question
 
 **Conversation component**:
-A supported interactive item presented as a message in a **Chat conversation**.
-_Avoid_: An independently created application feature, an Artifact
+A supported interactive item presented independently in a **Chat conversation** or **Agent thread**, authored by the assistant as an **Agent action** or by the user as an **Ask User Question** interaction.
+_Avoid_: An ordinary user message, an independently created application feature, an Artifact
 
-**Artifact**:
-A document, image, chart, or other content presented within a **Chat conversation** for the user to inspect.
-_Avoid_: The source Transaction itself, an Automation approval
+**Thread binding**:
+A lookup association between an **Agent thread** and an external item such as a **Work** item or **Inbox item**, up to three items of each kind, giving access in both directions and supplying the thread's default context.
+_Avoid_: Context attachment, copy, ownership
+
+**Deep link**:
+A direct reference within a response to a Tallylane item, **Artifact**, source, or external page that opens that target.
+_Avoid_: Thread binding, Citation
 
 **Proactive agent**:
 The assistant that identifies potentially useful findings or work from information it is authorized to use, without waiting for the user to ask about each one.
@@ -268,7 +284,11 @@ _Avoid_: Tallylane payment, automatic money transfer
 
 **Bank connection**:
 A direct data link to a **Spending account** provided through an official bank API or a licensed aggregator.
-_Avoid_: Notification capture, Shortcuts import
+_Avoid_: Notification capture, Shortcuts import, Connector
+
+**Connector**:
+A user-authorized link between Tallylane and an external service or MCP server, used only within the scope the user approves.
+_Avoid_: Bank connection, Automation, Import source
 
 **Notification capture**:
 An **Import source** that receives another app's notification text through a user-configured Shortcuts automation.
