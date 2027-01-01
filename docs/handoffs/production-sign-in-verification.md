@@ -16,7 +16,7 @@ The Vercel team is paused for exceeding fair use limits. Deployments return `402
 
 1. Add to `tallylane-api`, Production only: `GOOGLE_CLIENT_ID` and `GOOGLE_IOS_CLIENT_ID` (`GIDServerClientID` and `GIDClientID` in `apps/ios/Config/Info.plist`), `API_PUBLIC_URL=https://tallylane.resonance.io.vn/api`, and `ADMIN_EMAILS` (ask the owner; never commit it). `DATABASE_URL` already exists.
 2. Redeploy Production from `main` for `tallylane-api` and `tallylane-web`.
-3. Check `https://tallylane.resonance.io.vn/api/v1/health`.
+3. Check `https://tallylane.resonance.io.vn/api/health` and `/api/ready`.
 4. Sign in at `https://tallylane.resonance.io.vn/api/v1/admin/auth/google` and call `/api/v1/admin/service-status` with the token.
 5. **Before launch, check rate limiting behind the rewrite.** The API counts requests by `x-vercel-forwarded-for`, and the API README notes that a proxy in front of Vercel becomes the counted address. The rewrite is such a proxy, so all users may share one limit of 30 requests a minute. From two networks, exhaust the limit on one and see whether the other still gets `200`. If it does not, choose between calling the API host directly and having the rewrite pass the client address in a way the API can trust.
 6. Sign in from a TestFlight or device build against the `/api` address.

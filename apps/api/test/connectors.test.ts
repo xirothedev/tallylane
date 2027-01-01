@@ -49,6 +49,20 @@ describe("connector links", () => {
     expect(links.skills("account-a").skills).toEqual([]);
   });
 
+  it("opens no link store unless one is configured, whatever the process environment says", async () => {
+    const storePath = join(mkdtempSync(join(tmpdir(), "connector-links-")), "links.json");
+    writeFileSync(storePath, JSON.stringify({ "account-a": ["context7"] }));
+    const previous = process.env.CONNECTOR_LINK_STORE;
+    process.env.CONNECTOR_LINK_STORE = storePath;
+    try {
+      const links = new ConnectorLinks(new FakeAuthorizer());
+      expect(links.skills("account-a").skills).toEqual([]);
+    } finally {
+      if (previous === undefined) delete process.env.CONNECTOR_LINK_STORE;
+      else process.env.CONNECTOR_LINK_STORE = previous;
+    }
+  });
+
   it("rejects a link that does not carry the disclosure consent", async () => {
     const links = new ConnectorLinks(new FakeAuthorizer());
     await expect(

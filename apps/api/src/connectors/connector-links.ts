@@ -32,7 +32,7 @@ export class ConnectorLinks {
 
   constructor(
     private readonly authorizer: ConnectorAuthorizer = new UnavailableConnectorAuthorizer(),
-    storePath = process.env.CONNECTOR_LINK_STORE,
+    storePath?: string,
   ) {
     this.storePath = storePath?.trim() ? storePath : undefined;
     this.load();
