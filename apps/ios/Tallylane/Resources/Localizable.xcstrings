@@ -11173,23 +11173,6 @@
         }
       }
     },
-    "server.error.quotaExceeded" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your storage is full. Delete something and try again."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã hết dung lượng lưu trữ. Hãy xóa bớt rồi thử lại."
-          }
-        }
-      }
-    },
     "server.error.unauthorized" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14368,7 +14351,8 @@
           }
         }
       }
-    }
+    },
+    "artifact.change.openEditor": {"extractionState": "manual", "localizations": {"vi": {"stringUnit": {"state": "translated", "value": "Mở trình sửa"}}, "en": {"stringUnit": {"state": "translated", "value": "Open Editor"}}}}
   },
   "version" : "1.0"
 }
