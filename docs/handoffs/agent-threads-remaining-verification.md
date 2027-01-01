@@ -16,7 +16,7 @@ Evidence tags stay [V], [S], [I], [H], [U]. Simulator success is not device proo
 
 ## Current snapshot for a local agent
 
-`main` is `97c8934` (`Merge pull request #102 from xirothedev/feat/cloud-provider-consent`). PR #88, PR #89, PR #95, PR #102, and PR #108 are merged. Confirm after fetch.
+`main` is `b37030a` (`Merge pull request #109 from xirothedev/chore/oxfmt`). PR #88, PR #89, PR #95, PR #102, PR #108, and PR #109 are merged. Confirm after fetch.
 
 Already done, with owner-recorded evidence in [DEVICE-FINDINGS](../DEVICE-FINDINGS.md):
 
@@ -82,6 +82,8 @@ Later OpenCode findings left open when PR #95 merged, and addressed on this foll
 - `discussion_r5114822392`: this handoff no longer asks the local agent to inspect merged PR #89 or open PR #95.
 - `discussion_r5114921629`: if the API cannot serve the Google callback, the error filter still redirects to `tallylane://connector/callback?status=failed` instead of returning JSON `503`.
 - `discussion_r5115046238`: unexpected callback errors still redirect to the app, and the error filter logs the safe `api_error` metadata first.
+- `discussion_r5115152348`: the remaining-verification snapshot now names `main` as `b37030a` after PR #109.
+- `discussion_r5115152362`: an API-level test drives an unexpected callback error through the global filter and asserts the failed app redirect plus a secret-free `api_error` log.
 
 Local `main` on a reused checkout can be behind `origin/main`. Fetch before branching.
 
@@ -224,7 +226,7 @@ git log --oneline -8
 gh pr list --repo xirothedev/tallylane --state open
 ```
 
-Confirm `main` contains the PR #95 merge `44cc248` and the later PR #102 merge `97c8934`, or a later commit. If a follow-up PR for the review fixes and this handoff is still open, check that branch out instead of rewriting `main`. Read the live PR description and review comments before changing code.
+Confirm `main` contains the PR #95 merge `44cc248` and the later PR #109 merge `b37030a`, or a later commit. If a follow-up PR for the review fixes and this handoff is still open, check that branch out instead of rewriting `main`. Read the live PR description and review comments before changing code.
 
 Keep the conventional-commit title. Do not rewrite human PR text.
 
