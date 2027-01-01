@@ -2,7 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import type { JsonValue } from "@prisma/orm-postgres/contract-types";
 import { and } from "@prisma/orm-postgres/orm-client";
 import type { Scalars } from "@prisma/orm-postgres/components/runtime";
-import type { PostgresClient, PostgresTransactionContext } from "@prisma/orm-postgres/runtime";
+import type { PostgresTransactionContext } from "@prisma/orm-postgres/runtime";
 import {
   accountDataChangeSchema,
   accountDataRecordSchema,
@@ -19,9 +19,15 @@ import { API_CLOCK, type ApiClock } from "../configuration.js";
 import { Database } from "../database.js";
 import { ApiError } from "../http/api-error.filter.js";
 import { retrySerializableTransaction } from "../identity/identity-transaction.js";
-import { requireCurrentSession } from "../identity/protected-proofs.js";
 import type { SessionPrincipal } from "../identity/identity.service.js";
 import type { Contract, Models } from "../prisma/contract.d.js";
+import { lockAccount } from "./account-lock.js";
+import {
+  ACCOUNT_RECORD_BYTE_LIMIT,
+  ACCOUNT_RECORD_LIMIT,
+  DEFAULT_PAGE_SIZE,
+  cutPage,
+} from "./limits.js";
 
 type AccountRecordRow = Scalars<Models.public_AccountRecord>;
 type AccountDataChangeRow = Scalars<Models.public_AccountDataChange>;
@@ -85,6 +91,18 @@ async function appendChange(
   await tx.orm.public.AccountDataChange.create(input);
 }
 
+/**
+ * Earlier versions are never read again: a client replaying the feed only needs the latest one,
+ * which gets a higher sequence number. Dropping them bounds storage and erases deleted content.
+ */
+async function dropChanges(
+  tx: PostgresTransactionContext<Contract>,
+  accountId: SessionPrincipal["accountId"],
+  recordId: string,
+) {
+  await tx.orm.public.AccountDataChange.where({ accountId, recordId }).deleteAndCount();
+}
+
 @Injectable()
 export class AccountDataService {
   constructor(
@@ -95,36 +113,67 @@ export class AccountDataService {
   async list(
     session: SessionPrincipal,
     query: AccountDataListQuery,
-  ): Promise<{ records: AccountDataRecord[] }> {
+  ): Promise<{ records: AccountDataRecord[]; next: string | null }> {
+    const limit = query.limit ?? DEFAULT_PAGE_SIZE;
+    const { client } = this.db;
+    const kind: string = query.kind ?? "";
+    const after: string = query.cursor ?? "";
+    const measured = await client.query(
+      client.raw.sql`
+        SELECT id, octet_length(payload::text) AS bytes FROM "public"."AccountRecord"
+        WHERE "accountId" = ${session.accountId}::uuid AND "deletedAt" IS NULL
+          AND (${kind}::text = '' OR kind::text = ${kind}::text)
+          AND (${after}::text = '' OR id > NULLIF(${after}::text, '')::uuid)
+        ORDER BY id LIMIT ${limit + 1}
+      `
+        .returnsRow({ id: "pg/uuid@1", bytes: "pg/int4@1" })
+        .build(),
+    );
+    const { page, hasMore } = cutPage([...measured], limit);
+    if (!page.length) return { records: [], next: null };
+    // Ordered by id, which never changes, so a write between pages cannot hide a record.
     const rows = await this.db.orm.public.AccountRecord.where((record) =>
       and(
         record.accountId.eq(session.accountId),
         record.deletedAt.isNull(),
-        ...(query.kind ? [record.kind.eq(query.kind)] : []),
+        record.id.in(page.map((row) => row.id)),
       ),
     )
-      .orderBy([(record) => record.updatedAt.desc(), (record) => record.id.asc()])
+      .orderBy((record) => record.id.asc())
       .all();
-    return { records: rows.map(toApiRecord) };
+    return { records: rows.map(toApiRecord), next: hasMore ? page[page.length - 1]!.id : null };
   }
 
   async feed(session: SessionPrincipal, query: AccountDataFeedQuery): Promise<AccountDataFeed> {
-    const cursor = query.cursor === undefined ? undefined : BigInt(query.cursor);
     const limit = query.limit ?? 50;
+    const { client } = this.db;
+    const kind: string = query.kind ?? "";
+    // Sequence numbers start at one.
+    const cursor: string = query.cursor ?? "-1";
+    const measured = await client.query(
+      client.raw.sql`
+        SELECT seq::text AS seq, octet_length(payload::text) AS bytes
+        FROM "public"."AccountDataChange"
+        WHERE "accountId" = ${session.accountId}::uuid
+          AND (${kind}::text = '' OR kind::text = ${kind}::text)
+          AND "AccountDataChange".seq > ${cursor}::bigint
+        ORDER BY "AccountDataChange".seq LIMIT ${limit + 1}
+      `
+        .returnsRow({ seq: "pg/text@1", bytes: "pg/int4@1" })
+        .build(),
+    );
+    const { page, hasMore } = cutPage([...measured], limit);
+    if (!page.length) return { changes: [], next: query.cursor ?? null, hasMore: false };
     const rows = await this.db.orm.public.AccountDataChange.where((change) =>
       and(
         change.accountId.eq(session.accountId),
-        ...(cursor === undefined ? [] : [change.seq.gt(cursor)]),
-        ...(query.kind ? [change.kind.eq(query.kind)] : []),
+        change.seq.in(page.map((row) => BigInt(row.seq))),
       ),
     )
       .orderBy((change) => change.seq.asc())
-      .limit(limit + 1)
       .all();
-    const page = rows.slice(0, limit);
-    const changes = page.map(toApiChange);
-    const next = changes.length ? changes[changes.length - 1]!.seq : (query.cursor ?? null);
-    return { changes, next };
+    // A row replaced since it was measured has a newer change further on.
+    return { changes: rows.map(toApiChange), next: page[page.length - 1]!.seq, hasMore };
   }
 
   async get(
@@ -143,9 +192,10 @@ export class AccountDataService {
 
   async create(session: SessionPrincipal, input: AccountDataCreate): Promise<AccountDataRecord> {
     return retrySerializableTransaction(this.db, async (tx) => {
-      await this.lockAccount(tx, session);
+      await lockAccount(tx, session, this.clock());
       const now = this.clock();
       const payload = toJsonValue(input.payload);
+      await this.requireRoom(tx, session, payload);
       const record = await tx.orm.public.AccountRecord.create({
         accountId: session.accountId,
         kind: input.kind,
@@ -176,7 +226,7 @@ export class AccountDataService {
     input: AccountDataUpdate,
   ): Promise<AccountDataRecord> {
     return retrySerializableTransaction(this.db, async (tx) => {
-      await this.lockAccount(tx, session);
+      await lockAccount(tx, session, this.clock());
       const current = await tx.orm.public.AccountRecord.where({
         accountId: session.accountId,
         kind,
@@ -187,6 +237,7 @@ export class AccountDataService {
       const now = this.clock();
       const payload = toJsonValue(input.payload);
       const revision = current.revision + 1;
+      await this.requireRoom(tx, session, payload, current.id);
       const updated = await tx.orm.public.AccountRecord.where({
         id: current.id,
         accountId: session.accountId,
@@ -198,6 +249,7 @@ export class AccountDataService {
         updatedAt: now,
       });
       if (!updated) throw new ApiError("CONFLICT");
+      await dropChanges(tx, session.accountId, current.id);
       await appendChange(tx, {
         accountId: session.accountId,
         recordId: current.id,
@@ -219,7 +271,7 @@ export class AccountDataService {
     baseRevision: number,
   ): Promise<void> {
     await retrySerializableTransaction(this.db, async (tx) => {
-      await this.lockAccount(tx, session);
+      await lockAccount(tx, session, this.clock());
       const current = await tx.orm.public.AccountRecord.where({
         accountId: session.accountId,
         kind,
@@ -237,16 +289,18 @@ export class AccountDataService {
         deletedAt: null,
       }).updateFirst({
         revision,
+        payload: {},
         updatedAt: now,
         deletedAt: now,
       });
       if (!deleted) throw new ApiError("CONFLICT");
+      await dropChanges(tx, session.accountId, current.id);
       await appendChange(tx, {
         accountId: session.accountId,
         recordId: current.id,
         kind,
         revision,
-        payload: current.payload,
+        payload: {},
         createdAt: current.createdAt,
         changedAt: now,
         deletedAt: now,
@@ -254,14 +308,33 @@ export class AccountDataService {
     });
   }
 
-  private async lockAccount(tx: PostgresTransactionContext<Contract>, session: SessionPrincipal) {
-    await requireCurrentSession(tx.orm as PostgresClient<Contract>["orm"], session, this.clock());
-    const locked = await tx.orm.public.AppAccount.where((account) =>
-      and(account.id.eq(session.accountId), account.deletionConfirmedAt.isNull()),
-    )
-      .forUpdate()
-      .select("id")
-      .first();
-    if (!locked) throw new ApiError("UNAUTHORIZED");
+  /** Refuses a write that would take the account past its record or byte limit. */
+  private async requireRoom(
+    tx: PostgresTransactionContext<Contract>,
+    session: SessionPrincipal,
+    payload: JsonValue,
+    replacing?: string,
+  ) {
+    const replacedId: string = replacing ?? "";
+    const usage = await tx.query(
+      this.db.client.raw.sql`
+        SELECT count(*)::int AS records,
+          coalesce(sum(pg_column_size(payload)), 0)::int AS bytes,
+          coalesce(sum(pg_column_size(payload)) FILTER (WHERE id = NULLIF(${replacedId}::text, '')::uuid), 0)::int
+            AS replaced
+        FROM "public"."AccountRecord"
+        WHERE "accountId" = ${session.accountId}::uuid AND "deletedAt" IS NULL
+      `
+        .returnsRow({ records: "pg/int4@1", bytes: "pg/int4@1", replaced: "pg/int4@1" })
+        .build(),
+    );
+    const [{ records, bytes, replaced }] = [...usage] as [
+      { records: number; bytes: number; replaced: number },
+    ];
+    const size = Buffer.byteLength(JSON.stringify(payload));
+    // An account over a limit can still shrink or delete what it has.
+    if (replacing && size <= replaced) return;
+    if (!replacing && records >= ACCOUNT_RECORD_LIMIT) throw new ApiError("QUOTA_EXCEEDED");
+    if (bytes - replaced + size > ACCOUNT_RECORD_BYTE_LIMIT) throw new ApiError("QUOTA_EXCEEDED");
   }
 }

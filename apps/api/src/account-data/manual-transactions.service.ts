@@ -2,13 +2,14 @@ import { Inject, Injectable } from "@nestjs/common";
 import type { JsonValue } from "@prisma/orm-postgres/contract-types";
 import type { Scalars } from "@prisma/orm-postgres/components/runtime";
 import { and } from "@prisma/orm-postgres/orm-client";
-import type { PostgresClient, PostgresTransactionContext } from "@prisma/orm-postgres/runtime";
+import type { PostgresTransactionContext } from "@prisma/orm-postgres/runtime";
 import {
   MANUAL_TRANSACTION_HISTORY_LIMIT,
   manualTransactionEntrySchema,
   manualTransactionSchema,
   type ManualTransaction,
   type ManualTransactionList,
+  type ManualTransactionListQuery,
   type ManualTransactionWrite,
 } from "@tallylane/contracts";
 import { API_CLOCK, type ApiClock } from "../configuration.js";
@@ -16,8 +17,9 @@ import { Database } from "../database.js";
 import { ApiError } from "../http/api-error.filter.js";
 import { retrySerializableTransaction } from "../identity/identity-transaction.js";
 import type { SessionPrincipal } from "../identity/identity.service.js";
-import { requireCurrentSession } from "../identity/protected-proofs.js";
 import type { Contract, Models } from "../prisma/contract.d.js";
+import { lockAccount } from "./account-lock.js";
+import { ACCOUNT_MANUAL_TRANSACTION_LIMIT, DEFAULT_PAGE_SIZE, cutPage } from "./limits.js";
 
 type Row = Scalars<Models.public_ManualTransaction>;
 type Transaction = PostgresTransactionContext<Contract>;
@@ -48,13 +50,32 @@ export class ManualTransactionsService {
     @Inject(API_CLOCK) private readonly clock: ApiClock,
   ) {}
 
-  async list(session: SessionPrincipal): Promise<ManualTransactionList> {
-    const rows = await this.db.orm.public.ManualTransaction.where({
-      accountId: session.accountId,
-    })
-      .orderBy([(row) => row.createdAt.asc(), (row) => row.transactionId.asc()])
+  async list(
+    session: SessionPrincipal,
+    query: ManualTransactionListQuery,
+  ): Promise<ManualTransactionList> {
+    const limit = query.limit ?? DEFAULT_PAGE_SIZE;
+    const { client } = this.db;
+    const after: string = query.cursor ?? "";
+    const measured = await client.query(
+      client.raw.sql`
+        SELECT "transactionId" AS id, octet_length(entry::text) + octet_length(history::text) AS bytes
+        FROM "public"."ManualTransaction"
+        WHERE "accountId" = ${session.accountId}::uuid
+          AND (${after}::text = '' OR "transactionId" > NULLIF(${after}::text, '')::uuid)
+        ORDER BY "transactionId" LIMIT ${limit + 1}
+      `
+        .returnsRow({ id: "pg/uuid@1", bytes: "pg/int4@1" })
+        .build(),
+    );
+    const { page, hasMore } = cutPage([...measured], limit);
+    if (!page.length) return { items: [], next: null };
+    const rows = await this.db.orm.public.ManualTransaction.where((row) =>
+      and(row.accountId.eq(session.accountId), row.transactionId.in(page.map((item) => item.id))),
+    )
+      .orderBy((row) => row.transactionId.asc())
       .all();
-    return { items: rows.map(toApi) };
+    return { items: rows.map(toApi), next: hasMore ? page[page.length - 1]!.id : null };
   }
 
   /**
@@ -67,7 +88,7 @@ export class ManualTransactionsService {
     input: ManualTransactionWrite,
   ): Promise<ManualTransaction> {
     return retrySerializableTransaction(this.db, async (tx) => {
-      await this.lockAccount(tx, session);
+      await lockAccount(tx, session, this.clock());
       const current = await this.find(tx, session, id);
       const replayed = current?.revision === input.baseRevision + 1;
       if (current && replayed && sameEntry(current.entry, input.entry)) return toApi(current);
@@ -77,6 +98,7 @@ export class ManualTransactionsService {
       if (input.completingDraft) await this.consumeDraft(tx, session, id, input.completingDraft);
       const now = this.clock();
       if (!current) {
+        await this.requireRoom(tx, session);
         return toApi(
           await tx.orm.public.ManualTransaction.create({
             accountId: session.accountId,
@@ -115,7 +137,7 @@ export class ManualTransactionsService {
   /** Erases the entry, its earlier values and other entries' links to it. Repeats are harmless. */
   async remove(session: SessionPrincipal, id: string, baseRevision: number): Promise<void> {
     await retrySerializableTransaction(this.db, async (tx) => {
-      await this.lockAccount(tx, session);
+      await lockAccount(tx, session, this.clock());
       const current = await this.find(tx, session, id);
       if (!current) return;
       if (current.revision !== baseRevision) throw new ApiError("CONFLICT");
@@ -170,14 +192,10 @@ export class ManualTransactionsService {
     return this.scope(tx, session, id).first();
   }
 
-  private async lockAccount(tx: Transaction, session: SessionPrincipal) {
-    await requireCurrentSession(tx.orm as PostgresClient<Contract>["orm"], session, this.clock());
-    const locked = await tx.orm.public.AppAccount.where((account) =>
-      and(account.id.eq(session.accountId), account.deletionConfirmedAt.isNull()),
-    )
-      .forUpdate()
-      .select("id")
-      .first();
-    if (!locked) throw new ApiError("UNAUTHORIZED");
+  private async requireRoom(tx: Transaction, session: SessionPrincipal) {
+    const { count } = await tx.orm.public.ManualTransaction.where({
+      accountId: session.accountId,
+    }).aggregate((aggregate) => ({ count: aggregate.count() }));
+    if (count >= ACCOUNT_MANUAL_TRANSACTION_LIMIT) throw new ApiError("QUOTA_EXCEEDED");
   }
 }

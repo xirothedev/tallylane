@@ -105,9 +105,9 @@ describe.skipIf(!databaseUrl)("Account data HTTP contract", () => {
     expect((await request(path, { headers: auth(other.token) })).status).toBe(404);
     const read = await request(path, { headers: auth(owner.token) });
     expect(await read.json()).toMatchObject({ contentsBase64: contents });
-    expect(
-      (await request(path, { method: "DELETE", headers: auth(owner.token) })).status,
-    ).toBe(204);
+    expect((await request(path, { method: "DELETE", headers: auth(owner.token) })).status).toBe(
+      204,
+    );
     expect((await request(path, { headers: auth(owner.token) })).status).toBe(404);
   });
 
@@ -281,13 +281,14 @@ describe.skipIf(!databaseUrl)("Account data HTTP contract", () => {
       headers: auth(other.token),
     });
     const otherFeedPage = accountDataFeedSchema.parse(await otherFeed.json());
-    expect(otherFeedPage).toEqual({ changes: [], next: null });
+    expect(otherFeedPage).toEqual({ changes: [], next: null, hasMore: false });
     const emptyFeedWithCursor = await request("/v1/me/account-data/changes?cursor=0", {
       headers: auth(other.token),
     });
     expect(accountDataFeedSchema.parse(await emptyFeedWithCursor.json())).toEqual({
       changes: [],
       next: "0",
+      hasMore: false,
     });
 
     const disabledHub = await request("/v1/me/bank-hub/status", {
@@ -376,9 +377,10 @@ describe.skipIf(!databaseUrl)("Account data HTTP contract", () => {
       headers: auth(owner.token),
     });
     const feed = accountDataFeedSchema.parse(await feedResponse.json());
-    expect(feed.changes.map(({ record }) => record.revision)).toEqual([1, 2, 3]);
+    // Earlier versions are gone, and deleted content with them.
+    expect(feed.changes.map(({ record }) => record.revision)).toEqual([3]);
     expect(feed.changes.at(-1)).toMatchObject({
-      record: { id: record.id, payload: { title: "Renamed" }, deletedAt: expect.any(String) },
+      record: { id: record.id, payload: {}, deletedAt: expect.any(String) },
     });
     const listAfterDelete = await request("/v1/me/account-data?kind=chat", {
       headers: auth(owner.token),

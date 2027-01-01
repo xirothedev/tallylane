@@ -6,6 +6,7 @@ nonisolated enum ServerAPIError: Error, Equatable, Sendable {
   case unavailable
   case notFound
   case conflict
+  case quotaExceeded
   case invalidResponse
   case http(Int)
 }
@@ -17,6 +18,7 @@ nonisolated enum ServerRequestError: Error, Equatable, Sendable {
   case unavailable
   case conflict
   case notFound
+  case quotaExceeded
   case invalidResponse
   case failed
 
@@ -30,6 +32,7 @@ nonisolated enum ServerRequestError: Error, Equatable, Sendable {
     case .unavailable: self = .unavailable
     case .conflict: self = .conflict
     case .notFound: self = .notFound
+    case .quotaExceeded: self = .quotaExceeded
     case .invalidResponse: self = .invalidResponse
     case .http: self = .failed
     }
@@ -43,6 +46,7 @@ nonisolated enum ServerRequestError: Error, Equatable, Sendable {
     case .unavailable: "server.error.unavailable"
     case .conflict: "server.error.conflict"
     case .notFound: "server.error.notFound"
+    case .quotaExceeded: "server.error.quotaExceeded"
     case .invalidResponse: "server.error.invalidResponse"
     case .failed: "server.error.failed"
     }
@@ -172,12 +176,18 @@ nonisolated struct ServerAPIClient: Sendable {
     }
     request.httpBody = body
     let (data, response) = try await transport.send(request)
-    guard 200..<300 ~= response.statusCode else { throw Self.failure(response.statusCode) }
+    guard 200..<300 ~= response.statusCode else { throw Self.failure(response.statusCode, data) }
     return data
   }
 
-  private static func failure(_ status: Int) -> ServerAPIError {
-    switch status {
+  private static func failure(_ status: Int, _ body: Data) -> ServerAPIError {
+    struct Failure: Decodable { let code: String }
+    if status == 403,
+      (try? JSONDecoder().decode(Failure.self, from: body))?.code == "QUOTA_EXCEEDED"
+    {
+      return .quotaExceeded
+    }
+    return switch status {
     case 401: .unauthorized
     case 404: .notFound
     case 409: .conflict

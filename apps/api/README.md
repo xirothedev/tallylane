@@ -189,3 +189,9 @@ The API supports a provider CA certificate in `DATABASE_CA_PEM`. With a CA overr
 The sandbox applied all 13 checked-in migrations. Prisma CLI on the test host rejected the pooler's certificate. Staging used the certificate-verified PostgreSQL driver to apply the migrations in a transaction and record their original checksums in Prisma's ledger. The bootstrap skipped the existing `public` schema declaration. A second run found all 13 entries complete. The compiled Prisma client verified database access with the restricted API login.
 
 The owner then retired the Vercel staging project, Supabase schema and two logins, and Cloudflare staging Worker and D1 database. The [Worker handoff](../../Tools/DiagnosticsWorker/README.md) records the hosted diagnostics smoke check with a compiled loopback API.
+
+## Account limits and paging
+
+Each account may keep 10,000 live records, 100 MB of stored record payloads, 200 MB of attachments and 10,000 typed transactions. A write past a limit returns `403 QUOTA_EXCEEDED`; shrinking and deleting still work. The values are in `src/account-data/limits.ts`.
+
+Record and typed-transaction lists take `cursor` and `limit` (at most 100) and return `next`, ordered by id. The change feed returns `hasMore`. A page also ends at about 3 MB, so follow the cursor instead of counting items. The feed keeps only the latest change of each record.

@@ -1,12 +1,25 @@
-import { Body, Controller, Delete, Get, Header, Headers, HttpCode, Param, Put } from "@nestjs/common";
-import { ApiBearerAuth, ApiHeader, ApiParam, ApiTags } from "@nestjs/swagger";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Header,
+  Headers,
+  HttpCode,
+  Param,
+  Put,
+  Query,
+} from "@nestjs/common";
+import { ApiBearerAuth, ApiHeader, ApiParam, ApiQuery, ApiTags } from "@nestjs/swagger";
 import {
   API_ROUTES,
   accountDataDeleteHeadersSchema,
+  manualTransactionListQuerySchema,
   manualTransactionListSchema,
   manualTransactionRouteSchema,
   manualTransactionSchema,
   manualTransactionWriteSchema,
+  type ManualTransactionListQuery,
   type ManualTransactionRoute,
   type ManualTransactionWrite,
 } from "@tallylane/contracts";
@@ -24,10 +37,19 @@ export class ManualTransactionsController {
 
   @Get(API_ROUTES.manualTransactions)
   @Header("Cache-Control", "no-store")
+  @ApiQuery({ name: "cursor", required: false, schema: { type: "string", format: "uuid" } })
+  @ApiQuery({
+    name: "limit",
+    required: false,
+    schema: { type: "integer", minimum: 1, maximum: 100 },
+  })
   @ApiResult(200, "Entries typed by this account", manualTransactionListSchema, true)
-  @ApiFailures(401, 429, 500, 503)
-  list(@CurrentSession() session: SessionPrincipal) {
-    return this.transactions.list(session);
+  @ApiFailures(400, 401, 429, 500, 503)
+  list(
+    @CurrentSession() session: SessionPrincipal,
+    @Query({ schema: manualTransactionListQuerySchema }) query: ManualTransactionListQuery,
+  ) {
+    return this.transactions.list(session, query);
   }
 
   @Put(API_ROUTES.manualTransaction)
@@ -35,7 +57,7 @@ export class ManualTransactionsController {
   @ApiParam({ name: "id", schema: { type: "string", format: "uuid" } })
   @ApiRequestBody(manualTransactionWriteSchema)
   @ApiResult(200, "Entry created or replaced", manualTransactionSchema, true)
-  @ApiFailures(400, 401, 404, 409, 413, 415, 429, 500, 503)
+  @ApiFailures(400, 401, 403, 404, 409, 413, 415, 429, 500, 503)
   write(
     @CurrentSession() session: SessionPrincipal,
     @Param({ schema: manualTransactionRouteSchema }) route: ManualTransactionRoute,

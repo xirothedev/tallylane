@@ -10680,6 +10680,23 @@
         }
       }
     },
+    "personal.error.full" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your storage is full. Delete something and try again."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã hết dung lượng lưu trữ. Hãy xóa bớt rồi thử lại."
+          }
+        }
+      }
+    },
     "personal.error.action" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11713,6 +11730,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Data changed on the server. Refresh and try again."
+          }
+        }
+      }
+    },
+    "server.error.quotaExceeded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your storage is full. Delete something and try again."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã hết dung lượng lưu trữ. Hãy xóa bớt rồi thử lại."
           }
         }
       }

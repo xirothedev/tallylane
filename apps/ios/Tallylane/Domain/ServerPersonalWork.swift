@@ -146,6 +146,8 @@ actor ServerPersonalWork: PersonalWorkPersistence {
       }
     } catch ServerAPIError.conflict, ServerAPIError.notFound {
       throw PersonalWorkError.stale
+    } catch ServerAPIError.quotaExceeded {
+      throw PersonalWorkError.full
     } catch {
       throw PersonalWorkError.unavailable
     }

@@ -29,3 +29,7 @@ Bank Hub is modeled as an incoming-only adapter but remains `unverified` and dis
 - New account data surfaces must use the shared revision/feed contract, cache invalidation, and account-deletion cascade.
 - Bank Hub stays disabled and unverified until the policy adapter is updated with recorded evidence.
 - Existing prototype local stores are not the production source of truth and need migration or replacement as those surfaces are wired.
+
+## Paging and limits (2027-01-01)
+
+Lists are paged and each account has record, byte, attachment and typed-transaction limits; see [the API README](../../apps/api/README.md#account-limits-and-paging). A write replaces the record's earlier feed entry instead of adding to its history, so the feed stays as large as the live data and deleted content does not remain in it.

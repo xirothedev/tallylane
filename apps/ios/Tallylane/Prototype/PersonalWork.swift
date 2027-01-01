@@ -239,7 +239,7 @@ public struct DocumentAttachmentInput: Sendable {
 
 /// Personal Work Error.
 public enum PersonalWorkError: Error {
-  case invalid, unavailable, stale
+  case invalid, unavailable, stale, full
 }
 
 /// Personal Work Snapshot.
