@@ -236,11 +236,7 @@ export class Operations {
 
   private allowed(capability: string) {
     if (!this.config.ROLLOUT_ALLOWED.split(",").includes(capability)) return false;
-    return capability === "google_sign_in"
-      ? !!this.config.GOOGLE_CLIENT_ID
-      : capability === "remote_diagnostics"
-        ? !!this.config.DIAGNOSTICS_WORKER_URL
-        : false;
+    return capability === "remote_diagnostics" && !!this.config.DIAGNOSTICS_WORKER_URL;
   }
 
   private incidentDto(item: {

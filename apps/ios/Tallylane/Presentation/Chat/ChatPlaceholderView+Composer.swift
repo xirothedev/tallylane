@@ -9,7 +9,7 @@ import TallylanePrototype
 
 extension ChatPlaceholderView {
   var canSend: Bool {
-    !composerHasMarkedText && !automationPending
+    !composerHasMarkedText && !automationPending && !sending
       && attachmentIsReady
       && !input.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
   }

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const capabilitySchema = z.enum(["google_sign_in", "remote_diagnostics", "hosted_sync"]);
+export const capabilitySchema = z.enum(["remote_diagnostics", "hosted_sync"]);
 export const rolloutStateSchema = z.strictObject({
   capability: capabilitySchema,
   revision: z.int().nonnegative(),

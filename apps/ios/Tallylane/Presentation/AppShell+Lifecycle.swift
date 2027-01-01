@@ -3,7 +3,7 @@ import TallylanePrototype
 
 extension AppShell {
   func handleSelectionChange(from old: AppDestination?, to new: AppDestination?) {
-    dockPanel = nil
+    creating = false
     if new == .chat {
       mainChatPresented = false
       detailChat = nil

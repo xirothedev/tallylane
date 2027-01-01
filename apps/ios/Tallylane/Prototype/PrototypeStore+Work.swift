@@ -26,6 +26,36 @@ extension PrototypeStore {
     guard let task else { return nil }
     return PrototypeTaskBadge(section: task.section, status: task.status)
   }
+  /// Items still waiting for a decision, in Inbox order.
+  ///
+  /// Tasks live in Work, and results stay in their Automation's history.
+  public var pendingInbox: [PrototypeInboxItem] {
+    orderedInbox.filter {
+      $0.outcome == .pending && [.draft, .review, .finding].contains($0.kind)
+    }
+  }
+
+  /// Items set aside, which can still be restored.
+  public var dismissedInbox: [PrototypeInboxItem] {
+    orderedInbox.filter { $0.outcome == .dismissed }
+  }
+
+  /// Results of one Automation, newest first.
+  public func results(forAutomation id: String) -> [PrototypeInboxItem] {
+    inbox.filter { $0.kind == .result && $0.workID == id }
+      .sorted { ($0.publishedAt ?? .distantPast) > ($1.publishedAt ?? .distantPast) }
+  }
+
+  /// Records a decision on every pending item that points at one work item.
+  func resolveInbox(forWork id: String, as outcome: InboxOutcome) {
+    for index in inbox.indices
+    where inbox[index].workID == id && inbox[index].outcome == .pending
+      && inbox[index].kind != .result
+    {
+      inbox[index].outcome = outcome
+    }
+  }
+
   /// Sources.
   public var sources: [PrototypeSource] {
     scenario == .empty ? [] : PrototypeFixtures.sources
@@ -44,12 +74,15 @@ extension PrototypeStore {
     task.status = .todo
     guard savePersonalTask(task) else { return }
     work[index] = task
+    resolveInbox(forWork: id, as: .accepted)
     feedbackKey = nil
   }
 
   /// Dismiss Suggestion.
   public func dismissSuggestion(_ id: String) {
+    let count = work.count
     work.removeAll { $0.id == id && $0.section == .suggested }
+    if work.count != count { resolveInbox(forWork: id, as: .dismissed) }
     feedbackKey = nil
   }
 
@@ -218,6 +251,7 @@ extension PrototypeStore {
       work.append(task)
     }
     inbox[index].workID = workID
+    inbox[index].outcome = .accepted
     feedbackKey = nil
     return workID
   }

@@ -6,6 +6,7 @@ nonisolated enum ServerAPIError: Error, Equatable, Sendable {
   case unavailable
   case notFound
   case conflict
+  case quotaExceeded
   case invalidResponse
   case http(Int)
 }
@@ -17,6 +18,7 @@ nonisolated enum ServerRequestError: Error, Equatable, Sendable {
   case unavailable
   case conflict
   case notFound
+  case quotaExceeded
   case invalidResponse
   case failed
 
@@ -30,6 +32,7 @@ nonisolated enum ServerRequestError: Error, Equatable, Sendable {
     case .unavailable: self = .unavailable
     case .conflict: self = .conflict
     case .notFound: self = .notFound
+    case .quotaExceeded: self = .quotaExceeded
     case .invalidResponse: self = .invalidResponse
     case .http: self = .failed
     }
@@ -43,6 +46,7 @@ nonisolated enum ServerRequestError: Error, Equatable, Sendable {
     case .unavailable: "server.error.unavailable"
     case .conflict: "server.error.conflict"
     case .notFound: "server.error.notFound"
+    case .quotaExceeded: "server.error.quotaExceeded"
     case .invalidResponse: "server.error.invalidResponse"
     case .failed: "server.error.failed"
     }
@@ -68,6 +72,8 @@ nonisolated struct URLSessionServerAPITransport: ServerAPITransport {
     } catch let error as ServerAPIError {
       throw error
     } catch {
+      // Leaving a screen cancels its request; that says nothing about the server.
+      if Task.isCancelled || (error as? URLError)?.code == .cancelled { throw CancellationError() }
       throw ServerAPIError.unavailable
     }
   }
@@ -75,7 +81,7 @@ nonisolated struct URLSessionServerAPITransport: ServerAPITransport {
 
 /// JSON coding shared by authenticated API payloads and the durable cache.
 nonisolated enum ServerJSON {
-  static func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
+  private static let decoder: JSONDecoder = {
     let decoder = JSONDecoder()
     decoder.dateDecodingStrategy = .custom { decoder in
       let container = try decoder.singleValueContainer()
@@ -86,30 +92,40 @@ nonisolated enum ServerJSON {
       }
       return date
     }
-    return try decoder.decode(type, from: data)
-  }
+    return decoder
+  }()
 
-  static func encode<T: Encodable>(_ value: T) throws -> Data {
+  private static let encoder: JSONEncoder = {
     let encoder = JSONEncoder()
     encoder.dateEncodingStrategy = .custom { date, encoder in
       var container = encoder.singleValueContainer()
-      try container.encode(isoString(date))
+      try container.encode(fractionalSeconds.string(from: date))
     }
-    return try encoder.encode(value)
-  }
+    return encoder
+  }()
 
-  private static func parseDate(_ raw: String) -> Date? {
+  // Formatters are safe to share between threads once configured, and these never change.
+  nonisolated(unsafe) private static let fractionalSeconds: ISO8601DateFormatter = {
     let formatter = ISO8601DateFormatter()
     formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    if let date = formatter.date(from: raw) { return date }
+    return formatter
+  }()
+  nonisolated(unsafe) private static let wholeSeconds: ISO8601DateFormatter = {
+    let formatter = ISO8601DateFormatter()
     formatter.formatOptions = [.withInternetDateTime]
-    return formatter.date(from: raw)
+    return formatter
+  }()
+
+  static func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
+    try decoder.decode(type, from: data)
   }
 
-  private static func isoString(_ date: Date) -> String {
-    let formatter = ISO8601DateFormatter()
-    formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    return formatter.string(from: date)
+  static func encode<T: Encodable>(_ value: T) throws -> Data {
+    try encoder.encode(value)
+  }
+
+  static func parseDate(_ raw: String) -> Date? {
+    fractionalSeconds.date(from: raw) ?? wholeSeconds.date(from: raw)
   }
 }
 
@@ -142,6 +158,15 @@ nonisolated struct ServerAPIClient: Sendable {
     self.transport = transport
   }
 
+  private func accessToken() async throws -> String {
+    do {
+      return try await tokens.accessToken()
+    } catch {
+      if Task.isCancelled || error is CancellationError { throw CancellationError() }
+      throw ServerAPIError.unauthorized
+    }
+  }
+
   func perform(
     method: String,
     path: String,
@@ -155,12 +180,7 @@ nonisolated struct ServerAPIClient: Sendable {
       components?.queryItems = queryItems
     }
     guard let url = components?.url else { throw ServerAPIError.invalidResponse }
-    let accessToken: String
-    do {
-      accessToken = try await tokens.accessToken()
-    } catch {
-      throw ServerAPIError.unauthorized
-    }
+    let accessToken = try await accessToken()
     var request = URLRequest(url: url)
     request.httpMethod = method
     request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
@@ -172,12 +192,18 @@ nonisolated struct ServerAPIClient: Sendable {
     }
     request.httpBody = body
     let (data, response) = try await transport.send(request)
-    guard 200..<300 ~= response.statusCode else { throw Self.failure(response.statusCode) }
+    guard 200..<300 ~= response.statusCode else { throw Self.failure(response.statusCode, data) }
     return data
   }
 
-  private static func failure(_ status: Int) -> ServerAPIError {
-    switch status {
+  private static func failure(_ status: Int, _ body: Data) -> ServerAPIError {
+    struct Failure: Decodable { let code: String }
+    if status == 403,
+      (try? JSONDecoder().decode(Failure.self, from: body))?.code == "QUOTA_EXCEEDED"
+    {
+      return .quotaExceeded
+    }
+    return switch status {
     case 401: .unauthorized
     case 404: .notFound
     case 409: .conflict

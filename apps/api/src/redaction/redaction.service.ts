@@ -25,19 +25,8 @@ export class RedactionService {
   async redact(text: string): Promise<RedactionResult> {
     const modelSpans = await this.detector.detect(text);
     const deterministicSpans = this.deterministic.detect(text);
-    const merged = RedactionService.merge(deterministicSpans, modelSpans);
+    const merged = DeterministicDetector.resolveOverlaps([...deterministicSpans, ...modelSpans]);
     const vault = new RedactionVault();
     return { text: vault.apply(merged, text), vault, spans: merged };
-  }
-
-  /** Deterministic spans win over model spans when they overlap. */
-  static merge(deterministic: DetectedSpan[], model: DetectedSpan[]): DetectedSpan[] {
-    const accepted = [...deterministic];
-    for (const span of model) {
-      if (!accepted.some((existing) => existing.start < span.end && span.start < existing.end)) {
-        accepted.push(span);
-      }
-    }
-    return accepted.sort((a, b) => a.start - b.start);
   }
 }

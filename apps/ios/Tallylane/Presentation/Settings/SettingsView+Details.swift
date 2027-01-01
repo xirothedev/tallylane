@@ -1,4 +1,3 @@
-import Network
 import SwiftUI
 import TallylanePrototype
 
@@ -38,10 +37,8 @@ struct LanguageSettingsView: View {
         .accessibilityIdentifier("settings.language.\(option.rawValue)")
       }
     }
-    .listStyle(.insetGrouped)
-    .scrollContentBackground(.hidden)
+    .groupedListStyle()
     .modifier(CompactDockClearance())
-    .background(PrototypeTheme.canvas)
     .navigationTitle(locale.appString("settings.language"))
     .toolbarTitleDisplayMode(.inline)
   }
@@ -65,10 +62,8 @@ struct PrivacyNoticeView: View {
         Text("settings.privacy.backups.body")
       }
     }
-    .listStyle(.insetGrouped)
-    .scrollContentBackground(.hidden)
+    .groupedListStyle()
     .modifier(CompactDockClearance())
-    .background(PrototypeTheme.canvas)
     .navigationTitle("settings.privacy.notice")
     .toolbarTitleDisplayMode(.inline)
     .accessibilityIdentifier("settings.privacy.notice.content")
@@ -92,64 +87,72 @@ struct InputAccessibilitySettings: View {
         Text("settings.accessibility.numberHelp")
       }
     }
-    .listStyle(.insetGrouped)
-    .scrollContentBackground(.hidden)
-    .modifier(MainPageStyle(title: "settings.accessibility"))
+    .groupedListStyle()
+    .modifier(MainPageStyle(title: "settings.accessibility", opensFromPage: true))
   }
 }
 
-struct SettingsRowInsets: ViewModifier {
-  func body(content: Content) -> some View {
-    content.listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+/// The signed-in account as the server reports it.
+nonisolated struct ServerAccountProfile: Decodable {
+  struct Method: Decodable {
+    let provider: String
+  }
+
+  let signInMethods: [Method]
+
+  var methodNames: String {
+    signInMethods.map(\.provider.capitalized).joined(separator: ", ")
   }
 }
 
 struct AppAccountDetails: View {
-  @Environment(\.locale) private var locale
-  @Binding var profile: AppAccountProfile?
-  @Binding var offline: Bool
+  @Environment(AuthModel.self) private var auth: AuthModel?
+  @State private var profile: ServerAccountProfile?
+  @State private var failed = false
 
   var body: some View {
     List {
       Section {
-        if offline {
-          Label {
-            Text("settings.account.offline")
-          } icon: {
-            PrototypeGlyph(symbol: "wifi.slash")
-              .frame(width: 14, height: 14)
-          }
-          .accessibilityIdentifier("settings.account.offline")
-        } else {
-          LabeledContent(
-            "settings.account.name",
-            value: profile?.displayName ?? locale.appString("settings.account.empty"))
-          LabeledContent(
-            "settings.account.email",
-            value: profile?.email ?? locale.appString("settings.account.empty")
-          )
-          .accessibilityIdentifier("settings.account.email")
+        if let profile {
           LabeledContent("settings.account.signInMethods") {
-            if let profile, !profile.methods.isEmpty {
-              Text(verbatim: profile.methods.map(\.title).joined(separator: ", "))
-            } else {
-              Text("settings.account.signedOut")
-            }
+            Text(verbatim: profile.methodNames)
           }
           .accessibilityIdentifier("settings.account.methods")
+        } else if failed {
+          Text("settings.account.unavailable")
+            .accessibilityIdentifier("settings.account.unavailable")
+        } else {
+          ProgressView()
         }
-      } header: {
-        CollectionSectionTitle(title: "settings.account.local")
+      }
+      if let auth {
+        Section {
+          Button("auth.signOut", role: .destructive) {
+            PrototypeHaptics.warning()
+            Task { await auth.signOut() }
+          }
+          .accessibilityIdentifier("settings.account.signOut")
+        }
       }
     }
-    .listStyle(.insetGrouped)
-    .scrollContentBackground(.hidden)
+    .groupedListStyle()
     .modifier(CompactDockClearance())
-    .background(PrototypeTheme.canvas)
     .navigationTitle("settings.account.title")
     .toolbarTitleDisplayMode(.inline)
     .accessibilityIdentifier("settings.account.details")
-    .task { await watchAccountConnectivity($offline) }
+    .task { await load() }
+  }
+
+  private func load() async {
+    guard let api = ServerAPIConfiguration.makeClient() else {
+      failed = true
+      return
+    }
+    do {
+      profile = try await api.decode(ServerAccountProfile.self, method: "GET", path: "v1/me")
+    } catch {
+      failed = true
+    }
   }
 }
 
@@ -183,7 +186,7 @@ extension SettingsView {
     }
     .buttonStyle(.plain)
     .accessibilityIdentifier("settings.appearance.menu")
-    .modifier(SettingsRowInsets())
+    .modifier(GroupedRowInsets())
   }
 
   func deletionRow(_ title: LocalizedStringKey, symbol: String, id: String) -> some View {
@@ -196,7 +199,7 @@ extension SettingsView {
     }
     .buttonStyle(.plain)
     .accessibilityIdentifier("settings.deletion.\(id)")
-    .modifier(SettingsRowInsets())
+    .modifier(GroupedRowInsets())
   }
 
   func settingsRow<Trailing: View>(
@@ -207,25 +210,16 @@ extension SettingsView {
       symbol: symbol, symbolColor: PrototypeTheme.secondaryText, showsDisclosure: showsDisclosure
     ) {
       ViewThatFits(in: .horizontal) {
-        HStack(spacing: 12) {
-          Text(title).font(.subheadline.weight(.medium))
+        HStack(spacing: Metrics.gapRow) {
+          Text(title)
           Spacer(minLength: 0)
           trailing().foregroundStyle(PrototypeTheme.secondaryText)
         }
-        VStack(alignment: .leading, spacing: 4) {
-          Text(title).font(.subheadline.weight(.medium))
+        VStack(alignment: .leading, spacing: Metrics.gapTight) {
+          Text(title)
           trailing().foregroundStyle(PrototypeTheme.secondaryText)
         }
       }
     }
-  }
-}
-
-@MainActor
-func watchAccountConnectivity(_ offline: Binding<Bool>) async {
-  let monitor = NWPathMonitor()
-  defer { monitor.cancel() }
-  for await path in monitor {
-    offline.wrappedValue = path.status == .unsatisfied
   }
 }

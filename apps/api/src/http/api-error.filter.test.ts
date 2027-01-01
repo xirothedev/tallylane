@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ArgumentsHost } from "@nestjs/common";
 import { ApiErrorFilter } from "./api-error.filter.js";
 
@@ -21,7 +21,12 @@ function responseRecorder() {
   };
   const host = {
     switchToHttp: () => ({
-      getRequest: () => ({ method: "GET", headers: {} }),
+      getRequest: () => ({
+        method: "GET",
+        headers: {},
+        url: "/v1/webhooks/sepay/secret-token",
+        route: { path: "/v1/webhooks/sepay/:token" },
+      }),
       getResponse: () => response,
     }),
   } as unknown as ArgumentsHost;
@@ -29,6 +34,27 @@ function responseRecorder() {
 }
 
 describe("ApiErrorFilter", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("logs the route template, error class and SQLSTATE without request details", () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const error = Object.assign(new TypeError("private detail"), { sqlState: "22P05" });
+
+    new ApiErrorFilter().catch(error, responseRecorder().host);
+
+    const line = String(log.mock.calls[0]?.[0]);
+    expect(JSON.parse(line)).toEqual({
+      event: "api_error",
+      requestId: expect.any(String),
+      status: 500,
+      method: "GET",
+      route: "/v1/webhooks/sepay/:token",
+      error: "TypeError",
+      sqlState: "22P05",
+    });
+    expect(line).not.toMatch(/private detail|secret-token/);
+  });
+
   it("maps a nested driver SQLSTATE to unavailable", () => {
     const { host, response } = responseRecorder();
     const error = Object.assign(new Error("Transaction commit failed"), {

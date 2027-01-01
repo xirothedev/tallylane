@@ -1,3 +1,4 @@
+import AuthenticationServices
 import SwiftUI
 import TallylanePrototype
 
@@ -16,6 +17,7 @@ struct ConnectorLibraryView: View {
   @State private var confirming: ConnectorLink?
   @State private var revoking: ConnectorLink?
   @State private var working = false
+  @State private var webAuthorization = ConnectorWebAuthorization()
 
   var body: some View {
     NavigationStack {
@@ -156,9 +158,37 @@ struct ConnectorLibraryView: View {
     working = true
     defer { working = false }
     do {
-      let linked = try await client.link(connector.id)
-      onSelect?(linked.id, linked.status == .linked)
+      if connector.kind == "google" {
+        let authorizationURL = try await client.authorizationURL(connector.id)
+        switch await webAuthorization.authorize(url: authorizationURL, callbackScheme: "tallylane")
+        {
+        case .cancelled:
+          return
+        case .failed:
+          message = "connector.error"
+          return
+        case .callback(let callbackURL):
+          guard
+            let components = URLComponents(
+              url: callbackURL, resolvingAgainstBaseURL: false),
+            components.scheme == "tallylane",
+            components.host == "connector",
+            components.path == "/callback",
+            components.queryItems?.first(where: { $0.name == "connector" })?.value
+              == connector.id,
+            components.queryItems?.first(where: { $0.name == "status" })?.value == "linked"
+          else {
+            message = "connector.error"
+            return
+          }
+        }
+      } else {
+        _ = try await client.link(connector.id)
+      }
       await refresh()
+      if let updated = connectors.first(where: { $0.id == connector.id }) {
+        onSelect?(updated.id, updated.status == .linked)
+      }
     } catch ConnectorClientError.unavailable {
       message = "connector.status.unavailable"
     } catch {
@@ -185,6 +215,54 @@ struct ConnectorLibraryView: View {
       id: "google-calendar", kind: "google", status: .unavailable, scopes: ["calendar.readonly"]),
     .init(id: "context7", kind: "mcp", status: .unavailable, scopes: ["docs.read"]),
   ]
+}
+
+enum ConnectorWebAuthorizationResult {
+  case callback(URL)
+  case cancelled
+  case failed
+}
+
+@MainActor
+private final class ConnectorWebAuthorization: NSObject,
+  ASWebAuthenticationPresentationContextProviding
+{
+  private var session: ASWebAuthenticationSession?
+
+  func authorize(url: URL, callbackScheme: String) async -> ConnectorWebAuthorizationResult {
+    await withCheckedContinuation { continuation in
+      let session = ASWebAuthenticationSession(
+        url: url, callbackURLScheme: callbackScheme
+      ) { [weak self] callbackURL, error in
+        Task { @MainActor in
+          self?.session = nil
+          if let callbackURL {
+            continuation.resume(returning: .callback(callbackURL))
+          } else if let error = error as? ASWebAuthenticationSessionError,
+            error.code == .canceledLogin
+          {
+            continuation.resume(returning: .cancelled)
+          } else {
+            continuation.resume(returning: .failed)
+          }
+        }
+      }
+      session.presentationContextProvider = self
+      session.prefersEphemeralWebBrowserSession = false
+      self.session = session
+      if !session.start() {
+        self.session = nil
+        continuation.resume(returning: .failed)
+      }
+    }
+  }
+
+  func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+    UIApplication.shared.connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .flatMap(\.windows)
+      .first { $0.isKeyWindow } ?? ASPresentationAnchor()
+  }
 }
 
 struct ChatFileAttachment: Equatable {

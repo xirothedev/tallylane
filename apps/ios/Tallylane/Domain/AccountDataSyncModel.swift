@@ -19,6 +19,8 @@ final class AccountDataSyncModel {
   private(set) var lastError: ServerRequestError?
   private(set) var isRefreshing = false
   private(set) var isShowingStaleCache = false
+  /// True when the last refresh stopped at its page limit with more changes waiting.
+  private(set) var isIncomplete = false
 
   var isConfigured: Bool { client != nil }
 
@@ -34,7 +36,7 @@ final class AccountDataSyncModel {
   static func live() -> AccountDataSyncModel {
     let api = ServerAPIConfiguration.makeClient()
     let client = api.map { AccountDataAPIClient(api: $0) }
-    return AccountDataSyncModel(client: client, cache: ServerAPIConfiguration.makeCache())
+    return AccountDataSyncModel(client: client, cache: ServerAPIConfiguration.sharedCache())
   }
 
   func records(for kind: AccountDataType) -> [AccountDataRecord] {
@@ -66,35 +68,47 @@ final class AccountDataSyncModel {
     isRefreshing = true
     defer { isRefreshing = false }
     do {
-      var currentCursor: String? = cursor
-      if currentCursor == nil, let cache {
-        currentCursor = try? cache.accountFeedCursor()
-      }
-      var collected: [AccountDataChange] = []
-      var pages = 0
-      while pages < 50 {
-        let page = try await client.feed(cursor: currentCursor, kind: nil, limit: 100)
-        pages += 1
-        collected.append(contentsOf: page.changes)
-        if let next = page.next { currentCursor = next }
-        if page.next == nil || page.changes.count < 100 || page.changes.isEmpty {
-          break
-        }
-      }
-      let nextCursor = currentCursor ?? Self.initialCursor
+      let batch = try await collectChanges(client)
       if let cache {
-        try cache.saveAccountChanges(collected, cursor: nextCursor)
+        try cache.saveAccountChanges(batch.changes, cursor: batch.cursor)
+        if !batch.drained { try cache.markAccountRecordsStale() }
       }
-      applyToMemory(collected)
-      cursor = nextCursor
-      lastSyncedAt = Date()
+      applyToMemory(batch.changes)
+      cursor = batch.cursor
+      if batch.drained { lastSyncedAt = Date() }
+      isIncomplete = !batch.drained
       isShowingStaleCache = false
       lastError = nil
+    } catch is CancellationError {
+      // The screen went away; what was last known still stands.
     } catch {
       try? cache?.markAccountRecordsStale()
       self.lastError = ServerRequestError(error)
       refreshStaleFlag()
     }
+  }
+
+  private struct ChangeBatch {
+    let changes: [AccountDataChange]
+    let cursor: String
+    let drained: Bool
+  }
+
+  /// Reads the change feed from the saved cursor, up to a fixed number of pages.
+  private func collectChanges(_ client: AccountDataAPIClient) async throws
+    -> ChangeBatch
+  {
+    var current = cursor ?? cache.flatMap { try? $0.accountFeedCursor() }
+    var collected: [AccountDataChange] = []
+    for _ in 0..<50 {
+      let page = try await client.feed(cursor: current, kind: nil, limit: 100)
+      collected += page.changes
+      if let next = page.next { current = next }
+      if page.next == nil || !(page.hasMore ?? (page.changes.count >= 100)) {
+        return .init(changes: collected, cursor: current ?? Self.initialCursor, drained: true)
+      }
+    }
+    return .init(changes: collected, cursor: current ?? Self.initialCursor, drained: false)
   }
 
   func invalidate(kind: AccountDataType? = nil) {
@@ -113,6 +127,7 @@ final class AccountDataSyncModel {
       }
       cursor = nil
       lastSyncedAt = nil
+      isIncomplete = false
       isShowingStaleCache = false
       lastError = nil
     } catch {
@@ -133,6 +148,7 @@ final class AccountDataSyncModel {
       tombstoneRevisions = [:]
       cursor = nil
       lastSyncedAt = nil
+      isIncomplete = false
       isShowingStaleCache = false
       lastError = nil
       NotificationCenter.default.post(name: .serverCacheDidInvalidateAll, object: nil)

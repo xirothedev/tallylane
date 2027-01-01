@@ -10,7 +10,7 @@
   /// create or save a transaction, or perform any effect. Whether a person adopts a suggestion is a
   /// separate, explicit step through the existing draft APIs (for example `selectMeaning`, which is
   /// what confirms a meaning). Nothing here calls a model, a service, storage or a scheduler. This
-  /// file deliberately does not reference `SyntheticManualEntry`: the Prototype folder is also
+  /// file deliberately does not reference `ManualEntry`: the Prototype folder is also
   /// compiled by the portable SwiftPM target, which has no Domain code. A caller captures a
   /// `Snapshot` from its draft (see the test file for a mapping).
   @MainActor
@@ -36,7 +36,7 @@
 
     /// Meaning values a model may suggest.
     ///
-    /// Same raw values as `SyntheticManualEntry.Meaning` (without `unresolved`, which is never a
+    /// Same raw values as `ManualEntry.Meaning` (without `unresolved`, which is never a
     /// suggestion).
     enum SuggestedMeaning: String, Equatable, CaseIterable {
       case expense, income, transfer, refund

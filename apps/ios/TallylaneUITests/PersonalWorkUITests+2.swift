@@ -8,9 +8,9 @@ extension PersonalWorkUITests {
     }
     continueAfterFailure = false
     let app = launchApp(scenario: "samples")
-    tap(app.buttons["navigation.inbox"])
-    tap(app.buttons["inbox.row.task-check"])
-    tap(app.buttons["inbox.work.task-check"])
+    // An accepted task lives in Work and no longer waits in the Inbox.
+    app.openWork()
+    tap(app.buttons["work.row.tasks.check-source"])
     tap(app.buttons["task.actions"])
     tap(app.buttons["task.edit"])
     let projectChoice = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Project"))
@@ -22,8 +22,7 @@ extension PersonalWorkUITests {
     name.typeText("QA inbox project")
     tap(app.buttons["project.editor.save"])
     tap(app.buttons["task.editor.save"])
-    tap(app.buttons["navigation.more"])
-    tap(app.buttons["menu.documents"])
+    app.openDocuments()
     tap(app.buttons.containing(.staticText, identifier: "QA inbox project").firstMatch)
     tap(
       app.buttons.containing(.staticText, identifier: "Review an unclear expense source").firstMatch
@@ -36,7 +35,7 @@ extension PersonalWorkUITests {
       "The original Inbox item should open from a Project Task")
   }
 
-  func testDeletingTaskReportsWhenLocalStorageCannotSave() throws {
+  func testDeletingTaskReportsWhenStorageCannotSave() throws {
     guard UIDevice.current.userInterfaceIdiom == .phone else {
       throw XCTSkip("Uses the compact dock.")
     }
@@ -46,6 +45,7 @@ extension PersonalWorkUITests {
       "-prototype-personal-work-unavailable", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
     ]
     app.launch()
+    app.openWork()
     let task = app.buttons["work.row.tasks.check-source"]
     XCTAssertTrue(task.waitForExistence(timeout: 8))
     for _ in 0..<4 where !task.isHittable { app.swipeUp() }
@@ -55,7 +55,7 @@ extension PersonalWorkUITests {
     tap(app.buttons.matching(identifier: "task.delete.confirm").firstMatch)
     let error = app.alerts["Couldn’t Complete Action"]
     XCTAssertTrue(
-      error.waitForExistence(timeout: 5), "A failed deletion must report a local storage error")
+      error.waitForExistence(timeout: 5), "A failed deletion must report a storage error")
     XCTAssertTrue(error.staticTexts["Could not save changes. Try again."].exists)
     tap(error.buttons.firstMatch)
     XCTAssertTrue(app.descendants(matching: .any)["work.detail.check-source"].exists)
@@ -67,8 +67,7 @@ extension PersonalWorkUITests {
     }
     continueAfterFailure = false
     let app = launchApp()
-    tap(app.buttons["navigation.more"])
-    tap(app.buttons["menu.documents"])
+    app.openDocuments()
     tap(app.buttons["document.library.add"])
     tap(app.buttons["project.library.create"])
 

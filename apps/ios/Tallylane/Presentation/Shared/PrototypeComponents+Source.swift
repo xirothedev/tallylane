@@ -46,8 +46,8 @@ struct CitationList: View {
       .contentShape(Rectangle())
       .accessibilityIdentifier("citations.\(contextID)")
     }
-    .padding(.horizontal, 14)
-    .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: 14))
+    .padding(.horizontal, Metrics.margin)
+    .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: Metrics.radiusCard))
   }
 }
 
@@ -67,7 +67,7 @@ struct SourceDetailButton<Content: View>: View {
       label
         .contentShape(Rectangle())
         .matchedTransitionSource(id: source.id, in: transition) { source in
-          source.clipShape(RoundedRectangle(cornerRadius: 12))
+          source.clipShape(RoundedRectangle(cornerRadius: Metrics.radiusCard))
         }
     }
     .buttonStyle(.plain)
@@ -105,7 +105,7 @@ struct SourceDetailView: View {
     let memo = locale.appString(String.LocalizationValue(source.noteKey))
     let labels = source.labels(in: memo)
     ScrollView {
-      VStack(alignment: .leading, spacing: 20) {
+      VStack(alignment: .leading, spacing: Metrics.gapSection) {
         Text(LocalizedStringKey(source.titleKey))
           .font(.title2.weight(.semibold))
           .accessibilityAddTraits(.isHeader)
@@ -140,8 +140,8 @@ struct SourceDetailView: View {
           .accessibilityIdentifier("source.category")
         }
         .font(.subheadline)
-        .padding(14)
-        .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: 12))
+        .padding(Metrics.margin)
+        .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: Metrics.radiusCard))
         VStack(alignment: .leading, spacing: 6) {
           Text("source.memo").font(.subheadline.weight(.semibold))
             .accessibilityAddTraits(.isHeader)
@@ -155,7 +155,7 @@ struct SourceDetailView: View {
           .accessibilityIdentifier("source.labels")
         }
       }
-      .padding(24)
+      .detailPagePadding()
       .frame(maxWidth: 620, alignment: .leading)
       .frame(maxWidth: .infinity)
     }
@@ -169,65 +169,25 @@ struct SourceDetailView: View {
   }
 }
 
-private struct OpenSecondaryDestinationKey: EnvironmentKey {
-  static let defaultValue: (String) -> Void = { _ in }
-}
-
-extension EnvironmentValues {
-  var openSecondaryDestination: (String) -> Void {
-    get { self[OpenSecondaryDestinationKey.self] }
-    set { self[OpenSecondaryDestinationKey.self] = newValue }
-  }
-}
-
 struct MainPageStyle: ViewModifier {
   let title: LocalizedStringKey
+  /// Pages that open from another page on iPhone keep the system's small centered title.
+  var opensFromPage = false
+  /// Off where the iPhone top bar has no room left beside the title.
+  var offersDebugMenu = true
   @Environment(PrototypeStore.self) private var store
   @Environment(\.prototypeWide) private var wide
   @Environment(\.horizontalSizeClass) private var width
-  @Environment(\.openSecondaryDestination) private var openSecondaryDestination
 
   func body(content: Content) -> some View {
     content
       .modifier(CompactDockClearance())
       .background(wide ? PrototypeTheme.page : PrototypeTheme.canvas)
       .navigationTitle(title)
-      .toolbarTitleDisplayMode(.inlineLarge)
+      .toolbarTitleDisplayMode(opensFromPage && width == .compact ? .inline : .inlineLarge)
       .toolbar {
-        if width == .regular || store.showsDebugMenu {
-          ToolbarItem(placement: .primaryAction) {
-            HStack(spacing: 12) {
-              if width == .regular {
-                Menu {
-                  Button {
-                    openSecondaryDestination("transactions")
-                  } label: {
-                    Label(
-                      "navigation.transactions", systemImage: AppDestination.transactions.symbol)
-                  }
-                  .accessibilityIdentifier("menu.transactions")
-                  Button {
-                    openSecondaryDestination("sync")
-                  } label: {
-                    Label("navigation.sync", systemImage: AppDestination.sync.symbol)
-                  }
-                  .accessibilityIdentifier("menu.sync")
-                  Button {
-                    openSecondaryDestination("settings")
-                  } label: {
-                    Label("navigation.settings", systemImage: AppDestination.settings.symbol)
-                  }
-                  .accessibilityIdentifier("menu.settings")
-                } label: {
-                  Image(systemName: "line.3.horizontal")
-                    .font(.system(size: 16, weight: .semibold))
-                    .accessibilityLabel(Text("navigation.more"))
-                }
-                .accessibilityIdentifier("navigation.more")
-              }
-              PrototypeMenu()
-            }
-          }
+        if offersDebugMenu, store.showsDebugMenu {
+          ToolbarItem(placement: .primaryAction) { PrototypeMenu() }
         }
       }
   }

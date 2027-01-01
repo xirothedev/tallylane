@@ -13,12 +13,13 @@ extension Issue16AcceptanceTests {
         "-prototype-appearance", appearance,
       ]
       app.launch()
+      app.openWork()
       XCTAssertTrue(element("prototype.wideLayout", in: app).waitForExistence(timeout: 10))
       capture(app, name: "ipad-work-detail-\(appearance)")
       app.buttons["navigation.inbox"].tap()
-      XCTAssertTrue(element("inbox.row.task-period", in: app).waitForExistence(timeout: 5))
-      element("inbox.row.task-period", in: app).tap()
-      XCTAssertTrue(element("inbox.detail.task-period", in: app).waitForExistence(timeout: 5))
+      XCTAssertTrue(element("inbox.row.spending-finding", in: app).waitForExistence(timeout: 5))
+      element("inbox.row.spending-finding", in: app).tap()
+      XCTAssertTrue(element("inbox.detail.spending-finding", in: app).waitForExistence(timeout: 5))
       capture(app, name: "ipad-inbox-detail-\(appearance)")
       app.terminate()
     }
@@ -32,6 +33,10 @@ extension Issue16AcceptanceTests {
     openInbox("rent-proposal", in: app)
     openContext(in: app)
     send("alpha", in: app)
+    // The first sample reply brings a draft and opens its review in place of the composer.
+    let closeReview = app.buttons["draft.review.close"]
+    XCTAssertTrue(closeReview.waitForExistence(timeout: 5))
+    closeReview.tap()
     typeDraft("draft a", in: app)
     app.closeAgent()
     XCTAssertTrue(element("inbox.detail.rent-proposal", in: app).waitForExistence(timeout: 5))
@@ -112,7 +117,7 @@ extension Issue16AcceptanceTests {
     XCTAssertTrue(composer.isHittable)
     app.closeAgent()
     app.buttons["navigation.inbox"].tap()
-    openInbox("task-check", in: app)
+    openInbox("suggestion-cash", in: app)
     openContext(in: app)
     let attachment = element("chat.attachment", in: app)
     let remove = app.buttons["chat.attachment.remove"]
@@ -124,12 +129,17 @@ extension Issue16AcceptanceTests {
     XCTAssertTrue(composer.isHittable)
   }
 
-  func testPhoneMainChatSwipeRestoresInboxDetail() throws {
+  func testPhoneMainChatSwipeRestoresTransactionDetail() throws {
     guard UIDevice.current.userInterfaceIdiom == .phone else { throw XCTSkip("iPhone flow") }
     XCUIDevice.shared.orientation = .portrait
     let app = launch()
-    app.buttons["navigation.inbox"].tap()
-    openInbox("rent-proposal", in: app)
+    let transactions = app.buttons["navigation.transactions"]
+    XCTAssertTrue(transactions.waitForExistence(timeout: 10))
+    transactions.tap()
+    let row = element("transactions.row.rent-oct", in: app)
+    XCTAssertTrue(row.waitForExistence(timeout: 5))
+    row.tap()
+    XCTAssertTrue(element("source.detail", in: app).waitForExistence(timeout: 5))
     app.openMainAgent()
     let chat = element("chat.content", in: app)
     XCTAssertTrue(chat.waitForExistence(timeout: 5))
@@ -142,9 +152,9 @@ extension Issue16AcceptanceTests {
 
     let bottom = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
     top.press(forDuration: 0.1, thenDragTo: bottom)
-    XCTAssertTrue(element("inbox.detail.rent-proposal", in: app).waitForExistence(timeout: 5))
+    XCTAssertTrue(element("source.detail", in: app).waitForExistence(timeout: 5))
     XCTAssertFalse(chat.exists)
-    XCTAssertTrue(app.buttons["navigation.inbox"].isSelected)
+    XCTAssertTrue(transactions.isSelected)
     app.openMainAgent()
     XCTAssertTrue(chat.waitForExistence(timeout: 5))
   }

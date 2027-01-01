@@ -19,6 +19,7 @@ import { StaffSessions, type StaffPrincipal } from "../staff/staff-sessions.js";
 
 const QUERY_ALLOWED_ROUTES = new Set<string>([
   API_ROUTES.staffGoogleCallback,
+  API_ROUTES.connectorGoogleCallback,
   API_ROUTES.diagnosticsAggregates,
   API_ROUTES.staffSupportQueue,
   API_ROUTES.adminIncidents,
@@ -27,6 +28,7 @@ const QUERY_ALLOWED_ROUTES = new Set<string>([
   API_ROUTES.transactionsFeed,
   API_ROUTES.accountData,
   API_ROUTES.accountDataFeed,
+  API_ROUTES.manualTransactions,
 ]);
 
 const anonymous = Symbol("anonymous");

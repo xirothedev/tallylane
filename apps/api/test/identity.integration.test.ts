@@ -4,10 +4,14 @@ import { ok } from "node:assert/strict";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SignJWT } from "jose";
 import {
+  apiErrorSchema,
   challengeResponseSchema,
+  connectorLinkSchema,
+  connectorListSchema,
   deletionStatusSchema,
   profileSchema,
   sessionSchema,
+  skillListSchema,
   type CloudAutomationPreview,
   type CloudAutomationReply,
 } from "@tallylane/contracts";
@@ -44,6 +48,7 @@ import {
   reconcileDeletionEvidence,
 } from "../src/deletion/deletion-recovery.js";
 import { DeletionWorker, type SyntheticCleanup } from "../src/deletion/deletion-worker.js";
+import { SupportRetention } from "../src/support/support-retention.js";
 import { createApi } from "../src/bootstrap.js";
 import { verifyCompiledRuntime } from "./compiled-runtime.js";
 
@@ -166,6 +171,42 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
       body: JSON.stringify(body),
     });
   }
+
+  it("lists connectors and skills for a signed-in account and keeps linking unavailable", async () => {
+    const session = await exchange(await prepare("apple", "register", "connector-http-test"));
+    const headers = { Authorization: `Bearer ${session.accessToken}` };
+    const listed = await fetch(new URL("/v1/me/connectors", baseUrl), { headers });
+    expect(listed.status).toBe(200);
+    expect(listed.headers.get("cache-control")).toBe("no-store");
+    const connectors = connectorListSchema.parse(await listed.json());
+    expect(connectors.connectors.map((item) => item.id)).toEqual([
+      "google-drive",
+      "google-calendar",
+      "context7",
+    ]);
+    expect(connectors.connectors.every((item) => item.status === "unavailable")).toBe(true);
+
+    const skills = await fetch(new URL("/v1/me/skills", baseUrl), { headers });
+    expect(skills.status).toBe(200);
+    expect(skills.headers.get("cache-control")).toBe("no-store");
+    expect(skillListSchema.parse(await skills.json()).skills).toEqual([]);
+
+    const refused = await fetch(new URL("/v1/me/connectors/context7/link", baseUrl), {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({ approved: true, disclosure: "connector-link-v1" }),
+    });
+    expect(refused.status).toBe(503);
+    expect(apiErrorSchema.parse(await refused.json()).code).toBe("UNAVAILABLE");
+
+    const revoked = await fetch(new URL("/v1/me/connectors/context7/revoke", baseUrl), {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: "{}",
+    });
+    expect(revoked.status).toBe(200);
+    expect(connectorLinkSchema.parse(await revoked.json()).status).toBe("unavailable");
+  });
 
   it("sends only an explicitly permitted Automation draft request through the App API", async () => {
     const session = await exchange(await prepare("apple", "register", "cloud-draft-test"));
@@ -372,11 +413,13 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     const initial = await exchange(await prepare("google", "register", subject));
     const oldAccount = await accountId(initial.accessToken);
     const payload = { refreshToken: initial.refreshToken };
-    const responses = await Promise.all([
-      post("/v1/sessions/refresh", payload),
-      post("/v1/sessions/refresh", payload),
+    const responses = await Promise.all(
+      Array.from({ length: 8 }, () => post("/v1/sessions/refresh", payload)),
+    );
+    expect(responses.map((response) => response.status).sort()).toEqual([
+      200,
+      ...Array<number>(7).fill(401),
     ]);
-    expect(responses.map((response) => response.status).sort()).toEqual([200, 401]);
     await responses.find((response) => response.ok)?.body?.cancel();
     expect((await post("/v1/sessions/refresh", payload)).status).toBe(401);
     expect((await profile(initial.accessToken)).status).toBe(401);
@@ -401,6 +444,64 @@ describe.skipIf(!databaseUrl)("synthetic App account and session HTTP contract",
     expect(
       (await post("/v1/sessions/refresh", { refreshToken: rotated.refreshToken })).status,
     ).toBe(401);
+  });
+
+  it("purges expired sign-in state and keeps live rows and confirmed deletions", async () => {
+    const { orm } = app.get(Database);
+    const attempt = await prepare("google", "register", crypto.randomUUID());
+    const session = await exchange(attempt);
+    const owner = await accountId(session.accessToken);
+    const at = (offset: number) => new Date(start + offset * 1_000);
+    const link = (expiresAt: Date, provider: "apple" | "google") =>
+      orm.public.PendingSignInLink.create({
+        accountId: owner,
+        provider,
+        candidateKey: "a".repeat(64),
+        issuer: "issuer",
+        subject: "subject",
+        expiresAt,
+      });
+    const expiredLink = await link(at(-1), "apple");
+    const oldLink = await link(at(-8 * 24 * 60 * 60), "google");
+    const deletion = (confirmedAt: Date | null) =>
+      orm.public.DeletionRequest.create({
+        accountId: crypto.randomUUID(),
+        expiresAt: at(-1),
+        confirmedAt,
+      });
+    const abandoned = await deletion(null);
+    const confirmed = await deletion(at(-10));
+    const retention = app.get(SupportRetention);
+
+    // Other suites leave expired rows behind, and each pass handles one batch.
+    await vi.waitFor(
+      async () => {
+        await retention.purge();
+        expect(await orm.public.PendingSignInLink.where({ id: oldLink.id }).first()).toBeNull();
+        expect(await orm.public.DeletionRequest.where({ id: abandoned.id }).first()).toBeNull();
+      },
+      { timeout: 4_000 },
+    );
+    expect(await orm.public.PendingSignInLink.where({ id: expiredLink.id }).first()).toMatchObject({
+      status: "expired",
+      issuer: null,
+      subject: null,
+    });
+    expect(await orm.public.DeletionRequest.where({ id: confirmed.id }).first()).not.toBeNull();
+    expect((await profile(session.accessToken)).status).toBe(200);
+
+    seconds += 61;
+    await vi.waitFor(
+      async () => {
+        await retention.purge();
+        expect(await orm.public.AppSession.where({ accountId: owner }).all()).toEqual([]);
+        expect(
+          await orm.public.AuthChallenge.where({ id: attempt.challengeId }).first(),
+        ).toBeNull();
+      },
+      { timeout: 4_000 },
+    );
+    await orm.public.DeletionRequest.where({ id: confirmed.id }).deleteAll();
   });
 
   it("stages a verified candidate and requires fresh Original sign-in method proof to link", async () => {

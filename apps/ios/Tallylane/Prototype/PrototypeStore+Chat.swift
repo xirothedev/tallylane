@@ -99,8 +99,10 @@ extension PrototypeStore {
     feedbackKey = "chat.composition.pendingContextSwitch"
   }
   /// Send a main-chat request, spawning an Agent thread when the request needs three or more steps.
-  public func sendMainChatRequest(_ text: String, at time: Date = Date()) -> Bool {
-    let assessment = ComplexityClassifier.assess(prompt: text)
+  public func sendMainChatRequest(
+    _ text: String, assessment: ComplexityClassifier.Assessment? = nil, at time: Date = Date()
+  ) -> Bool {
+    let assessment = assessment ?? ComplexityClassifier.assess(prompt: text)
     guard assessment.shouldCreateThread else { return send(text, at: time) }
     let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmed.isEmpty else { return false }

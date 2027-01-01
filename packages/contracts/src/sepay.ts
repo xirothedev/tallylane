@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isStorable, unstorableMessage } from "./text.js";
 
 export const sepayWebhookTokenPattern = "^[A-Za-z0-9_-]{43}$";
 export const sepayWebhookTokenSchema = z.string().regex(new RegExp(sepayWebhookTokenPattern));
@@ -6,7 +7,12 @@ export const sepayApiKeySchema = z.string().regex(/^sepay_[A-Za-z0-9_-]{43}$/);
 export const sepayWebhookParamsSchema = z.strictObject({ token: sepayWebhookTokenSchema });
 export const sepayConnectionRouteSchema = z.strictObject({ id: z.uuid() });
 
-export const sepayConnectionLabelSchema = z.string().trim().min(1).max(80);
+export const sepayConnectionLabelSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(80)
+  .refine(isStorable, unstorableMessage);
 export const sepayConnectionSchema = z.strictObject({
   id: z.uuid(),
   label: z.string().min(1).max(80),
@@ -65,6 +71,30 @@ export const sepayWebhookResponseSchema = z.strictObject({
 });
 
 export const transactionDirectionSchema = z.enum(["in", "out"]);
+/** What the owner says a transaction was. Direction alone never establishes it. */
+export const transactionDecisionSchema = z.enum([
+  "expense",
+  "income",
+  "internal_transfer",
+  "refund",
+  "duplicate",
+]);
+export type TransactionDecision = z.infer<typeof transactionDecisionSchema>;
+export const transactionReviewSchema = z.strictObject({
+  /** Null after the owner withdraws an earlier decision. */
+  decision: transactionDecisionSchema.nullable(),
+  revision: z.int().positive(),
+  reviewedAt: z.iso.datetime(),
+});
+export type TransactionReview = z.infer<typeof transactionReviewSchema>;
+export const transactionReviewRouteSchema = z.strictObject({ id: z.uuid() });
+export const transactionReviewUpdateSchema = z.strictObject({
+  decision: transactionDecisionSchema.nullable(),
+  /** Revision of the review being replaced, or 0 when there is none. */
+  baseRevision: z.int().nonnegative(),
+});
+export type TransactionReviewUpdate = z.infer<typeof transactionReviewUpdateSchema>;
+
 export const transactionSchema = z.strictObject({
   id: z.uuid(),
   provider: z.string().min(1).max(32),
@@ -89,6 +119,7 @@ export const transactionSchema = z.strictObject({
   possibleDuplicate: z.boolean(),
   possibleDuplicateOfId: z.uuid().nullable(),
   receivedAt: z.iso.datetime(),
+  review: transactionReviewSchema.nullable(),
 });
 export type Transaction = z.infer<typeof transactionSchema>;
 const maxInt64 = 9_223_372_036_854_775_807n;

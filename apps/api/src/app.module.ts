@@ -40,7 +40,7 @@ export class AppModule {
           : []),
         InfrastructureModule.configure(config, clock),
         RedactionModule,
-        IdentityModule.configure(cleanup, automationModel, config.llm),
+        IdentityModule.configure(config.behindVercel, cleanup, automationModel, config.llm, config),
         AccountDataModule,
         BankHubModule,
         SepayModule,

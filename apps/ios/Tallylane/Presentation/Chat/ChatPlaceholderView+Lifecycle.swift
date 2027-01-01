@@ -137,7 +137,7 @@ extension ChatPlaceholderView {
       }
       .task(id: selectedPhoto) { await loadPhoto() }
       .task(id: scanID) { await readPhoto() }
-      .alert("transaction.storage.error", isPresented: $photoSaveFailed) {
+      .alert(LocalizedStringKey(photoSaveFailureKey), isPresented: $photoSaveFailed) {
         Button("action.done", role: .cancel) {}
       }
       .task(id: automationRequest) {

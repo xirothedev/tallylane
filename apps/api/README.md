@@ -19,6 +19,53 @@ The suite uses synthetic Apple and Google proof fixtures. To run the compiled se
 
 The API keeps durable opaque session credentials in PostgreSQL as digests of random tokens. It checks session state at each protected request and rotates both tokens on refresh. The client should serialize refresh calls and sign in again if it loses a successful refresh response. The synthetic proof fixture demonstrates challenge binding and token verification. Live OAuth provider configuration is a later integration.
 
+## Transaction review
+
+`PUT /v1/me/transactions/:id/review` records what the owner says a synced transaction was. See
+[ADR 0028](../../docs/adr/0028-owner-review-of-synced-transactions.md). Apply its migration with
+`bun run db:migrate` before serving this version. Repeating the write that produced the current
+revision returns that revision, so a client can retry after a lost response. Any other stale
+`baseRevision` returns `409`.
+
+## Seed a dev account
+
+Fill one synthetic account with six months of transactions, a few possible duplicates, and account-data records. Use a disposable local database, apply the migrations to it, and start the API with a longer access token so the Simulator session lasts an hour:
+
+```sh
+unset GOOGLE_CLIENT_ID   # synthetic sign-in cannot run beside a provider
+export API_ENV=development
+export DATABASE_URL='postgresql://<user>:<password>@127.0.0.1:55432/tallylane_dev'
+export SYNTHETIC_PROOF_SECRET='<at least 32 characters>'
+ACCESS_TTL_SECONDS=3600 bun run dev      # first terminal
+bun run seed:dev                         # second terminal, same variables
+```
+
+The script only accepts a loopback API, can be run again without duplicating data, and writes the access token to a mode-600 file (`SEED_TOKEN_FILE`, default in the system temporary directory). Launch a Debug build against it:
+
+```sh
+SIMCTL_CHILD_TALLYLANE_SERVER_API_BASE_URL=http://127.0.0.1:3000 \
+SIMCTL_CHILD_TALLYLANE_SERVER_TEST_ACCESS_TOKEN="$(cat "<token file>")" \
+  xcrun simctl launch booted <bundle id>
+```
+
+The app loads transactions and sync record counts from the server. Work and Inbox still use built-in sample data.
+
+## Client addresses and trusted proxies
+
+Rate limits count requests per client address. By default that is the address of the socket, and `X-Forwarded-For` is ignored. Behind a reverse proxy, every client then shares the proxy's address and its limit. Set `TRUSTED_PROXIES` to the proxy's own addresses, comma-separated:
+
+```sh
+TRUSTED_PROXIES='10.0.0.0/8,2001:db8::/32'
+```
+
+It accepts IP addresses, CIDR ranges, and the names `loopback`, `linklocal` and `uniquelocal`. The API refuses to start with a hop count, `true`, or a range wider than `/8` (IPv4) or `/16` (IPv6), because a client inside a trusted range can choose the address it is limited by. Counters stay in memory per instance.
+
+Vercel needs no setting. On preview and production deployments the API counts by `x-vercel-forwarded-for`, which [Vercel writes itself](https://vercel.com/docs/headers/request-headers) (checked 2027-01-01). This has been tested locally with that header, not on a deployment. Another proxy in front of Vercel would make its address the counted one.
+
+## Request size
+
+JSON bodies are limited to 16 KB, except account data (1 MB), attachments (4,300 KB), manual transactions (64 KB) and the SePay webhook (64 KB).
+
 ## SePay webhook ingest
 
 Set `API_PUBLIC_URL` to the canonical HTTPS origin used in generated webhook URLs; local development may fall back to the request origin. An authenticated App session creates, lists, rotates, and revokes per-connection credentials at `/v1/me/sepay/connections`. Creating or rotating returns the webhook URL and `Apikey` secret once; only SHA-256 digests are stored. SePay posts to `/v1/webhooks/sepay/<token>` with `Authorization: Apikey <secret>`. The API stores canonical ledger transactions with source evidence, applies provider-id and normalized bank-reference idempotency, flags uncertain matches as possible duplicates, and exposes account-scoped cursor pages at `/v1/me/transactions`.
@@ -27,25 +74,25 @@ SePay Test Mode is the isolated sandbox for local webhook verification [V-doc]: 
 
 ## Account data and flag-only Bank Hub
 
-Authenticated account-scoped Work, Inbox, Chat, Automation, Memory, and Artifact records use optimistic revisions and a replayable change feed: `GET/POST /v1/me/account-data`, `GET /v1/me/account-data/changes?cursor=&kind=&limit=`, and `GET/PUT/DELETE /v1/me/account-data/:kind/:id`. Updates carry `baseRevision`; deletes use `X-Base-Revision`; stale writes return `409`, deletes are idempotent soft tombstones that remain in the feed, and account foreign keys cascade. `BANK_HUB_ENABLED` defaults to `false`; authenticated `GET /v1/me/bank-hub/status` reports the incoming-only unverified policy without calling any bank or SePay provider, and stays disabled and unverified in the published contract until recorded contract/coverage evidence updates the adapter and contract. The iOS client requires network access and keeps only a durable GRDB Server cache.
+Authenticated account-scoped Work, Inbox, Chat, Automation, Memory, and Artifact records use optimistic revisions and a replayable change feed: `GET/POST /v1/me/account-data`, `GET /v1/me/account-data/changes?cursor=&kind=&limit=`, and `GET/PUT/DELETE /v1/me/account-data/:kind/:id`. Updates carry `baseRevision`; deletes use `X-Base-Revision`; stale writes return `409`, deletes are idempotent soft tombstones that remain in the feed with an empty payload, which also replaces that record's earlier versions, and account foreign keys cascade. `BANK_HUB_ENABLED` defaults to `false`; authenticated `GET /v1/me/bank-hub/status` reports the incoming-only unverified policy without calling any bank or SePay provider, and stays disabled and unverified in the published contract until recorded contract/coverage evidence updates the adapter and contract. The iOS client requires network access and keeps only a durable GRDB Server cache.
 
 ## Automation LLM pilot and evaluation
 
-The first adapter uses SubQ Savant 1.4 for editable Automation text. Keep these settings in the gitignored `apps/api/.env` (mode 600) or a secret manager; the model and endpoint are environment data, not code.
+The cloud model is replaceable and documentation does not assume a provider. Keep the provider, model, endpoint and key in the gitignored `apps/api/.env` (mode 600) or a secret manager. `LLM_PROVIDER` is the adapter id; the code currently accepts only the values listed in `src/llm-configuration.ts`, and the iOS consent names the same id.
 
 ```dotenv
 API_ENV=test
 DATABASE_URL=postgresql://tallylane_test:tallylane_test@127.0.0.1:55432/tallylane_test?schema=api_integration
 SYNTHETIC_PROOF_SECRET=<at least 32 characters>
-LLM_PROVIDER=subq
-LLM_MODEL=subq-savant-1.4
-LLM_BASE_URL=https://api.subq.ai/v1
+LLM_PROVIDER=<adapter id>
+LLM_MODEL=<model id>
+LLM_BASE_URL=<https endpoint>
 LLM_API_KEY=<private QA key>
 ```
 
 If your shell exports `GOOGLE_CLIENT_ID`, unset it for the synthetic pilot: `env -u GOOGLE_CLIENT_ID bun run dev`.
 
-The App API accepts this configuration only with `API_ENV=test`, a loopback PostgreSQL database, and synthetic App authentication. The client must use an active App session and explicitly approve the disclosed provider for each call. The API forwards only the approved operation, locale, and selected text. The adapter runs on the AI SDK through `AiModule` and answers with server-sent events: `partial` previews that are not authoritative, one validated `final` reply, or an `error` event. Render previews as plain text and replace them with the final reply. The adapter rejects a reply containing serialized approval directives, email addresses, or external URLs as soon as the pattern is complete. Each attempt has a 15-second first-chunk deadline, the request has a 45-second total deadline, and one retry is allowed before the first chunk. The request keeps a 1,800-token cap. The first valid Vietnamese smoke request took 17.4 seconds. Model replies cannot send ledger changes or approve an Automation. [SubQ models](https://docs.subq.ai/using-the-api/models/) · [SubQ Structured Outputs](https://docs.subq.ai/using-the-api/structured-outputs/)
+The App API accepts this configuration only with `API_ENV=test`, a loopback PostgreSQL database, and synthetic App authentication. The client must use an active App session and explicitly approve the disclosed provider for each call. The API forwards only the approved operation, locale, and selected text. The adapter runs on the AI SDK through `AiModule` and answers with server-sent events: `partial` previews that are not authoritative, one validated `final` reply, or an `error` event. Render previews as plain text and replace them with the final reply. The adapter rejects a reply containing serialized approval directives, email addresses, or external URLs as soon as the pattern is complete. Each attempt has a 15-second first-chunk deadline, the request has a 45-second total deadline, and one retry is allowed before the first chunk. The request keeps a 1,800-token cap. Model replies cannot send ledger changes or approve an Automation.
 
 Run the 80 synthetic English and Vietnamese cases with the adapter used by the App API.
 
@@ -75,7 +122,7 @@ CI applies the migrations to a fresh PostgreSQL service, checks schema drift, co
 
 Set `SWAGGER_ACCESS_SECRET` to a distinct high-entropy value to enable `/docs`, including protected JSON and YAML. The documentation uses HTTP Basic with username `swagger`. API operations retain their own authorization schemes. Hosted documentation requires an HTTPS endpoint. Production rejects this interactive mode.
 
-Set `GOOGLE_CLIENT_ID` to the App proof audience. The App must obtain an ID token with the issued challenge nonce. The API verifies Google's signing keys, canonical issuer, audience, timestamp and nonce before consuming the challenge. Use synthetic fixtures independently of provider mode. A native client must demonstrate the nonce-bearing flow before enabling its sign-in UI.
+A production API does not start unless `GOOGLE_CLIENT_ID`, `GOOGLE_IOS_CLIENT_ID`, `STAFF_GOOGLE_CLIENT_ID`, `STAFF_GOOGLE_CLIENT_SECRET`, and `STAFF_GOOGLE_CALLBACK_URL` are all set. Customer sign-in has no rollout switch. Set `GOOGLE_CLIENT_ID` to the App proof audience. The App must obtain an ID token with the issued challenge nonce. The API verifies Google's signing keys, canonical issuer, audience, timestamp and nonce before consuming the challenge. Use synthetic fixtures independently of provider mode. A native client must demonstrate the nonce-bearing flow before enabling its sign-in UI.
 
 Set `STAFF_GOOGLE_CLIENT_ID`, `STAFF_GOOGLE_CLIENT_SECRET`, and `STAFF_GOOGLE_CALLBACK_URL` together for staff browser sign-in. Start at `/v1/admin/auth/google` and allow Google to return to `/v1/admin/auth/google/callback`. In the Tallylane Dev Google Cloud project, the `Tallylane Dev Staff Web` client is registered for `http://localhost:3000/v1/admin/auth/google/callback`. Use a separate OAuth audience for staff. Load the client secret through the approved secret store. Grant staff access internally to the handle `google:<SHA-256 hex of the verified Google subject>` and explicitly grant only the required permissions. The browser callback requires its originating cookie, a single-use state and PKCE. Google staff session issuance requires a named, active grant and returns an opaque 15-minute token.
 
@@ -144,8 +191,8 @@ and synchronizing a separate message lifecycle with those rows.
 
 ## Remaining API staging surfaces
 
-- Operations exposes assigned support cases, case-scoped provider summaries, incident records, server build and dependency status, separate audit grants, and versioned rollout actions. Use Swagger's named staff permissions. Set `API_BUILD` to the deployment identifier and `ROLLOUT_ALLOWED` to the approved capabilities. Capability changes need the current revision and expire after at most 60 minutes. The public capability read defaults to disabled. Hosted ingestion and customer Google proofs also observe the server gate.
-- Configure the diagnostics Worker using its [free-stage handoff](../../Tools/DiagnosticsWorker/README.md). The internal maintenance endpoint uses its own `MAINTENANCE_SERVICE_SECRET`. It performs bounded retention work and shares the local deletion worker when running a synthetic proof fixture. Hosted account deletion remains gated while production cleanup and recovery are unverified.
+- Operations exposes assigned support cases, case-scoped provider summaries, incident records, server build and dependency status, separate audit grants, and versioned rollout actions. Use Swagger's named staff permissions. Set `API_BUILD` to the deployment identifier and `ROLLOUT_ALLOWED` to the approved capabilities. Capability changes need the current revision and expire after at most 60 minutes. The public capability read defaults to disabled. Hosted ingestion also observes the server gate.
+- Configure the diagnostics Worker using its [free-stage handoff](../../Tools/DiagnosticsWorker/README.md). The internal maintenance endpoint uses its own `MAINTENANCE_SERVICE_SECRET`. It performs bounded retention work, including expired sign-in challenges, sessions, links and unconfirmed deletion requests, and shares the local deletion worker when running a synthetic proof fixture. Hosted account deletion remains gated while production cleanup and recovery are unverified.
 - The optional hosted-sync prototype uses a loopback S3 fixture only. The client supplies ciphertext capped at 256 KiB per version, an idempotency key and a base revision. A stale edit creates a conflict version. Send the selected ciphertext with `X-Resolve-Conflict` and the current base revision to explicitly resolve a candidate. The feed returns at most 100 changes per page. Tombstones block old versions and offline writes. The prototype uses a 128-upload limit per account. Hosted destination changes, trusted-device enrollment, live R2 and backup retention need further acceptance.
 
 ## Vercel and Neon
@@ -170,11 +217,11 @@ On 2026-12-13, Vercel Instant Rollback moved the Production domain from `52228ef
 
 Three independent logins passed a synthetic PostgreSQL 17 rehearsal on 2026-12-13.
 
-| Role | Verified privileges and behavior |
-| --- | --- |
-| Runtime | Uses the API schema and reads or writes its application tables. Reads the deletion recovery marker. PostgreSQL denied DDL, reads of the Prisma migration ledger, writes to the recovery marker, and switching to either privileged role. |
-| Migration | Owns the API schema and its objects, including the migration ledger. Applied the 12 migrations after bootstrap without database-wide `CREATE`. The ledger showed 13 applied migrations and Prisma reported no schema drift. |
-| Recovery | Can export deletion evidence and reconcile it on a synthetic snapshot with narrowly scoped grants. PostgreSQL denied DDL, reads of staff sessions and the migration ledger, deletion of account rows, and switching to the migration role. |
+| Role      | Verified privileges and behavior                                                                                                                                                                                                           |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Runtime   | Uses the API schema and reads or writes its application tables. Reads the deletion recovery marker. PostgreSQL denied DDL, reads of the Prisma migration ledger, writes to the recovery marker, and switching to either privileged role.   |
+| Migration | Owns the API schema and its objects, including the migration ledger. Applied the 12 migrations after bootstrap without database-wide `CREATE`. The ledger showed 13 applied migrations and Prisma reported no schema drift.                |
+| Recovery  | Can export deletion evidence and reconcile it on a synthetic snapshot with narrowly scoped grants. PostgreSQL denied DDL, reads of staff sessions and the migration ledger, deletion of account rows, and switching to the migration role. |
 
 The first checked-in migration contains `CREATE SCHEMA IF NOT EXISTS public`, which requires database-wide `CREATE` even when `public` already exists. For a fresh database, use the bootstrap owner to apply that migration, record it in Prisma and assign ownership of the API schema objects and migration ledger to the migration role. On the existing Neon Production database, all 13 migrations are already recorded. A separate migration role would need ownership of the existing API schema objects and ledger before it runs future migrations. [PostgreSQL schema privileges](https://www.postgresql.org/docs/17/sql-createschema.html)
 
@@ -189,3 +236,9 @@ The API supports a provider CA certificate in `DATABASE_CA_PEM`. With a CA overr
 The sandbox applied all 13 checked-in migrations. Prisma CLI on the test host rejected the pooler's certificate. Staging used the certificate-verified PostgreSQL driver to apply the migrations in a transaction and record their original checksums in Prisma's ledger. The bootstrap skipped the existing `public` schema declaration. A second run found all 13 entries complete. The compiled Prisma client verified database access with the restricted API login.
 
 The owner then retired the Vercel staging project, Supabase schema and two logins, and Cloudflare staging Worker and D1 database. The [Worker handoff](../../Tools/DiagnosticsWorker/README.md) records the hosted diagnostics smoke check with a compiled loopback API.
+
+## Account limits and paging
+
+Each account may keep 10,000 live records, 100 MB of stored record payloads, 200 MB of attachments and 10,000 typed transactions. A write past a limit returns `403 QUOTA_EXCEEDED`; shrinking and deleting still work. The values are in `src/account-data/limits.ts`.
+
+Record and typed-transaction lists take `cursor` and `limit` (at most 100) and return `next`, ordered by id. The change feed returns `hasMore`. A page also ends at about 3 MB, so follow the cursor instead of counting items. The feed keeps only the latest change of each record.

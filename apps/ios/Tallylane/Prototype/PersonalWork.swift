@@ -216,7 +216,7 @@ public typealias Artifact = PersonalDocument
 /// Document Attachment Input.
 public struct DocumentAttachmentInput: Sendable {
   /// Byte Limit .
-  public static let byteLimit = 20 * 1_024 * 1_024
+  public static let byteLimit = 3 * 1_024 * 1_024
   /// Document Byte Limit .
   public static let documentByteLimit = 60 * 1_024 * 1_024
   /// Metadata.
@@ -225,21 +225,21 @@ public struct DocumentAttachmentInput: Sendable {
   public let bytes: Data
 
   /// Creates a value.
-  public init(name: String, bytes: Data) throws {
+  public init(id: UUID = UUID(), name: String, bytes: Data) throws {
     guard !bytes.isEmpty, bytes.count <= Self.byteLimit else { throw PersonalWorkError.invalid }
     let sanitized = (name as NSString).lastPathComponent
     guard !sanitized.isEmpty, sanitized != ".", sanitized != "..",
       sanitized.utf8.count <= 240,
       sanitized.rangeOfCharacter(from: .controlCharacters) == nil
     else { throw PersonalWorkError.invalid }
-    metadata = .init(name: sanitized, byteCount: bytes.count)
+    metadata = .init(id: id, name: sanitized, byteCount: bytes.count)
     self.bytes = bytes
   }
 }
 
 /// Personal Work Error.
 public enum PersonalWorkError: Error {
-  case invalid, unavailable, stale
+  case invalid, unavailable, stale, full
 }
 
 /// Personal Work Snapshot.
@@ -259,14 +259,38 @@ public struct PersonalWorkSnapshot: Codable, Sendable {
 
   /// Creates a value.
   public init() {}
+
+  /// Entities of an older snapshot that this one lacks, appended to it.
+  public func adding(_ older: PersonalWorkSnapshot, documents extra: [PersonalDocument]) -> Self {
+    var next = self
+    next.tasks += older.tasks.filter { task in !tasks.contains { $0.id == task.id } }
+    next.projects += older.projects.filter { item in !projects.contains { $0.id == item.id } }
+    next.documents += extra
+    next.removedFixtureTaskIDs.formUnion(older.removedFixtureTaskIDs)
+    return next
+  }
+
+  /// Creates a value from stored entities.
+  public init(
+    tasks: [PrototypeWorkItem], removedFixtureTaskIDs: Set<String>, projects: [PersonalProject],
+    documents: [PersonalDocument]
+  ) {
+    self.tasks = tasks
+    self.removedFixtureTaskIDs = removedFixtureTaskIDs
+    self.projects = projects
+    self.documents = documents
+  }
 }
 
 /// Personal Work Persistence.
 public protocol PersonalWorkPersistence: Sendable {
-  func load() throws -> PersonalWorkSnapshot
+  /// Load.
+  func load() async throws -> PersonalWorkSnapshot
+  /// Store the difference between two snapshots.
   func commit(
     _ snapshot: PersonalWorkSnapshot, replacing previous: PersonalWorkSnapshot,
     importing attachments: [DocumentAttachmentInput], removing attachmentIDs: Set<UUID>
-  ) throws
-  func data(for attachmentID: UUID) throws -> Data
+  ) async throws
+  /// Attachment bytes.
+  func data(for attachmentID: UUID) async throws -> Data
 }

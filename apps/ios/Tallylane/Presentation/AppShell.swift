@@ -9,20 +9,23 @@ struct AppShell: View {
   @Environment(\.locale) var locale
   @Environment(\.scenePhase) var scenePhase
   @State var store = AppShell.makeStore()
-  @State var selection: AppDestination? = .work
-  @State var detail: PrototypeDetail? = .work("rent-draft")
+  @Environment(SepayAccountModel.self) var server
+  @State var selection: AppDestination? = .overview
+  @State var detail: PrototypeDetail?
   @State var columns: NavigationSplitViewVisibility = .all
   @State var searchQuery = ""
   @State var searchPath: [PrototypeRoute] = []
-  @State var searchReturnDestination: AppDestination = .work
+  @State var searchReturnDestination: AppDestination = .overview
   @FocusState var searchFocused: Bool
+  @State var overviewPath = NavigationPath()
+  @State var transactionsPath: [PrototypeRoute] = []
   @State var workPath: [PrototypeRoute] = []
   @State var inboxPath: [PrototypeRoute] = []
   @State var mainChatPresented = false
-  @State var dockPanel: DockPanel?
+  @State var creating = false
   @State var detailChat: DetailChatRoute?
   @State var pendingTriggerInbox: String?
-  @State var previousSelection: AppDestination = .work
+  @State var previousSelection: AppDestination = .overview
   @State var chatReturnPaths: (work: [PrototypeRoute], inbox: [PrototypeRoute])?
 
   @State var manualEntryRequest: ManualEntryRequest?
@@ -33,18 +36,30 @@ struct AppShell: View {
   @State var documentToOpen: UUID?
   @State var startingAutomation = false
 
-  #if DEBUG
-    @State var draftStore: SyntheticManualEntry.MemoryStore
-    @State var draftsRevision = 0
-    @AppStorage(ShortcutPhotoPilot.preferenceKey) var shortcutPhotoEnabled = false
+  @State var draftStore: ManualEntry.Store
+  @State var draftsRevision = 0
 
-    init(draftStore: SyntheticManualEntry.MemoryStore? = nil) {
-      _draftStore = State(initialValue: draftStore ?? .forPrototype())
-    }
-  #endif
+  init(draftStore: ManualEntry.Store? = nil) {
+    _draftStore = State(initialValue: draftStore ?? .forApp())
+  }
 
-  var destination: AppDestination { selection ?? .work }
+  var destination: AppDestination { selection ?? .overview }
   var isRegularWidth: Bool { horizontalSizeClass == .regular }
+
+  /// Search takes the whole screen until a result is opened.
+  var showsDock: Bool {
+    !isRegularWidth && destination != .chat && !(destination == .search && searchPath.isEmpty)
+  }
+
+  /// The labelled destination that the current screen belongs to.
+  var dockSelection: AppDestination {
+    switch destination {
+    case .settings: .overview
+    case .documents: .work
+    case .search: searchReturnDestination
+    case .overview, .transactions, .inbox, .work, .chat: destination
+    }
+  }
 
   var body: some View {
     GeometryReader { geometry in
@@ -64,26 +79,21 @@ struct AppShell: View {
           UrgentNoticeBanner()
         }
         navigationLayout(wide: wide, width: geometry.size.width)
-          .accessibilityHidden(dockPanel != nil)
+          .accessibilityHidden(creating)
       }
       .overlay(alignment: .bottomTrailing) {
-        if (!isRegularWidth && destination != .chat) || mainChatPresented {
+        if showsDock {
           ZStack(alignment: .bottomTrailing) {
-            if dockPanel != nil {
+            if creating {
               Color.black.opacity(0.08)
                 .ignoresSafeArea()
-                .onTapGesture { dockPanel = nil }
+                .onTapGesture { creating = false }
                 .accessibilityHidden(true)
             }
             CompactDock(
-              selection: destination,
+              selection: dockSelection,
               availableWidth: geometry.size.width,
-              chatPresented: $mainChatPresented,
-              panel: $dockPanel,
-              searchQuery: $searchQuery,
-              searchFocus: $searchFocused,
-              searchActive: destination == .search && searchPath.isEmpty,
-              closeSearch: { selectDestination(searchReturnDestination) },
+              creating: $creating,
               select: selectDestination,
               createTask: { creatingTask = true },
               createDocument: { choosingDocumentLocation = true },
@@ -92,17 +102,14 @@ struct AppShell: View {
               createAutomation: {
                 startingAutomation = true
                 mainChatPresented = true
-              },
-              startingAutomation: $startingAutomation
+              }
             )
           }
         }
       }
-      .environment(\.usesCompactDock, !isRegularWidth && destination != .chat)
+      .environment(\.usesCompactDock, showsDock)
       .environment(\.detailChat, $detailChat)
-      #if DEBUG
-        .environment(\.saveAgentImageDraft, saveImageDraft)
-      #endif
+      .environment(\.saveAgentImageDraft, saveImageDraft)
       .overlay(alignment: .top) { FeedbackBanner().allowsHitTesting(false) }
       .sheet(
         item: Binding(
@@ -114,6 +121,18 @@ struct AppShell: View {
           .presentationDetents([.large])
           .presentationDragIndicator(.visible)
       }
+      .sheet(
+        isPresented: $mainChatPresented,
+        onDismiss: { startingAutomation = false },
+        content: {
+          ChatPlaceholderView(
+            context: .general, startAutomation: startingAutomation,
+            onClose: { mainChatPresented = false }
+          )
+          .presentationDetents([.large])
+          .presentationDragIndicator(.visible)
+        }
+      )
       .sheet(item: $manualEntryRequest) { request in
         manualEntrySheet(request)
       }
@@ -142,8 +161,13 @@ struct AppShell: View {
       )
       .sheet(item: $creatingDocument) { request in
         DocumentEditor(request: request) { id in
-          selectDestination(.documents)
-          documentToOpen = id
+          if isRegularWidth {
+            selectDestination(.documents)
+            documentToOpen = id
+          } else {
+            selectDestination(.work)
+            workPath = [.documents, .document(id)]
+          }
         }
       }
       .onChange(of: selection) { old, new in
@@ -158,21 +182,22 @@ struct AppShell: View {
       .onChange(of: scenePhase, initial: true) { _, phase in
         guard phase == .active else { return }
         diagnostics.record(.appActive)
-        #if DEBUG
-          openShortcutPhotoDraft()
-        #endif
       }
-      #if DEBUG
-        .onReceive(NotificationCenter.default.publisher(for: IngestPhotoIntent.didSave)) { _ in
-          openShortcutPhotoDraft()
-        }
-        .onChange(of: shortcutPhotoEnabled) {
-          draftStore = .forPrototype()
-          draftsRevision += 1
-          openShortcutPhotoDraft()
-        }
-      #endif
-      .onChange(of: isRegularWidth) { _, _ in dockPanel = nil }
+      .onChange(of: isRegularWidth) { _, _ in creating = false }
+      .onChange(of: server.isConfigured, initial: true) { _, configured in
+        // Built-in samples would only contradict real data.
+        if configured, store.scenario == .samples { store.load(.empty) }
+      }
+      .task(id: scenePhase == .active) {
+        // Another device may have changed the account since the app was last in front.
+        guard scenePhase == .active else { return }
+        await store.loadPersonalWork()
+      }
+      .task(id: scenePhase == .active) {
+        guard scenePhase == .active else { return }
+        await draftStore.load()
+        draftsRevision += 1
+      }
       .task(id: scenePhase == .active ? locale.identifier : nil) {
         guard scenePhase == .active else { return }
         let language = locale
@@ -183,6 +208,8 @@ struct AppShell: View {
         diagnostics.record(available ? .automationModelAvailable : .automationModelUnavailable)
       }
       .onChange(of: store.scenario) { _, _ in
+        overviewPath = NavigationPath()
+        transactionsPath = []
         workPath = []
         inboxPath = []
         searchPath = []
@@ -190,13 +217,6 @@ struct AppShell: View {
         chatReturnPaths = nil
         selectInitialDetail()
       }
-      .environment(
-        \.openSecondaryDestination,
-        { id in
-          guard let next = AppDestination(rawValue: id) else { return }
-          selectDestination(next)
-        }
-      )
       .environment(\.openMainTriggerInbox, { id in openTriggerInbox(id, wide: wide) })
     }
     .environment(store)

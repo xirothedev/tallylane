@@ -41,5 +41,14 @@ final class FoundationModelsAvailabilityTests: XCTestCase {
     } catch {
       XCTFail("AFM intake failed with \(error.localizedDescription)")
     }
+
+    let summary = await AgentFoundationModels.summarizeThread(
+      prompt: multi, reply: "Tiếp tục trong luồng", in: vietnamese)
+    if let summary {
+      XCTAssertFalse(summary.isEmpty)
+      XCTContext.runActivity(named: "AFM summary length=\(summary.count)") { _ in }
+    } else {
+      XCTContext.runActivity(named: "AFM summary mapped to unavailable") { _ in }
+    }
   }
 }

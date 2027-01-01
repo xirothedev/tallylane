@@ -8,6 +8,7 @@ import {
   HttpCode,
   Param,
   Post,
+  Put,
   Query,
   Req,
 } from "@nestjs/common";
@@ -27,7 +28,11 @@ import {
   sepayWebhookTokenPattern,
   transactionsFeedQuerySchema,
   transactionsFeedSchema,
+  transactionReviewRouteSchema,
+  transactionReviewUpdateSchema,
+  transactionSchema,
   type SepayWebhookPayload,
+  type TransactionReviewUpdate,
   type TransactionsFeedQuery,
 } from "@tallylane/contracts";
 import { ApiError } from "../http/api-error.filter.js";
@@ -37,6 +42,9 @@ import { Anonymous, CurrentSession } from "../identity/access.guard.js";
 import type { SessionPrincipal } from "../identity/identity.service.js";
 import { SepayConnections } from "./sepay-connections.service.js";
 import { SepayService } from "./sepay.service.js";
+
+/** Clients page through the whole feed and save bulk decisions one row at a time. */
+const OWNER_LIMIT = { default: { limit: 300, ttl: 60_000 } };
 
 function requireWebhookApiKey(headers: Record<string, string | string[] | undefined>): string {
   const raw = headers.authorization;
@@ -169,7 +177,24 @@ export class SepayController {
     return this.connections.revoke(session, id);
   }
 
+  @Put(API_ROUTES.transactionReview)
+  @Throttle(OWNER_LIMIT)
+  @Header("Cache-Control", "no-store")
+  @ApiBearerAuth()
+  @ApiParam({ name: "id", schema: { type: "string", format: "uuid" } })
+  @ApiRequestBody(transactionReviewUpdateSchema)
+  @ApiResult(200, "Transaction with the recorded review", transactionSchema, true)
+  @ApiFailures(400, 401, 404, 409, 413, 415, 429, 500, 503)
+  review(
+    @CurrentSession() session: SessionPrincipal,
+    @Param({ schema: transactionReviewRouteSchema }) { id }: { id: string },
+    @Body({ schema: transactionReviewUpdateSchema }) input: TransactionReviewUpdate,
+  ) {
+    return this.sepay.review(session, id, input);
+  }
+
   @Get(API_ROUTES.transactionsFeed)
+  @Throttle(OWNER_LIMIT)
   @Header("Cache-Control", "no-store")
   @ApiBearerAuth()
   @ApiQuery({

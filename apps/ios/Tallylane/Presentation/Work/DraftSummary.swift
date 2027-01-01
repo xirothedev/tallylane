@@ -34,9 +34,10 @@ struct DraftSummary: View {
       if [.draft, .awaitingApproval].contains(item.status) {
         if showsReview {
           AutomationReviewQuestion(item: item)
-            .padding(14)
-            .background(PrototypeTheme.surface, in: .rect(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(PrototypeTheme.separator))
+            .padding(Metrics.margin)
+            .background(PrototypeTheme.surface, in: .rect(cornerRadius: Metrics.radiusCard))
+            .overlay(
+              RoundedRectangle(cornerRadius: Metrics.radiusCard).stroke(PrototypeTheme.separator))
         }
       } else {
         ViewThatFits(in: .horizontal) {
@@ -147,8 +148,8 @@ struct DraftProperties: View {
       .foregroundStyle(PrototypeTheme.secondaryText)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(12)
-    .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: 12))
+    .padding(Metrics.margin)
+    .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: Metrics.radiusCard))
   }
 }
 

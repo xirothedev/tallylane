@@ -14,6 +14,7 @@ extension QAScreenshotTests {
     app.launch()
     let inbox = app.buttons["navigation.inbox"]
     XCTAssertTrue(inbox.waitForExistence(timeout: 8))
+    app.openWork()
     captureAttachment("iphone-work-list")
     inbox.tap()
     XCTAssertTrue(app.buttons["inbox.row.rent-proposal"].waitForExistence(timeout: 5))
@@ -53,66 +54,63 @@ extension QAScreenshotTests {
     XCUIDevice.shared.orientation = .portrait
     let app = XCUIApplication()
     app.launchArguments = [
-      "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN", "-prototype-account-demo",
+      "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN",
       "-prototype-appearance", "dark",
     ]
     app.launch()
-    let dockState = assertCollapsedDock(app)
+    let dockState = assertLabelledDock(app)
     openAddPanelAndReturn(app, dock: dockState.dock)
-    openMoreAndSettings(app, dock: dockState.dock, collapsed: dockState.collapsed)
+    app.openSettings()
     assertAccountSettings(app, workRowHeight: dockState.workRowHeight)
   }
 
   struct DockSnapshot {
     let dock: [XCUIElement]
-    let collapsed: CGRect
     let workRowHeight: CGFloat
   }
 
-  func assertCollapsedDock(_ app: XCUIApplication) -> DockSnapshot {
-    let dock = [
-      "navigation.inbox", "navigation.work", "navigation.transactions", "navigation.more",
-      "dock.add",
-    ].map { app.buttons[$0] }
+  func assertLabelledDock(_ app: XCUIApplication) -> DockSnapshot {
+    let labels = [
+      ("navigation.overview", "Tổng quan"), ("navigation.transactions", "Giao dịch"),
+      ("navigation.inbox", "Hộp thư"), ("navigation.work", "Công việc"),
+    ]
+    let dock = labels.map { app.buttons[$0.0] } + [app.buttons["dock.add"]]
     XCTAssertTrue(dock[0].waitForExistence(timeout: 8))
-    let collapsed = dock[0].frame.union(dock[3].frame).insetBy(dx: -4, dy: 0)
+    XCTAssertTrue(dock[0].isSelected, "The app opens on Overview")
+    for (button, label) in zip(dock, labels.map(\.1)) {
+      XCTAssertEqual(button.label, label)
+      XCTAssertGreaterThanOrEqual(button.frame.width, 44, label)
+      XCTAssertGreaterThanOrEqual(button.frame.height, 44, label)
+    }
+    XCTAssertFalse(app.buttons["navigation.more"].exists, "No destination hides in a menu")
+    // Every item, Add included, sits on one row without overlapping its neighbour.
+    for (left, right) in zip(dock, dock.dropFirst()) {
+      XCTAssertLessThanOrEqual(left.frame.maxX, right.frame.minX)
+      XCTAssertEqual(left.frame.midY, right.frame.midY, accuracy: 4)
+    }
+    app.openWork()
     let workRow = app.buttons["work.row.automations.rent-draft"]
     XCTAssertTrue(workRow.waitForExistence(timeout: 5))
-    for (left, right) in zip(dock, dock.dropFirst()) {
-      XCTAssertLessThan(left.frame.midX, right.frame.midX)
-    }
-    return DockSnapshot(dock: dock, collapsed: collapsed, workRowHeight: workRow.frame.height)
+    return DockSnapshot(dock: dock, workRowHeight: workRow.frame.height)
   }
 
   func openAddPanelAndReturn(_ app: XCUIApplication, dock: [XCUIElement]) {
     dock[4].tap()
-    let agent = app.buttons["chat.open"]
     let transaction = app.buttons["dock.transaction"]
-    XCTAssertTrue(agent.waitForExistence(timeout: 5))
-    XCTAssertLessThan(agent.frame.minY, transaction.frame.minY)
+    XCTAssertTrue(transaction.waitForExistence(timeout: 5))
     let image = app.buttons["dock.transaction.photo"]
     let task = app.buttons["dock.task.create"]
     XCTAssertLessThan(transaction.frame.midY, image.frame.midY)
     XCTAssertLessThan(image.frame.midY, task.frame.midY)
+    for id in ["dock.document.create", "dock.automation.create"] {
+      XCTAssertLessThan(task.frame.midY, app.buttons[id].frame.midY, id)
+    }
     XCTAssertFalse(dock[1].exists, "Expanded Add panel replaces the collapsed navigation")
     captureAttachment("iphone-dock-add")
     transaction.tap()
     XCTAssertTrue(app.textFields["entry.amount"].waitForExistence(timeout: 8))
     app.buttons["entry.cancel"].tap()
     XCTAssertTrue(dock[3].waitForExistence(timeout: 5))
-  }
-
-  func openMoreAndSettings(
-    _ app: XCUIApplication, dock: [XCUIElement], collapsed: CGRect
-  ) {
-    dock[3].tap()
-    let settings = app.buttons["menu.settings"]
-    XCTAssertTrue(settings.waitForExistence(timeout: 5))
-    let expanded = app.descendants(matching: .any)["dock.destinations"].frame
-    XCTAssertEqual(expanded.minX, collapsed.minX, accuracy: 4)
-    XCTAssertEqual(expanded.width, collapsed.width, accuracy: 4)
-    captureAttachment("iphone-dock-more")
-    settings.tap()
   }
 
   func assertAccountSettings(_ app: XCUIApplication, workRowHeight: CGFloat) {
@@ -122,14 +120,12 @@ extension QAScreenshotTests {
     let notifications = app.buttons["settings.notifications"]
     XCTAssertEqual(account.frame.height, appearance.frame.height, accuracy: 2)
     XCTAssertEqual(notifications.frame.height, workRowHeight, accuracy: 2)
-    XCTAssertFalse(app.buttons["settings.sync"].exists)
+    XCTAssertTrue(app.buttons["settings.sync"].exists, "Sync opens from Settings")
     captureAttachment("iphone-settings-profile")
     account.tap()
-    let email = app.descendants(matching: .any)["settings.account.email"]
-    let methods = app.descendants(matching: .any)["settings.account.methods"]
-    XCTAssertTrue(email.waitForExistence(timeout: 5))
-    XCTAssertTrue((email.label + (email.value as? String ?? "")).contains("minh.an@example.com"))
-    XCTAssertTrue((methods.label + (methods.value as? String ?? "")).contains("Apple, Google"))
+    // This run has no server, so the screen must say so instead of showing a stored profile.
+    let unavailable = app.descendants(matching: .any)["settings.account.unavailable"]
+    XCTAssertTrue(unavailable.waitForExistence(timeout: 5))
     captureAttachment("iphone-settings-account")
     goBack(in: app)
     app.buttons["settings.notifications"].tap()
@@ -185,23 +181,5 @@ extension QAScreenshotTests {
     app.buttons.matching(identifier: "task.delete.confirm").firstMatch.tap()
     XCTAssertTrue(app.descendants(matching: .any)["work.content"].waitForExistence(timeout: 5))
     XCTAssertFalse(task.exists)
-  }
-
-  func testPhoneOfflineAccountKeepsSyncStateReadable() throws {
-    guard !isPad else { throw XCTSkip("iPhone dock") }
-    XCUIDevice.shared.orientation = .portrait
-    let app = XCUIApplication()
-    app.launchArguments = [
-      "-AppleLanguages", "(vi)", "-AppleLocale", "vi_VN", "-prototype-account-demo",
-      "-prototype-account-offline", "-prototype-appearance", "dark",
-    ]
-    app.launch()
-    openSecondary("settings", in: app)
-    let offline = app.descendants(matching: .any)["settings.account.offline"]
-    XCTAssertTrue(offline.waitForExistence(timeout: 5))
-    XCTAssertFalse(app.buttons["settings.account"].isHittable)
-    XCTAssertFalse(app.staticTexts["Minh An"].exists)
-    XCTAssertTrue(app.descendants(matching: .any)["settings.sync"].exists)
-    captureAttachment("iphone-settings-offline")
   }
 }

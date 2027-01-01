@@ -6,6 +6,8 @@ import {
   accountDataRecordSchema,
   bankHubStatusSchema,
   challengeResponseSchema,
+  manualTransactionListSchema,
+  manualTransactionSchema,
   profileSchema,
   sessionSchema,
 } from "@tallylane/contracts";
@@ -84,6 +86,113 @@ describe.skipIf(!databaseUrl)("Account data HTTP contract", () => {
   function auth(token: string, extra: Record<string, string> = {}) {
     return { Authorization: `Bearer ${token}`, ...extra };
   }
+
+  it("stores an attachment once per account and removes it", async () => {
+    const owner = await register();
+    const other = await register();
+    const path = `/v1/me/attachments/${crypto.randomUUID()}`;
+    const put = (token: string, contentsBase64: string) =>
+      request(path, {
+        method: "PUT",
+        headers: jsonHeaders(token),
+        body: JSON.stringify({ contentsBase64 }),
+      });
+    // Larger than the default 16 KB body limit.
+    const contents = Buffer.alloc(40_000, 7).toString("base64");
+    expect((await put(owner.token, contents)).status).toBe(204);
+    expect((await put(owner.token, contents)).status).toBe(204);
+    expect((await put(owner.token, "b3RoZXI=")).status).toBe(409);
+    expect((await request(path, { headers: auth(other.token) })).status).toBe(404);
+    const read = await request(path, { headers: auth(owner.token) });
+    expect(await read.json()).toMatchObject({ contentsBase64: contents });
+    expect((await request(path, { method: "DELETE", headers: auth(owner.token) })).status).toBe(
+      204,
+    );
+    expect((await request(path, { headers: auth(owner.token) })).status).toBe(404);
+  });
+
+  it("keeps manual transactions per account with revisions, drafts and full erasure", async () => {
+    const owner = await register();
+    const other = await register();
+    const base = "/v1/me/manual-transactions";
+    const entry = (overrides: Record<string, unknown> = {}) => ({
+      status: "recorded",
+      amountText: "45.000",
+      amountConvention: "vietnamese",
+      currency: "VND",
+      amountMinorUnits: "45000",
+      direction: "outflow",
+      meaning: "expense",
+      amountConfirmed: true,
+      directionConfirmed: true,
+      meaningConfirmed: true,
+      categoryConfirmed: false,
+      category: "",
+      note: "Bữa trưa",
+      account: "",
+      source: "",
+      occurredAt: "2027-01-01T05:00:00.000Z",
+      timeZone: "Asia/Ho_Chi_Minh",
+      photoFingerprints: [],
+      possibleDuplicateOf: [],
+      ...overrides,
+    });
+    const put = (id: string, body: unknown, token = owner.token) =>
+      request(`${base}/${id}`, {
+        method: "PUT",
+        headers: jsonHeaders(token),
+        body: JSON.stringify(body),
+      });
+    const list = async (token = owner.token) =>
+      manualTransactionListSchema.parse(
+        await (await request(base, { headers: auth(token) })).json(),
+      ).items;
+    const remove = (id: string, revision: number) =>
+      request(`${base}/${id}`, {
+        method: "DELETE",
+        headers: auth(owner.token, { "X-Base-Revision": String(revision) }),
+      });
+
+    expect((await request(base)).status).toBe(401);
+    const id = crypto.randomUUID();
+    const draftId = crypto.randomUUID();
+
+    // A recorded transaction must be complete; a draft may not be.
+    const incomplete = { direction: "unresolved", amountMinorUnits: null };
+    expect((await put(id, { baseRevision: 0, entry: entry(incomplete) })).status).toBe(400);
+    const draft = { baseRevision: 0, entry: entry({ status: "draft", ...incomplete }) };
+    expect((await put(draftId, draft)).status).toBe(200);
+
+    const create = {
+      baseRevision: 0,
+      entry: entry(),
+      completingDraft: { id: draftId, revision: 1 },
+    };
+    expect((await put(id, create)).status).toBe(200);
+    // Retrying a write whose response was lost changes nothing.
+    expect((await put(id, create)).status).toBe(200);
+    expect((await list()).map((item) => [item.id, item.revision])).toEqual([[id, 1]]);
+    expect(await list(other.token)).toEqual([]);
+    expect((await put(id, { baseRevision: 1, entry: entry() }, other.token)).status).toBe(404);
+
+    const edited = entry({ amountText: "50.000", amountMinorUnits: "50000" });
+    const updated = manualTransactionSchema.parse(
+      await (await put(id, { baseRevision: 1, entry: edited })).json(),
+    );
+    expect(updated.revision).toBe(2);
+    expect(updated.history.map((item) => item.entry.amountMinorUnits)).toEqual(["45000"]);
+    expect((await put(id, { baseRevision: 1, entry: entry({ note: "cũ" }) })).status).toBe(409);
+
+    const second = crypto.randomUUID();
+    const linked = entry({ possibleDuplicateOf: [id] });
+    expect((await put(second, { baseRevision: 0, entry: linked })).status).toBe(200);
+    expect((await remove(id, 1)).status).toBe(409);
+    expect((await remove(id, 2)).status).toBe(204);
+    expect((await remove(id, 2)).status).toBe(204);
+    expect(
+      (await list()).map((item) => [item.id, item.revision, item.entry.possibleDuplicateOf]),
+    ).toEqual([[second, 2, []]]);
+  });
 
   it("creates active records per account and kind, and exposes an incremental change feed", async () => {
     const owner = await register();
@@ -172,13 +281,14 @@ describe.skipIf(!databaseUrl)("Account data HTTP contract", () => {
       headers: auth(other.token),
     });
     const otherFeedPage = accountDataFeedSchema.parse(await otherFeed.json());
-    expect(otherFeedPage).toEqual({ changes: [], next: null });
+    expect(otherFeedPage).toEqual({ changes: [], next: null, hasMore: false });
     const emptyFeedWithCursor = await request("/v1/me/account-data/changes?cursor=0", {
       headers: auth(other.token),
     });
     expect(accountDataFeedSchema.parse(await emptyFeedWithCursor.json())).toEqual({
       changes: [],
       next: "0",
+      hasMore: false,
     });
 
     const disabledHub = await request("/v1/me/bank-hub/status", {
@@ -267,10 +377,16 @@ describe.skipIf(!databaseUrl)("Account data HTTP contract", () => {
       headers: auth(owner.token),
     });
     const feed = accountDataFeedSchema.parse(await feedResponse.json());
-    expect(feed.changes.map(({ record }) => record.revision)).toEqual([1, 2, 3]);
+    // Earlier versions are gone, and deleted content with them.
+    expect(feed.changes.map(({ record }) => record.revision)).toEqual([3]);
     expect(feed.changes.at(-1)).toMatchObject({
-      record: { id: record.id, payload: { title: "Renamed" }, deletedAt: expect.any(String) },
+      record: { id: record.id, payload: {}, deletedAt: expect.any(String) },
     });
+    const stored = await app
+      .get(Database)
+      .orm.public.AccountRecord.where({ id: record.id })
+      .first();
+    expect(stored?.payload).toEqual({});
     const listAfterDelete = await request("/v1/me/account-data?kind=chat", {
       headers: auth(owner.token),
     });
@@ -292,6 +408,35 @@ describe.skipIf(!databaseUrl)("Account data HTTP contract", () => {
         })
       ).status,
     ).toBe(400);
+  });
+
+  it("accepts large records, bounds them, and refuses text it cannot store", async () => {
+    const owner = await register();
+    const create = (payload: object) =>
+      request("/v1/me/account-data", {
+        method: "POST",
+        headers: jsonHeaders(owner.token),
+        body: JSON.stringify({ kind: "artifact", payload }),
+      });
+    const kept = accountDataRecordSchema.parse(await (await create({ title: "Kept" })).json());
+    const large = await create({ body: "x".repeat(100_000) });
+    expect(large.status).toBe(201);
+    const { id } = accountDataRecordSchema.parse(await large.json());
+    expect((await create({ body: "x".repeat(1_100_000) })).status).toBe(413);
+    for (const payload of [{ a: "\0" }, { "\0": 1 }, { a: ["\u{d800}"] }]) {
+      expect((await create(payload)).status).toBe(400);
+    }
+
+    await request(`/v1/me/account-data/artifact/${id}`, {
+      method: "DELETE",
+      headers: auth(owner.token, { "X-Base-Revision": "1" }),
+    });
+    const feed = accountDataFeedSchema.parse(
+      await (await request("/v1/me/account-data/changes", { headers: auth(owner.token) })).json(),
+    );
+    expect(feed.changes.find(({ record }) => record.id === kept.id)?.record.payload).toEqual({
+      title: "Kept",
+    });
   });
 
   it("cascades account deletion to account-data records and changes", async () => {

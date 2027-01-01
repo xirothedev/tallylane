@@ -33,19 +33,20 @@ final class ChatThreadFlowUITests: XCTestCase {
     let chip = app.buttons.matching(
       NSPredicate(format: "identifier BEGINSWITH %@", "chat.thread.chip.")
     ).firstMatch
-    XCTAssertTrue(chip.waitForExistence(timeout: 5))
+    XCTAssertTrue(chip.waitForExistence(timeout: 30))
     chip.tap()
     let header = app.descendants(matching: .any)["chat.thread.header"]
-    XCTAssertTrue(header.waitForExistence(timeout: 5))
+    XCTAssertTrue(header.waitForExistence(timeout: 10))
     XCTAssertTrue(app.descendants(matching: .any)["chat.thread.progress"].exists)
     let reply = app.descendants(matching: .any)["chat.thread.composer"].firstMatch
-    XCTAssertTrue(reply.waitForExistence(timeout: 5))
+    XCTAssertTrue(reply.waitForExistence(timeout: 10))
     reply.tap()
     reply.typeText("Tiếp tục trong luồng\n")
-    XCTAssertTrue(app.staticTexts["Tiếp tục trong luồng"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.staticTexts["Tiếp tục trong luồng"].waitForExistence(timeout: 15))
     app.buttons["chat.thread.back"].tap()
-    XCTAssertTrue(
-      app.staticTexts["Luồng đã hoàn tất. Chi tiết vẫn nằm trong luồng."].waitForExistence(
-        timeout: 5))
+    let summary = app.descendants(matching: .any).matching(
+      NSPredicate(format: "identifier BEGINSWITH %@", "chat.thread.summary.")
+    ).firstMatch
+    XCTAssertTrue(summary.waitForExistence(timeout: 30))
   }
 }

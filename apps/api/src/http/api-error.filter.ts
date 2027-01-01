@@ -16,6 +16,8 @@ const safeErrors = {
   RATE_LIMITED: [429, "Too many requests."],
   UNAVAILABLE: [503, "The service is unavailable."],
   INTERNAL_ERROR: [500, "The service could not complete the request."],
+  // Last, so a plain 403 still reads as FORBIDDEN.
+  QUOTA_EXCEEDED: [403, "The account storage limit has been reached."],
 } as const satisfies Record<ApiErrorCode, readonly [number, string]>;
 
 export function safeErrorCode(status: number) {
@@ -67,8 +69,20 @@ export class ApiErrorFilter implements ExceptionFilter {
       error instanceof ApiError ? error.code : (safeErrorCode(status) ?? "INTERNAL_ERROR");
     const [responseStatus, message] = safeErrors[code];
     const requestId = randomUUID();
-    if (responseStatus >= 500 && responseStatus !== 503) {
-      console.error(JSON.stringify({ event: "api_error", requestId, status: responseStatus }));
+    if (responseStatus >= 500) {
+      // Never log the URL, message or details: they can hold a webhook token or personal data.
+      const { route } = req as { route?: { path?: unknown } };
+      console.error(
+        JSON.stringify({
+          event: "api_error",
+          requestId,
+          status: responseStatus,
+          method: req.method,
+          route: typeof route?.path === "string" ? route.path : null,
+          error: error instanceof Error ? error.constructor.name : typeof error,
+          sqlState: sqlState(error) ?? null,
+        }),
+      );
     }
     res.setHeader("Cache-Control", "no-store");
     if (

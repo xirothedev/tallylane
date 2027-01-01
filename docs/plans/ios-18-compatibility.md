@@ -1,5 +1,7 @@
 # iOS 18 delivery and QA plan
 
+> Shortcut and notification capture was removed on 2027-01-01 in favor of SePay ([ADR 0029](../adr/0029-require-sign-in-and-network.md)). Statements about it below are historical.
+
 The owner selected iOS 18 or later for iPhone and identified disabled MB Bank SMS alerts as a primary scenario. The app and local Swift package now build with an iOS 18 deployment minimum. The shared iPad target uses the same build setting. Signed-device support is still under verification. [Deployment decision](../adr/0021-target-ios-18-for-core-capture.md) · [App project](../../apps/ios/Tallylane.xcodeproj/project.pbxproj) · [Swift package](../../apps/ios/Package.swift)
 
 ## Implementation checkpoint
@@ -61,7 +63,7 @@ The synthetic pilot can use the Debug photo editor and ledger. Release currently
 
 ## Proposed cloud AI option
 
-The owner selected Tallylane's API as the route to an optional cloud LLM for devices that cannot run an approved local model. It can apply to iOS 18 and to newer devices where the hardware, model availability or locale prevents on-device inference. V1.1 is the existing release scope for third-party cloud AI. Keep account access, sync permission and cloud inference permission distinct. The first synthetic pilot uses the pinned SubQ Savant 1.4 model and 80 bilingual evaluation fixtures across four difficulty levels. The adapter is opt-in through server-side `LLM_*` configuration and local synthetic App authentication. [Cloud routing decision](../adr/0022-route-optional-cloud-ai-through-tallylane.md) · [Pilot setup](../../apps/api/README.md#automation-llm-pilot-and-evaluation)
+The owner selected Tallylane's API as the route to an optional cloud LLM for devices that cannot run an approved local model. It can apply to iOS 18 and to newer devices where the hardware, model availability or locale prevents on-device inference. V1.1 is the existing release scope for third-party cloud AI. Keep account access, sync permission and cloud inference permission distinct. The first synthetic pilot uses a configured, replaceable cloud model and 80 bilingual evaluation fixtures across four difficulty levels. The adapter is opt-in through server-side `LLM_*` configuration and local synthetic App authentication. [Cloud routing decision](../adr/0022-route-optional-cloud-ai-through-tallylane.md) · [Pilot setup](../../apps/api/README.md#automation-llm-pilot-and-evaluation)
 
 Start with user-initiated Automation drafting and revision. Reuse the existing flow that asks a clarifying question or returns editable draft text. Send only the locale and the text the user chooses to submit for that draft, with review of the outgoing text and disclosure of the model provider. Keep screenshots, original messages, ledger rows, account identifiers and general chat history outside this operation. The user still reviews the sources, schedule and actions and explicitly approves the draft. A later spending-summary explanation can use locally calculated, user-reviewed aggregates after the data scope is approved. [Existing Automation intake](../../apps/ios/Tallylane/Domain/AutomationIntake.swift) · [App Review Guidelines §5.1.2(i)](https://developer.apple.com/app-store/review/guidelines/#data-use-and-sharing)
 

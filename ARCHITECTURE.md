@@ -36,7 +36,7 @@ marker cannot move to another device through system restore.
 
 ```mermaid
 flowchart TD
-    Input[Manual entry / CSV / Shortcuts] --> Validate[Parse data and validate amount, flow direction]
+    Input[Manual entry / CSV / SePay] --> Validate[Parse data and validate amount, flow direction]
     Validate --> Match[Match sources and confirmed choices]
     Match --> Suggest[Foundation Models structured suggestions when needed]
     Suggest --> Review[Field review and financial meaning]
@@ -61,7 +61,7 @@ These are logical boundaries [I], not yet an Xcode target or module structure.
 
 A single actionable Work item, **Bổ sung giao dịch** (Complete transaction), opens Transactions filtered to drafts. It appears while any drafts exist, disappears when none exist, and reappears when later drafts exist. It is not one Task per draft and is a derived work item distinct from a Suggested task and from an Automation until clarified; do not invent Task status or historical semantics for it.
 
-Keep the original import event, interpretation, and validated transaction separate. Record the import source, spending account if known, time, certainty of each field, and evidence links. Use the bundle identifier to identify the source app when Shortcuts provides it; each field's behavior requires device testing [S]/[U] under original prompt §3.1.
+Keep the original import event, interpretation, and validated transaction separate. Record the import source, spending account if known, time, certainty of each field, and evidence links.
 
 Manual entry can start from direct input or a user-shared image. On-device Foundation Models may prefill recognized fields when available; missing or unrecognized fields remain blank for the user. PCC is a separately gated planned fallback; no model or image-support claim has been verified on a device. A manual entry may be explicitly saved as a **Transaction draft** even when incomplete; an automatically received incoming event missing required fields is saved as a draft automatically. Drafts are excluded from spending, totals, and forecasts until completed and are distinct from completed transactions. Completing a draft is intended to be atomic across interruption: after reopening, either the draft remains or the completed transaction exists, never a lost entry or a duplicate from retrying the same confirmation; two intentionally distinct transactions can be identical. In-process SQLite rollback is tested; process-termination and reopen behavior remain unverified.
 
@@ -69,7 +69,7 @@ A completed manual transaction (including an image-assisted one) requires a vali
 
 Build specific parsers only from real samples with sensitive data removed. A string with multiple numbers can contain a transaction amount, balance, or fee; the model must identify the source span, and the validator confirms the amount before recording it. Without samples, keep a stub or send the data for review; do not invent bank formats.
 
-Duplicate detection uses source evidence, event identifiers when available, and transaction matching. The source + content + minute hash formula in original prompt §6.4 is only [H]; it does not yet address imports across CSV/Shortcuts or two identical items in the same minute. Ambiguous transactions require review rather than automatic deletion.
+Duplicate detection uses source evidence, event identifiers when available, and transaction matching. The source + content + minute hash formula in original prompt §6.4 is only [H]; it does not yet address imports across CSV/SePay or two identical items in the same minute. Ambiguous transactions require review rather than automatic deletion.
 
 Internal transfers can have two sides in two spending accounts, but do not assume both sides are always available. Specify matching rules, associated fees, and refunds across periods through fixtures before using them in official figures.
 
@@ -79,13 +79,11 @@ Preserve the ADR 0002 rule for an independent incoming event awaiting duplicate 
 
 Deletion and source changes must not leave citations pretending to reference unchanged available data. Define atomic writes, failure recovery, and deletion behavior before implementation; see [ADR 0002](docs/adr/0002-transaction-revisions.md).
 
-## Screenshot and Shortcuts boundaries
+## Screenshot and handoff boundaries
 
 Treat a user-shared screenshot as sensitive, untrusted input. A Share extension or other public entry point passes it to a review flow using a narrowly scoped, protected temporary handoff [I]; exact extension lifecycle and cleanup need SDK/device tests. Model vision input is documented and image attachment symbols exist in the local iOS 27 SDK [V-doc]/[V-SDK]; actual availability, Vietnamese quality, extracted text accuracy, resource limits, and locked-device behavior are [U-device]. OCR or alternative extraction is a design option, not a guarantee. Validate all proposed fields and require explicit user confirmation for each selected transaction. Show the information for a payment handoff and obtain confirmation before leaving Tallylane.
 
 Users choose whether each processed original image is kept locally or deleted. Canceling removes app-owned temporary data, subject to verified system behavior. Deleted originals cannot be presented as still viewable; keep minimal provenance only. Do not store real screenshots in fixtures, logs, tickets, or QA artifacts. A review interrupted by the OS can be resumed; retain the protected local temporary original until review is completed or the owner explicitly cancels or deletes it, subject to technical verification and resource limits. If the original is deleted while drafts remain, retain the drafts and saved fields with minimal provenance and indicate accurately that the original is unavailable. Do not claim physical deletion of system copies or automatically sync originals.
-
-App Shortcuts are available after installation and `ShortcutsLink` opens the app's Shortcuts page [V-doc]. A shared shortcut template and a user-configured Personal Automation are separate artifacts; test delivery, user consent, triggers, permissions, and data fields. A user-initiated synthetic setup test can record a received invocation [I]; no reviewed public API established general enumeration of installed user shortcuts or proof of ongoing trigger execution [U]. A test result must not be presented as proof of future execution.
 
 Payment handoff is an allowlisted, explicitly user-initiated platform adapter, not an executor for payments. Require publicly documented provider support, any necessary permission, and verified recipient/amount mapping. Treat provider URLs and received content as untrusted; never assume a provider is supported merely because its app exists. Official provider APIs are a later scope decision.
 
@@ -151,7 +149,6 @@ Apple describes non-streaming `respond` as more suitable for background use [V-d
 | Foreground                | Chat, requested analysis, and processing outstanding data              |
 | New data from an intent   | Validate input, record it safely, and analyze within permitted runtime |
 | iOS grants a BGTask       | Bounded work with checkpoints and expiration handling                  |
-| User-configured Shortcuts | Invoke an approved automation; no SLA for latency or completion        |
 | UserNotifications         | Deliver reminders with prepared content; do not start a new AI run     |
 
 Store the intended schedule, time zone, and last execution time to detect missed runs. At the next valid opportunity, process outstanding data and state its freshness. For missed daily runs, perform at most one catch-up for the latest relevant period when the OS grants an opportunity, mark earlier missed periods, and do not send a backlog of notifications. If a manual request arrives while the same automation or run is in progress, join the active run instead of starting an identical simultaneous run; allow an explicit later rerun. Policies for expiring work that is no longer useful, time-zone changes, and rate limits must still be settled before enabling automatic execution; do not blindly replay all old reminders.
@@ -178,7 +175,7 @@ The research proposed SwiftData with a CloudKit private database as a design dir
 
 The Tallylane API server owns account-scoped `AccountRecord` rows for Work, Inbox, Chat, Automation, Memory, and Artifacts. Each record has an optimistic revision and JSON payload; every write appends an `AccountDataChange` outbox row with a `seq` cursor. Authenticated routes under `/v1/me/account-data` list/create/read/update/delete records; stale `baseRevision` writes return 409, deletes are soft tombstones that remain in the feed and are idempotent on repeat, and account deletion cascades to records and changes. Writes serialize per account through a row lock and recheck the session. SePay connections, normalized ledger transactions, and source evidence use the server-owned seam from [ADR 0025](docs/adr/0025-sepay-user-webhook-ingest.md).
 
-The iOS app fetches these records and transactions through `ServerAPIClient` with the current App access token. `ServerCache` is a durable GRDB **Server cache** storing connections, transactions, account records, and feed cursors; a successful refresh replaces or updates cache rows, a failed refresh persists a stale mark on cached rows, and invalidation clears rows and cursors so the next refresh replays the server change feed. The Server cache is never an offline mode. `AccountDataSyncModel` replays the feed, removes tombstones, and ignores older revisions. AI processing stays on-device where supported.
+The iOS app fetches these records and transactions through `ServerAPIClient` with the current App access token. `ServerCache` is a durable GRDB **Server cache** storing connections, transactions, account records, and feed cursors; a successful refresh replaces or updates cache rows, a failed refresh persists a stale mark on cached rows, and invalidation clears rows and cursors so the next refresh replays the server change feed. The Server cache is never an offline mode. Personal work (Tasks, Projects, Artifacts) is read and written through `ServerPersonalWork`, which holds only an in-memory copy; attached files use `/v1/me/attachments/:id`. `AccountDataSyncModel` replays the feed, removes tombstones, and ignores older revisions. AI processing stays on-device where supported.
 
 Earlier iCloud/Google Drive provider sync and [ADR 0016](docs/adr/0016-opt-in-tallylane-hosted-encrypted-sync.md) client-encrypted hosted sync are deprecated for account data; no end-to-end encryption claim is made for Server account data. Account deletion fences writes immediately, and the existing hosted storage cleanup step remains part of the deletion worker for the historical prototype. Real account-data storage still requires production auth, device/protection, backup/restore, deletion, and legal review before real user data.
 
@@ -188,7 +185,7 @@ Money uses integer minor units and an ISO currency code; VND uses đồng units 
 
 Proposed domain records: transactions, transaction drafts, spending accounts, import sources, categories, recurring items, estimates/forecasts, Automation draft/definition/run, Task/Suggested task, Inbox item, Citation, and feedback. These are responsibility groups, not a confirmed schema. Transaction drafts are distinct from completed transactions and from Automation drafts.
 
-Personal work has a distinct local GRDB database. Metadata, stable document links, and attachment bytes commit together, and the workspace revision prevents a stale scene from overwriting another scene's writes. The financial ledger retains its separate release gate. [ADR 0020](docs/adr/0020-local-personal-work-and-documents.md)
+Personal work and manual transactions are stored on the server and no longer in a database on the device. Manual transactions use `/v1/me/manual-transactions`, paged by id, with a revision on every write. [ADR 0029](docs/adr/0029-require-sign-in-and-network.md)
 
 For forecasts, the calculator returns actual/remaining components and the relationships needed to remove double counting. Provenance can combine multiple inputs; do not force a figure derived from several sources into a single label that loses its supporting evidence.
 

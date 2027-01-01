@@ -1,61 +1,40 @@
-import Network
 import SwiftUI
 import TallylanePrototype
 
 struct SettingsView: View {
   @Environment(PrototypeStore.self) var store
   @Environment(LocalDiagnostics.self) private var diagnostics
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.appLanguage) private var language
   @State var unavailableDeletion = false
   @State private var confirmingHistory = false
   @State private var confirmingPersonalWork = false
   @State private var personalFailure: String?
-  @State private var profile: AppAccountProfile?
-  @State private var offline = false
 
   var body: some View {
     List {
       Section {
         NavigationLink {
-          AppAccountDetails(profile: $profile, offline: $offline)
+          AppAccountDetails()
         } label: {
           settingsRow(
             "settings.account.title", symbol: "person.crop.circle", showsDisclosure: true
           ) {
-            if let profile, !offline {
-              Text(verbatim: profile.displayName).modifier(CompactRowText())
-            } else {
-              Text("settings.account.local").modifier(CompactRowText())
-            }
+            EmptyView()
           }
         }
         .accessibilityIdentifier("settings.account")
-        .disabled(offline)
-        .blur(radius: offline ? 5 : 0)
-        .accessibilityHidden(offline)
-        .overlay {
-          if offline {
-            Label {
-              Text("settings.account.offline")
-            } icon: {
-              PrototypeGlyph(symbol: "wifi.slash")
-                .frame(width: 14, height: 14)
-            }
-            .font(.footnote.weight(.medium))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(PrototypeTheme.raised, in: Capsule())
-            .accessibilityIdentifier("settings.account.offline")
+        .modifier(GroupedRowInsets())
+        NavigationLink {
+          SyncStatusView()
+        } label: {
+          settingsRow(
+            "navigation.sync", symbol: "arrow.trianglehead.clockwise", showsDisclosure: true
+          ) {
+            EmptyView()
           }
         }
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: offline)
-        .modifier(SettingsRowInsets())
-        settingsRow("navigation.sync", symbol: AppDestination.sync.symbol) {
-          Text("settings.sync.server").modifier(CompactRowText())
-        }
         .accessibilityIdentifier("settings.sync")
-        .modifier(SettingsRowInsets())
+        .modifier(GroupedRowInsets())
       }
       Section {
         NavigationLink {
@@ -66,7 +45,7 @@ struct SettingsView: View {
           }
         }
         .accessibilityIdentifier("settings.notifications")
-        .modifier(SettingsRowInsets())
+        .modifier(GroupedRowInsets())
         appearanceMenu
         NavigationLink {
           LanguageSettingsView()
@@ -76,7 +55,7 @@ struct SettingsView: View {
           }
         }
         .accessibilityIdentifier("settings.language")
-        .modifier(SettingsRowInsets())
+        .modifier(GroupedRowInsets())
         NavigationLink {
           InputAccessibilitySettings()
         } label: {
@@ -85,16 +64,7 @@ struct SettingsView: View {
           }
         }
         .accessibilityIdentifier("settings.accessibility")
-        .modifier(SettingsRowInsets())
-        NavigationLink {
-          ShortcutSetupView()
-        } label: {
-          settingsRow("shortcuts.setup.title", symbol: "square.stack", showsDisclosure: true) {
-            EmptyView()
-          }
-        }
-        .accessibilityIdentifier("settings.shortcuts.setup")
-        .modifier(SettingsRowInsets())
+        .modifier(GroupedRowInsets())
         NavigationLink {
           CloudAISettingsView()
         } label: {
@@ -103,7 +73,7 @@ struct SettingsView: View {
           }
         }
         .accessibilityIdentifier("settings.cloud")
-        .modifier(SettingsRowInsets())
+        .modifier(GroupedRowInsets())
         NavigationLink {
           SepaySettingsView()
         } label: {
@@ -112,7 +82,7 @@ struct SettingsView: View {
           }
         }
         .accessibilityIdentifier("settings.sepay")
-        .modifier(SettingsRowInsets())
+        .modifier(GroupedRowInsets())
         NavigationLink {
           ConnectorLibraryView(mode: .connectors, showsClose: false)
         } label: {
@@ -121,7 +91,7 @@ struct SettingsView: View {
           }
         }
         .accessibilityIdentifier("settings.connectors")
-        .modifier(SettingsRowInsets())
+        .modifier(GroupedRowInsets())
       }
       Section {
         NavigationLink {
@@ -132,7 +102,7 @@ struct SettingsView: View {
           }
         }
         .accessibilityIdentifier("settings.privacy.notice")
-        .modifier(SettingsRowInsets())
+        .modifier(GroupedRowInsets())
         Button {
           confirmingHistory = true
         } label: {
@@ -142,7 +112,7 @@ struct SettingsView: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("settings.deletion.history")
-        .modifier(SettingsRowInsets())
+        .modifier(GroupedRowInsets())
         #if DEBUG
           deletionRow("settings.deletion.memory", symbol: "archivebox", id: "memory")
         #endif
@@ -152,18 +122,9 @@ struct SettingsView: View {
           settingsRow("personal.deleteAll", symbol: "doc.on.doc") { EmptyView() }
         }
         .buttonStyle(.plain)
-        .modifier(SettingsRowInsets())
-        NavigationLink {
-          PendingCapturesView()
-        } label: {
-          settingsRow("captures.title", symbol: "tray.and.arrow.down", showsDisclosure: true) {
-            EmptyView()
-          }
-        }
-        .accessibilityIdentifier("settings.captures")
-        .modifier(SettingsRowInsets())
+        .modifier(GroupedRowInsets())
       } header: {
-        CollectionSectionTitle(title: "settings.privacy")
+        Text("settings.privacy")
       }
       Section {
         Toggle(
@@ -176,21 +137,10 @@ struct SettingsView: View {
         Text("diagnostics.local")
       }
     }
-    .listStyle(.insetGrouped)
-    .scrollContentBackground(.hidden)
+    .groupedListStyle()
     .navigationLinkIndicatorVisibility(.hidden)
     .accessibilityIdentifier("settings.content")
-    .modifier(MainPageStyle(title: "navigation.settings"))
-    .task {
-      profile = AppAccountProfileCache.forSettings().load()
-      #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-prototype-account-offline") {
-          offline = true
-          return
-        }
-      #endif
-      await watchAccountConnectivity($offline)
-    }
+    .modifier(MainPageStyle(title: "navigation.settings", opensFromPage: true))
     .confirmationDialog(
       "settings.history.confirm", isPresented: $confirmingHistory, titleVisibility: .visible
     ) {

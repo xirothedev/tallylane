@@ -6,7 +6,7 @@ struct ServerLoadingRow: View {
     HStack(spacing: 8) {
       ProgressView()
       Text("server.loading")
-        .foregroundStyle(.secondary)
+        .foregroundStyle(PrototypeTheme.secondaryText)
     }
   }
 }
@@ -21,7 +21,7 @@ struct ServerErrorBanner: View {
       Image(systemName: "exclamationmark.triangle")
     }
     .font(.footnote)
-    .foregroundStyle(.orange)
+    .foregroundStyle(PrototypeTheme.warning)
   }
 }
 
@@ -31,7 +31,7 @@ struct ServerCachedBanner: View {
   var body: some View {
     Label(title, systemImage: "wifi.slash")
       .font(.footnote)
-      .foregroundStyle(.secondary)
+      .foregroundStyle(PrototypeTheme.secondaryText)
   }
 }
 

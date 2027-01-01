@@ -32,7 +32,7 @@ import XCTest
   func launchApp(scenario: String = "empty") -> XCUIApplication {
     let app = XCUIApplication()
     app.launchArguments = [
-      "-prototype-scenario", scenario, "-personal-work-test-store", UUID().uuidString,
+      "-prototype-scenario", scenario,
       "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
     ]
     app.launch()

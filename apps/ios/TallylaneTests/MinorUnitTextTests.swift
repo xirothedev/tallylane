@@ -17,10 +17,10 @@
         "1,234.56 USD")
       XCTAssertEqual(
         MinorUnitText.string(minorUnits: 400_000, currencyCode: "VND", locale: vietnamese),
-        "400.000 VND")
+        "400.000\u{a0}₫")
       XCTAssertEqual(
         MinorUnitText.string(minorUnits: 400_000, currencyCode: "VND", locale: english),
-        "400,000 VND")
+        "₫400,000")
     }
 
     func testCurrencyFractionDigitsAndBoundaries() {
@@ -29,7 +29,7 @@
       XCTAssertEqual(
         MinorUnitText.string(minorUnits: 5, currencyCode: "USD", locale: english), "0.05 USD")
       XCTAssertEqual(
-        MinorUnitText.string(minorUnits: 0, currencyCode: "VND", locale: english), "0 VND")
+        MinorUnitText.string(minorUnits: 0, currencyCode: "VND", locale: english), "₫0")
       XCTAssertEqual(
         MinorUnitText.string(minorUnits: -123_456, currencyCode: "USD", locale: english),
         "-1,234.56 USD")
@@ -39,6 +39,24 @@
       XCTAssertEqual(
         MinorUnitText.string(minorUnits: .min, currencyCode: "USD", locale: english),
         "-92,233,720,368,547,758.08 USD")
+    }
+
+    func testSignedAmountsShowTheDirectionOfTheMoney() {
+      XCTAssertEqual(
+        MinorUnitText.signed(
+          minorUnits: 400_000, inflow: true, currencyCode: "VND", locale: vietnamese),
+        "+400.000\u{a0}₫")
+      XCTAssertEqual(
+        MinorUnitText.signed(
+          minorUnits: 400_000, inflow: false, currencyCode: "VND", locale: vietnamese),
+        "-400.000\u{a0}₫")
+      XCTAssertEqual(
+        MinorUnitText.signed(
+          minorUnits: 400_000, inflow: nil, currencyCode: "VND", locale: vietnamese),
+        "400.000\u{a0}₫")
+      XCTAssertEqual(
+        MinorUnitText.signed(minorUnits: 0, inflow: true, currencyCode: "VND", locale: vietnamese),
+        "0\u{a0}₫")
     }
   }
 #endif

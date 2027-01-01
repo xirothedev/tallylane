@@ -23,6 +23,7 @@ extension Issue16AcceptanceTests {
     guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("iPad flow") }
     XCUIDevice.shared.orientation = .landscapeLeft
     let app = launch()
+    app.openWork()
     XCTAssertTrue(element("prototype.wideLayout", in: app).waitForExistence(timeout: 10))
     element("work.row.automations.weekly-check", in: app).tap()
     let detail = element("work.detail.weekly-check", in: app)
@@ -48,6 +49,7 @@ extension Issue16AcceptanceTests {
     guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("iPad flow") }
     XCUIDevice.shared.orientation = .landscapeLeft
     let app = launch()
+    app.openWork()
     XCTAssertTrue(element("prototype.wideLayout", in: app).waitForExistence(timeout: 10))
     element("work.row.automations.weekly-check", in: app).tap()
     let detail = element("work.detail.weekly-check", in: app)

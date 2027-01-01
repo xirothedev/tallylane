@@ -5,7 +5,11 @@ extension QAScreenshotTests {
 
   func testCapturePages() {
     let app = launchCaptureApp()
-    XCTAssertTrue(app.buttons["navigation.work"].waitForExistence(timeout: 15))
+    XCTAssertTrue(
+      app.descendants(matching: .any)["overview.content"].waitForExistence(timeout: 15))
+    captureAttachment("overview")
+    app.openWork()
+    XCTAssertTrue(app.descendants(matching: .any)["work.content"].waitForExistence(timeout: 8))
     captureAttachment("work")
     captureWorkAndInbox(app)
     captureAgentAndSearch(app)
@@ -73,12 +77,19 @@ extension QAScreenshotTests {
     XCTAssertTrue(
       app.descendants(matching: .any)["transactions.content"].waitForExistence(timeout: 8))
     captureAttachment("transactions")
-    openSecondary("sync", in: app)
-    XCTAssertTrue(app.descendants(matching: .any)["sync.content"].waitForExistence(timeout: 8))
-    captureAttachment("sync")
     openSecondary("settings", in: app)
     XCTAssertTrue(app.descendants(matching: .any)["settings.content"].waitForExistence(timeout: 8))
     captureAttachment("settings")
+    openSecondary("sync", in: app)
+    XCTAssertTrue(app.descendants(matching: .any)["sync.content"].waitForExistence(timeout: 8))
+    captureAttachment("sync")
+    guard !isPad else { return }
+    app.openDocuments()
+    XCTAssertTrue(app.buttons["document.library.add"].waitForExistence(timeout: 8))
+    captureAttachment("documents")
+    app.buttons["dock.add"].tap()
+    XCTAssertTrue(app.buttons["dock.transaction"].waitForExistence(timeout: 5))
+    captureAttachment("add")
   }
 
   func testSearchOpensMatchingWorkAndTransaction() throws {
@@ -112,7 +123,10 @@ extension QAScreenshotTests {
       app.keyboards.firstMatch.waitForExistence(timeout: 5), "Search should focus on entry")
     XCTAssertTrue(app.descendants(matching: .any)["search.content"].exists)
     if !isPad {
-      XCTAssertEqual(field.frame.midY, app.buttons["dock.add"].frame.midY, accuracy: 12)
+      // Search is a screen of its own: the field stays at the top and the bar makes room.
+      XCTAssertGreaterThanOrEqual(field.frame.minY, app.buttons["search.exit"].frame.maxY)
+      XCTAssertLessThan(field.frame.maxY, app.frame.midY)
+      XCTAssertFalse(app.buttons["dock.add"].exists)
     }
     return field
   }
@@ -201,7 +215,7 @@ extension QAScreenshotTests {
     captureAttachment("ipad-portrait-search")
   }
 
-  func testPhoneTransactionZoomReturnsToSelectedDockPage() throws {
+  func testPhoneTransactionDetailReturnsToSelectedDockPage() throws {
     guard !isPad else { throw XCTSkip("iPhone dock") }
     XCUIDevice.shared.orientation = .portrait
     let app = XCUIApplication()
@@ -225,15 +239,19 @@ extension QAScreenshotTests {
     }
     XCTAssertFalse(app.buttons["source.close"].exists)
     captureAttachment("iphone-transaction-source")
-    let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12))
-    let bottom = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
-    top.press(forDuration: 0.1, thenDragTo: bottom)
+    // The detail is a pushed page: the Back button and the edge swipe both return to the list.
+    app.buttons["BackButton"].firstMatch.tap()
     XCTAssertTrue(detail.waitForNonExistence(timeout: 5))
     XCTAssertTrue(transactions.isSelected)
     XCTAssertTrue(row.isHittable)
     row.tap()
     XCTAssertTrue(detail.waitForExistence(timeout: 5))
-    app.dismissTopSheet()
+    app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+      .press(
+        forDuration: 0.05,
+        thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
+    XCTAssertTrue(detail.waitForNonExistence(timeout: 5))
+    XCTAssertTrue(transactions.isSelected)
     XCTAssertTrue(row.isHittable)
   }
 }

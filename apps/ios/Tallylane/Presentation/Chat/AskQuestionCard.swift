@@ -99,7 +99,7 @@ struct AskQuestionCard: View {
         #endif
         Button("chat.send", systemImage: "arrow.up") { submit() }
           .labelStyle(.iconOnly)
-          .buttonStyle(.borderedProminent)
+          .primaryActionStyle()
           .frame(minWidth: 44, minHeight: 44)
           .disabled(hasMarkedText || flow.submit() == nil)
           .accessibilityIdentifier("chat.questions.send")

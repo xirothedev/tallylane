@@ -44,6 +44,12 @@ export class AccountDataController {
   @Get(API_ROUTES.accountData)
   @Header("Cache-Control", "no-store")
   @ApiQuery({ name: "kind", required: false, schema: { type: "string" } })
+  @ApiQuery({ name: "cursor", required: false, schema: { type: "string", format: "uuid" } })
+  @ApiQuery({
+    name: "limit",
+    required: false,
+    schema: { type: "integer", minimum: 1, maximum: 100 },
+  })
   @ApiResult(200, "Active account-scoped records", accountDataRecordListSchema, true)
   @ApiFailures(400, 401, 429, 500, 503)
   list(
@@ -76,7 +82,7 @@ export class AccountDataController {
   @Header("Cache-Control", "no-store")
   @ApiRequestBody(accountDataCreateSchema)
   @ApiResult(201, "Account record created", accountDataRecordSchema, true)
-  @ApiFailures(400, 401, 413, 415, 429, 500, 503)
+  @ApiFailures(400, 401, 403, 413, 415, 429, 500, 503)
   create(
     @CurrentSession() session: SessionPrincipal,
     @Body({ schema: accountDataCreateSchema }) input: AccountDataCreate,
@@ -103,7 +109,7 @@ export class AccountDataController {
   @ApiParam({ name: "id", schema: { type: "string", format: "uuid" } })
   @ApiRequestBody(accountDataUpdateSchema)
   @ApiResult(200, "Account record updated", accountDataRecordSchema, true)
-  @ApiFailures(400, 401, 404, 409, 413, 415, 429, 500, 503)
+  @ApiFailures(400, 401, 403, 404, 409, 413, 415, 429, 500, 503)
   update(
     @CurrentSession() session: SessionPrincipal,
     @Param({ schema: accountDataRecordRouteSchema }) record: AccountDataRecordRoute,

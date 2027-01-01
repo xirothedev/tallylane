@@ -202,7 +202,10 @@ export function sepayDedupKey(tx: TransactionIdentity): {
 export type DuplicateDecision =
   | { kind: "duplicate"; reason: "provider_transaction_id" | "bank_reference" }
   | { kind: "possible"; reason: "amount_time_account" | "bank_reference_context" }
-  | { kind: "distinct"; reason: "reference_conflict" | "insufficient_evidence" };
+  | {
+      kind: "distinct";
+      reason: "direction_conflict" | "reference_conflict" | "insufficient_evidence";
+    };
 export type DuplicateReason = DuplicateDecision["reason"];
 export type PossibleDuplicateReason = Extract<DuplicateDecision, { kind: "possible" }>["reason"];
 
@@ -239,6 +242,15 @@ export function sepayDuplicateDecision(
 
   const incomingIdentity = normalizedIdentity(incoming);
   const existingIdentity = normalizedIdentity(existing);
+  // Money in and money out are never one bank entry. Both legs of an own-account transfer can
+  // carry the same reference.
+  if (
+    incomingIdentity.direction &&
+    existingIdentity.direction &&
+    incomingIdentity.direction !== existingIdentity.direction
+  ) {
+    return { kind: "distinct", reason: "direction_conflict" };
+  }
   const sameDirection =
     !!incomingIdentity.direction && incomingIdentity.direction === existingIdentity.direction;
   const sameAmount =

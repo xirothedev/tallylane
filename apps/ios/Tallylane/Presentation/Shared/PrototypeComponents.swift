@@ -11,9 +11,28 @@ enum PrototypeTheme {
   static let secondaryText = Color("SecondaryText")
   static let separator = Color("Separator")
   static let accent = Color.accentColor
+  /// Text on an accent fill: white on the light theme's blue, black on the dark theme's pale blue.
+  static let onAccent = Color(uiColor: .systemBackground)
   static let success = Color("BrandMint")
+  /// Text that needs attention; unlike the system orange it stays readable at small sizes.
+  static let warning = Color("Warning")
   static let sidebarIcon = Color("AccentColor")
   static let sidebarSelection = Color("SidebarSelection")
+}
+
+/// The filled button of a screen's main action.
+private struct PrimaryActionStyle: ViewModifier {
+  @Environment(\.isEnabled) private var isEnabled
+
+  func body(content: Content) -> some View {
+    content
+      .buttonStyle(.borderedProminent)
+      .foregroundStyle(isEnabled ? PrototypeTheme.onAccent : PrototypeTheme.secondaryText)
+  }
+}
+
+extension View {
+  func primaryActionStyle() -> some View { modifier(PrimaryActionStyle()) }
 }
 
 private struct PrototypeWideKey: EnvironmentKey {
@@ -43,8 +62,10 @@ struct FeedbackBanner: View {
           .padding(.horizontal, 16)
           .padding(.vertical, 12)
           .frame(maxWidth: .infinity, alignment: .leading)
-          .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
-          .overlay(RoundedRectangle(cornerRadius: 14).stroke(PrototypeTheme.separator))
+          .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Metrics.radiusCard))
+          .overlay(
+            RoundedRectangle(cornerRadius: Metrics.radiusCard).stroke(PrototypeTheme.separator)
+          )
           .padding(.horizontal, 16)
           .padding(.top, 8)
           .accessibilityIdentifier("prototype.feedback")
@@ -161,50 +182,36 @@ struct StatusBadge: View {
 struct CompactRow<Content: View>: View {
   let symbol: String
   let symbolColor: Color
-  var taskBadge: PrototypeTaskBadge?
   var showsDisclosure = false
-  @ScaledMetric(relativeTo: .body) private var symbolSize: CGFloat = 32
-  @ScaledMetric(relativeTo: .body) private var glyphSize: CGFloat = 17
+  @ScaledMetric(relativeTo: .body) private var symbolSize = Metrics.tile
+  @ScaledMetric(relativeTo: .body) private var glyphSize = Metrics.tileGlyph
   @ViewBuilder var content: Content
 
   var body: some View {
-    HStack(spacing: 12) {
+    HStack(spacing: Metrics.gapRow) {
       leadingMark
       content.frame(maxWidth: .infinity, alignment: .leading)
       if showsDisclosure {
         PrototypeDisclosureIndicator()
       }
     }
-    .frame(minHeight: 52)
-    .padding(.vertical, 6)
+    .frame(minHeight: Metrics.rowMin)
+    .padding(.vertical, Metrics.rowPadding)
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
   }
 
   private var leadingMark: some View {
-    let side = min(symbolSize, 44)
+    let side = min(symbolSize, Metrics.tileMax)
     let glyph = min(glyphSize, side * 0.56)
     return PrototypeGlyph(symbol: symbol, weight: .bold)
       .frame(width: glyph, height: glyph)
       .foregroundStyle(symbolColor)
       .frame(width: side, height: side)
-      .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+      .background(PrototypeTheme.raised, in: RoundedRectangle(cornerRadius: Metrics.radiusTile))
       .overlay {
-        RoundedRectangle(cornerRadius: 9, style: .continuous)
+        RoundedRectangle(cornerRadius: Metrics.radiusTile)
           .strokeBorder(PrototypeTheme.separator, lineWidth: 1)
-      }
-      .overlay(alignment: .bottomTrailing) {
-        if let taskBadge {
-          PrototypeGlyph(
-            symbol: taskBadge.symbol,
-            weight: taskBadge == .completed ? .fill : .bold
-          )
-          .frame(width: 10, height: 10)
-          .foregroundStyle(PrototypeTheme.accent)
-          .padding(2)
-          .background(PrototypeTheme.surface, in: Circle())
-          .offset(x: 1, y: 1)
-        }
       }
       .accessibilityHidden(true)
   }
@@ -213,28 +220,35 @@ struct CompactRow<Content: View>: View {
 struct CompactRowText: ViewModifier {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   var lines = 1
+  /// Nil shows the whole text at accessibility sizes.
+  var accessibilityLines: Int?
 
   func body(content: Content) -> some View {
-    content.lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : lines)
+    content.lineLimit(dynamicTypeSize.isAccessibilitySize ? accessibilityLines : lines)
       .truncationMode(.tail)
   }
 }
 
 struct CollectionRowStyle: ViewModifier {
   var selected = false
+  @ScaledMetric(relativeTo: .body) private var symbolSize = Metrics.tile
 
   func body(content: Content) -> some View {
+    // Start the separator under the text, however large the tile has grown.
+    let textStart = min(symbolSize, Metrics.tileMax) + Metrics.gapRow
     content
-      .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 16))
+      .listRowInsets(
+        EdgeInsets(top: 0, leading: Metrics.margin, bottom: 0, trailing: Metrics.margin)
+      )
       .listRowSeparator(.visible)
       .listRowSeparatorTint(PrototypeTheme.separator)
       .alignmentGuide(.listRowSeparatorLeading) { dimensions in
-        dimensions[.leading] + 44
+        dimensions[.leading] + textStart
       }
       .listRowBackground(
         Color.clear.overlay {
           if selected {
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: Metrics.radiusTile)
               .fill(PrototypeTheme.accent.opacity(0.12))
               .padding(.horizontal, 8)
           }
@@ -268,14 +282,14 @@ struct WorkRow: View {
         ? PrototypeTheme.accent : PrototypeTheme.secondaryText,
       showsDisclosure: showsDisclosure
     ) {
-      VStack(alignment: .leading, spacing: 3) {
+      VStack(alignment: .leading, spacing: Metrics.gapTight) {
         WorkItemTitle(item: item)
           .font(.subheadline.weight(.semibold))
           .foregroundStyle(.primary)
           .modifier(CompactRowText())
         if !summaryText.isEmpty {
           Text(verbatim: summaryText)
-            .font(.caption)
+            .font(.footnote)
             .foregroundStyle(PrototypeTheme.secondaryText)
             .modifier(CompactRowText())
         }
