@@ -22,16 +22,16 @@
     "dev": "turbo run dev",
     "lint": "turbo run lint",
     "check": "turbo run typecheck",
-    "fmt": "prettier --write \"apps/api/**/*.{ts,json}\" \"apps/web/**/*.{ts,tsx,mjs,json,css,md}\" \"packages/contracts/**/*.{ts,json}\"",
-    "fmt:check": "prettier --check \"apps/api/**/*.{ts,json}\" \"apps/web/**/*.{ts,tsx,mjs,json,css,md}\" \"packages/contracts/**/*.{ts,json}\"",
+    "fmt": "oxfmt \"apps/api/**/*.{ts,json}\" \"apps/web/**/*.{ts,tsx,mjs,json,css,md}\" \"packages/contracts/**/*.{ts,json}\"",
+    "fmt:check": "oxfmt --check \"apps/api/**/*.{ts,json}\" \"apps/web/**/*.{ts,tsx,mjs,json,css,md}\" \"packages/contracts/**/*.{ts,json}\"",
     "test": "turbo run test",
     "ios:build": "turbo run build:ios"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.17.0",
+    "oxfmt": "^0.85.0",
     "oxlint": "^1.98.0",
-    "prettier": "^3.10.3",
     "prisma": "^8.0.1",
     "turbo": "^2.11.17",
     "typescript-eslint": "^8.76.0"
