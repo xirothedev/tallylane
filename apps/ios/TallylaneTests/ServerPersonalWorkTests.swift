@@ -80,7 +80,7 @@
       }
     }
 
-    func testAutomationsAndTheirApprovalAreReadBackFromTheServer() async throws {
+    func testAutomationsAreReadBackFromTheServer() async throws {
       let server = FakeAccountServer()
       let store = makeStore(server)
       await store.loadPersonalWork()
@@ -103,6 +103,25 @@
       let third = makeStore(server)
       await third.loadPersonalWork()
       XCTAssertNil(third.item(id))
+    }
+
+    /// The app empties the workspace when a server is configured, so no sample reaches an account.
+    func testConnectedWorkspaceStoresOnlyWhatTheUserCreated() async throws {
+      let server = FakeAccountServer()
+      let store = makeStore(server)
+      store.load(.empty)
+      await store.loadPersonalWork()
+      XCTAssertTrue(store.work.isEmpty)
+      let id = try XCTUnwrap(
+        store.appendAutomationDraft(title: "Weekly look", instructions: "Summarize the week"))
+      await store.flushPersonalWork()
+
+      let other = makeStore(server)
+      other.load(.empty)
+      await other.loadPersonalWork()
+
+      XCTAssertEqual(other.work.map(\.id), [id])
+      XCTAssertEqual(server.records.count, 1)
     }
 
     func testRejectedAutomationWriteRestoresTheSample() async throws {
