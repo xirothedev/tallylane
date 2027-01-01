@@ -11,6 +11,7 @@
     "lint": "eslint .",
     "eval:automation": "bun eval/run-automation.ts",
     "seed:dev": "bun scripts/seed-dev.ts",
+    "dev:admin": "bun scripts/dev-admin.ts",
     "typecheck": "tsc --noEmit",
     "test": "bun --bun vitest run",
     "db:emit": "bunx --bun prisma contract emit",

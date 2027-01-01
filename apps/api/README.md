@@ -50,6 +50,18 @@ SIMCTL_CHILD_TALLYLANE_SERVER_TEST_ACCESS_TOKEN="$(cat "<token file>")" \
 
 The app loads transactions and sync record counts from the server. Work and Inbox still use built-in sample data.
 
+## Try admin sign-in locally
+
+Real Google sign-in on this machine, without synthetic secrets. Apply the migrations to a disposable local database, then from `apps/api`:
+
+```sh
+export DATABASE_URL='postgresql://<user>:<password>@127.0.0.1:55432/tallylane_dev'
+bun run db:migrate
+ADMIN_EMAILS='<your Gmail or Workspace address>' bun run dev:admin
+```
+
+Open `http://localhost:3000/v1/admin/auth/google`. The App's web client in the Tallylane Dev Google Cloud project lists `http://localhost:3000` as an authorized JavaScript origin. The sign-in challenge lasts five minutes; reload the page after that. Do not paste the issued token into issues, logs or commits.
+
 ## Client addresses and trusted proxies
 
 Rate limits count requests per client address. By default that is the address of the socket, and `X-Forwarded-For` is ignored. Behind a reverse proxy, every client then shares the proxy's address and its limit. Set `TRUSTED_PROXIES` to the proxy's own addresses, comma-separated:
