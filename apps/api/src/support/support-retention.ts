@@ -46,7 +46,7 @@ export class SupportRetention implements OnApplicationBootstrap, BeforeApplicati
       !(
         this.config.SYNTHETIC_PROOF_SECRET ||
         this.config.SYNTHETIC_STAFF_PROOF_SECRET ||
-        this.config.STAFF_GOOGLE_CLIENT_ID
+        this.config.ADMIN_EMAILS.length > 0
       )
     )
       return;

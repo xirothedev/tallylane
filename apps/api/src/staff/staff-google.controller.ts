@@ -1,193 +1,106 @@
-import { Controller, Get, Header, Inject, Req, Res } from "@nestjs/common";
-import type { NodeRequest, NodeResponse } from "@nestjs/platform-node";
-import { ApiQuery, ApiTags } from "@nestjs/swagger";
-import {
-  API_ROUTES,
-  opaqueTokenSchema,
-  staffGoogleCallbackQuerySchema,
-  staffSessionSchema,
-} from "@tallylane/contracts";
-import { createRemoteJWKSet, jwtVerify } from "jose";
-import { createHash } from "node:crypto";
-import passport from "passport";
-import { Strategy as GoogleStrategy, type Profile } from "passport-google-oauth20";
-import { z } from "zod";
-import {
-  API_CLOCK,
-  API_CONFIGURATION,
-  type ApiClock,
-  type ApiConfiguration,
-} from "../configuration.js";
-import { Database } from "../database.js";
+import { Controller, Get, Inject, Res } from "@nestjs/common";
+import type { NodeResponse } from "@nestjs/platform-node";
+import { ApiResponse, ApiTags } from "@nestjs/swagger";
+import { API_ROUTES } from "@tallylane/contracts";
+import { API_CONFIGURATION, type ApiConfiguration } from "../configuration.js";
 import { ApiError } from "../http/api-error.filter.js";
-import { ApiFailures, ApiResult } from "../http/openapi-response.js";
+import { ApiFailures } from "../http/openapi-response.js";
 import { Anonymous } from "../identity/access.guard.js";
-import { credentialHash, newCredential } from "../identity/credentials.js";
-import { StaffSessions } from "./staff-sessions.js";
+import { newCredential } from "../identity/credentials.js";
 
-const cookieName = "tallylane_staff_oauth";
-class GoogleCodeStrategy extends GoogleStrategy {
-  override tokenParams(options: { verifier?: string }) {
-    return { code_verifier: options.verifier };
-  }
-}
+const google = "https://accounts.google.com/gsi/";
 
 @Controller()
 @ApiTags("Staff")
 export class StaffGoogleController {
-  private readonly auth = new passport.Authenticator();
-  private readonly keys: ReturnType<typeof createRemoteJWKSet>;
-
-  constructor(
-    private readonly database: Database,
-    private readonly sessions: StaffSessions,
-    @Inject(API_CONFIGURATION) private readonly config: ApiConfiguration,
-    @Inject(API_CLOCK) private readonly clock: ApiClock,
-  ) {
-    const {
-      STAFF_GOOGLE_CLIENT_ID: clientID,
-      STAFF_GOOGLE_CLIENT_SECRET: clientSecret,
-      STAFF_GOOGLE_CALLBACK_URL: callbackURL,
-    } = config;
-    const testOrigin = config.STAFF_GOOGLE_TEST_ORIGIN;
-    this.keys = createRemoteJWKSet(
-      new URL(
-        testOrigin ? new URL("/keys", testOrigin) : "https://www.googleapis.com/oauth2/v3/certs",
-      ),
-      { timeoutDuration: 2_000 },
-    );
-    if (!clientID || !clientSecret || !callbackURL) return;
-    this.auth.use(
-      new GoogleCodeStrategy(
-        {
-          clientID,
-          clientSecret,
-          callbackURL,
-          skipUserProfile: true,
-          ...(testOrigin && { tokenURL: new URL("/token", testOrigin).href }),
-        },
-        (
-          _access: string,
-          _refresh: string,
-          parameters: { id_token?: unknown },
-          _profile: Profile,
-          done: (error: unknown, user?: object) => void,
-        ) => done(null, parameters),
-      ),
-    );
-  }
+  constructor(@Inject(API_CONFIGURATION) private readonly config: ApiConfiguration) {}
 
   @Anonymous()
   @Get(API_ROUTES.staffGoogleStart)
-  @ApiResult(302, "Redirect to Google with a browser-bound staff challenge", undefined, true)
+  @ApiResponse({
+    status: 200,
+    description: "Staff sign-in page using the App's Google client",
+    content: { "text/html": { schema: { type: "string" } } },
+    headers: { "Cache-Control": { schema: { type: "string", enum: ["no-store"] } } },
+  })
   @ApiFailures(429, 503)
-  async start(@Res() response: NodeResponse) {
-    const { clientId, callback } = this.settings();
-    const verifier = newCredential();
-    const challenge = await this.database.orm.public.StaffChallenge.create({
-      nonce: await credentialHash(verifier),
-      expiresAt: new Date(this.clock().getTime() + 300_000),
-    });
-    const redirect = new URL("https://accounts.google.com/o/oauth2/v2/auth");
-    redirect.search = new URLSearchParams({
-      client_id: clientId,
-      redirect_uri: callback.href,
-      response_type: "code",
-      scope: "openid",
-      state: challenge.id,
-      nonce: challenge.id,
-      code_challenge_method: "S256",
-      code_challenge: createHash("sha256").update(verifier).digest("base64url"),
-      prompt: "select_account",
-    }).toString();
-    this.setHeaders(response, callback, verifier, 300);
-    response.redirect(302, redirect.href);
-  }
-
-  @Anonymous()
-  @Get(API_ROUTES.staffGoogleCallback)
-  @Header("Cache-Control", "no-store")
-  @ApiQuery({ name: "state", required: true, description: "One-use OAuth browser state" })
-  @ApiQuery({ name: "code", required: true, description: "Authorization code supplied by Google" })
-  @ApiResult(200, "Revocable staff session issued to a granted identity", staffSessionSchema, true)
-  @ApiFailures(401, 429, 503)
-  async finish(@Req() request: NodeRequest, @Res({ passthrough: true }) response: NodeResponse) {
-    const { clientId, callback } = this.settings();
-    this.setHeaders(response, callback, "", 0);
-    const query = staffGoogleCallbackQuerySchema.safeParse(request.query);
-    const cookies = request.headers.cookie?.split(";").map((part) => part.trim()) ?? [];
-    const matches = cookies.filter((part) => part.startsWith(`${cookieName}=`));
-    const verifier = opaqueTokenSchema.safeParse(
-      matches.length === 1 && matches[0].slice(cookieName.length + 1),
-    );
-    if (!query.success || !verifier.success) throw new ApiError("UNAUTHORIZED");
-
-    const now = this.clock();
-    const claim = await this.database.orm.public.StaffChallenge.where({
-      id: query.data.state,
-      nonce: await credentialHash(verifier.data),
-      consumedAt: null,
-    })
-      .where((c) => c.expiresAt.gt(now))
-      .updateAndCount({ consumedAt: now });
-    if (claim !== 1) throw new ApiError("UNAUTHORIZED");
-    const passportRequest = Object.assign(Object.create(null), { query: query.data });
-    const token = await new Promise<string>((resolve, reject) => {
-      const options = { session: false, verifier: verifier.data };
-      const authenticate = this.auth.authenticate(
-        "google",
-        options,
-        (error: unknown, result: unknown) => {
-          const parsed = z.object({ id_token: z.string().min(1).max(12_000) }).safeParse(result);
-          if (error || !parsed.success) reject(new ApiError("UNAUTHORIZED"));
-          else resolve(parsed.data.id_token);
-        },
-      );
-      authenticate(
-        passportRequest as Parameters<typeof authenticate>[0],
-        response as unknown as Parameters<typeof authenticate>[1],
-        () => reject(new ApiError("UNAUTHORIZED")),
-      );
-    });
-    let subject: string;
-    try {
-      const { payload } = await jwtVerify(token, this.keys, {
-        algorithms: ["RS256"],
-        issuer: ["https://accounts.google.com", "accounts.google.com"],
-        audience: clientId,
-        requiredClaims: ["iat", "exp", "sub", "nonce"],
-        maxTokenAge: "5m",
-        currentDate: this.clock(),
-      });
-      if (
-        !payload.sub ||
-        payload.sub.length > 255 ||
-        payload.nonce !== query.data.state ||
-        payload.aud !== clientId ||
-        (payload.azp !== undefined && payload.azp !== clientId)
-      ) {
-        throw new ApiError("UNAUTHORIZED");
-      }
-      subject = payload.sub;
-    } catch {
-      throw new ApiError("UNAUTHORIZED");
-    }
-    return this.sessions.issue(`google:${await credentialHash(subject)}`);
-  }
-
-  private settings() {
-    const { STAFF_GOOGLE_CLIENT_ID: clientId, STAFF_GOOGLE_CALLBACK_URL: callback } = this.config;
-    if (!clientId || !callback) throw new ApiError("UNAVAILABLE");
-    return { clientId, callback: new URL(callback) };
-  }
-
-  private setHeaders(response: NodeResponse, callback: URL, value: string, maxAge: number) {
-    const secure = callback.protocol === "https:" ? "; Secure" : "";
+  page(@Res() response: NodeResponse) {
+    const clientId = this.config.GOOGLE_CLIENT_ID;
+    if (!clientId || !this.config.ADMIN_EMAILS.length) throw new ApiError("UNAVAILABLE");
+    const nonce = newCredential();
+    response.setHeader("Content-Type", "text/html; charset=utf-8");
     response.setHeader("Cache-Control", "no-store");
-    response.setHeader("Referrer-Policy", "no-referrer");
+    // Google checks the page origin, so the referrer cannot be removed entirely.
+    response.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    response.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
     response.setHeader(
-      "Set-Cookie",
-      `${cookieName}=${value}; Path=${API_ROUTES.staffGoogleCallback}; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`,
+      "Content-Security-Policy",
+      [
+        "default-src 'none'",
+        `script-src 'nonce-${nonce}' ${google}client`,
+        `style-src 'unsafe-inline' ${google}style`,
+        `frame-src ${google}`,
+        `connect-src 'self' ${google}`,
+        "base-uri 'none'",
+        "form-action 'none'",
+        "frame-ancestors 'none'",
+      ].join("; "),
     );
+    response.end(signInPage(clientId, nonce));
   }
+}
+
+function signInPage(clientId: string, nonce: string) {
+  return `<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tallylane · Đăng nhập quản trị</title>
+<h1>Đăng nhập quản trị Tallylane</h1>
+<div id="button"></div>
+<p id="status" role="status">Đang chuẩn bị…</p>
+<textarea id="token" aria-label="Mã phiên quản trị" rows="3" cols="60" readonly hidden></textarea>
+<script src="${google}client" nonce="${nonce}"></script>
+<script nonce="${nonce}">
+const show = (text) => (document.getElementById("status").textContent = text);
+const prefix = location.pathname.split(${JSON.stringify(API_ROUTES.staffGoogleStart)})[0];
+async function post(path, body) {
+  const response = await fetch(prefix + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error(String(response.status));
+  return response.json();
+}
+addEventListener("load", async () => {
+  try {
+    const challenge = await post(${JSON.stringify(API_ROUTES.staffChallenge)}, {});
+    google.accounts.id.initialize({
+      client_id: ${JSON.stringify(clientId)},
+      nonce: challenge.nonce,
+      callback: async ({ credential }) => {
+        try {
+          const session = await post(${JSON.stringify(API_ROUTES.staffExchange)}, {
+            challengeId: challenge.challengeId,
+            proof: credential,
+          });
+          const token = document.getElementById("token");
+          token.value = session.accessToken;
+          token.hidden = false;
+          show("Đã đăng nhập. Mã phiên dùng được trong 15 phút.");
+        } catch {
+          show("Tài khoản này không có quyền quản trị, hoặc phiên đã hết hạn. Tải lại trang để thử lại.");
+        }
+      },
+    });
+    google.accounts.id.renderButton(document.getElementById("button"), { theme: "outline" });
+    show("");
+  } catch {
+    show("Không mở được đăng nhập. Tải lại trang để thử lại.");
+  }
+});
+</script>
+</html>
+`;
 }

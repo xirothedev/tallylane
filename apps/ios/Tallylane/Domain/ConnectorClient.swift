@@ -83,10 +83,8 @@ nonisolated struct ConnectorClient: Sendable {
   private func send<T: Decodable>(_ path: String, method: String, body: ConnectorConsent?)
     async throws -> T
   {
-    guard let url = URL(string: path, relativeTo: baseURL) else {
-      throw ConnectorClientError.invalid
-    }
-    var request = URLRequest(url: url)
+    // Appending keeps a path prefix in the base address, such as `/api` behind the web domain.
+    var request = URLRequest(url: baseURL.appending(path: path))
     request.httpMethod = method
     request.setValue("application/json", forHTTPHeaderField: "Accept")
     do {

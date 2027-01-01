@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createApi } from "../src/bootstrap.js";
 import { readConfiguration } from "../src/configuration.js";
+import { sepayWebhookUrl } from "../src/sepay/sepay-connections.service.js";
 import { ConnectorLinks } from "../src/connectors/connector-links.js";
 import { ServingState } from "../src/http/serving-state.js";
 import { apiErrorSchema } from "@tallylane/contracts";
@@ -283,6 +284,13 @@ it("validates API_PUBLIC_URL as an origin for webhook delivery", () => {
       API_PUBLIC_URL: "https://api.tallylane.test",
     }),
   ).not.toThrow();
+  expect(() =>
+    readConfiguration({
+      API_ENV: "test",
+      DATABASE_URL,
+      API_PUBLIC_URL: "https://web.tallylane.test/api",
+    }),
+  ).not.toThrow();
   for (const invalid of [
     "http://example.com",
     "https://user:pass@example.com",
@@ -292,7 +300,7 @@ it("validates API_PUBLIC_URL as an origin for webhook delivery", () => {
   ]) {
     expect(() =>
       readConfiguration({ API_ENV: "test", DATABASE_URL, API_PUBLIC_URL: invalid }),
-    ).toThrow("API_PUBLIC_URL must be an HTTPS origin, or loopback HTTP locally");
+    ).toThrow("API_PUBLIC_URL must be an HTTPS origin, optionally under /api");
   }
 });
 
@@ -300,9 +308,6 @@ it("validates API_PUBLIC_URL as an origin for webhook delivery", () => {
 const googleSignIn = {
   GOOGLE_CLIENT_ID: "app-audience.apps.googleusercontent.com",
   GOOGLE_IOS_CLIENT_ID: "ios-presenter.apps.googleusercontent.com",
-  STAFF_GOOGLE_CLIENT_ID: "staff.apps.googleusercontent.com",
-  STAFF_GOOGLE_CLIENT_SECRET: "synthetic-staff-secret",
-  STAFF_GOOGLE_CALLBACK_URL: "https://api.tallylane.test/v1/admin/auth/google/callback",
 };
 
 it("requires API_PUBLIC_URL outside local environments", () => {
@@ -327,6 +332,37 @@ it.each(Object.keys(googleSignIn))("does not start a production API without %s",
       [name]: undefined,
     }),
   ).toThrow();
+});
+
+it("keeps the public address path prefix in a SePay webhook URL", () => {
+  expect(sepayWebhookUrl("https://web.tallylane.test/api/", "token")).toBe(
+    "https://web.tallylane.test/api/v1/webhooks/sepay/token",
+  );
+  expect(sepayWebhookUrl("http://127.0.0.1:3000", "token")).toBe(
+    "http://127.0.0.1:3000/v1/webhooks/sepay/token",
+  );
+});
+
+it("accepts only email addresses in ADMIN_EMAILS, and only with Google sign-in", () => {
+  const local = { API_ENV: "test", DATABASE_URL, ...googleSignIn };
+  expect(readConfiguration(local).ADMIN_EMAILS).toEqual([]);
+  expect(readConfiguration({ ...local, ADMIN_EMAILS: "A@b.co, c@d.co," }).ADMIN_EMAILS).toEqual([
+    "a@b.co",
+    "c@d.co",
+  ]);
+  expect(() => readConfiguration({ ...local, ADMIN_EMAILS: "not-an-address" })).toThrow(
+    "ADMIN_EMAILS",
+  );
+  expect(() =>
+    readConfiguration({
+      ...local,
+      ADMIN_EMAILS: "a@b.co",
+      SYNTHETIC_STAFF_PROOF_SECRET: "synthetic-staff-proof-secret-only-for-tests",
+    }),
+  ).toThrow("Admin and synthetic staff sign-in require separate environments");
+  expect(() =>
+    readConfiguration({ API_ENV: "test", DATABASE_URL, ADMIN_EMAILS: "a@b.co" }),
+  ).toThrow("Admin sign-in requires the Google sign-in client");
 });
 
 it("protects Swagger UI, assets, and both raw document formats", async () => {
