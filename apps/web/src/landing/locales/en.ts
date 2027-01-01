@@ -171,7 +171,7 @@ export const en: Dictionary = {
       {
         question: "How do I get my data into Tallylane?",
         answer:
-          "You can type it in, share a screenshot or receipt photo, import CSV, or use a configured Shortcut. Anything not recognized stays blank for you to complete.",
+          "You can type it in, share a screenshot or receipt photo, or receive bank transactions through your own SePay account. Anything not recognized stays blank for you to complete.",
       },
     ],
   },
@@ -196,23 +196,44 @@ export const en: Dictionary = {
   backToTop: "Back to top",
   privacy: {
     title: "Data and privacy",
-    scope: "This notice applies to the internal preview build of the Tallylane app.",
+    scope:
+      "Tallylane is in pre-release. This page describes how the current version of the app and website handle data. Updated 1 January 2027.",
     sections: [
       {
+        title: "Signing in with Google",
+        body: "The app requires sign-in. Google sends the server an identity token, which may include your name and email address. For user accounts, Tallylane stores only your Google account identifier, not your name, email or picture. By default, a sign-in session expires after 30 days.",
+      },
+      {
+        title: "Data stored on the server",
+        body: "Tasks, projects, documents, and the files and images attached to documents are stored on the Tallylane server. So are the transactions you enter, including amount, category, note, account, source and edit history. When you use an image to enter a transaction, it is read on your device; the server receives only a hash of the image and the fields you accept.",
+      },
+      {
+        title: "Bank transactions through SePay",
+        body: "If you set up SePay to send transaction notifications, the server stores each notification in full along with its normalized details: bank, account number, amounts, balance, transfer description, reference and time. Tallylane does not ask for bank passwords or one-time codes.",
+      },
+      {
         title: "Data on your device",
-        body: "Tallylane keeps work, projects, documents, and preferences on the device. When you save a document with attachments, the app keeps a copy so you can open it again. Agent content stays within the session.",
+        body: "The app keeps your session tokens in the Keychain, a cached copy of server data and your preferences. Signing out clears the session and the cached copy, but keeps preferences.",
       },
       {
-        title: "Drafting Automations",
-        body: "Apple's on-device model may process what you submit to draft an Automation when the device and language support it. This build uses sample data for transactions and forecasts.",
+        title: "AI models",
+        body: "When the device and language support it, Apple's on-device model processes what you enter to draft Automations and assist chat. The app has a Cloud AI option that is off by default. If you turn it on and the server offers it, the text you review is sent to the Tallylane API and the AI model provider named in the app. The release server does not currently offer it. Agent chat and Automations are kept only for the current session.",
       },
       {
-        title: "Optional diagnostics",
-        body: "When you enable diagnostics, Tallylane counts a few technical events during the session. The app keeps the counts on the device and clears them when you turn the option off or close the app.",
+        title: "Connected services",
+        body: "If connections are enabled and you agree, Tallylane asks for read-only access to Google Drive or Google Calendar and stores the access token, encrypted, on the server. The current version does not yet read your files or calendar. You can remove access from your Google account.",
+      },
+      {
+        title: "Where data is processed and how it is protected",
+        body: "The API server runs on Vercel in Singapore, and the website also runs on Vercel. Infrastructure providers may log requests, and IP addresses are used to limit request rates. Apart from connection tokens, data has no application-level encryption and is not end-to-end encrypted, so Tallylane's operator can access it. The website uses no Tallylane analytics or cookies.",
       },
       {
         title: "Deleting data",
-        body: "In Settings, under Privacy, you can delete personal work and documents, the main Agent history, and saved Shortcut data. These actions cover the app's data on the device. Original files and existing backups are managed where you keep them.",
+        body: "You can delete tasks, documents, attachments and transactions you entered. Deleting work and documents in Settings deletes them from the server too; a deletion marker without content remains. If removing an attachment fails, the file may stay on the server. You can delete your account in the app under Settings, Account, after signing in with Google again. That deletes the data stored for it, including bank transactions received from SePay. Records of the deletion itself, including hashed identifiers, and staff access logs remain, and copies may exist in backups. Single SePay transactions cannot be deleted, and your data is not deleted automatically after a period.",
+      },
+      {
+        title: "Contact",
+        body: "There is no official privacy contact yet. One will be added before release.",
       },
     ],
     home: "Back to Tallylane",

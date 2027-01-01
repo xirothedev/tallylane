@@ -62,6 +62,13 @@ test("llms.txt lists every localized route from the route table", () => {
   }
 });
 
+test("llms.txt does not contradict the privacy notice", () => {
+  const text = buildLlmsText();
+
+  expect(text).toContain("stored on the Tallylane server");
+  expect(text).not.toMatch(/stored on the device|Shortcuts/);
+});
+
 test("both locales keep the same landing copy shape", () => {
   const vi = getDictionary("vi");
   const en = getDictionary("en");
@@ -73,4 +80,5 @@ test("both locales keep the same landing copy shape", () => {
   expect(en.process.steps).toHaveLength(vi.process.steps.length);
   expect(Object.keys(en.forecast.expenses)).toEqual(Object.keys(vi.forecast.expenses));
   expect(Object.keys(en.release.feature)).toEqual(Object.keys(vi.release.feature));
+  expect(en.privacy.sections).toHaveLength(vi.privacy.sections.length);
 });

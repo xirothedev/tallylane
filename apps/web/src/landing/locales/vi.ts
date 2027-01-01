@@ -169,7 +169,7 @@ export const vi = {
       {
         question: "Tôi nhập dữ liệu vào Tallylane bằng cách nào?",
         answer:
-          "Bạn có thể nhập tay, chia sẻ ảnh chụp màn hình hoặc ảnh biên lai, nhập CSV, hoặc dùng Phím tắt đã cấu hình. Trường nào chưa nhận ra sẽ để trống để bạn bổ sung.",
+          "Bạn có thể nhập tay, chia sẻ ảnh chụp màn hình hoặc ảnh biên lai, hoặc nhận giao dịch ngân hàng qua tài khoản SePay của bạn. Trường nào chưa nhận ra sẽ để trống để bạn bổ sung.",
       },
     ],
   },
@@ -194,23 +194,44 @@ export const vi = {
   backToTop: "Về đầu trang",
   privacy: {
     title: "Dữ liệu và quyền riêng tư",
-    scope: "Thông tin này áp dụng cho bản thử nghiệm nội bộ của ứng dụng Tallylane.",
+    scope:
+      "Tallylane đang ở giai đoạn trước phát hành. Trang này mô tả cách ứng dụng và trang web xử lý dữ liệu theo phiên bản hiện tại. Cập nhật ngày 01/01/2027.",
     sections: [
       {
+        title: "Đăng nhập bằng Google",
+        body: "Ứng dụng yêu cầu đăng nhập. Google gửi cho máy chủ một mã xác minh danh tính, có thể kèm tên và địa chỉ email. Với tài khoản người dùng, Tallylane chỉ lưu mã định danh Google, không lưu tên, email hay ảnh. Theo cấu hình mặc định, phiên đăng nhập hết hạn sau 30 ngày.",
+      },
+      {
+        title: "Dữ liệu lưu trên máy chủ",
+        body: "Công việc, dự án, tài liệu, tệp và ảnh đính kèm vào tài liệu được lưu trên máy chủ Tallylane. Giao dịch bạn nhập tay cũng được lưu, gồm số tiền, danh mục, ghi chú, tài khoản, nguồn và lịch sử chỉnh sửa. Khi bạn dùng ảnh để nhập giao dịch, ảnh được đọc trên thiết bị; máy chủ chỉ nhận mã băm của ảnh và các trường bạn chấp nhận.",
+      },
+      {
+        title: "Giao dịch ngân hàng qua SePay",
+        body: "Nếu bạn tự cấu hình SePay để gửi thông báo giao dịch, máy chủ lưu toàn bộ nội dung thông báo cùng thông tin đã chuẩn hóa: ngân hàng, số tài khoản, số tiền, số dư, nội dung chuyển khoản, mã tham chiếu và thời gian. Tallylane không hỏi mật khẩu ngân hàng hay mã OTP.",
+      },
+      {
         title: "Dữ liệu trên thiết bị",
-        body: "Tallylane lưu công việc, dự án, tài liệu và tùy chọn trên thiết bị. Khi bạn lưu tài liệu có tệp đính kèm, ứng dụng giữ một bản sao để bạn có thể mở lại. Nội dung Agent được giữ trong phiên sử dụng.",
+        body: "Ứng dụng giữ mã phiên đăng nhập trong Keychain, một bản sao đệm của dữ liệu máy chủ và các tùy chọn của bạn. Đăng xuất sẽ xóa phiên và bản sao đệm, nhưng giữ lại tùy chọn.",
       },
       {
-        title: "Soạn Automation",
-        body: "Mô hình Apple trên thiết bị có thể xử lý nội dung bạn gửi để soạn Automation khi thiết bị và ngôn ngữ hỗ trợ. Bản thử dùng dữ liệu mẫu cho giao dịch và dự báo.",
+        title: "Mô hình AI",
+        body: "Khi thiết bị và ngôn ngữ hỗ trợ, mô hình Apple trên thiết bị xử lý nội dung bạn nhập để soạn Automation và hỗ trợ trò chuyện. Ứng dụng có tùy chọn AI đám mây, mặc định tắt. Nếu bạn bật và máy chủ có cung cấp, văn bản bạn đã xem lại sẽ được gửi đến API Tallylane và nhà cung cấp mô hình AI được nêu trong ứng dụng. Máy chủ phát hành hiện chưa cung cấp tính năng này. Trò chuyện với Agent và Automation chỉ được giữ trong phiên sử dụng.",
       },
       {
-        title: "Chẩn đoán tùy chọn",
-        body: "Khi bạn bật chẩn đoán, Tallylane đếm một số sự kiện kỹ thuật trong phiên. Ứng dụng giữ số đếm trên thiết bị và xóa số đếm khi bạn tắt tùy chọn hoặc đóng ứng dụng.",
+        title: "Kết nối dịch vụ khác",
+        body: "Nếu tính năng kết nối được bật và bạn đồng ý, Tallylane xin quyền chỉ đọc Google Drive hoặc Google Calendar, và lưu mã truy cập đã mã hóa trên máy chủ. Phiên bản hiện tại chưa đọc tệp hay lịch của bạn. Bạn có thể thu hồi quyền trong tài khoản Google.",
+      },
+      {
+        title: "Nơi xử lý và bảo vệ",
+        body: "Máy chủ API chạy trên Vercel tại Singapore; trang web cũng chạy trên Vercel. Nhà cung cấp hạ tầng có thể ghi nhật ký yêu cầu, và địa chỉ IP được dùng để giới hạn số lượt gọi. Ngoài mã truy cập dịch vụ kết nối, dữ liệu không có lớp mã hóa riêng của ứng dụng và không được mã hóa đầu cuối, nên người vận hành Tallylane có thể truy cập. Trang web không dùng công cụ phân tích hay cookie của Tallylane.",
       },
       {
         title: "Xóa dữ liệu",
-        body: "Trong mục Quyền riêng tư của Cài đặt, bạn có thể xóa công việc và tài liệu cá nhân, lịch sử Agent chính và dữ liệu Phím tắt đã lưu. Các thao tác này áp dụng cho dữ liệu của ứng dụng trên thiết bị. Tệp gốc và bản sao lưu đã có được quản lý ở nơi bạn lưu chúng.",
+        body: "Bạn có thể xóa công việc, tài liệu, tệp đính kèm và giao dịch nhập tay. Xóa công việc và tài liệu trong Cài đặt sẽ xóa cả dữ liệu trên máy chủ; hệ thống giữ lại dấu hiệu đã xóa, không kèm nội dung. Nếu việc xóa một tệp đính kèm thất bại, tệp có thể vẫn còn trên máy chủ. Bạn có thể xóa tài khoản trong ứng dụng tại Cài đặt, mục Tài khoản, sau khi đăng nhập Google lại. Thao tác này xóa dữ liệu của tài khoản, gồm cả giao dịch ngân hàng nhận từ SePay. Hệ thống vẫn giữ bản ghi về việc xóa, gồm mã định danh đã băm, cùng nhật ký truy cập của nhân viên; bản sao lưu có thể còn dữ liệu. Chưa thể xóa riêng từng giao dịch SePay, và dữ liệu của bạn không tự bị xóa theo thời hạn.",
+      },
+      {
+        title: "Liên hệ",
+        body: "Chưa có kênh liên hệ chính thức về quyền riêng tư. Thông tin này sẽ được bổ sung trước khi phát hành.",
       },
     ],
     home: "Về trang Tallylane",

@@ -33,7 +33,7 @@ Discovery artifacts are generated at build time: `robots.txt` and `sitemap.xml` 
 
 The sample forecast rows live in [forecast-example.ts](src/landing/forecast-example.ts) and the copy in [vi.ts](src/landing/locales/vi.ts) and [en.ts](src/landing/locales/en.ts). Release availability is independent of the example. Store and public capability claims follow the [launch handoff](../../docs/handoffs/web-landing.md). The [implementation plan](../../docs/plans/web-landing.md) describes the design and verification targets.
 
-The footer links to `/privacy`, the notice for the internal app build. On static hosts, serve that route from `privacy.html`. Before using it as the App Store Privacy Policy URL, publish the policy for the signed public build using the publisher, contact, and data-handling details in the [App Store review plan](../../docs/plans/app-store-review.md).
+The footer links to `/privacy`, the pre-release data and privacy notice, which is not yet the published policy. On static hosts, serve that route from `privacy.html`. Before using it as the App Store Privacy Policy URL, publish the policy for the signed public build using the publisher, contact, and data-handling details in the [App Store review plan](../../docs/plans/app-store-review.md).
 
 The [web tokens](src/app/tokens.css) control typography, color, spacing, shape, and motion. The [reference mapping](../../docs/research/acctual-reference/design-tokens.md) records the measured choices and the source for the font.
 
