@@ -2,12 +2,22 @@ import SwiftUI
 import TallylanePrototype
 
 extension AutomationDataScope {
+  /// The server's rule, so one account written two ways stays one choice.
+  nonisolated static func normalizedAccount(_ number: String) -> String? {
+    let digits = number.filter { $0.isASCII && $0.isNumber }
+    if digits.count >= 4 { return digits }
+    let token = number.folding(options: .diacriticInsensitive, locale: nil).uppercased()
+      .split { !($0.isASCII && ($0.isLetter || $0.isNumber)) }
+      .joined(separator: "_")
+    return token.isEmpty ? nil : token
+  }
+
   /// Shows only the last four digits of an account number.
   func title(locale: Locale) -> String {
     switch self {
     case .allTransactions: locale.appString("automation.scope.all")
     case .bankAccount(let bankCode, let accountNumber):
-      "\(bankCode ?? "SePay") ••\(accountNumber.suffix(4))"
+      "\(bankCode ?? locale.appString("automation.scope.unknownBank")) ••\(accountNumber.suffix(4))"
     }
   }
 }
@@ -37,7 +47,8 @@ struct AutomationDataScopePicker: View {
   private var choices: [AutomationDataScope] {
     var accounts: [AutomationDataScope] = []
     for transaction in server.transactions {
-      guard let number = transaction.accountNumber, !number.isEmpty else { continue }
+      guard let number = transaction.accountNumber.flatMap(AutomationDataScope.normalizedAccount)
+      else { continue }
       let account = AutomationDataScope.bankAccount(
         bankCode: transaction.bankCode, accountNumber: number)
       if !accounts.contains(account) { accounts.append(account) }
