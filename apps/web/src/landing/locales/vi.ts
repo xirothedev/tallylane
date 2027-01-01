@@ -227,7 +227,7 @@ export const vi = {
       },
       {
         title: "Xóa dữ liệu",
-        body: "Bạn có thể xóa công việc, tài liệu, tệp đính kèm và giao dịch nhập tay. Xóa công việc và tài liệu trong Cài đặt sẽ xóa cả dữ liệu trên máy chủ; hệ thống giữ lại dấu hiệu đã xóa, không kèm nội dung. Nếu việc xóa một tệp đính kèm thất bại, tệp có thể vẫn còn trên máy chủ. Hiện chưa thể xóa giao dịch nhận từ SePay hay xóa tài khoản, và chưa có thời hạn tự động xóa dữ liệu.",
+        body: "Bạn có thể xóa công việc, tài liệu, tệp đính kèm và giao dịch nhập tay. Xóa công việc và tài liệu trong Cài đặt sẽ xóa cả dữ liệu trên máy chủ; hệ thống giữ lại dấu hiệu đã xóa, không kèm nội dung. Nếu việc xóa một tệp đính kèm thất bại, tệp có thể vẫn còn trên máy chủ. Bạn có thể xóa tài khoản trong ứng dụng tại Cài đặt, mục Tài khoản, sau khi đăng nhập Google lại. Thao tác này xóa dữ liệu của tài khoản, gồm cả giao dịch ngân hàng nhận từ SePay. Hệ thống vẫn giữ bản ghi về việc xóa, gồm mã định danh đã băm, cùng nhật ký truy cập của nhân viên; bản sao lưu có thể còn dữ liệu. Chưa thể xóa riêng từng giao dịch SePay, và dữ liệu của bạn không tự bị xóa theo thời hạn.",
       },
       {
         title: "Liên hệ",

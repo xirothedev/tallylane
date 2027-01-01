@@ -229,7 +229,7 @@ export const en: Dictionary = {
       },
       {
         title: "Deleting data",
-        body: "You can delete tasks, documents, attachments and transactions you entered. Deleting work and documents in Settings deletes them from the server too; a deletion marker without content remains. If removing an attachment fails, the file may stay on the server. Transactions received from SePay and your account cannot be deleted yet, and no automatic deletion period applies.",
+        body: "You can delete tasks, documents, attachments and transactions you entered. Deleting work and documents in Settings deletes them from the server too; a deletion marker without content remains. If removing an attachment fails, the file may stay on the server. You can delete your account in the app under Settings, Account, after signing in with Google again. That deletes the data stored for it, including bank transactions received from SePay. Records of the deletion itself, including hashed identifiers, and staff access logs remain, and copies may exist in backups. Single SePay transactions cannot be deleted, and your data is not deleted automatically after a period.",
       },
       {
         title: "Contact",
