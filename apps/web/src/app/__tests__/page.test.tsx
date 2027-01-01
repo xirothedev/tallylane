@@ -41,6 +41,9 @@ test("the preview keeps media actions and the forecast capture description", () 
 test("the privacy route names the build scope and the deletion controls", () => {
   render(<PrivacyPage />);
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Dữ liệu và quyền riêng tư");
-  expect(screen.getByText(/bản thử nghiệm nội bộ/)).toBeTruthy();
-  expect(screen.getByRole("heading", { name: "Xóa dữ liệu" })).toBeTruthy();
+  expect(screen.getByText(/giai đoạn trước phát hành/)).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Dữ liệu lưu trên máy chủ" })).toBeTruthy();
+  expect(
+    screen.getByText(/Hiện chưa thể xóa giao dịch nhận từ SePay hay xóa tài khoản/),
+  ).toBeTruthy();
 });
