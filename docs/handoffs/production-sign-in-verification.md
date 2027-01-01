@@ -4,7 +4,7 @@ State on 2027-01-01, after PR #111. Staff sign in with the App's Google client a
 
 ## Done
 
-- Local: a real Google sign-in on the staff page issued a session with every staff permission. Calling an admin endpoint with that token by hand is untested; API tests cover it with fixture tokens. Reproduce with `bun run dev:admin` ([API README](../../apps/api/README.md#try-admin-sign-in-locally)).
+- Local: a real Google sign-in on the staff page issued a session with every staff permission. Calling an admin endpoint with that token by hand is untested; API tests cover it with fixture tokens. That sign-in used a temporary launcher with the same settings; `bun run dev:admin` ([API README](../../apps/api/README.md#try-admin-sign-in-locally)) has only served the page so far.
 - Google Cloud (Tallylane Dev, App web client): JavaScript origins `https://tallylane.resonance.io.vn` and `http://localhost:3000`.
 - GitHub variable `TALLYLANE_API_BASE_URL` is the `/api` address.
 
@@ -23,4 +23,5 @@ The Vercel team is paused for exceeding fair use limits. Deployments return `402
 
 ## Open
 
+- Complete a real Google sign-in through `bun run dev:admin`, then call `/v1/admin/service-status` with the token.
 - No automated test covers how the staff page derives the `/api` prefix.
