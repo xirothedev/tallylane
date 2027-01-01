@@ -223,6 +223,7 @@ export const errorCodeSchema = z.enum([
   "RATE_LIMITED",
   "UNAVAILABLE",
   "INTERNAL_ERROR",
+  "QUOTA_EXCEEDED",
 ]);
 export const apiErrorSchema = z.strictObject({
   code: errorCodeSchema,

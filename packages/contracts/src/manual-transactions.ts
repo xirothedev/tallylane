@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { pageLimitSchema } from "./account-data.js";
 
 /** Earlier versions kept with a record; older ones are dropped. */
 export const MANUAL_TRANSACTION_HISTORY_LIMIT = 50;
@@ -77,7 +78,15 @@ export const manualTransactionSchema = z.strictObject({
 });
 export type ManualTransaction = z.infer<typeof manualTransactionSchema>;
 
+export const manualTransactionListQuerySchema = z.strictObject({
+  cursor: z.uuid().optional(),
+  limit: pageLimitSchema.optional(),
+});
+export type ManualTransactionListQuery = z.infer<typeof manualTransactionListQuerySchema>;
+
 export const manualTransactionListSchema = z.strictObject({
   items: z.array(manualTransactionSchema),
+  /** Pass back as `cursor` for the following page; null on the last one. */
+  next: z.uuid().nullable(),
 });
 export type ManualTransactionList = z.infer<typeof manualTransactionListSchema>;

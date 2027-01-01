@@ -252,6 +252,8 @@ extension PrototypeStore {
     }
     if case PersonalWorkError.stale = error {
       personalWorkFailure("personal.error.changed")
+    } else if case PersonalWorkError.full = error {
+      personalWorkFailure("personal.error.full")
     } else {
       personalWorkFailure()
     }

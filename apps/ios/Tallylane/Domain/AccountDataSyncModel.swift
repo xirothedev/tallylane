@@ -77,7 +77,7 @@ final class AccountDataSyncModel {
         pages += 1
         collected.append(contentsOf: page.changes)
         if let next = page.next { currentCursor = next }
-        if page.next == nil || page.changes.count < 100 || page.changes.isEmpty {
+        if page.next == nil || !(page.hasMore ?? (page.changes.count >= 100)) {
           break
         }
       }

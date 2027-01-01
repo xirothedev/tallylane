@@ -25,7 +25,7 @@ export class AttachmentsController {
   @ApiParam({ name: "id", schema: { type: "string", format: "uuid" } })
   @ApiRequestBody(attachmentUploadSchema)
   @ApiResult(204, "Attachment stored", undefined, true)
-  @ApiFailures(400, 401, 409, 413, 415, 429, 500, 503)
+  @ApiFailures(400, 401, 403, 409, 413, 415, 429, 500, 503)
   async put(
     @CurrentSession() session: SessionPrincipal,
     @Param({ schema: attachmentRouteSchema }) route: AttachmentRoute,

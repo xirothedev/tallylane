@@ -16,6 +16,8 @@ const safeErrors = {
   RATE_LIMITED: [429, "Too many requests."],
   UNAVAILABLE: [503, "The service is unavailable."],
   INTERNAL_ERROR: [500, "The service could not complete the request."],
+  // Last, so a plain 403 still reads as FORBIDDEN.
+  QUOTA_EXCEEDED: [403, "The account storage limit has been reached."],
 } as const satisfies Record<ApiErrorCode, readonly [number, string]>;
 
 export function safeErrorCode(status: number) {
