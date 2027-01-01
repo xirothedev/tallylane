@@ -1,6 +1,8 @@
 import {
   Body,
   Controller,
+  Get,
+  Header,
   Inject,
   Logger,
   Optional,
@@ -12,6 +14,7 @@ import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import {
   API_ROUTES,
   cloudAutomationPreviewSchema,
+  cloudAutomationProviderSchema,
   cloudAutomationReplySchema,
   cloudAutomationRequestSchema,
   cloudAutomationStreamEventSchema,
@@ -19,7 +22,12 @@ import {
 } from "@tallylane/contracts";
 import type { ServerResponse } from "node:http";
 import { ApiError } from "../http/api-error.filter.js";
-import { ApiFailures, ApiRequestBody, ApiStreamResult } from "../http/openapi-response.js";
+import {
+  ApiFailures,
+  ApiRequestBody,
+  ApiResult,
+  ApiStreamResult,
+} from "../http/openapi-response.js";
 import { CurrentSession } from "../identity/access.guard.js";
 import type { SessionPrincipal } from "../identity/identity.service.js";
 import { SYNTHETIC_AUTOMATION_MODEL, type SyntheticAutomationModel } from "./automation-model.js";
@@ -48,6 +56,16 @@ export class CloudAutomationController implements OnModuleDestroy {
     this.active.clear();
   }
 
+  @Get(API_ROUTES.cloudAutomationProvider)
+  @Header("Cache-Control", "no-store")
+  @ApiBearerAuth()
+  @ApiResult(200, "Provider that receives approved text", cloudAutomationProviderSchema, true)
+  @ApiFailures(400, 401, 429, 503)
+  provider() {
+    if (!this.model) throw new ApiError("UNAVAILABLE");
+    return this.model.disclosure;
+  }
+
   @Post(API_ROUTES.cloudAutomationDraft)
   @ApiBearerAuth()
   @ApiRequestBody(cloudAutomationRequestSchema)
@@ -60,7 +78,12 @@ export class CloudAutomationController implements OnModuleDestroy {
   ) {
     const model = this.model;
     if (!model) throw new ApiError("UNAVAILABLE");
-    if (!request.consent.approved || request.consent.provider !== model.provider) {
+    const { approved, provider } = request.consent;
+    if (
+      !approved ||
+      provider.name !== model.disclosure.name ||
+      provider.host !== model.disclosure.host
+    ) {
       throw new ApiError("FORBIDDEN");
     }
     if (this.running.has(session.accountId)) throw new ApiError("CONFLICT");

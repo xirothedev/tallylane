@@ -78,13 +78,16 @@ Authenticated account-scoped Work, Inbox, Chat, Automation, Memory, and Artifact
 
 ## Automation LLM pilot and evaluation
 
-The cloud model is replaceable and documentation does not assume a provider. Keep the provider, model, endpoint and key in the gitignored `apps/api/.env` (mode 600) or a secret manager. `LLM_PROVIDER` is the adapter id; the code currently accepts only the values listed in `src/llm-configuration.ts`, and the iOS consent names the same id.
+The cloud model is replaceable and documentation does not assume a provider. Keep the provider, model, endpoint and key in the gitignored `apps/api/.env` (mode 600) or a secret manager. `LLM_PROVIDER` is the adapter id; the code currently accepts only the values listed in `src/llm-configuration.ts`.
+
+The app discloses the endpoint host before each request, under the name in the optional `LLM_PROVIDER_NAME` (the host when unset). A different name or host needs the person's approval again, so set the name whenever `LLM_BASE_URL` points at another company.
 
 ```dotenv
 API_ENV=test
 DATABASE_URL=postgresql://tallylane_test:tallylane_test@127.0.0.1:55432/tallylane_test?schema=api_integration
 SYNTHETIC_PROOF_SECRET=<at least 32 characters>
 LLM_PROVIDER=<adapter id>
+LLM_PROVIDER_NAME=<company name shown to people>
 LLM_MODEL=<model id>
 LLM_BASE_URL=<https endpoint>
 LLM_API_KEY=<private QA key>

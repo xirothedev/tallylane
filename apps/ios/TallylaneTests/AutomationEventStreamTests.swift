@@ -64,7 +64,7 @@
       )
       let request = CloudAutomationRequest(
         input: .draft(locale: "vi-VN", answers: ["Nhắc xem tiền đi chợ"]),
-        consent: .init(provider: "subq", approved: true)
+        consent: .init(provider: .init(name: "Example AI", host: "llm.example.com"), approved: true)
       )
       let events = try await collect(client.events(request))
 
@@ -94,7 +94,8 @@
             instructions: nil,
             request: nil
           ),
-          consent: .init(provider: "subq", approved: true)
+          consent: .init(
+            provider: .init(name: "Example AI", host: "llm.example.com"), approved: true)
         )
       )
     }
@@ -115,7 +116,8 @@
         client.events(
           .init(
             input: .draft(locale: "en", answers: ["a"]),
-            consent: .init(provider: "subq", approved: true))
+            consent: .init(
+              provider: .init(name: "Example AI", host: "llm.example.com"), approved: true))
         )
       )
       XCTAssertEqual(events, [.final(.question("When?"))])
@@ -132,7 +134,8 @@
           client.events(
             .init(
               input: .draft(locale: "en", answers: ["a"]),
-              consent: .init(provider: "subq", approved: true))
+              consent: .init(
+                provider: .init(name: "Example AI", host: "llm.example.com"), approved: true))
           )
         )
         XCTFail("Expected the token failure")
@@ -249,7 +252,7 @@
       let request: String?
     }
     struct Consent: Decodable, Equatable {
-      let provider: String
+      let provider: CloudAutomationProvider
       let approved: Bool
     }
     let input: Input

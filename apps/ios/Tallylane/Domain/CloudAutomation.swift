@@ -1,13 +1,41 @@
 import Foundation
 
+/// The company that receives the text, as reported by the API.
+nonisolated struct CloudAutomationProvider: Codable, Equatable, Sendable {
+  let name: String
+  let host: String
+
+  private static let approvedKey = "cloudAutomation.approvedProvider"
+
+  /// The provider the person last approved, if any.
+  static func approved(in defaults: UserDefaults = .standard) -> Self? {
+    guard let data = defaults.data(forKey: approvedKey) else { return nil }
+    return try? JSONDecoder().decode(Self.self, from: data)
+  }
+
+  func approve(in defaults: UserDefaults = .standard) {
+    defaults.set(try? JSONEncoder().encode(self), forKey: Self.approvedKey)
+  }
+
+  /// True when an earlier approval named a different company or endpoint.
+  func replaces(_ approved: Self?) -> Bool {
+    approved.map { $0 != self } ?? false
+  }
+}
+
 nonisolated struct CloudAutomationConsent: Codable, Equatable, Sendable {
-  let provider: String
+  let provider: CloudAutomationProvider
   let approved: Bool
 }
 
 nonisolated enum CloudAutomationInput: Encodable, Equatable, Sendable {
   case draft(locale: String, answers: [String])
   case revise(locale: String, title: String, instructions: String, request: String)
+
+  /// The API accepts language tags such as `vi-VN`, not identifiers such as `vi_VN`.
+  static func apiLocale(_ locale: Locale) -> String {
+    locale.language.languageCode?.identifier == "vi" ? "vi-VN" : "en-US"
+  }
 
   private enum CodingKeys: String, CodingKey {
     case operation, locale, answers, title, instructions, request
