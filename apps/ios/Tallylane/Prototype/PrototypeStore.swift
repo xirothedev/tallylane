@@ -89,6 +89,8 @@ public final class PrototypeStore {
   @ObservationIgnored var personalGeneration = 0
   /// True while storage has not answered yet; writes are refused so nothing is overwritten.
   public private(set) var personalWorkLoading = false
+  /// Counts queued writes that storage refused after the screen had already changed.
+  public internal(set) var refusedWrites = 0
   /// True when personal-work storage could not be opened or written.
   public internal(set) var personalWorkUnavailable = false
 

@@ -111,6 +111,7 @@ struct AppShell: View {
       .environment(\.detailChat, $detailChat)
       .environment(\.saveAgentImageDraft, saveImageDraft)
       .overlay(alignment: .top) { FeedbackBanner().allowsHitTesting(false) }
+      .refusedWriteAlert(store)
       .sheet(
         item: Binding(
           get: { isRegularWidth && !wide ? detailChat : nil },

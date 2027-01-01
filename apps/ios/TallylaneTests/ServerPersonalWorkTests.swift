@@ -133,6 +133,7 @@
       await store.flushPersonalWork()
       XCTAssertNotNil(store.item("subscriptions"))
       XCTAssertNil(store.automationReference(id: "subscriptions"))
+      XCTAssertEqual(store.refusedWrites, 1)
 
       XCTAssertNotNil(store.draftFromInbox("spending-finding"))
       await store.flushPersonalWork()
@@ -149,6 +150,24 @@
         store.messages.contains {
           if case .automationDraft(id) = $0.content { true } else { false }
         })
+    }
+
+    func testDeleteAllKeepsAutomationsStillBeingWritten() async throws {
+      let server = FakeAccountServer()
+      let store = makeStore(server)
+      await store.loadPersonalWork()
+      XCTAssertTrue(store.saveProject(PersonalProject(title: "Goes")))
+      let id = try XCTUnwrap(store.appendAutomationDraft(title: "Stays", instructions: "Keep"))
+      XCTAssertTrue(store.deleteAutomation(id: "subscriptions"))
+
+      let cleared = await store.clearPersonalWork()
+      XCTAssertTrue(cleared)
+
+      let other = makeStore(server)
+      await other.loadPersonalWork()
+      XCTAssertEqual(other.item(id)?.customTitle, "Stays")
+      XCTAssertNil(other.item("subscriptions"))
+      XCTAssertTrue(other.projects.isEmpty)
     }
 
     /// The app empties the workspace when a server is configured, so no sample reaches an account.

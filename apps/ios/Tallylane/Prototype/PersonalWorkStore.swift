@@ -167,6 +167,11 @@ extension PrototypeStore {
   /// Clear Personal Work.
   @discardableResult
   public func clearPersonalWork() async -> Bool {
+    // What survives is read after the queued writes, or a write finishing now would be undone.
+    while let queued = personalCommit {
+      await queued.value
+      if queued == personalCommit { break }
+    }
     let attachmentIDs = personalWork.documents.flatMap(\.attachments).map(\.id)
     // This clears what the confirmation names; Automations are deleted on their own pages.
     var cleared = PersonalWorkSnapshot()
@@ -259,6 +264,7 @@ extension PrototypeStore {
       } catch {
         effects.refused?()
         await restorePersonalWork(after: error)
+        refusedWrites += 1
       }
     }
   }
