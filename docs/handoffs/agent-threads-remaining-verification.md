@@ -30,7 +30,7 @@ Already done, with owner-recorded evidence in [DEVICE-FINDINGS](../DEVICE-FINDIN
 In progress on this follow-up branch, after PR #95 merged without these review fixes:
 
 - Register the `tallylane` URL scheme in `Config/Info.plist`, beside the Google Sign-In scheme.
-- Google connector callback failures redirect to `tallylane://connector/callback?status=failed` so `ASWebAuthenticationSession` can close.
+- Google connector callback failures, including an unavailable API or a rate-limited callback, redirect to `tallylane://connector/callback?status=failed` so `ASWebAuthenticationSession` can close.
 - A stored connector link is not `linked` when the authorizer is no longer configured.
 - If an Artifact change-request send fails, discard the thread created for that send.
 - This handoff is rewritten for a local agent after the merge.
@@ -80,6 +80,7 @@ Later OpenCode findings left open when PR #95 merged, and addressed on this foll
 - `discussion_r5114405863`: a stored connector link is not `linked` when the authorizer is no longer configured.
 - `discussion_r5114405866`: if the Artifact change-request send fails, discard the thread created for that send.
 - `discussion_r5114822392`: this handoff no longer asks the local agent to inspect merged PR #89 or open PR #95.
+- `discussion_r5114921629`: if the API cannot serve the Google callback, the error filter still redirects to `tallylane://connector/callback?status=failed` instead of returning JSON `503`.
 
 Local `main` on a reused checkout can be behind `origin/main`. Fetch before branching.
 
@@ -234,7 +235,7 @@ If later work lands, keep the description aligned with the current snapshot at t
 - Artifact change request keeps the typed text if send fails. After the follow-up, a failed send also discards the unused thread.
 - Unreadable `CONNECTOR_LINK_STORE` starts empty.
 - Default authorizer stays unavailable when unconfigured. A stored link is not `linked` after the authorizer is removed.
-- Google callback failures return to `tallylane://connector/callback?status=failed`.
+- Google callback failures, including an unavailable API, return to `tallylane://connector/callback?status=failed`.
 - `Config/Info.plist` declares both the Google Sign-In scheme and `tallylane`.
 - Sharing, comments, private links, version history, sync, and financial transmission remain gated.
 - Agent threads remain session-only under ADR 0023.
@@ -378,7 +379,7 @@ Confirm the follow-up review fixes are on the tree before the OAuth run: `tallyl
 2. Start local PostgreSQL and the API with a separate Google connector client. Required together: `GOOGLE_CONNECTOR_CLIENT_ID`, `GOOGLE_CONNECTOR_CLIENT_SECRET`, `GOOGLE_CONNECTOR_CALLBACK_URL` ending in `/v1/me/connectors/google/callback`, `CONNECTOR_LINK_STORE`, `CONNECTOR_TOKEN_STORE`, and `CONNECTOR_TOKEN_ENCRYPTION_KEY` (64 hex characters). `CONTEXT7_CONNECTOR_API_KEY` is optional for a Drive-only check. Do not reuse `GOOGLE_CLIENT_ID`, `GOOGLE_IOS_CLIENT_ID`, or the staff Google client. Unconfigured authorizer stays unavailable.
 3. Create a synthetic App session against that local API. The Debug iOS client reads a test token from `TALLYLANE_SERVER_TEST_ACCESS_TOKEN` or legacy `TALLYLANE_TEST_ACCESS_TOKEN`. It reads the API base URL from `TALLYLANE_SERVER_API_BASE_URL`, legacy `TALLYLANE_API_BASE_URL`, or the Settings fields `serverAPI.baseURL` / `cloudAutomation.baseURL`. Connector calls need the base URL and a signed-in or Debug test session. They do not need the Cloud AI permission toggle. Current `main` requires sign-in; Debug Simulator builds skip that gate unless launched with `-require-sign-in`. Physical and Release builds require a real signed-in session.
 4. Build and launch a Debug app with `Tools/ios.sh`, jobs 1. After checkout, use `--force` if DerivedData is older than HEAD. Open Settings → connectors (`settings.connectors`), approve `connector-link-v1`, and start Google Drive or Calendar. The app posts `/v1/me/connectors/:id/authorization`, then opens `ASWebAuthenticationSession` with callback scheme `tallylane`.
-5. The owner completes Google sign-in. Google returns to the API callback, and the API redirects to `tallylane://connector/callback?connector=...&status=linked`. A failed Google round-trip redirects to `tallylane://connector/callback?status=failed`. The app accepts a successful callback only when scheme, host `connector`, path `/callback`, connector id, and `status=linked` all match. A failed callback shows `connector.error`. Then refresh and confirm the connector is `linked`.
+5. The owner completes Google sign-in. Google returns to the API callback, and the API redirects to `tallylane://connector/callback?connector=...&status=linked`. A failed Google round-trip, an unavailable API, or a rate-limited callback redirects to `tallylane://connector/callback?status=failed`. The app accepts a successful callback only when scheme, host `connector`, path `/callback`, connector id, and `status=linked` all match. A failed callback shows `connector.error`. Then refresh and confirm the connector is `linked`.
 6. Revoke from the app or API and confirm `unlinked`. Record OS, Simulator or device, connector id, and whether the callback returned. Do not mark the item closed from a backend-only OAuth run, a stubbed transport, or a skipped Google round-trip.
 7. `Config/Info.plist` declares the Google Sign-In scheme and `tallylane`. `ASWebAuthenticationSession` is started with `callbackURLScheme: "tallylane"`. If the Google sheet finishes and the app never receives the callback, record that result.
 8. Optional: capture physical spoken VoiceOver audio, or have the owner listen. Utterance text is already closed.

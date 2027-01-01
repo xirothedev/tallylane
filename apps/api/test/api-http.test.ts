@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApi } from "../src/bootstrap.js";
 import { readConfiguration } from "../src/configuration.js";
+import { ServingState } from "../src/http/serving-state.js";
 import { apiErrorSchema } from "@tallylane/contracts";
 
 const DATABASE_URL = "postgresql://synthetic:synthetic@127.0.0.1:1/tallylane_test";
@@ -82,6 +83,28 @@ describe("API HTTP contract", () => {
       expect(response.status).toBe(302);
       expect(response.headers.get("location")).toBe(failed);
       expect(response.headers.get("cache-control")).toBe("no-store");
+    }
+  });
+
+  it("returns Google connector callback unavailability to the app scheme", async () => {
+    const serving = app?.get(ServingState);
+    expect(serving).toBeDefined();
+    serving!.acceptingRequests = false;
+    try {
+      const response = await fetch(
+        new URL(
+          `/v1/me/connectors/google/callback?state=${"a".repeat(43)}&code=provider-code`,
+          base,
+        ),
+        { redirect: "manual" },
+      );
+      expect(response.status).toBe(302);
+      expect(response.headers.get("location")).toBe("tallylane://connector/callback?status=failed");
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      const blocked = await fetch(new URL("/v1/me", base));
+      expect(blocked.status).toBe(503);
+    } finally {
+      serving!.acceptingRequests = true;
     }
   });
 

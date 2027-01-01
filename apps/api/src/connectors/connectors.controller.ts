@@ -94,11 +94,10 @@ export class ConnectorsController {
   @ApiQuery({ name: "code", required: true, description: "Authorization code supplied by Google" })
   @ApiResult(
     302,
-    "Redirect back to the app after Google connector authorization, including a failed status when the browser round-trip cannot finish",
+    "Redirect back to the app after Google connector authorization, including a failed status when the browser round-trip cannot finish or the API cannot serve the callback",
     undefined,
     true,
   )
-  @ApiFailures(429)
   async googleCallback(@Req() request: NodeRequest, @Res() response: NodeResponse) {
     const redirect = new URL("tallylane://connector/callback");
     const query = connectorGoogleCallbackQuerySchema.safeParse(request.query);
