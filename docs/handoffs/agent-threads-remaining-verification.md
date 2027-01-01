@@ -81,6 +81,7 @@ Later OpenCode findings left open when PR #95 merged, and addressed on this foll
 - `discussion_r5114405866`: if the Artifact change-request send fails, discard the thread created for that send.
 - `discussion_r5114822392`: this handoff no longer asks the local agent to inspect merged PR #89 or open PR #95.
 - `discussion_r5114921629`: if the API cannot serve the Google callback, the error filter still redirects to `tallylane://connector/callback?status=failed` instead of returning JSON `503`.
+- `discussion_r5115046238`: unexpected callback errors still redirect to the app, and the error filter logs the safe `api_error` metadata first.
 
 Local `main` on a reused checkout can be behind `origin/main`. Fetch before branching.
 

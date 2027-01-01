@@ -13,6 +13,7 @@ import {
   type ConnectorConsent,
   type ConnectorId,
 } from "@tallylane/contracts";
+import { ApiError } from "../http/api-error.filter.js";
 import { ApiFailures, ApiRequestBody, ApiResult } from "../http/openapi-response.js";
 import { Anonymous, CurrentSession } from "../identity/access.guard.js";
 import type { SessionPrincipal } from "../identity/identity.service.js";
@@ -112,7 +113,8 @@ export class ConnectorsController {
         );
         redirect.searchParams.set("connector", linked.id);
         redirect.searchParams.set("status", "linked");
-      } catch {
+      } catch (error) {
+        if (!(error instanceof ApiError)) throw error;
         redirect.searchParams.set("status", "failed");
       }
     }
