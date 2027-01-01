@@ -80,6 +80,14 @@ public struct PrototypeWorkItem: Identifiable, Codable, Equatable, Sendable {
   public var documentIDs: [UUID] { savedDocumentIDs ?? [] }
 }
 
+/// The real transactions an approved Automation may read.
+///
+/// A scope covers transactions recorded after the approval too.
+public enum AutomationDataScope: Codable, Equatable, Hashable, Sendable {
+  case allTransactions
+  case bankAccount(bankCode: String?, accountNumber: String)
+}
+
 /// Automation Configuration.
 public struct AutomationConfiguration: Equatable, Codable, Sendable {
   /// Timing.
@@ -106,17 +114,21 @@ public struct AutomationConfiguration: Equatable, Codable, Sendable {
   public let timeZoneID: String
   /// Actions.
   public var actions: Set<Action>
+  /// Nil until the user picks one; sample data uses source references instead.
+  public var dataScope: AutomationDataScope?
 
   /// Creates a value.
   public init(
     instructions: String, timing: Timing = .manual, date: Date = Date(),
-    timeZoneID: String = "Asia/Ho_Chi_Minh", actions: Set<Action> = [.showInAgent]
+    timeZoneID: String = "Asia/Ho_Chi_Minh", actions: Set<Action> = [.showInAgent],
+    dataScope: AutomationDataScope? = nil
   ) {
     self.instructions = instructions
     self.timing = timing
     self.date = date
     self.timeZoneID = timeZoneID
     self.actions = actions
+    self.dataScope = dataScope
   }
 
   /// Schedule.

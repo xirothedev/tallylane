@@ -110,6 +110,10 @@ _Avoid_: Automation, reminder
 Saved instructions for work that can run again on a schedule or condition, within the scope approved by the user.
 _Avoid_: Animation, a fixed electricity-bill feature
 
+**Data scope**:
+The transactions an approved **Automation** may read: all of them, or one bank account's. It includes transactions recorded after the approval.
+_Avoid_: Source list, permission
+
 **Automation draft**:
 A proposal for an **Automation** awaiting user approval before activation.
 _Avoid_: Running Automation

@@ -163,7 +163,7 @@ struct AutomationReviewQuestion: View {
         }
       }
       reviewField("automation.review.sources") {
-        CitationList(sourceIDs: item.sourceIDs, contextID: item.id)
+        AutomationSources(item: item)
       }
       reviewField("automation.review.actions") {
         if let configuration = item.automation {
@@ -177,7 +177,9 @@ struct AutomationReviewQuestion: View {
           Text("draft.actions.body")
         }
       }
-      reviewField("draft.scope.title") { Text("automation.scope.review") }
+      if item.automation?.dataScope == nil {
+        reviewField("draft.scope.title") { Text("automation.scope.review") }
+      }
     }
     .padding(12)
     .frame(maxWidth: .infinity, alignment: .leading)

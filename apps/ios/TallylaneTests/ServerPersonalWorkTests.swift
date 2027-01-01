@@ -170,6 +170,51 @@
       XCTAssertTrue(other.projects.isEmpty)
     }
 
+    func testScopedAutomationCanBeApprovedWithoutSamples() async throws {
+      let server = FakeAccountServer()
+      let store = makeStore(server)
+      store.load(.empty)
+      await store.loadPersonalWork()
+      let id = try XCTUnwrap(
+        store.appendAutomationDraft(title: "Weekly look", instructions: "Summarize the week"))
+      store.approve(id)
+      XCTAssertEqual(store.item(id)?.status, .draft, "Nothing to read yet")
+
+      let account = AutomationDataScope.bankAccount(bankCode: "MB", accountNumber: "0123456789")
+      var configuration = try XCTUnwrap(store.item(id)?.automation)
+      configuration.dataScope = account
+      XCTAssertTrue(
+        store.editAutomation(
+          id, title: "Weekly look", configuration: configuration, sourceIDs: []))
+      store.approve(id)
+      XCTAssertEqual(store.item(id)?.status, .approvedDemo)
+      XCTAssertTrue(store.mockRun(id))
+      await store.flushPersonalWork()
+
+      let other = makeStore(server)
+      other.load(.empty)
+      await other.loadPersonalWork()
+      XCTAssertEqual(other.item(id)?.status, .approvedDemo)
+      XCTAssertEqual(other.item(id)?.automation?.dataScope, account)
+    }
+
+    func testChangingTheScopeAsksForApprovalAgain() async throws {
+      let store = makeStore(FakeAccountServer())
+      store.load(.empty)
+      await store.loadPersonalWork()
+      let id = try XCTUnwrap(
+        store.appendAutomationDraft(title: "Weekly look", instructions: "Summarize the week"))
+      var configuration = try XCTUnwrap(store.item(id)?.automation)
+      configuration.dataScope = .allTransactions
+      XCTAssertTrue(
+        store.editAutomation(id, title: "Weekly look", configuration: configuration, sourceIDs: []))
+      store.approve(id)
+      configuration.dataScope = .bankAccount(bankCode: nil, accountNumber: "42")
+      XCTAssertTrue(
+        store.editAutomation(id, title: "Weekly look", configuration: configuration, sourceIDs: []))
+      XCTAssertEqual(store.item(id)?.status, .awaitingApproval)
+    }
+
     /// The app empties the workspace when a server is configured, so no sample reaches an account.
     func testConnectedWorkspaceStoresOnlyWhatTheUserCreated() async throws {
       let server = FakeAccountServer()

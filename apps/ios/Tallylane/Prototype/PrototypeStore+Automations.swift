@@ -21,10 +21,14 @@ extension PrototypeStore {
     feedbackKey = nil
   }
 
+  /// An Automation needs something to read: a data scope, or sample sources that still exist.
+  private func hasDataToRead(_ item: PrototypeWorkItem) -> Bool {
+    if item.automation?.dataScope != nil { return true }
+    return !item.sourceIDs.isEmpty && item.sourceIDs.allSatisfy { source($0) != nil }
+  }
+
   func canReviewAutomation(_ item: PrototypeWorkItem) -> Bool {
-    guard !item.sourceIDs.isEmpty, item.sourceIDs.allSatisfy({ source($0) != nil }) else {
-      return false
-    }
+    guard hasDataToRead(item) else { return false }
     guard let configuration = item.automation else {
       return item.customSchedule != nil || item.scheduleKey != "draft.schedule.missing"
     }
@@ -176,7 +180,7 @@ extension PrototypeStore {
       if feedbackKey != "draft.missing" { feedbackKey = "feedback.approvalRequired" }
       return false
     }
-    guard !item.sourceIDs.isEmpty, item.sourceIDs.allSatisfy({ source($0) != nil }) else {
+    guard hasDataToRead(item) else {
       feedbackKey = "draft.missing"
       return false
     }
