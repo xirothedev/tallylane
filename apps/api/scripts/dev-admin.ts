@@ -14,7 +14,8 @@ const plist = await Bun.file(new URL("../../ios/Config/Info.plist", import.meta.
 const clientId = plist.match(/<key>GIDServerClientID<\/key>\s*<string>([^<]+)<\/string>/)?.[1];
 if (!clientId) throw new Error("GIDServerClientID is missing from the App's Info.plist");
 
-// Only these variables reach the API, so synthetic secrets from a shell or .env stay out.
+// The API is configured from these alone, so synthetic secrets from a shell or .env stay out.
+// (ConnectorLinks still reads CONNECTOR_LINK_STORE from the process environment.)
 const api = await createApi({
   API_ENV: "development",
   DATABASE_URL,
