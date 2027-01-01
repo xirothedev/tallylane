@@ -64,7 +64,7 @@ Vercel needs no setting. On preview and production deployments the API counts by
 
 ## Request size
 
-JSON bodies are limited to 16 KB, except account data (256 KB) and the SePay webhook (64 KB).
+JSON bodies are limited to 16 KB, except account data (1 MB), attachments (4,300 KB), manual transactions (64 KB) and the SePay webhook (64 KB).
 
 ## SePay webhook ingest
 

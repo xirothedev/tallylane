@@ -7,7 +7,7 @@ The server is hosted on Vercel.
 ## Decision
 
 - A person signs up or signs in before using the app. The first verified sign-in creates the App account.
-- The app requires a network connection. Without one, it says so and offers a retry instead of working offline.
+- The app requires a network connection. Without one, it says so instead of working offline, and continues when the connection returns.
 - There is no local profile that exists without an App account, and no later step that links one.
 - The **Server cache** remains a last-known view marked as stale, as in [ADR 0026](0026-server-first-account-data-and-bank-hub.md). It is never a place to work offline.
 
@@ -52,7 +52,7 @@ Before a release build can sign anyone in:
 
 ## Open
 
-- Whether attached files stay in Postgres or move to object storage, and the storage quota per account. No quota is enforced yet.
+- Whether attached files stay in Postgres or move to object storage, and the retention policy. The API enforces per-account quotas (`apps/api/src/account-data/limits.ts`).
 - Whether a capture made without a network is queued for upload or refused.
 - Sign in with Apple. It needs a paid Apple Developer membership [U].
 - App Store review requirements for required sign-in, including account deletion and Sign in with Apple alongside Google [U].

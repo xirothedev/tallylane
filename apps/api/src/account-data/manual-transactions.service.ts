@@ -175,7 +175,10 @@ export class ManualTransactionsService {
         entry.possibleDuplicateOf.includes(removed),
       );
       if (!linked) continue;
+      // A new revision, so that a device holding the old link takes this record again.
       await this.scope(tx, session, record.id).updateAndCount({
+        revision: record.revision + 1,
+        updatedAt: new Date(),
         entry: toJson(strip(record.entry)),
         history: toJson(record.history.map((item) => ({ ...item, entry: strip(item.entry) }))),
       });

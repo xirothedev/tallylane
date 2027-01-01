@@ -189,9 +189,9 @@ describe.skipIf(!databaseUrl)("Account data HTTP contract", () => {
     expect((await remove(id, 1)).status).toBe(409);
     expect((await remove(id, 2)).status).toBe(204);
     expect((await remove(id, 2)).status).toBe(204);
-    expect((await list()).map((item) => [item.id, item.entry.possibleDuplicateOf])).toEqual([
-      [second, []],
-    ]);
+    expect(
+      (await list()).map((item) => [item.id, item.revision, item.entry.possibleDuplicateOf]),
+    ).toEqual([[second, 2, []]]);
   });
 
   it("creates active records per account and kind, and exposes an incremental change feed", async () => {
