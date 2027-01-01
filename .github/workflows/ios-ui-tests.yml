@@ -43,7 +43,7 @@ jobs:
       - name: Select Xcode (latest)
         uses: maxim-lobanov/setup-xcode@v1.7.0
         with:
-          xcode-version: latest-stable
+          xcode-version: latest
       - name: Run UI tests
         shell: bash
         run: |

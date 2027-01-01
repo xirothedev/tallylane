@@ -272,7 +272,7 @@ jobs:
       - name: Select Xcode (latest)
         uses: maxim-lobanov/setup-xcode@v1.7.0
         with:
-          xcode-version: latest-stable
+          xcode-version: latest
       - name: Build portable package (typecheck)
         shell: bash
         run: |
