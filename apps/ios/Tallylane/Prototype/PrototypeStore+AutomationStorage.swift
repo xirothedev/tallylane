@@ -41,7 +41,10 @@ extension PrototypeStore {
       }) {
         inbox[index].workID = automation.id
         // A draft made from an Inbox item settled it; an edited sample did not.
-        if !fixtureIDs.contains(automation.id) { inbox[index].outcome = .accepted }
+        // A later decision, such as dismissing it, stands.
+        if !fixtureIDs.contains(automation.id), inbox[index].outcome == .pending {
+          inbox[index].outcome = .accepted
+        }
       }
     }
     for automation in personalWork.automations

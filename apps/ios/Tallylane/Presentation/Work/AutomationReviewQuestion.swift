@@ -46,6 +46,12 @@ struct AutomationReviewQuestion: View {
     .onChange(of: item.customTitle) { _, _ in resetApproval() }
   }
 
+  /// A storage refusal is not a missing field.
+  private var refusalKey: String {
+    store.feedbackKey?.hasPrefix("personal.error.") == true
+      ? store.personalWorkFailureMessage : "draft.missing"
+  }
+
   private var review: some View {
     VStack(alignment: .leading, spacing: 8) {
       HStack(alignment: .top, spacing: 8) {
@@ -80,7 +86,7 @@ struct AutomationReviewQuestion: View {
       .accessibilityIdentifier("draft.approve.\(item.id)")
 
       if approving {
-        Text(approvalBlocked ? "draft.missing" : "draft.mockOnly")
+        Text(LocalizedStringKey(approvalBlocked ? refusalKey : "draft.mockOnly"))
           .font(.footnote)
           .foregroundStyle(.secondary)
           .accessibilityIdentifier("draft.review.approvalStatus")
@@ -93,11 +99,8 @@ struct AutomationReviewQuestion: View {
             } else {
               PrototypeHaptics.success()
             }
-            let refusal =
-              store.feedbackKey?.hasPrefix("personal.error.") == true
-              ? store.personalWorkFailureMessage : "draft.missing"
             announceActionFeedback(
-              approvalBlocked ? refusal : "feedback.approved", locale: locale)
+              approvalBlocked ? refusalKey : "feedback.approved", locale: locale)
           } label: {
             Text("draft.confirm.action")
               .font(.subheadline.weight(.semibold))
