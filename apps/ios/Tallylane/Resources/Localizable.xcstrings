@@ -7696,13 +7696,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The account was not deleted. Sign in with the same Google account you use in Tallylane."
+            "value" : "The account was not deleted because Google sign-in could not be confirmed. Try again with the same Google account you use in Tallylane."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chưa xóa được tài khoản. Hãy đăng nhập đúng tài khoản Google bạn đang dùng trong Tallylane."
+            "value" : "Chưa xóa được tài khoản vì chưa xác nhận được đăng nhập Google. Hãy thử lại và chọn đúng tài khoản Google bạn đang dùng trong Tallylane."
           }
         }
       }

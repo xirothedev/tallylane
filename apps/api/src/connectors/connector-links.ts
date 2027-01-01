@@ -93,12 +93,16 @@ export class ConnectorLinks {
 
   /** Removes every link and stored credential of an account that is being deleted. */
   async forget(accountId: string) {
-    for (const id of connectorIds) {
-      const connector = id as ConnectorId;
-      if (this.authorizer.forget) await this.authorizer.forget(accountId, connector);
-      else await this.authorizer.revoke?.(accountId, connector);
-    }
+    const results = await Promise.allSettled(
+      [...connectorIds].map(async (id) => {
+        if (this.authorizer.forget) await this.authorizer.forget(accountId, id);
+        else await this.authorizer.revoke?.(accountId, id);
+      }),
+    );
     if (this.linked.delete(accountId)) this.save();
+    // Every connector has been tried; a failure makes the deletion step run again.
+    const failed = results.find((result) => result.status === "rejected");
+    if (failed) throw failed.reason;
   }
 
   skills(accountId: string): SkillList {

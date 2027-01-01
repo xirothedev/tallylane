@@ -298,6 +298,37 @@ describe("forgetting a deleted account", () => {
   });
 });
 
+describe("forgetting with a failing connector", () => {
+  it("still tries the others and drops a switched-off provider's credential", async () => {
+    const stores = temporaryStore("forget-failing");
+    const tokenStore = new EncryptedConnectorTokenStore(stores.tokenStore, encryptionKey);
+    tokenStore.set("account-a", "context7", {
+      provider: "context7",
+      apiKey: "key",
+      scopes: ["docs.read"],
+    });
+    writeFileSync(stores.linkStore, JSON.stringify({ "account-a": ["context7"] }));
+    const failing = {
+      configured: () => true,
+      authorize: async () => {},
+      forget: async () => {
+        throw new Error("store unavailable");
+      },
+    };
+    const authorizer = new ConfiguredConnectorAuthorizer(
+      new Map([["google-drive", failing]]),
+      tokenStore,
+    );
+
+    await expect(
+      new ConnectorLinks(authorizer, stores.linkStore).forget("account-a"),
+    ).rejects.toThrow("store unavailable");
+
+    expect(tokenStore.has("account-a", "context7")).toBe(false);
+    expect(JSON.parse(readFileSync(stores.linkStore, "utf8"))).toEqual({});
+  });
+});
+
 describe("Context7 connector authorizer", () => {
   it("verifies the provider key before linking and clears the encrypted key on revoke", async () => {
     const stores = temporaryStore("context7");

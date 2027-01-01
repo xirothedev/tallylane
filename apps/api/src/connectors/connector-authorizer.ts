@@ -395,7 +395,10 @@ export class Context7ConnectorAuthorizer implements ConnectorAuthorizer {
 export class ConfiguredConnectorAuthorizer implements ConnectorAuthorizer {
   private readonly delegates: Map<ConnectorId, ConnectorAuthorizer>;
 
-  constructor(delegates: Map<ConnectorId, ConnectorAuthorizer>) {
+  constructor(
+    delegates: Map<ConnectorId, ConnectorAuthorizer>,
+    private readonly tokenStore?: EncryptedConnectorTokenStore,
+  ) {
     this.delegates = delegates;
   }
 
@@ -418,6 +421,8 @@ export class ConfiguredConnectorAuthorizer implements ConnectorAuthorizer {
     const delegate = this.delegates.get(id);
     if (delegate?.forget) await delegate.forget(accountId, id);
     else if (delegate?.revoke) await delegate.revoke(accountId, id);
+    // A provider switched off since linking still has its credential on file.
+    else this.tokenStore?.delete(accountId, id);
   }
 
   hasCredential(accountId: string, id: ConnectorId): boolean {
@@ -489,5 +494,5 @@ export function createConnectorAuthorizer(config: ApiConfiguration): ConnectorAu
       }),
     );
   }
-  return new ConfiguredConnectorAuthorizer(delegates);
+  return new ConfiguredConnectorAuthorizer(delegates, tokenStore);
 }
