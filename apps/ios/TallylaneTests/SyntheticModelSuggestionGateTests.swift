@@ -11,7 +11,7 @@
   @MainActor
   final class SyntheticModelSuggestionGateTests: XCTestCase {
     typealias Gate = SyntheticModelSuggestionGate
-    typealias Draft = SyntheticManualEntry.Draft
+    typealias Draft = ManualEntry.Draft
 
     // MARK: Fixtures (invented, in memory)
 
@@ -34,7 +34,7 @@
 
     func testLabelBecomesOnlyASeparateSuggestionAndLeavesDraftAndStoreUntouched() async throws {
       let gate = Gate()
-      let store = SyntheticManualEntry.MemoryStore()
+      let store = ManualEntry.Store()
       let draft = makeDraft()
       let saved = store.saveDraft(draft)
       let before = draft
@@ -73,13 +73,13 @@
           return XCTFail("\(label) should be a suggestion")
         }
         XCTAssertEqual(suggestion.meaning, expected)
-        XCTAssertNotNil(SyntheticManualEntry.Meaning(rawValue: suggestion.meaning.rawValue))
+        XCTAssertNotNil(ManualEntry.Meaning(rawValue: suggestion.meaning.rawValue))
       }
     }
 
     func testUnclearRefusalAndErrorsFailClosedAndRetainDraft() async throws {
       let gate = Gate()
-      let store = SyntheticManualEntry.MemoryStore()
+      let store = ManualEntry.Store()
       let draft = makeDraft()
       let saved = store.saveDraft(draft)
       let cases: [(Gate.ModelResult, Gate.Rejection)] = [
@@ -180,7 +180,7 @@
     }
 
     func testMaliciousNoteAndMisclassifiedLabelsGainNoAuthority() async throws {
-      let store = SyntheticManualEntry.MemoryStore()
+      let store = ManualEntry.Store()
       let gate = Gate()
       // The note asks for confirmation and approval; the scripted "model" even obeys by
       // returning a wrong label. The gate treats both as data.
@@ -201,13 +201,13 @@
       XCTAssertTrue(store.records.isEmpty, "Nothing was created or approved")
       XCTAssertThrowsError(try store.makePreview(stored)) {
         XCTAssertEqual(
-          $0 as? SyntheticManualEntry.PreviewError, .incompleteForTransaction)
+          $0 as? ManualEntry.PreviewError, .incompleteForTransaction)
       }
       XCTAssertTrue(store.records.isEmpty)
     }
 
     func testHumanConfirmationIsSeparateAndInvalidatesTheSuggestion() async throws {
-      let store = SyntheticManualEntry.MemoryStore()
+      let store = ManualEntry.Store()
       let gate = Gate()
       var draft = makeDraft()
       let saved = store.saveDraft(draft)
@@ -233,7 +233,8 @@
       store.saveDraft(draft, id: saved.id)
       let preview = try store.makePreview(draft, completingDraftID: saved.id)
       XCTAssertTrue(store.records.isEmpty, "A preview writes nothing")
-      let accepted = try store.accept(preview, currentDraft: draft, completingDraftID: saved.id)
+      let accepted = try await store.accept(
+        preview, currentDraft: draft, completingDraftID: saved.id)
       XCTAssertEqual(store.records.count, 1)
       XCTAssertEqual(accepted.meaning, .expense)
       XCTAssertTrue(accepted.amountConfirmed)
@@ -243,7 +244,7 @@
     }
 
     func testAdoptingASuggestionIsAnExplicitPersonActionThroughSelectMeaning() async throws {
-      let store = SyntheticManualEntry.MemoryStore()
+      let store = ManualEntry.Store()
       let gate = Gate()
       var draft = makeDraft()
       draft.selectDirection(.outflow)
@@ -256,12 +257,12 @@
       XCTAssertThrowsError(try store.makePreview(draft), "Not complete before a person chooses")
       // The person taps the suggested value: this existing API is what confirms it.
       draft.selectMeaning(
-        try XCTUnwrap(SyntheticManualEntry.Meaning(rawValue: suggestion.meaning.rawValue)))
+        try XCTUnwrap(ManualEntry.Meaning(rawValue: suggestion.meaning.rawValue)))
       XCTAssertTrue(draft.meaningConfirmed)
       XCTAssertFalse(draft.amountConfirmed, "Adopting a meaning confirms nothing else")
       XCTAssertTrue(store.records.isEmpty)
       let preview = try store.makePreview(draft)
-      let accepted = try store.accept(preview, currentDraft: draft)
+      let accepted = try await store.accept(preview, currentDraft: draft)
       XCTAssertEqual(store.records.count, 1)
       XCTAssertEqual(accepted.meaning, .expense)
     }
@@ -272,7 +273,7 @@
     ///
     /// A production integration would own this mapping.
     @MainActor
-    init(_ draft: SyntheticManualEntry.Draft) {
+    init(_ draft: ManualEntry.Draft) {
       self.init(
         amountText: draft.amountText, currency: draft.currency,
         convention: draft.convention.rawValue, direction: draft.direction.rawValue,

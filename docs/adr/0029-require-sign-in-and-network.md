@@ -24,16 +24,21 @@ Implemented on the server, with no copy written to the device:
 - Tasks and Projects, as `work` account records.
 - Artifacts, as `artifact` account records, and their attached files through `/v1/me/attachments/:id`. A file is at most 3 MB so that its request fits the host's body limit [U].
 - The Settings account screen, which reads `/v1/me`.
+- Manually entered transactions and their drafts, including earlier versions of a recorded entry, through `/v1/me/manual-transactions`. The app reads every page, and reports a full account as such. A failed write changes nothing on screen and reloads the server's copy.
 
 An edit appears at once and is sent in order. If the server refuses it, the app reloads the server's copy and says so; an edit not yet sent is lost if the app is terminated first.
 
 The workspace database of an earlier build is copied to the first account that signs in and then deleted. If a file cannot be uploaded, the database is renamed and kept but never read again.
 
-Still on the device or not stored at all:
+Removed on 2027-01-01 by the owner's decision, because SePay replaces it:
 
-- Pending Shortcut captures. They hold raw notification text, which [ADR 0005](0005-pending-notification-capture-storage.md) keeps on the device. Moving them needs a privacy decision.
-- The Debug-only synthetic manual-entry and forecast pilots, with their local SQLite ledger. The server has no route that creates a manual transaction.
-- Chat, Inbox, Automation, and Memory prototype state, which lives only for the session and is not yet saved anywhere.
+- Shortcut capture of notification text and photos, with its App Intents, setup screen and pending-capture store. This retires [ADR 0005](0005-pending-notification-capture-storage.md). The first launch of a newer build deletes any captures an earlier build left on the device, without uploading them.
+- The local SQLite transaction ledger of [ADR 0003](0003-local-ledger-storage.md).
+
+Not stored at all:
+
+- Chat, Inbox, Automation, and Memory prototype state, which lives only for the session.
+- The Debug-only synthetic forecast pilot.
 
 Before a release build can sign anyone in:
 

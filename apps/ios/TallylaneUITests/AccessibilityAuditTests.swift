@@ -86,7 +86,7 @@ final class AccessibilityAuditTests: XCTestCase {
     try auditVoiceOver(in: app)
   }
 
-  func testSyntheticManualEntryAccessibilityAudit() throws {
+  func testManualEntryAccessibilityAudit() throws {
     let app = XCUIApplication()
     app.launchArguments = [
       "--synthetic-manual-entry",

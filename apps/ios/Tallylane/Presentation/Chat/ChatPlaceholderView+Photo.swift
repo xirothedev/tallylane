@@ -114,16 +114,24 @@ extension ChatPlaceholderView {
         .font(.footnote)
         .sensoryFeedback(.selection, trigger: retainedPreview)
       Button("chat.photo.save", systemImage: "doc.badge.plus") {
-        guard saveImageDraft(details) else {
-          photoSaveFailed = true
-          PrototypeHaptics.error()
-          return
+        savingImageDraft = true
+        Task {
+          defer { savingImageDraft = false }
+          do {
+            try await saveImageDraft(details)
+          } catch {
+            photoSaveFailureKey = ManualEntry.StorageError.messageKey(error)
+            photoSaveFailed = true
+            PrototypeHaptics.error()
+            return
+          }
+          PrototypeHaptics.success()
+          if !retainedPreview { clearPhoto() }
+          photoReview = nil
+          savedImageDraft = true
         }
-        PrototypeHaptics.success()
-        if !retainedPreview { clearPhoto() }
-        photoReview = nil
-        savedImageDraft = true
       }
+      .disabled(savingImageDraft)
       .font(.subheadline.weight(.medium))
       .frame(minHeight: 44)
       .accessibilityIdentifier("chat.photo.save")

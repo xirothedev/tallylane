@@ -204,28 +204,18 @@ extension AppShell {
   }
 
   @ViewBuilder func searchDestination(wide: Bool) -> some View {
-    #if DEBUG
-      SearchView(
-        query: $searchQuery, path: $searchPath, focus: $searchFocused,
-        detail: { routeContent($0, wide: false) }, recorded: recordedTransactions,
-        drafts: transactionDrafts, editorStore: draftStore,
-        onChange: { draftsRevision += 1 }, onOpenDraft: openDraft)
-    #else
-      SearchView(query: $searchQuery, path: $searchPath, focus: $searchFocused) { route in
-        routeContent(route, wide: false)
-      }
-    #endif
+    SearchView(
+      query: $searchQuery, path: $searchPath, focus: $searchFocused,
+      detail: { routeContent($0, wide: false) }, recorded: recordedTransactions,
+      drafts: transactionDrafts, editorStore: draftStore,
+      onChange: { draftsRevision += 1 }, onOpenDraft: openDraft)
   }
 
   var transactionsDestination: some View {
     NavigationStack {
-      #if DEBUG
-        TransactionsView(
-          recorded: recordedTransactions, drafts: transactionDrafts, editorStore: draftStore,
-          onOpenDraft: openDraft, onChange: { draftsRevision += 1 })
-      #else
-        TransactionsView()
-      #endif
+      TransactionsView(
+        recorded: recordedTransactions, drafts: transactionDrafts, editorStore: draftStore,
+        onOpenDraft: openDraft, onChange: { draftsRevision += 1 })
     }
   }
 
@@ -310,13 +300,9 @@ extension AppShell {
     case .source(let id):
       if let source = store.source(id) { SourceDetailView(source: source) }
     case .recordedTransaction(let id):
-      #if DEBUG
-        if let record = recordedTransactions.first(where: { $0.id == id }) {
-          RecordedTransactionDetail(record: record, store: draftStore) { draftsRevision += 1 }
-        }
-      #else
-        EmptyView()
-      #endif
+      if let record = recordedTransactions.first(where: { $0.id == id }) {
+        RecordedTransactionDetail(record: record, store: draftStore) { draftsRevision += 1 }
+      }
     }
   }
 

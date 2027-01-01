@@ -8,7 +8,7 @@ For the release sequence, current iOS gates, and handoffs for NestJS, Admin, and
 
 1. Capture the architecture and evidence, review Swift agent resources, and verify Kiro can load the Foundation Models plugin before assigning Foundation Models code.
 2. Scaffold iOS/iPadOS 27 and build an adaptive iPhone/iPad fixture prototype. Configure project-scoped tooling after reviewing sources. Capture synthetic-data screenshots and obtain owner UI/UX approval.
-3. Implement the on-device core: manual entry, screenshot sharing/review, Shortcuts setup and connection test, Work/Inbox/Chat, transaction revisions and duplicate review, and the sourced recurring-spending draft → approval → manual run flow.
+3. Implement the on-device core: manual entry, screenshot sharing/review, Work/Inbox/Chat, transaction revisions and duplicate review, and the sourced recurring-spending draft → approval → manual run flow.
 4. After core features, evaluate Apple/Google account linking and the owner's requested default account-wide synchronization, with separate opt-in backup, conflict/deletion handling, and cross-device execution safeguards. Provider authorization, encryption/key recovery, privacy, and security gates remain unresolved. Deliver changes as soon as the OS permits, without promising immediate delivery.
 5. Complete later V1 import, background scheduling, verified payment handoff, and device testing. Design a macOS milestone separately. No provider-specific support is promised before verification.
 
@@ -41,7 +41,6 @@ The iPhone/iPad UI approval gate does not by itself validate Foundation Models, 
 - [ ] Record Xcode, Swift, SDK and device versions. The scaffold uses iOS/iPadOS 27. Verify the owner's updated iPhone target of iOS 18 or later and capture with MB Bank SMS alerts disabled. [Compatibility plan](docs/plans/ios-18-compatibility.md)
 - [ ] Try SystemLanguageModel, the Vietnamese locale, guided generation, and tool calling; measure errors, quality, tokens, speed, and data access while the device is locked.
 - [ ] Run the [DEVICE-FINDINGS](docs/DEVICE-FINDINGS.md) checklist, especially Notification/Message/Wallet fields, App Intent, background execution, iCloud, and permissions.
-- [ ] Run the bank capture pilot (MBBank, Techcombank, Vietcombank, Timo, MoMo): install the capture intent, configure the Shortcuts automations, and record redacted samples in [docs/bank-verification/matrix.md](docs/bank-verification/matrix.md); claim parsed support only after 20 samples per app.
 - [ ] Compare documented APIs with the SDK, including LongRunningIntent and uncertain retrieval APIs. Provide fallbacks and flags for untested capabilities.
 - [ ] Choose a target/module structure sufficient for the core flow; do not generate the 13 HF* packages from the earlier prompt yet.
 

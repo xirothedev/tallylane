@@ -1,6 +1,5 @@
 #if canImport(Tallylane)
   import Foundation
-  import SQLite3
   @testable import Tallylane
   import XCTest
 
@@ -60,12 +59,6 @@
       let second = try source("synthetic-provider", "event-2")
       let other = try source("other-provider", "event-1")
       let id = UUID()
-      let (url, directory) = try temporaryStore()
-      defer { try? FileManager.default.removeItem(at: directory) }
-      let store = try LedgerRepository(url: url)
-      try store.create(id: id, value: value(100))
-      try store.create(id: UUID(), value: value(100))
-      XCTAssertEqual(try store.totals(), ["VND": 200])
       let prior = observed(first, id)
       let distinct = try DuplicateReview.assess(
         event(.automatic, evidence: evidence(second)), observed: [prior], candidates: [])
@@ -82,49 +75,8 @@
       XCTAssertEqual(review.candidateIDs, [id])
     }
 
-    func testManualPreviewCarriesPriorSourcesAndStaleVersionConflicts() async throws {
-      let (url, directory) = try temporaryStore()
-      defer { try? FileManager.default.removeItem(at: directory) }
-      let store = try LedgerRepository(url: url)
-      let other = try LedgerRepository(url: url)
-      let id = UUID()
-      let before = value(100)
-      try store.create(id: id, value: before)
-      let identity = try source("synthetic-provider", "event-1")
-      let prior = observed(identity, id)
-      let incoming = event(.manual, amount: 200)
-      let result = try DuplicateReview.assess(
-        incoming, observed: [prior], candidates: [candidate(id, 1, 100)])
-      guard case .review(let review) = result,
-        case .overwrite(let preview) = try review.plan(.overwrite(id))
-      else { return XCTFail("Expected overwrite preview") }
-      XCTAssertEqual(preview.transactionID, id)
-      XCTAssertEqual(preview.expectedVersion, 1)
-      XCTAssertEqual(preview.before, before)
-      XCTAssertEqual(preview.after, value(200))
-      XCTAssertEqual(preview.priorEvents.count, 1)
-      XCTAssertEqual(preview.priorEvents.first?.evidence.identity, identity)
-      XCTAssertThrowsError(try review.plan(.overwrite(UUID())))
-      try other.update(
-        id: id, expectedVersion: 1, value: value(150), origin: "manual",
-        at: Date(timeIntervalSince1970: 1))
-      XCTAssertThrowsError(
-        try store.update(
-          id: preview.transactionID, expectedVersion: preview.expectedVersion, value: preview.after,
-          origin: "manual", at: Date(timeIntervalSince1970: 2))
-      ) {
-        XCTAssertEqual($0 as? LedgerRepository.RepositoryError, .conflict)
-      }
-      XCTAssertEqual(try store.current(id: id)?.value, value(150))
-      XCTAssertEqual(try store.history(id: id).count, 1)
-    }
-
     func testManualAddSeparatelyHasWarningAndLinksAndCancelDoesNotWrite() async throws {
-      let (url, directory) = try temporaryStore()
-      defer { try? FileManager.default.removeItem(at: directory) }
-      let store = try LedgerRepository(url: url)
       let id = UUID()
-      try store.create(id: id, value: value(100))
       let incoming = event(.manual, amount: 100)
       let result = try DuplicateReview.assess(
         incoming, observed: [], candidates: [candidate(id, 1, 100)])
@@ -136,9 +88,6 @@
       XCTAssertEqual(linked, [id])
       XCTAssertEqual(warning, .possibleDoubleCounting)
       guard case .cancelled = try review.plan(.cancel) else { return XCTFail("Expected cancel") }
-      XCTAssertEqual(try store.current(id: id)?.value, value(100))
-      XCTAssertEqual(try store.totals(), ["VND": 100])
-      XCTAssertTrue(try store.history(id: id).isEmpty)
     }
 
     func testIdentifiersAreValidatedWithoutNormalizingIdentity() async throws {
@@ -155,59 +104,6 @@
       ) {
         XCTAssertEqual($0 as? DuplicateReview.ValidationError, .repeatedCandidate)
       }
-    }
-
-    func testDeleteAllRemovesExistingSourceFieldAndAllowsSyntheticReimport() async throws {
-      let (url, directory) = try temporaryStore()
-      defer { try? FileManager.default.removeItem(at: directory) }
-      let id = UUID()
-      let store = try LedgerRepository(url: url)
-      let original = value(100, sourceID: "synthetic-source")
-      try store.create(id: id, value: original)
-      try store.update(
-        id: id, expectedVersion: 1, value: value(200, sourceID: "synthetic-source"),
-        origin: "manual", at: Date(timeIntervalSince1970: 1))
-      try store.delete(id: id, expectedVersion: 2, removeHistory: true)
-      let reopened = try LedgerRepository(url: url)
-      XCTAssertNil(try reopened.current(id: id))
-      XCTAssertTrue(try reopened.history(id: id).isEmpty)
-      XCTAssertEqual(try reopened.citationStatus(id: id, version: 1), .deletedUnavailable)
-      XCTAssertThrowsError(try reopened.create(id: id, value: original))
-      let reimportedID = UUID()
-      try reopened.create(id: reimportedID, value: original)
-      XCTAssertEqual(try reopened.current(id: reimportedID)?.value, original)
-      XCTAssertEqual(try reopened.totals(), ["VND": 100])
-    }
-
-    func testFailedDeleteRollsBackRecordAndHistoryAndTombstone() async throws {
-      let (url, directory) = try temporaryStore()
-      defer { try? FileManager.default.removeItem(at: directory) }
-      let id = UUID()
-      let store = try LedgerRepository(url: url)
-      try store.create(id: id, value: value(100, sourceID: "synthetic-source"))
-      let edited = value(200, sourceID: "synthetic-source")
-      try store.update(
-        id: id, expectedVersion: 1, value: edited, origin: "manual",
-        at: Date(timeIntervalSince1970: 1))
-      var connection: OpaquePointer?
-      XCTAssertEqual(sqlite3_open(url.path, &connection), SQLITE_OK)
-      XCTAssertEqual(
-        sqlite3_exec(
-          connection,
-          "CREATE TRIGGER synthetic_abort BEFORE DELETE ON revisions BEGIN SELECT RAISE(ABORT, "
-            + "'synthetic'); END",
-          nil, nil, nil), SQLITE_OK)
-      XCTAssertThrowsError(try store.delete(id: id, expectedVersion: 2, removeHistory: true))
-      XCTAssertEqual(
-        sqlite3_exec(connection, "DROP TRIGGER synthetic_abort", nil, nil, nil), SQLITE_OK)
-      XCTAssertEqual(sqlite3_close(connection), SQLITE_OK)
-      let reopened = try LedgerRepository(url: url)
-      XCTAssertEqual(try reopened.current(id: id)?.value, edited)
-      XCTAssertEqual(try reopened.history(id: id).count, 1)
-      XCTAssertEqual(try reopened.totals(), ["VND": 200])
-      // A second delete can insert its tombstone only if the failed transaction rolled it back.
-      try reopened.delete(id: id, expectedVersion: 2, removeHistory: true)
-      XCTAssertTrue(try reopened.history(id: id).isEmpty)
     }
 
     private func value(_ amount: Int64, sourceID: String? = nil) -> LedgerValue {
@@ -245,16 +141,6 @@
       -> DuplicateReview.Candidate
     {
       try DuplicateReview.Candidate(id: id, version: version, value: value(amount))
-    }
-    private func temporaryStore() throws -> (URL, URL) {
-      #if DEBUG
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
-          UUID().uuidString)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        return (directory.appendingPathComponent("ledger.sqlite"), directory)
-      #else
-        throw XCTSkip("Synthetic URL repository is unavailable in Release")
-      #endif
     }
   }
 #endif
