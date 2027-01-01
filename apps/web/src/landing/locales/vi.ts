@@ -215,7 +215,7 @@ export const vi = {
       },
       {
         title: "Mô hình AI",
-        body: "Khi thiết bị và ngôn ngữ hỗ trợ, mô hình Apple trên thiết bị xử lý nội dung bạn nhập để soạn Automation và hỗ trợ trò chuyện. Ứng dụng có tùy chọn AI đám mây, mặc định tắt. Máy chủ phát hành hiện không chạy tính năng này nên nội dung không được gửi đến mô hình AI đám mây. Trò chuyện với Agent và Automation chỉ được giữ trong phiên sử dụng.",
+        body: "Khi thiết bị và ngôn ngữ hỗ trợ, mô hình Apple trên thiết bị xử lý nội dung bạn nhập để soạn Automation và hỗ trợ trò chuyện. Ứng dụng có tùy chọn AI đám mây, mặc định tắt. Nếu bạn bật và máy chủ có cung cấp, văn bản bạn đã xem lại sẽ được gửi đến API Tallylane và nhà cung cấp mô hình AI được nêu trong ứng dụng. Máy chủ phát hành hiện chưa cung cấp tính năng này. Trò chuyện với Agent và Automation chỉ được giữ trong phiên sử dụng.",
       },
       {
         title: "Kết nối dịch vụ khác",

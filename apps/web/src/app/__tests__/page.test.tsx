@@ -51,5 +51,5 @@ test("the English privacy route makes the same disclosures", () => {
   render(<LocalizedPrivacyPage locale="en" />);
   expect(screen.getByRole("heading", { name: "Data stored on the server" })).toBeTruthy();
   expect(screen.getByText(/You can delete your account in the app/)).toBeTruthy();
-  expect(screen.getByText(/The release server does not run it/)).toBeTruthy();
+  expect(screen.getByText(/the text you review is sent to the Tallylane API/)).toBeTruthy();
 });

@@ -217,7 +217,7 @@ export const en: Dictionary = {
       },
       {
         title: "AI models",
-        body: "When the device and language support it, Apple's on-device model processes what you enter to draft Automations and assist chat. The app has a Cloud AI option that is off by default. The release server does not run it, so content is not sent to a cloud AI model. Agent chat and Automations are kept only for the current session.",
+        body: "When the device and language support it, Apple's on-device model processes what you enter to draft Automations and assist chat. The app has a Cloud AI option that is off by default. If you turn it on and the server offers it, the text you review is sent to the Tallylane API and the AI model provider named in the app. The release server does not currently offer it. Agent chat and Automations are kept only for the current session.",
       },
       {
         title: "Connected services",
