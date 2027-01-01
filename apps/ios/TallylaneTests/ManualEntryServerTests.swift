@@ -44,6 +44,29 @@
       XCTAssertTrue(store.records.isEmpty)
     }
 
+    func testDeletingALinkedEntryTakesTheNewVersionOfTheOneThatPointedAtIt() async throws {
+      let server = FakeEntryServer()
+      let store = makeStore(server)
+      await store.load()
+      var ids: [UUID] = []
+      for _ in 1...2 {
+        let draft = completeDraft()
+        let preview = try store.makePreview(draft)
+        try await store.accept(preview, currentDraft: draft)
+        ids.append(preview.id)
+      }
+      server.link(ids[1], to: ids[0])
+      // A fresh store, because an unchanged version keeps the local copy.
+      let reader = makeStore(server)
+      await reader.load()
+
+      try await reader.deleteRecord(try XCTUnwrap(reader.records.first { $0.id == ids[0] }))
+
+      let remaining = try XCTUnwrap(reader.records.first)
+      XCTAssertEqual(remaining.version, 2)
+      XCTAssertTrue(remaining.possibleDuplicateOf.isEmpty)
+    }
+
     func testAFailedWriteChangesNothingLocally() async throws {
       let server = FakeEntryServer()
       let store = makeStore(server)
@@ -165,6 +188,28 @@
     var pageSize = 100
     private var writes = 0
 
+    func link(_ id: UUID, to other: UUID) {
+      lock.withLock {
+        let key = id.uuidString.lowercased()
+        var entry = items[key]?["entry"] as? [String: Any]
+        entry?["possibleDuplicateOf"] = [other.uuidString.lowercased()]
+        items[key]?["entry"] = entry
+      }
+    }
+
+    private func remove(_ id: String) {
+      items[id] = nil
+      for (key, item) in items {
+        guard var entry = item["entry"] as? [String: Any],
+          let links = entry["possibleDuplicateOf"] as? [String], links.contains(id),
+          let revision = item["revision"] as? Int
+        else { continue }
+        entry["possibleDuplicateOf"] = links.filter { $0 != id }
+        items[key]?["entry"] = entry
+        items[key]?["revision"] = revision + 1
+      }
+    }
+
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
       if offline { throw ServerAPIError.unavailable }
       let (status, body) = lock.withLock { handle(request) }
@@ -184,7 +229,7 @@
         store(id, request.httpBody)
         return (failure == .replyLost ? 500 : 200, Data())
       case "DELETE":
-        items[id] = nil
+        remove(id)
         return (204, Data())
       default:
         return (200, json(page(of: request.url)))
