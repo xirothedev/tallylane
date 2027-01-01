@@ -13,6 +13,7 @@ concurrency:
   group: testflight-release-${{ github.ref }}
   cancel-in-progress: false
 
+
 jobs:
   validate-tag:
     name: Validate TestFlight tag
@@ -68,7 +69,7 @@ jobs:
     # The runner must already have the authorized distribution identity and profile.
     if: needs.ci.result == 'success' && vars.TESTFLIGHT_ENABLED == 'true'
     environment: ios-internal-testflight
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 60
     steps:
       - name: Checkout
@@ -77,6 +78,11 @@ jobs:
           ref: ${{ needs.validate-tag.outputs.commit }}
           persist-credentials: false
 
+
+      - name: Select Xcode (latest)
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
       - name: Archive for iOS with Release settings
         shell: bash
         env:

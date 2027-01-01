@@ -8,7 +8,7 @@ Evidence tags stay [V], [S], [I], [H], [U]. Simulator success is not device proo
 
 ## Current snapshot for a local agent
 
-Head of `cursor/remaining-verification-3530`: confirm after fetch. The later owner commits reviewed here include `a65691c`, `13dc20c`, `68305de`, and `09be9df`.
+Head of `cursor/remaining-verification-3530`: confirm after fetch. The later owner commits reviewed here include `a65691c`, `13dc20c`, `68305de`, and `09be9df`. After the owner merged PR #88 and PR #89, this branch is based on `main`.
 
 Read this snapshot first. Later sections keep the history of earlier passes; some of those paragraphs still describe a remaining `[U]` that a later pass closed. Prefer this snapshot, section 3, section 4.10, and the later DEVICE-FINDINGS sections.
 
@@ -43,15 +43,13 @@ Repository: `xirothedev/tallylane`.
 
 | Item | Value |
 | --- | --- |
-| Implementation PR | [#89](https://github.com/xirothedev/tallylane/pull/89) `feat(chat): add Agent threads, Artifacts, and connectors` |
-| Implementation branch | `cursor/agent-threads-artifacts-3530` at `c53e5c0` |
-| Implementation base | `docs/agent-threads-artifacts-plan` |
+| Implementation PR | [#89](https://github.com/xirothedev/tallylane/pull/89) merged to `main` as `78cb71f` |
+| Plan PR | [#88](https://github.com/xirothedev/tallylane/pull/88) merged to `main` as `8553a41` |
 | Remaining-verification PR | [#95](https://github.com/xirothedev/tallylane/pull/95) `fix: verify remaining Agent thread and Artifact gaps` |
 | Remaining-verification branch | `cursor/remaining-verification-3530`; confirm the current head after fetch |
-| Remaining-verification base | `cursor/agent-threads-artifacts-3530` |
-| Plan PR | [#88](https://github.com/xirothedev/tallylane/pull/88) |
+| Remaining-verification base | `main` |
 
-Stack, lowest first: plan branch → PR #89 → PR #95. Do not retarget #95 onto `main` unless the owner asks. Do not merge either PR unless the owner asks. Preserve human edits to PR titles and descriptions.
+The owner merged PR #88 and PR #89. GitHub retargeted PR #95 onto `main`. The old stack branches were deleted. Merge current `main` into this branch; do not rebase. Do not merge PR #95 unless the owner asks. Preserve human edits to PR titles and descriptions.
 
 Required GitHub checks `title` and `label` passed on later heads of this branch, including `09be9df`. `stale` was skipped. Vercel `tallylane-web` and `tallylane-api` fail with `Account is blocked` on both PR #95 and its base. Leave Vercel alone. Recheck CI on the current head after fetch.
 
@@ -175,7 +173,7 @@ Open items after the later 2026-12-31 pass ([evidence](../DEVICE-FINDINGS.md#lat
 
 Recheck CI on the pushed head and every worktree for unpushed commits. Ignore Vercel unless the owner unblocks that account.
 
-Cloud-agent subscriptions that may still be open: PR #89, PR #95, and CI on `cursor/remaining-verification-3530`. A local agent does not inherit those subscriptions.
+Cloud-agent subscriptions that may still be open: PR #95 and CI on `cursor/remaining-verification-3530`. A local agent does not inherit those subscriptions.
 
 ## 4. What the local agent should do next
 
@@ -184,7 +182,7 @@ Do these in order. Stop and record [U] when a required resource is missing. Do n
 ### 4.1 Take over the branch
 
 ```bash
-git fetch origin cursor/remaining-verification-3530 cursor/agent-threads-artifacts-3530
+git fetch origin cursor/remaining-verification-3530 main
 git checkout cursor/remaining-verification-3530
 git status -sb
 git log --oneline -8
@@ -325,7 +323,7 @@ Prototype UI may show honest local/unavailable states. It must not claim collabo
 - Vercel deploy or “Account is blocked”.
 - Editing `references/` submodules.
 - Linux-only proof of iOS UI or Foundation Models.
-- Merging PR #89 or #95.
+- Merging PR #95.
 
 ### 4.10 Remaining executable items
 
