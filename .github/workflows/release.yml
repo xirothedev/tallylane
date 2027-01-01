@@ -19,7 +19,7 @@ jobs:
     # TODO(iOS27): This project targets iOS 27.0. Use a macOS runner/image that includes
     # the required Xcode + iOS 27 Simulator SDK. This workflow produces an UNSIGNED
     # simulator .xcarchive (not installable on a physical device / not for TestFlight).
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - name: Checkout
@@ -47,7 +47,7 @@ jobs:
 
 
       - name: Select Xcode (latest)
-        uses: maxim-lobanov/setup-xcode@v1
+        uses: maxim-lobanov/setup-xcode@v1.7.0
         with:
           xcode-version: latest-stable
       - name: Archive (iOS Simulator, unsigned)
