@@ -54,7 +54,6 @@ export const API_ROUTES = {
   supportVerification: "/v1/me/support-requests/:reference/verification",
   supportRequest: "/v1/me/support-requests/:reference",
   staffGoogleStart: "/v1/admin/auth/google",
-  staffGoogleCallback: "/v1/admin/auth/google/callback",
   staffChallenge: "/v1/admin/auth/challenges",
   staffExchange: "/v1/admin/auth/exchange",
   staffLogout: "/v1/admin/sessions/current",
@@ -167,14 +166,6 @@ export const supportVerificationSchema = z.strictObject({
 });
 export const supportRequestSchema = supportCaseDates.extend(supportReferenceSchema.shape);
 export type SupportRequest = z.infer<typeof supportRequestSchema>;
-export const staffGoogleCallbackQuerySchema = z.strictObject({
-  state: z.uuid(),
-  code: z.string().min(1).max(2048),
-  scope: z.string().max(1024).optional(),
-  authuser: z.string().max(16).optional(),
-  prompt: z.string().max(32).optional(),
-  hd: z.string().max(253).optional(),
-});
 export const staffChallengeRequestSchema = z.strictObject({});
 export const staffTokenSchema = z.string().regex(/^staff_[A-Za-z0-9_-]{43}$/);
 export const staffSessionSchema = z.strictObject({

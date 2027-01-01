@@ -56,6 +56,17 @@ struct ConnectorClientTests {
     #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer session-token")
   }
 
+  @Test func keepsThePathPrefixOfTheBaseAddress() async throws {
+    let client = ConnectorClient(
+      baseURL: try #require(URL(string: "https://web.tallylane.test/api")),
+      tokens: StaticTokens("session-token"),
+      session: stubbedSession(status: 200, body: #"{"connectors":[]}"#))
+    _ = try await client.list()
+    #expect(
+      StubURLProtocol.lastRequest?.url?.absoluteString
+        == "https://web.tallylane.test/api/v1/me/connectors")
+  }
+
   @Test func mapsUnauthorizedAndUnavailableResponses() async {
     let signedOut = ConnectorClient(
       baseURL: URL(string: "http://127.0.0.1:3000")!,

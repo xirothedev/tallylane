@@ -81,96 +81,83 @@ it.skipIf(!databaseUrl)(
 );
 
 it.skipIf(!databaseUrl)(
-  "binds staff Google OAuth to the originating browser and its separate client",
+  "grants staff access only to a verified Google account listed in ADMIN_EMAILS",
   async () => {
-    const clientId = "tallylane-staff-test.apps.googleusercontent.com";
-    const callback = "http://localhost:3000/v1/admin/auth/google/callback";
     const subject = crypto.randomUUID();
-    let nonce = "";
-    let codeChallenge = "";
-    let exchanges = 0;
-    const mock = createServer(async (request, response) => {
-      response.setHeader("Content-Type", "application/json");
-      if (request.url === "/keys") {
-        response.end(JSON.stringify({ keys: [{ ...publicKey, kid: "fixture", alg: "RS256" }] }));
-        return;
-      }
-      let raw = "";
-      for await (const chunk of request) raw += chunk;
-      const form = new URLSearchParams(raw);
-      if (
-        request.url !== "/token" ||
-        form.get("code") !== "fixture-code" ||
-        form.get("client_id") !== clientId ||
-        form.get("redirect_uri") !== callback ||
-        createHash("sha256")
-          .update(form.get("code_verifier") ?? "")
-          .digest("base64url") !== codeChallenge
-      ) {
-        response.statusCode = 400;
-        response.end(JSON.stringify({ error: "invalid_grant" }));
-        return;
-      }
-      exchanges++;
-      const idToken = await new SignJWT({ nonce })
-        .setProtectedHeader({ alg: "RS256", kid: "fixture" })
-        .setIssuer(issuer)
-        .setAudience(clientId)
-        .setSubject(subject)
-        .setIssuedAt()
-        .setExpirationTime("2m")
-        .sign(signingKeys.privateKey);
-      response.end(JSON.stringify({ access_token: "fixture-access", id_token: idToken }));
-    });
-    await new Promise<void>((resolve) => mock.listen(0, "127.0.0.1", resolve));
-    const address = mock.address();
+    const address = keys.address();
     if (!address || typeof address === "string") throw new Error("Expected TCP listener");
     const staffApi = await createApi({
       API_ENV: "test",
       DATABASE_URL: databaseUrl,
       GOOGLE_CLIENT_ID: audience,
-      STAFF_GOOGLE_CLIENT_ID: clientId,
-      STAFF_GOOGLE_CLIENT_SECRET: "fixture-not-a-live-secret",
-      STAFF_GOOGLE_CALLBACK_URL: callback,
-      STAFF_GOOGLE_TEST_ORIGIN: `http://127.0.0.1:${address.port}`,
+      GOOGLE_TEST_JWKS_URL: `http://127.0.0.1:${address.port}/keys`,
+      ADMIN_EMAILS: " Admin@gmail.com ,ops@example.com",
     });
     try {
       await staffApi.listen(0, "127.0.0.1");
       const origin = await staffApi.getUrl();
-      const start = await fetch(new URL("/v1/admin/auth/google", origin), { redirect: "manual" });
-      expect(start.status).toBe(302);
-      const redirect = new URL(start.headers.get("location")!);
-      expect(redirect.origin).toBe("https://accounts.google.com");
-      expect(redirect.searchParams.get("client_id")).toBe(clientId);
-      expect(redirect.searchParams.get("redirect_uri")).toBe(callback);
-      expect(redirect.searchParams.get("code_challenge_method")).toBe("S256");
-      expect(redirect.searchParams.get("code_challenge")).toMatch(/^[A-Za-z0-9_-]{43}$/);
-      expect(start.headers.get("cache-control")).toBe("no-store");
-      expect(start.headers.get("set-cookie")).toContain("HttpOnly; SameSite=Lax");
-      const forged = new URL("/v1/admin/auth/google/callback", origin);
-      forged.searchParams.set("code", "untrusted-code");
-      forged.searchParams.set("state", redirect.searchParams.get("state")!);
-      const rejected = await fetch(forged);
-      expect(rejected.status).toBe(401);
-      expect(await rejected.text()).not.toContain("untrusted-code");
-      await start.body?.cancel();
-      nonce = redirect.searchParams.get("nonce")!;
-      codeChallenge = redirect.searchParams.get("code_challenge")!;
-      const staff = await staffApi.get(Database).orm.public.StaffIdentity.create({
-        handle: `google:${createHash("sha256").update(subject).digest("hex")}`,
-      });
-      await staffApi.get(Database).orm.public.StaffPermissionGrant.create({
-        staffId: staff.id,
-        permission: "read_support_case",
-      });
-      const cookie = start.headers.get("set-cookie")!.split(";")[0];
-      forged.searchParams.set("code", "fixture-code");
-      const callbackResponse = await fetch(forged, { headers: { cookie } });
-      expect(callbackResponse.status).toBe(200);
-      const { accessToken } = (await callbackResponse.json()) as { accessToken: string };
-      expect(exchanges).toBe(1);
-      expect((await fetch(forged, { headers: { cookie } })).status).toBe(401);
-      expect(exchanges).toBe(1);
+      const send = (path: string, body: object) =>
+        fetch(new URL(path, origin), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+      const page = await fetch(new URL("/v1/admin/auth/google", origin));
+      expect(page.status).toBe(200);
+      expect(page.headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
+      expect(await page.text()).toContain(audience);
+
+      const attempt = async (claims: Record<string, unknown>) => {
+        const issued = await send("/v1/admin/auth/challenges", {});
+        const { challengeId, nonce } = challengeResponseSchema.parse(await issued.json());
+        const proof = await new SignJWT({
+          nonce,
+          email: "admin@gmail.com",
+          email_verified: true,
+          ...claims,
+        })
+          .setProtectedHeader({ alg: "RS256", kid: "fixture" })
+          .setIssuer(issuer)
+          .setAudience(audience)
+          .setSubject(subject)
+          .setIssuedAt()
+          .setExpirationTime("2m")
+          .sign(signingKeys.privateKey);
+        return send("/v1/admin/auth/exchange", { challengeId, proof });
+      };
+
+      for (const claims of [
+        { email: "someone@gmail.com" },
+        { email_verified: false },
+        // Listed, but neither a Gmail nor a Workspace address.
+        { email: "ops@example.com" },
+        { azp: "ios-presenter.apps.googleusercontent.com" },
+        { nonce: "A".repeat(43) },
+      ]) {
+        const rejected = await attempt(claims);
+        expect(rejected.status).toBe(401);
+        await rejected.body?.cancel();
+      }
+
+      const first = await attempt({});
+      expect(first.status).toBe(200);
+      await first.body?.cancel();
+      const second = await attempt({ email: "ops@example.com", hd: "example.com" });
+      expect(second.status).toBe(200);
+      const { accessToken } = (await second.json()) as { accessToken: string };
+      const staff = await staffApi
+        .get(Database)
+        .orm.public.StaffIdentity.where({
+          handle: `google:${createHash("sha256").update(subject).digest("hex")}`,
+        })
+        .select("id")
+        .first();
+      const grants = await staffApi
+        .get(Database)
+        .orm.public.StaffPermissionGrant.where({ staffId: staff!.id })
+        .select("permission")
+        .all();
+      expect(grants).toHaveLength(10);
       const logout = await fetch(new URL("/v1/admin/sessions/current", origin), {
         method: "DELETE",
         headers: { authorization: `Bearer ${accessToken}` },
@@ -178,7 +165,6 @@ it.skipIf(!databaseUrl)(
       expect(logout.status).toBe(204);
     } finally {
       await staffApi.close();
-      mock.close();
     }
   },
 );

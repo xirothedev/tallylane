@@ -64,14 +64,17 @@ const environmentSchema = z.object({
     .max(255)
     .regex(/^[a-zA-Z0-9-]+\.apps\.googleusercontent\.com$/)
     .optional(),
-  STAFF_GOOGLE_CLIENT_ID: z
+  ADMIN_EMAILS: z
     .string()
-    .max(255)
-    .regex(/^[a-zA-Z0-9-]+\.apps\.googleusercontent\.com$/)
-    .optional(),
-  STAFF_GOOGLE_CLIENT_SECRET: z.string().min(1).max(256).optional(),
-  STAFF_GOOGLE_CALLBACK_URL: z.url().optional(),
-  STAFF_GOOGLE_TEST_ORIGIN: z.url().optional(),
+    .max(2048)
+    .default("")
+    .transform((value) =>
+      value
+        .split(",")
+        .map((email) => email.trim().toLowerCase())
+        .filter(Boolean),
+    )
+    .pipe(z.array(z.email())),
   GOOGLE_CONNECTOR_CLIENT_ID: z
     .string()
     .max(255)
@@ -151,10 +154,13 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
     const publicUrl = new URL(config.API_PUBLIC_URL);
     const loopback = isLoopbackHostname(publicUrl.hostname);
     if (
-      !isOriginUrl(publicUrl) ||
+      !hasOriginAuthority(publicUrl) ||
+      !["/", "/api", "/api/"].includes(publicUrl.pathname) ||
       (publicUrl.protocol !== "https:" && !(local && loopback && publicUrl.protocol === "http:"))
     ) {
-      throw new Error("API_PUBLIC_URL must be an HTTPS origin, or loopback HTTP locally");
+      throw new Error(
+        "API_PUBLIC_URL must be an HTTPS origin, optionally under /api, or loopback HTTP locally",
+      );
     }
   }
   if (
@@ -180,10 +186,7 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
   ) {
     throw new Error("Synthetic staff authentication requires a separate proof secret");
   }
-  if (
-    config.GOOGLE_IOS_CLIENT_ID &&
-    (!config.GOOGLE_CLIENT_ID || config.GOOGLE_IOS_CLIENT_ID === config.STAFF_GOOGLE_CLIENT_ID)
-  )
+  if (config.GOOGLE_IOS_CLIENT_ID && !config.GOOGLE_CLIENT_ID)
     throw new Error("The Google iOS presenter requires a separate App authentication audience");
   const loopbackTestUrl = (value: string) =>
     local && config.API_ENV === "test" && isLoopbackHttpUrl(new URL(value));
@@ -212,39 +215,9 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
   ) {
     throw new Error("Provider and synthetic App authentication require separate environments");
   }
-  if (
-    config.STAFF_GOOGLE_CLIENT_ID ||
-    config.STAFF_GOOGLE_CLIENT_SECRET ||
-    config.STAFF_GOOGLE_CALLBACK_URL
-  ) {
-    const callback = config.STAFF_GOOGLE_CALLBACK_URL && new URL(config.STAFF_GOOGLE_CALLBACK_URL);
-    const validOrigin =
-      callback &&
-      (callback.protocol === "https:" ||
-        (local && callback.protocol === "http:" && isLoopbackHostname(callback.hostname)));
-    if (
-      !config.STAFF_GOOGLE_CLIENT_ID ||
-      !config.STAFF_GOOGLE_CLIENT_SECRET ||
-      !callback ||
-      !validOrigin ||
-      !hasOriginAuthority(callback) ||
-      callback.pathname !== "/v1/admin/auth/google/callback" ||
-      config.GOOGLE_CLIENT_ID === config.STAFF_GOOGLE_CLIENT_ID ||
-      config.SYNTHETIC_STAFF_PROOF_SECRET
-    ) {
-      throw new Error(
-        "Staff OAuth requires a separate client and an environment-specific callback",
-      );
-    }
+  if (config.ADMIN_EMAILS.length && !config.GOOGLE_CLIENT_ID) {
+    throw new Error("Admin sign-in requires the Google sign-in client");
   }
-  if (
-    config.STAFF_GOOGLE_TEST_ORIGIN &&
-    (!config.STAFF_GOOGLE_CLIENT_ID ||
-      !loopbackTestUrl(config.STAFF_GOOGLE_TEST_ORIGIN) ||
-      new URL(config.STAFF_GOOGLE_TEST_ORIGIN).origin !==
-        config.STAFF_GOOGLE_TEST_ORIGIN.replace(/\/$/, ""))
-  )
-    throw new Error("Staff Google test transport requires a loopback test origin");
   const googleConnector =
     !!config.GOOGLE_CONNECTOR_CLIENT_ID ||
     !!config.GOOGLE_CONNECTOR_CLIENT_SECRET ||
@@ -267,11 +240,10 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
       callback.password ||
       callback.search ||
       callback.hash ||
-      callback.pathname !== "/v1/me/connectors/google/callback" ||
-      config.GOOGLE_CONNECTOR_CLIENT_ID === config.GOOGLE_CLIENT_ID ||
-      config.GOOGLE_CONNECTOR_CLIENT_ID === config.STAFF_GOOGLE_CLIENT_ID ||
-      (config.STAFF_GOOGLE_CLIENT_SECRET &&
-        config.GOOGLE_CONNECTOR_CLIENT_SECRET === config.STAFF_GOOGLE_CLIENT_SECRET)
+      !["/v1/me/connectors/google/callback", "/api/v1/me/connectors/google/callback"].includes(
+        callback.pathname,
+      ) ||
+      config.GOOGLE_CONNECTOR_CLIENT_ID === config.GOOGLE_CLIENT_ID
     ) {
       throw new Error(
         "Google connector OAuth requires a separate client and an environment-specific callback",
@@ -325,15 +297,9 @@ export function readConfiguration(environment: NodeJS.ProcessEnv) {
   }
   // Sign-in is required to use Tallylane, so a production API never starts without it.
   if (config.API_ENV === "production") {
-    const missing = (
-      [
-        "GOOGLE_CLIENT_ID",
-        "GOOGLE_IOS_CLIENT_ID",
-        "STAFF_GOOGLE_CLIENT_ID",
-        "STAFF_GOOGLE_CLIENT_SECRET",
-        "STAFF_GOOGLE_CALLBACK_URL",
-      ] as const
-    ).filter((name) => !config[name]);
+    const missing = (["GOOGLE_CLIENT_ID", "GOOGLE_IOS_CLIENT_ID"] as const).filter(
+      (name) => !config[name],
+    );
     if (missing.length) {
       throw new Error(
         `Google sign-in configuration is required in production: ${missing.join(", ")}`,

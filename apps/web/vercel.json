@@ -3,5 +3,8 @@
   "framework": "nextjs",
   "installCommand": "cd ../.. && bun install --frozen-lockfile",
   "buildCommand": "bun run build",
-  "ignoreCommand": "bash scripts/vercel-ignore-build.sh"
+  "ignoreCommand": "bash scripts/vercel-ignore-build.sh",
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://tallylane-api.vercel.app/:path*" }
+  ]
 }

@@ -283,6 +283,13 @@ it("validates API_PUBLIC_URL as an origin for webhook delivery", () => {
       API_PUBLIC_URL: "https://api.tallylane.test",
     }),
   ).not.toThrow();
+  expect(() =>
+    readConfiguration({
+      API_ENV: "test",
+      DATABASE_URL,
+      API_PUBLIC_URL: "https://web.tallylane.test/api",
+    }),
+  ).not.toThrow();
   for (const invalid of [
     "http://example.com",
     "https://user:pass@example.com",
@@ -292,7 +299,7 @@ it("validates API_PUBLIC_URL as an origin for webhook delivery", () => {
   ]) {
     expect(() =>
       readConfiguration({ API_ENV: "test", DATABASE_URL, API_PUBLIC_URL: invalid }),
-    ).toThrow("API_PUBLIC_URL must be an HTTPS origin, or loopback HTTP locally");
+    ).toThrow("API_PUBLIC_URL must be an HTTPS origin, optionally under /api");
   }
 });
 
@@ -300,9 +307,6 @@ it("validates API_PUBLIC_URL as an origin for webhook delivery", () => {
 const googleSignIn = {
   GOOGLE_CLIENT_ID: "app-audience.apps.googleusercontent.com",
   GOOGLE_IOS_CLIENT_ID: "ios-presenter.apps.googleusercontent.com",
-  STAFF_GOOGLE_CLIENT_ID: "staff.apps.googleusercontent.com",
-  STAFF_GOOGLE_CLIENT_SECRET: "synthetic-staff-secret",
-  STAFF_GOOGLE_CALLBACK_URL: "https://api.tallylane.test/v1/admin/auth/google/callback",
 };
 
 it("requires API_PUBLIC_URL outside local environments", () => {
@@ -327,6 +331,21 @@ it.each(Object.keys(googleSignIn))("does not start a production API without %s",
       [name]: undefined,
     }),
   ).toThrow();
+});
+
+it("accepts only email addresses in ADMIN_EMAILS, and only with Google sign-in", () => {
+  const local = { API_ENV: "test", DATABASE_URL, ...googleSignIn };
+  expect(readConfiguration(local).ADMIN_EMAILS).toEqual([]);
+  expect(readConfiguration({ ...local, ADMIN_EMAILS: "A@b.co, c@d.co," }).ADMIN_EMAILS).toEqual([
+    "a@b.co",
+    "c@d.co",
+  ]);
+  expect(() => readConfiguration({ ...local, ADMIN_EMAILS: "not-an-address" })).toThrow(
+    "ADMIN_EMAILS",
+  );
+  expect(() =>
+    readConfiguration({ API_ENV: "test", DATABASE_URL, ADMIN_EMAILS: "a@b.co" }),
+  ).toThrow("Admin sign-in requires the Google sign-in client");
 });
 
 it("protects Swagger UI, assets, and both raw document formats", async () => {

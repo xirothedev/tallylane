@@ -304,7 +304,6 @@ The owner authorized a real authorizer. The cloud Mac had no Google Drive, Calen
 Do not reuse these for Drive/Calendar connectors:
 
 - `GOOGLE_CLIENT_ID` / `GOOGLE_IOS_CLIENT_ID`: App identity proof audience.
-- `STAFF_GOOGLE_CLIENT_ID` / `STAFF_GOOGLE_CLIENT_SECRET` / `STAFF_GOOGLE_CALLBACK_URL`: staff browser sign-in.
 
 A real authorizer still needs all of the following before any link can become available:
 

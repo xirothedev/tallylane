@@ -45,7 +45,7 @@ export class StaffController {
   @Post(API_ROUTES.staffChallenge)
   @Header("Cache-Control", "no-store")
   @ApiRequestBody(staffChallengeRequestSchema)
-  @ApiResult(201, "Local synthetic staff challenge issued", challengeResponseSchema, true)
+  @ApiResult(201, "Staff sign-in challenge issued", challengeResponseSchema, true)
   @ApiFailures(400, 413, 415, 429, 500, 503)
   staffChallenge(@Body({ schema: staffChallengeRequestSchema }) input: object) {
     void input;
@@ -57,7 +57,12 @@ export class StaffController {
   @HttpCode(200)
   @Header("Cache-Control", "no-store")
   @ApiRequestBody(exchangeSchema)
-  @ApiResult(200, "Local synthetic staff session issued", staffSessionSchema, true)
+  @ApiResult(
+    200,
+    "Staff session issued to an ADMIN_EMAILS account or a local synthetic identity",
+    staffSessionSchema,
+    true,
+  )
   @ApiFailures(400, 401, 413, 415, 429, 500, 503)
   staffExchange(@Body({ schema: exchangeSchema }) input: ExchangeRequest) {
     return this.sessions.exchange(input);
