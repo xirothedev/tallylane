@@ -45,6 +45,8 @@ test("the privacy route names the build scope and the deletion controls", () => 
   expect(screen.getByText(/giai đoạn trước phát hành/)).toBeTruthy();
   expect(screen.getByRole("heading", { name: "Dữ liệu lưu trên máy chủ" })).toBeTruthy();
   expect(screen.getByText(/Bạn có thể xóa tài khoản trong ứng dụng/)).toBeTruthy();
+  expect(screen.getByText(/Automation bạn tạo hoặc chỉnh sửa cũng được lưu/)).toBeTruthy();
+  expect(screen.getByText(/lethanhtrung\.trungle@gmail\.com/)).toBeTruthy();
 });
 
 test("the English privacy route makes the same disclosures", () => {
@@ -52,4 +54,6 @@ test("the English privacy route makes the same disclosures", () => {
   expect(screen.getByRole("heading", { name: "Data stored on the server" })).toBeTruthy();
   expect(screen.getByText(/You can delete your account in the app/)).toBeTruthy();
   expect(screen.getByText(/the text you review is sent to the Tallylane API/)).toBeTruthy();
+  expect(screen.getByText(/Automations you create or change are stored too/)).toBeTruthy();
+  expect(screen.getByText(/lethanhtrung\.trungle@gmail\.com/)).toBeTruthy();
 });

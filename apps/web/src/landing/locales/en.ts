@@ -197,7 +197,7 @@ export const en: Dictionary = {
   privacy: {
     title: "Data and privacy",
     scope:
-      "Tallylane is in pre-release. This page describes how the current version of the app and website handle data. Updated 1 January 2027.",
+      "Tallylane is in pre-release. This page describes how the current version of the app and website handle data. Updated 2 January 2027.",
     sections: [
       {
         title: "Signing in with Google",
@@ -205,7 +205,7 @@ export const en: Dictionary = {
       },
       {
         title: "Data stored on the server",
-        body: "Tasks, projects, documents, and the files and images attached to documents are stored on the Tallylane server. So are the transactions you enter, including amount, category, note, account, source and edit history. When you use an image to enter a transaction, it is read on your device; the server receives only a hash of the image and the fields you accept.",
+        body: "Tasks, projects, documents, and the files and images attached to documents are stored on the Tallylane server. Automations you create or change are stored too, including their content and approval state. So are the transactions you enter, including amount, category, note, account, source and edit history. When you use an image to enter a transaction, it is read on your device; the server receives only a hash of the image and the fields you accept.",
       },
       {
         title: "Bank transactions through SePay",
@@ -217,7 +217,7 @@ export const en: Dictionary = {
       },
       {
         title: "AI models",
-        body: "When the device and language support it, Apple's on-device model processes what you enter to draft Automations and assist chat. The app has a Cloud AI option that is off by default. If you turn it on and the server offers it, the text you review is sent to the Tallylane API and the AI model provider named in the app. The release server does not currently offer it. Agent chat and Automations are kept only for the current session.",
+        body: "When the device and language support it, Apple's on-device model processes what you enter to draft Automations and assist chat. The app has a Cloud AI option that is off by default. If you turn it on and the server offers it, the text you review is sent to the Tallylane API and the AI model provider named in the app. The release server does not currently offer it. Agent chat, and Automation conversations and run results, are kept only for the current session.",
       },
       {
         title: "Connected services",
@@ -229,11 +229,11 @@ export const en: Dictionary = {
       },
       {
         title: "Deleting data",
-        body: "You can delete tasks, documents, attachments and transactions you entered. Deleting work and documents in Settings deletes them from the server too; a deletion marker without content remains. If removing an attachment fails, the file may stay on the server. You can delete your account in the app under Settings, Account, after signing in with Google again. That deletes the data stored for it, including bank transactions received from SePay. Records of the deletion itself, including hashed identifiers, and staff access logs remain, and copies may exist in backups. Single SePay transactions cannot be deleted, and your data is not deleted automatically after a period.",
+        body: "You can delete tasks, documents, attachments, Automations and transactions you entered. Deleting work and documents in Settings deletes them from the server too; a deletion marker without content remains. If removing an attachment fails, the file may stay on the server. You can delete your account in the app under Settings, Account, after signing in with Google again. That deletes the data stored for it, including bank transactions received from SePay. Records of the deletion itself, including hashed identifiers, and staff access logs remain, and copies may exist in backups. Single SePay transactions cannot be deleted, and your data is not deleted automatically after a period.",
       },
       {
         title: "Contact",
-        body: "There is no official privacy contact yet. One will be added before release.",
+        body: "For questions or requests about privacy and your data, email lethanhtrung.trungle@gmail.com.",
       },
     ],
     home: "Back to Tallylane",
