@@ -195,7 +195,7 @@ export const vi = {
   privacy: {
     title: "Dữ liệu và quyền riêng tư",
     scope:
-      "Tallylane đang ở giai đoạn trước phát hành. Trang này mô tả cách ứng dụng và trang web xử lý dữ liệu theo phiên bản hiện tại. Cập nhật ngày 01/01/2027.",
+      "Tallylane đang ở giai đoạn trước phát hành. Trang này mô tả cách ứng dụng và trang web xử lý dữ liệu theo phiên bản hiện tại. Cập nhật ngày 02/01/2027.",
     sections: [
       {
         title: "Đăng nhập bằng Google",
@@ -203,7 +203,7 @@ export const vi = {
       },
       {
         title: "Dữ liệu lưu trên máy chủ",
-        body: "Công việc, dự án, tài liệu, tệp và ảnh đính kèm vào tài liệu được lưu trên máy chủ Tallylane. Giao dịch bạn nhập tay cũng được lưu, gồm số tiền, danh mục, ghi chú, tài khoản, nguồn và lịch sử chỉnh sửa. Khi bạn dùng ảnh để nhập giao dịch, ảnh được đọc trên thiết bị; máy chủ chỉ nhận mã băm của ảnh và các trường bạn chấp nhận.",
+        body: "Công việc, dự án, tài liệu, tệp và ảnh đính kèm vào tài liệu được lưu trên máy chủ Tallylane. Automation bạn tạo hoặc chỉnh sửa cũng được lưu, gồm nội dung và trạng thái phê duyệt. Giao dịch bạn nhập tay cũng được lưu, gồm số tiền, danh mục, ghi chú, tài khoản, nguồn và lịch sử chỉnh sửa. Khi bạn dùng ảnh để nhập giao dịch, ảnh được đọc trên thiết bị; máy chủ chỉ nhận mã băm của ảnh và các trường bạn chấp nhận.",
       },
       {
         title: "Giao dịch ngân hàng qua SePay",
@@ -215,7 +215,7 @@ export const vi = {
       },
       {
         title: "Mô hình AI",
-        body: "Khi thiết bị và ngôn ngữ hỗ trợ, mô hình Apple trên thiết bị xử lý nội dung bạn nhập để soạn Automation và hỗ trợ trò chuyện. Ứng dụng có tùy chọn AI đám mây, mặc định tắt. Nếu bạn bật và máy chủ có cung cấp, văn bản bạn đã xem lại sẽ được gửi đến API Tallylane và nhà cung cấp mô hình AI được nêu trong ứng dụng. Máy chủ phát hành hiện chưa cung cấp tính năng này. Trò chuyện với Agent và Automation chỉ được giữ trong phiên sử dụng.",
+        body: "Khi thiết bị và ngôn ngữ hỗ trợ, mô hình Apple trên thiết bị xử lý nội dung bạn nhập để soạn Automation và hỗ trợ trò chuyện. Ứng dụng có tùy chọn AI đám mây, mặc định tắt. Nếu bạn bật và máy chủ có cung cấp, văn bản bạn đã xem lại sẽ được gửi đến API Tallylane và nhà cung cấp mô hình AI được nêu trong ứng dụng. Máy chủ phát hành hiện chưa cung cấp tính năng này. Trò chuyện với Agent, cùng hội thoại và kết quả chạy của Automation, chỉ được giữ trong phiên sử dụng.",
       },
       {
         title: "Kết nối dịch vụ khác",
@@ -227,11 +227,11 @@ export const vi = {
       },
       {
         title: "Xóa dữ liệu",
-        body: "Bạn có thể xóa công việc, tài liệu, tệp đính kèm và giao dịch nhập tay. Xóa công việc và tài liệu trong Cài đặt sẽ xóa cả dữ liệu trên máy chủ; hệ thống giữ lại dấu hiệu đã xóa, không kèm nội dung. Nếu việc xóa một tệp đính kèm thất bại, tệp có thể vẫn còn trên máy chủ. Bạn có thể xóa tài khoản trong ứng dụng tại Cài đặt, mục Tài khoản, sau khi đăng nhập Google lại. Thao tác này xóa dữ liệu của tài khoản, gồm cả giao dịch ngân hàng nhận từ SePay. Hệ thống vẫn giữ bản ghi về việc xóa, gồm mã định danh đã băm, cùng nhật ký truy cập của nhân viên; bản sao lưu có thể còn dữ liệu. Chưa thể xóa riêng từng giao dịch SePay, và dữ liệu của bạn không tự bị xóa theo thời hạn.",
+        body: "Bạn có thể xóa công việc, tài liệu, tệp đính kèm, Automation và giao dịch nhập tay. Xóa công việc và tài liệu trong Cài đặt sẽ xóa cả dữ liệu trên máy chủ; hệ thống giữ lại dấu hiệu đã xóa, không kèm nội dung. Nếu việc xóa một tệp đính kèm thất bại, tệp có thể vẫn còn trên máy chủ. Bạn có thể xóa tài khoản trong ứng dụng tại Cài đặt, mục Tài khoản, sau khi đăng nhập Google lại. Thao tác này xóa dữ liệu của tài khoản, gồm cả giao dịch ngân hàng nhận từ SePay. Hệ thống vẫn giữ bản ghi về việc xóa, gồm mã định danh đã băm, cùng nhật ký truy cập của nhân viên; bản sao lưu có thể còn dữ liệu. Chưa thể xóa riêng từng giao dịch SePay, và dữ liệu của bạn không tự bị xóa theo thời hạn.",
       },
       {
         title: "Liên hệ",
-        body: "Chưa có kênh liên hệ chính thức về quyền riêng tư. Thông tin này sẽ được bổ sung trước khi phát hành.",
+        body: "Nếu có câu hỏi hoặc yêu cầu về quyền riêng tư và dữ liệu của bạn, hãy gửi email đến lethanhtrung.trungle@gmail.com.",
       },
     ],
     home: "Về trang Tallylane",

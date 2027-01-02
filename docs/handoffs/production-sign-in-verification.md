@@ -34,11 +34,10 @@ The Vercel team is paused for exceeding fair use limits. Deployments return `402
 The rewritten `/privacy` notice states these as they are. Fix them, then update the notice.
 
 - Account deletion (#116) is merged but has not run deployed: `CRON_SECRET` must be set, the new screen has not been tried with a real Google sign-in, and restoring a backup can bring deleted accounts back.
-- No published privacy or support contact.
+- `/privacy` publishes the owner's contact email. There is no `/support` page yet.
 - Single bank transactions and raw SePay webhooks can only be deleted with the whole account.
 - In-app privacy text in `Localizable.xcstrings` still says elsewhere that data stays on the device and needs the same check for Cloud AI, which the release server does not offer (#116 corrected only the deletion strings).
 - `PrivacyInfo.xcprivacy` declares no collected data types.
-- #112 stores Automations on the server; the notice says they last one session and must change with it.
 
 ## Open
 
